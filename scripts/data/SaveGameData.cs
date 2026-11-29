@@ -2,7 +2,7 @@ namespace ThreeKingdom.Data;
 
 public static class SaveSlotSettings
 {
-    public const int Count = 20;
+    public const int Count = 50;
     public static string GetPath(int slotIndex) => $"user://saves/slot{slotIndex:00}.json";
 }
 
@@ -11,6 +11,8 @@ public class SaveGameData
     public int SlotIndex { get; set; }
     public string Description { get; set; } = string.Empty;
     public string SavedAtUtc { get; set; } = string.Empty;
+    // Null preserves the historical snapshot-based interpretation of older saves.
+    public bool? IsCampaignBattleSave { get; set; }
     public WorldState World { get; set; } = new();
 }
 

@@ -61,7 +61,7 @@ public class WorldRepository
         return world;
     }
 
-    public bool SaveGame(string path, WorldState world, string description = "", int slotIndex = 0)
+    public bool SaveGame(string path, WorldState world, string description = "", int slotIndex = 0, bool isCampaignBattleSave = false)
     {
         var resolvedPath = ResolveWritablePath(path);
         if (string.IsNullOrWhiteSpace(resolvedPath))
@@ -80,6 +80,7 @@ public class WorldRepository
             SlotIndex = slotIndex,
             Description = description.Trim(),
             SavedAtUtc = DateTime.UtcNow.ToString("O"),
+            IsCampaignBattleSave = isCampaignBattleSave,
             World = world
         };
         var json = JsonSerializer.Serialize(document, JsonOptions);
@@ -131,7 +132,7 @@ public class WorldRepository
             };
         }
 
-        var battleCampaign = document.World.ActiveBattleCampaigns.FirstOrDefault(campaign =>
+        var battleCampaign = document.IsCampaignBattleSave == false ? null : document.World.ActiveBattleCampaigns.FirstOrDefault(campaign =>
             campaign.Stage != CampaignStage.Resolved &&
             !string.IsNullOrWhiteSpace(campaign.BattleSnapshotJson));
         var attacker = document.World.GetFaction(battleCampaign?.AttackerFactionId ?? 0);

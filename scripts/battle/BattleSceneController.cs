@@ -159,6 +159,8 @@ public partial class BattleSceneController : Node2D
     private Button? _attackerOneDayFoodButton;
     private Button? _defenderOneDayFoodButton;
     private Button? _monthlyBattleLimitOneDayButton;
+    private Button? _reinforcementEntranceDebugButton;
+    private Button? _reinforcementArrivalDebugButton;
     private Label? _aiRoundStatusLabel;
     private Button? _timeButton;
     private Button? _weatherButton;
@@ -224,6 +226,7 @@ public partial class BattleSceneController : Node2D
     // separate from the side-level AI flag so their turn can run after the
     // player ends the turn without handing player units to the AI.
     private bool _isResolvingAlliedAiTurn;
+    private bool _isResolvingCampaignAiTurn;
     private int _alliedAiMovementAnimations;
     private ulong _alliedAiVisualUntilMsec;
     private OptionButton? _allyCooperationObjectiveOption;

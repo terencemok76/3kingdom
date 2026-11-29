@@ -245,7 +245,7 @@ public partial class BattleSceneController
         var resolvedDescription = string.IsNullOrWhiteSpace(description)
             ? $"Campaign {_activeCampaign.Id} · Battle T{_turnNumber}"
             : description.Trim();
-        var saved = repository.SaveGame(BuildCampaignSaveSlotPath(slot), CampaignRuntimeContext.World, resolvedDescription, slot);
+        var saved = repository.SaveGame(BuildCampaignSaveSlotPath(slot), CampaignRuntimeContext.World, resolvedDescription, slot, isCampaignBattleSave: true);
         AppendBattleLog(GetCurrentTurnSideName(), "Save", saved
             ? $"Campaign battle saved to slot {slot}."
             : $"Campaign battle save failed for slot {slot}.");
@@ -253,8 +253,8 @@ public partial class BattleSceneController
 
     private void LoadCampaignFromSlot(WorldRepository repository, int slot)
     {
-        var loadedWorld = repository.LoadSavedGame(BuildCampaignSaveSlotPath(slot));
-        if (loadedWorld is not { } world)
+        var document = repository.LoadSaveDocument(BuildCampaignSaveSlotPath(slot));
+        if (document?.World is not { } world)
         {
             ShowBattleEventNotice(BattleText(
                 "ui.battle.save_slot_no_battle",
@@ -263,7 +263,7 @@ public partial class BattleSceneController
         }
 
         var playerFactionId = world.Factions.FirstOrDefault(faction => faction.IsPlayer)?.Id ?? -1;
-        var campaign = world!.ActiveBattleCampaigns.FirstOrDefault(item =>
+        var campaign = document.IsCampaignBattleSave == false ? null : world!.ActiveBattleCampaigns.FirstOrDefault(item =>
             item.Stage != CampaignStage.Resolved &&
             (item.AttackerFactionId == playerFactionId || item.DefenderFactionId == playerFactionId) &&
             !string.IsNullOrWhiteSpace(item.BattleSnapshotJson));

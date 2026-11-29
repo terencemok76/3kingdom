@@ -19,6 +19,7 @@ public partial class BattleSceneController
     private bool _campaignMonthLimitReached;
     private bool _standaloneMonthLimitReached;
     private int _debugMonthlyBattleDayLimit;
+    private bool _debugBlockReinforcementEntrances;
     private VBoxContainer? _campaignDecisionPanel;
 
     private int GetMonthlyBattleDayLimit() =>
@@ -39,6 +40,7 @@ public partial class BattleSceneController
     {
         return _activeCampaign != null &&
                !_isResolvingAlliedAiTurn &&
+               !_isResolvingCampaignAiTurn &&
                IsCurrentTurnPiece(occupant) &&
                occupant.CampaignTeamId > 0 &&
                occupant.ControllerType == CampaignControllerType.Ai;
@@ -234,10 +236,24 @@ public partial class BattleSceneController
         _battleDateYear = _activeCampaign.CurrentYear;
         _battleDateMonth = _activeCampaign.CurrentMonth;
         _battleDateDay = Math.Clamp(_activeCampaign.BattleDaysThisMonth + 1, 1, DateTime.DaysInMonth(_battleDateYear, _battleDateMonth));
+        if (_activeCampaign.Stage == CampaignStage.CityBattle &&
+            _activeCampaign.PostFieldDecision == PostFieldBattleDecision.ImmediateAssault &&
+            string.IsNullOrWhiteSpace(_activeCampaign.BattleSnapshotJson))
+        {
+            // A new siege after the field victory starts on the next dawn;
+            // saved battle snapshots restore their own time of day instead.
+            _currentBattleTimeOfDay = BattleTimeOfDay.Dawn;
+        }
         _teamAGold = _activeCampaign.AttackerGold;
         _teamAFood = _activeCampaign.AttackerFood;
         SyncCampaignDefenderSupplyToBattle();
 
+        RestoreCampaignAiControlledSides();
+    }
+
+    private void RestoreCampaignAiControlledSides()
+    {
+        if (_activeCampaign == null) return;
         var playerFactionId = CampaignRuntimeContext.World?.Factions.FirstOrDefault(faction => faction.IsPlayer)?.Id ?? -1;
         _aiControlledSides = BattleAiControlledSides.None;
         if (_activeCampaign.AttackerFactionId != playerFactionId)
@@ -512,6 +528,10 @@ public partial class BattleSceneController
         }
         if (team.ReinforcementOrderId > 0)
         {
+            if (_debugBlockReinforcementEntrances)
+            {
+                yield break;
+            }
             var configuredGrids = team.Side == CampaignBattleSide.Attacker
                 ? _mapData.ScenarioDefinition.AttackerReinforcementEntranceGrids
                 : _mapData.ScenarioDefinition.DefenderReinforcementEntranceGrids;
@@ -1105,6 +1125,25 @@ public partial class BattleSceneController
                 "log.campaign.month_limit_reached",
                 "Monthly battle limit reached: battle suspended after {0} days.",
                 GetMonthlyBattleDayLimit()));
+    }
+
+    private void RetryCampaignReinforcementDeploymentForDebug()
+    {
+        if (_activeCampaign == null || GetNodeOrNull<Node2D>("MapRoot/UnitLayer") is not { } unitLayer) return;
+        var previous = _activeCampaign.Reinforcements.ToDictionary(order => order.Id,
+            order => (order.Status, SuppliesDelivered: order.SuppliesDelivered == true));
+        BattleCampaignService.PromoteReserves(_activeCampaign, CampaignBattleSide.Attacker);
+        BattleCampaignService.PromoteReserves(_activeCampaign, CampaignBattleSide.Defender);
+        DeployCampaignTeams(unitLayer);
+        var deployed = _activeCampaign.Reinforcements.Where(order => previous.TryGetValue(order.Id, out var old) &&
+            old.Status is ReinforcementStatus.Reserve or ReinforcementStatus.Arrived && order.Status == ReinforcementStatus.Deployed)
+            .Select(order => order.Id).ToHashSet();
+        var supplied = _activeCampaign.Reinforcements.Where(order => deployed.Contains(order.Id) &&
+            order.SuppliesDelivered == true && !previous[order.Id].SuppliesDelivered).Select(order => order.Id).ToHashSet();
+        AnnounceCampaignReinforcementArrivals(deployed, supplied);
+        RecalculateBattleHudTotals();
+        ConfigureHud();
+        RefreshBattleResultState();
     }
 
     private void AnnounceCampaignInvitationResponses(IReadOnlyDictionary<int, BattleInvitationStatus> previous)

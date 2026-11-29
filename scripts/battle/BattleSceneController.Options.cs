@@ -340,6 +340,8 @@ public partial class BattleSceneController
             _attackerOneDayFoodButton,
             _defenderOneDayFoodButton,
             _monthlyBattleLimitOneDayButton,
+            _reinforcementEntranceDebugButton,
+            _reinforcementArrivalDebugButton,
             _battleOptionSaveLoadButton,
             _battleOptionLanguageButton,
             _battleOptionDebugButton,

@@ -92,14 +92,14 @@ public partial class GameBootstrap : Node
 
     private void OnLoadGameConfirmed(int slotNumber)
     {
-        var world = _worldRepository.LoadSavedGame(BuildSaveSlotPath(slotNumber));
-        if (world == null)
+        var document = _worldRepository.LoadSaveDocument(BuildSaveSlotPath(slotNumber));
+        if (document?.World is not { } world)
         {
             GD.PushError($"Failed to load save slot {slotNumber}.");
             return;
         }
 
-        EnterGameplay(world);
+        EnterGameplay(world, resumeSavedBattle: document.IsCampaignBattleSave != false);
     }
 
     private void OnBattleRequested(string variant)

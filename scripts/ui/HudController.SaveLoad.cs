@@ -54,8 +54,8 @@ public partial class HudController
             return;
         }
 
-        var loadedWorld = _worldRepository.LoadSavedGame(QuickSavePath);
-        if (loadedWorld == null)
+        var document = _worldRepository.LoadSaveDocument(QuickSavePath);
+        if (document?.World is not { } loadedWorld)
         {
             AddLog(_localization?.T("log.quick_load_missing") ?? "Quick save file not found.", isPlayerRelated: true);
             return;
@@ -63,7 +63,7 @@ public partial class HudController
 
         ApplyLoadedWorld(loadedWorld);
         AddLog(_localization?.T("log.quick_load_success") ?? "Quick load completed.", isPlayerRelated: true);
-        TryResumeSavedCampaignBattle();
+        if (document.IsCampaignBattleSave != false) TryResumeSavedCampaignBattle();
     }
 
     internal void ApplyLoadedWorld(WorldState loadedWorld)

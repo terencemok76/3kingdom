@@ -26,9 +26,10 @@ public partial class BattleSceneController
                        _selectedUnit.TeamName == (playerFactionId == _activeCampaign.AttackerFactionId
                            ? BattleTeamIdentity.AttackerName : BattleTeamIdentity.DefenderName);
         var canCommandSelectedUnit = !isAiAlly && _selectedUnit != null && IsPlayerControllableCurrentTurnPiece(_selectedUnit);
-        if (_commandScroll != null) _commandScroll.Visible = !isAiAlly;
+        var canIssueAllyOrder = _selectedUnit != null && CanIssueAllyCooperationOrder(_selectedUnit);
+        if (_commandScroll != null) _commandScroll.Visible = !isAiAlly || canIssueAllyOrder;
         var actionsRule = _commandMenu.GetNodeOrNull<Control>("MenuMargin/MenuButtons/ActionsRule");
-        if (actionsRule != null) actionsRule.Visible = !isAiAlly;
+        if (actionsRule != null) actionsRule.Visible = !isAiAlly || canIssueAllyOrder;
         RefreshUnitCommandTitle();
         ConfigureAllyCooperationObjectiveControl();
 
@@ -422,7 +423,8 @@ public partial class BattleSceneController
             return;
         }
 
-        var visibleCommandCount = GetCommandActionButtons().Count(static button => button.Visible);
+        var visibleCommandCount = GetCommandActionButtons().Count(static button => button.Visible) +
+                                  (_allyCooperationObjectiveOption?.Visible == true ? 1 : 0);
         var visibleRows = Math.Min(visibleCommandCount, 4);
         var scrollHeight = visibleRows <= 0
             ? 0.0f

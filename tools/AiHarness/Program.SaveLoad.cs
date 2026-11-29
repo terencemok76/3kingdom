@@ -12,13 +12,14 @@ internal static partial class Program
 {
     private static void RunExpandedSaveSlotsTest()
     {
-        var slots = new[] { 1, 10, 11, 20 };
+        var slots = new[] { 1, 10, 11, 20, 21, 50 };
         var names = slots.Select(SaveSlotSettings.GetPath).ToArray();
-        Assert(SaveSlotSettings.Count == 20 && names.SequenceEqual(new[]
+        Assert(SaveSlotSettings.Count == 50 && names.SequenceEqual(new[]
         {
             "user://saves/slot01.json", "user://saves/slot10.json",
-            "user://saves/slot11.json", "user://saves/slot20.json"
-        }), "Save slot count and paths include twenty slots", "legacy and new slot names");
+            "user://saves/slot11.json", "user://saves/slot20.json",
+            "user://saves/slot21.json", "user://saves/slot50.json"
+        }), "Save slot count and paths include fifty slots", "legacy and new slot names");
 
         var directory = Path.Combine(Path.GetTempPath(), "3kingdom-slots-" + Guid.NewGuid().ToString("N"));
         var repository = new WorldRepository(refreshOfficerReferenceDataOnLoad: false);
@@ -34,7 +35,7 @@ internal static partial class Program
                 saved &= summary.Exists && summary.SlotIndex == slot && summary.Description == $"Slot {slot}" &&
                          loaded?.Year == 200 + slot;
             }
-            Assert(saved, "Legacy and new save slots round trip independently", "slots 1, 10, 11 and 20");
+            Assert(saved, "Legacy and new save slots round trip independently", "slots 1, 10, 11, 20, 21 and 50");
         }
         finally
         {

@@ -128,7 +128,7 @@ public partial class BattleSceneController
         }
 
         var effectDelaySeconds = attackAnimationDuration + Math.Max(hurtAnimationDuration, projectileDuration);
-        if (_isResolvingAlliedAiTurn)
+        if (_isResolvingAlliedAiTurn || _isResolvingCampaignAiTurn)
         {
             var visualDuration = attackAnimationDuration + projectileDuration + hurtAnimationDuration;
             _alliedAiVisualUntilMsec = Math.Max(_alliedAiVisualUntilMsec,

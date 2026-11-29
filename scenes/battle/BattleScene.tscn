@@ -2722,6 +2722,22 @@ layout_mode = 2
 size_flags_horizontal = 3
 text = "Month limit: 1 day"
 
+[node name="ReinforcementDebugRow" type="HBoxContainer" parent="UiLayer/BattleDebugOverlay/Center/Panel/Margin/DebugRoot"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="ReinforcementEntranceDebugButton" type="Button" parent="UiLayer/BattleDebugOverlay/Center/Panel/Margin/DebugRoot/ReinforcementDebugRow"]
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Reinforcement entrances: open"
+
+[node name="ReinforcementArrivalDebugButton" type="Button" parent="UiLayer/BattleDebugOverlay/Center/Panel/Margin/DebugRoot/ReinforcementDebugRow"]
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Reinforcements: 1 day"
+
 [node name="EnvironmentControlsRow" type="HBoxContainer" parent="UiLayer/BattleDebugOverlay/Center/Panel/Margin/DebugRoot" unique_id=284192184]
 layout_mode = 2
 size_flags_horizontal = 3

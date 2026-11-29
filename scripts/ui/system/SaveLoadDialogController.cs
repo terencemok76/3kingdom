@@ -167,8 +167,8 @@ internal sealed class SaveLoadDialogController : FloatingOverlayController
         }
 
         var slotNumber = _selectedSlotIndex + 1;
-        var loadedWorld = _context.WorldRepository.LoadSavedGame(_context.BuildSaveSlotPath(slotNumber));
-        if (loadedWorld == null)
+        var document = _context.WorldRepository.LoadSaveDocument(_context.BuildSaveSlotPath(slotNumber));
+        if (document?.World is not { } loadedWorld)
         {
             _context.AddLog(_context.GetSaveSlotMissingMessage(slotNumber), isPlayerRelated: true);
             return;
@@ -179,7 +179,7 @@ internal sealed class SaveLoadDialogController : FloatingOverlayController
         // A save made from a battle contains its snapshot.  Loading it from the
         // strategic map must immediately resume that battle instead of leaving
         // the restored campaign stranded on the big map.
-        if (_context.TryResumeSavedCampaignBattle())
+        if (document.IsCampaignBattleSave != false && _context.TryResumeSavedCampaignBattle())
         {
             return;
         }

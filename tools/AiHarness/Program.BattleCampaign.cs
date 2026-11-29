@@ -837,6 +837,37 @@ internal static partial class Program
         Assert(supplyWorld.GetCity(2)!.Gold == 0 && supplyWorld.GetCity(2)!.Food == 0 && supplyWorld.GetCity(1)!.Gold == 1 && supplyWorld.GetCity(1)!.Food == 2,
             "reinforcement supplies", "settlement does not return supplies already delivered");
 
+        var postponedSiege = new ActiveBattleCampaignData
+        {
+            Stage = CampaignStage.SiegePreparation,
+            PostFieldDecision = PostFieldBattleDecision.PrepareNextMonthSiege,
+            BattleDaysThisMonth = 10
+        };
+        Assert(!BattleCampaignService.IsReadyForMonthlyPlayerBattle(postponedSiege),
+            "monthly battle scheduling", "siege preparation waits for the next month");
+        BattleCampaignService.BeginNextCampaignMonth(postponedSiege, 200, 2);
+        Assert(BattleCampaignService.IsReadyForMonthlyPlayerBattle(postponedSiege),
+            "monthly battle scheduling", "new siege without a snapshot launches next month");
+        postponedSiege.BattleDaysThisMonth = 1;
+        Assert(!BattleCampaignService.IsReadyForMonthlyPlayerBattle(postponedSiege),
+            "monthly battle scheduling", "a battle already processed this month does not relaunch");
+        var savedField = new ActiveBattleCampaignData { Stage = CampaignStage.FieldBattle, BattleSnapshotJson = "{}" };
+        Assert(BattleCampaignService.IsReadyForMonthlyPlayerBattle(savedField),
+            "monthly battle scheduling", "saved field battle remains resumable");
+        savedField.BattleSnapshotJson = string.Empty;
+        Assert(!BattleCampaignService.IsReadyForMonthlyPlayerBattle(savedField),
+            "monthly battle scheduling", "an uninitialized field battle is not scheduled as a continuation");
+
+        var saveWorld = new WorldState();
+        saveWorld.ActiveBattleCampaigns.Add(new ActiveBattleCampaignData { Stage = CampaignStage.FieldBattle, BattleSnapshotJson = "{}" });
+        var mapSave = new SaveGameData { World = saveWorld, IsCampaignBattleSave = false };
+        var battleSave = new SaveGameData { World = saveWorld, IsCampaignBattleSave = true };
+        var legacySave = new SaveGameData { World = saveWorld };
+        Assert(!WorldRepository.BuildSaveSlotSummary(mapSave, 1).IsCampaignBattleSave &&
+               WorldRepository.BuildSaveSlotSummary(battleSave, 2).IsCampaignBattleSave &&
+               WorldRepository.BuildSaveSlotSummary(legacySave, 3).IsCampaignBattleSave,
+            "campaign save context", "map saves retain paused snapshots without launching battle; explicit and legacy battle saves remain resumable");
+
         var waiting = new ActiveBattleCampaignData { Stage = CampaignStage.FieldBattle, AttackerFood = 1 };
         var waitingTeam = new CampaignBattleTeamData { Id = 1, FactionId = 1, Side = CampaignBattleSide.Attacker, ControllerType = CampaignControllerType.Player, OfficerId = 104, OriginCityId = 2, ReinforcementOrderId = 12, ActiveTroops = 0, WoundedTroops = 10, MaximumTroops = 20, Location = CampaignTeamLocation.Reserve };
         var waitingOrder = new ReinforcementOrderData { Id = 12, Side = CampaignBattleSide.Attacker, FactionId = 1, Status = ReinforcementStatus.Reserve, Gold = 7, Food = 9, Teams = new() { waitingTeam } };

@@ -884,6 +884,14 @@ public static class BattleCampaignService
         int maximumBattleDays = MaximumBattleDaysPerMonth) =>
         campaign.BattleDaysThisMonth >= Math.Max(1, maximumBattleDays);
 
+    public static bool IsReadyForMonthlyPlayerBattle(ActiveBattleCampaignData campaign) =>
+        campaign.Stage != CampaignStage.Resolved &&
+        campaign.Stage != CampaignStage.SiegePreparation &&
+        campaign.BattleDaysThisMonth == 0 &&
+        (!string.IsNullOrWhiteSpace(campaign.BattleSnapshotJson) ||
+         (campaign.Stage == CampaignStage.CityBattle &&
+          campaign.PostFieldDecision == PostFieldBattleDecision.PrepareNextMonthSiege));
+
     public static void BeginNextCampaignMonth(ActiveBattleCampaignData campaign, int year, int month)
     {
         CampaignReorganizationRules.SynchronizeReinforcementTeamReferences(campaign);

@@ -113,6 +113,8 @@ public partial class BattleSceneController
         _attackerOneDayFoodButton ??= GetNodeOrNull<Button>("UiLayer/BattleDebugOverlay/Center/Panel/Margin/DebugRoot/FoodControlsRow/AttackerOneDayFoodButton");
         _defenderOneDayFoodButton ??= GetNodeOrNull<Button>("UiLayer/BattleDebugOverlay/Center/Panel/Margin/DebugRoot/FoodControlsRow/DefenderOneDayFoodButton");
         _monthlyBattleLimitOneDayButton ??= GetNodeOrNull<Button>("UiLayer/BattleDebugOverlay/Center/Panel/Margin/DebugRoot/MonthLimitRow/MonthlyBattleLimitOneDayButton");
+        _reinforcementEntranceDebugButton ??= GetNodeOrNull<Button>("UiLayer/BattleDebugOverlay/Center/Panel/Margin/DebugRoot/ReinforcementDebugRow/ReinforcementEntranceDebugButton");
+        _reinforcementArrivalDebugButton ??= GetNodeOrNull<Button>("UiLayer/BattleDebugOverlay/Center/Panel/Margin/DebugRoot/ReinforcementDebugRow/ReinforcementArrivalDebugButton");
         _aiRoundStatusLabel ??= GetNodeOrNull<Label>("UiLayer/TopBar/AiRoundStatusLabel");
         _timeButton ??= GetNodeOrNull<Button>("UiLayer/BattleDebugOverlay/Center/Panel/Margin/DebugRoot/EnvironmentControlsRow/TimeButton");
         _weatherButton ??= GetNodeOrNull<Button>("UiLayer/BattleDebugOverlay/Center/Panel/Margin/DebugRoot/EnvironmentControlsRow/WeatherButton");
@@ -271,6 +273,7 @@ public partial class BattleSceneController
                 ButtonIndex: MouseButton.Left,
                 Pressed: true
             } mouseButton &&
+            !IsPointInCommandMenu(mouseButton.GlobalPosition) &&
             _battleLogPanel?.Visible == true &&
             _battleLogPanel.GetGlobalRect().HasPoint(mouseButton.GlobalPosition) &&
             IsBattleLogVisuallyAboveTileInfoPanel(mouseButton.GlobalPosition);

@@ -264,7 +264,7 @@ public partial class BattleSceneController
 
     private void MarkUnitActedForAiOnly(BattleOccupantInfo unit)
     {
-        if ((IsDebugAiStepMode && IsCurrentTurnAiControlled()) || _isResolvingAlliedAiTurn)
+        if ((IsDebugAiStepMode && IsCurrentTurnAiControlled()) || _isResolvingAlliedAiTurn || _isResolvingCampaignAiTurn)
         {
             MarkUnitActed(unit);
         }
@@ -316,7 +316,7 @@ public partial class BattleSceneController
 
     private bool IsPlayerControllableCurrentTurnPiece(BattleOccupantInfo occupant)
     {
-        if (_isResolvingAlliedAiTurn || !IsCurrentTurnPiece(occupant))
+        if (_isResolvingAlliedAiTurn || _isResolvingCampaignAiTurn || !IsCurrentTurnPiece(occupant))
         {
             return false;
         }
@@ -361,7 +361,7 @@ public partial class BattleSceneController
 
     private void OnEndTurnButtonPressed()
     {
-        if (_isBattleFinished || IsTurnBannerInputLocked() || _isResolvingAlliedAiTurn)
+        if (_isBattleFinished || IsTurnBannerInputLocked() || _isResolvingAlliedAiTurn || _isResolvingCampaignAiTurn)
         {
             return;
         }
@@ -375,30 +375,42 @@ public partial class BattleSceneController
 
         if (HasPendingAlliedAiActions())
         {
-            ResolveAlliedAiTurnThenEndTurn();
+            ResolveAutomaticAiTurnThenEndTurn(alliedOnly: true);
             return;
         }
 
         CompleteCurrentTurn();
     }
 
-    private async void ResolveAlliedAiTurnThenEndTurn()
+    private void TryStartCampaignAiTurn()
     {
-        if (_isResolvingAlliedAiTurn || _isBattleFinished)
+        if (_activeCampaign != null && !_isBattleFinished && !IsTurnBannerInputLocked() &&
+            !_isFieldAiRoundStarted && IsCurrentTurnAiControlled() &&
+            !_isResolvingAlliedAiTurn && !_isResolvingCampaignAiTurn)
+        {
+            ResolveAutomaticAiTurnThenEndTurn(alliedOnly: false);
+        }
+    }
+
+    private async void ResolveAutomaticAiTurnThenEndTurn(bool alliedOnly)
+    {
+        if (_isResolvingAlliedAiTurn || _isResolvingCampaignAiTurn || _isBattleFinished)
         {
             return;
         }
 
-        _isResolvingAlliedAiTurn = true;
+        _isResolvingAlliedAiTurn = alliedOnly;
+        _isResolvingCampaignAiTurn = !alliedOnly;
         _alliedAiMovementAnimations = 0;
         _alliedAiVisualUntilMsec = 0;
         CancelCommandAction(clearSelection: true);
         HideCommandMenu();
-        AppendBattleLog(GetCurrentTurnSideName(), "AI", "Allied AI is resolving its remaining battle teams.");
+        AppendBattleLog(GetCurrentTurnSideName(), "AI", alliedOnly ? "Allied AI is resolving its remaining battle teams." : "AI is resolving its battle teams.");
         ConfigureHud();
         RefreshBattleLogPanel();
 
-        while (!_isBattleFinished && HasPendingAlliedAiActions())
+        bool HasPendingActions() => alliedOnly ? HasPendingAlliedAiActions() : GetAiActingBattlePieces().Any(entry => !HasUnitActed(entry.Occupant));
+        while (!_isBattleFinished && HasPendingActions())
         {
             var actedCountBefore = _actedByMarkerThisRound.Count;
             ExecuteOneAiAction();
@@ -408,7 +420,7 @@ public partial class BattleSceneController
             // retreat to remove its unit) before asking the next ally to act.
             for (var elapsed = 0.0; elapsed < 6.0 && !_isBattleFinished; elapsed += 0.1)
             {
-                if ((_actedByMarkerThisRound.Count > actedCountBefore || !HasPendingAlliedAiActions()) &&
+                if ((_actedByMarkerThisRound.Count > actedCountBefore || !HasPendingActions()) &&
                     _alliedAiMovementAnimations == 0 && Time.GetTicksMsec() >= _alliedAiVisualUntilMsec)
                 {
                     break;
@@ -437,12 +449,13 @@ public partial class BattleSceneController
         }
 
         _isResolvingAlliedAiTurn = false;
+        _isResolvingCampaignAiTurn = false;
         if (_isBattleFinished)
         {
             return;
         }
 
-        AppendBattleLog(GetCurrentTurnSideName(), "AI", "Allied AI actions complete; ending this side's turn.");
+        AppendBattleLog(GetCurrentTurnSideName(), "AI", alliedOnly ? "Allied AI actions complete; ending this side's turn." : "AI actions complete; ending this side's turn.");
         CompleteCurrentTurn();
     }
 
@@ -486,6 +499,7 @@ public partial class BattleSceneController
         _supplyUsedByMarkerThisTurn.Clear();
         _chargeUsedByMarkerThisTurn.Clear();
         _actedByMarkerThisRound.Clear();
+        if (_activeCampaign != null && _isFieldAiRoundStarted) RestoreCampaignAiControlledSides();
         _isFieldAiRoundStarted = false;
 
         if (_currentTurnSide == BattleTurnSide.TeamA)

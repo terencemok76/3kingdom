@@ -59,10 +59,7 @@ public partial class HudController
     private bool TryLaunchPlayerCampaignForCurrentMonth()
     {
         var campaign = GetPlayerCampaign();
-        if (campaign == null ||
-            campaign.Stage == CampaignStage.SiegePreparation ||
-            campaign.BattleDaysThisMonth != 0 ||
-            string.IsNullOrWhiteSpace(campaign.BattleSnapshotJson))
+        if (campaign == null || !BattleCampaignService.IsReadyForMonthlyPlayerBattle(campaign))
         {
             return false;
         }

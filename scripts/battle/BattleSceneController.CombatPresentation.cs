@@ -1083,6 +1083,7 @@ public partial class BattleSceneController
         if (_turnBanner == null || _turnBannerLabel == null)
         {
             SetTurnBannerActionLocked(false);
+            TryStartCampaignAiTurn();
             return;
         }
 
@@ -1109,6 +1110,7 @@ public partial class BattleSceneController
             // banner was visible. This also makes the next AI step available
             // only after the new turn has been presented.
             ConfigureHud();
+            TryStartCampaignAiTurn();
         }
     }
 

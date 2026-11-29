@@ -221,6 +221,12 @@
 
 ## 9. 目前已落地但尚未 signed off 的 Prototype 規則
 
+正式 Campaign 戰鬥切換至電腦控制方後，回合橫幅結束即逐隊自動執行 AI，等待移動與攻擊表現完成後自動結束回合；玩家同側的盟軍仍在玩家結束回合後行動。獨立戰場保留手動單步偵錯，Campaign 的偵錯單步回合結束後恢復正式攻守控制設定。
+
+存檔記錄保存時位於戰場或大地圖；大地圖上的跨月戰役即使保留戰場快照，讀檔仍回到大地圖。舊存檔沒有來源標記時，維持原有依快照判斷的相容行為。
+
+Campaign 戰場偵錯面板可切換模擬援軍入口受阻；此開關只影響援軍的戰場放置，不產生部隊或更改行軍時間。偵錯開關重新開放時會立即依正式升補與戰場放置規則重試；正常戰鬥仍在下一個戰鬥日重試。此偵錯設定不寫入存檔，重新載入後入口恢復正常。另一個「行軍援軍：剩 1 日」按鈕可縮短已在行軍的訂單，讓測試不必等待原本的 ETA；它不建立額外援軍。
+
 - 戰場為 `25x25` isometric grid，地表已使用外部 texture tileset。
 - 結構層目前仍是混合式：
   - 地表 / terrain / overlay 使用 `TileMapLayer`
@@ -765,7 +771,7 @@
 
 12. **已完成—勢力結果提示**：Gameplay 偵測到原本持有城市的勢力失去全部城市時，會在既有日誌之外以同戰報風格的 modal 顯示勢力滅亡；日誌、外交關係表與勢力顯示一律解析現任君主，不使用舊式 `xx軍` 後綴。多個勢力會依序顯示。玩家失去全部城市且沒有自由存活的流亡君主，或沒有存活的所屬武將而敗北時，顯示「遊戲敗北」modal；確認後隱藏地圖與 Gameplay HUD、恢復 Main Menu 與主選單音樂。若戰報仍在畫面上，結果提示會等戰報關閉後才顯示。
 
-13. **已完成—共用存檔欄位的 Campaign 戰役續戰**：獨立測試戰場不支援 Save／Load。Campaign battle 的選項面板以一個「儲存／讀取」入口開啟既有 `SaveLoadDialog.tscn`，使用 Gameplay 相同的 20 個欄位（`slot01.json` 至 `slot20.json`），開始選單亦可讀取所有欄位；視窗內保留選 slot、描述、儲存與讀取按鈕。視窗初次開啟會置中，標題列可拖曳，並限制於目前 viewport；dialog 會攔截滑鼠輸入，不能在其上操作地圖。儲存前將目前 `BattleSaveData` 寫入 active campaign 的 `BattleSnapshotJson`，再存完整 `WorldState`。從任何位置讀取一般 Gameplay slot 時維持 Gameplay；若 slot 內有玩家參與、未結束且含 snapshot 的 Campaign，會自動重新開啟對應戰場、套用 snapshot。戰鬥結束後仍按既有流程回 Gameplay 處理戰報與後續回合。所有 Save／Load slot list 與儲存詳情會標示「大地圖」或「戰役戰鬥」；類型由未結束 Campaign 的 snapshot 判定，不依賴玩家輸入的描述。
+13. **已完成—共用存檔欄位的 Campaign 戰役續戰**：獨立測試戰場不支援 Save／Load。Campaign battle 的選項面板以一個「儲存／讀取」入口開啟既有 `SaveLoadDialog.tscn`，使用 Gameplay 相同的 50 個欄位（`slot01.json` 至 `slot50.json`），開始選單亦可讀取所有欄位；視窗內保留選 slot、描述、儲存與讀取按鈕。視窗初次開啟會置中，標題列可拖曳，並限制於目前 viewport；dialog 會攔截滑鼠輸入，不能在其上操作地圖。儲存前將目前 `BattleSaveData` 寫入 active campaign 的 `BattleSnapshotJson`，再存完整 `WorldState`。從任何位置讀取一般 Gameplay slot 時維持 Gameplay；若 slot 內有玩家參與、未結束且含 snapshot 的 Campaign，會自動重新開啟對應戰場、套用 snapshot。戰鬥結束後仍按既有流程回 Gameplay 處理戰報與後續回合。所有 Save／Load slot list 與儲存詳情會標示「大地圖」或「戰役戰鬥」；類型依存檔來源判定，舊存檔則依未結束 Campaign 的 snapshot 判定，不依賴玩家輸入的描述。
 
 14. **已完成—玩家戰役撤退目的地對話框**：玩家帶武將戰隊抵達撤離區後，會以 `RetreatDestinationDialog.tscn` 顯示有效的來源己方城市及相鄰己方／無主城市；Field Battle 守方另會把目標城列為「退回城內防守：城市」，選擇後不會把部隊結算回大地圖，而是保留為同一 Campaign 的內城守軍。來源城市永遠優先列出為「返回來源城：城市」，每個其餘候選都是明確的「撤往：城市」按鈕，而非不可辨識的文字。使者借用盟軍步兵時亦開啟此對話框，但候選依使者的原勢力判定；選定城市只接回使者，盟軍步兵另行返還盟軍來源城。此候選集合同時由 `BattleCampaignService` 驗證與執行，AI 也使用相同規則。對話框沿用主遊戲深色面板、金棕標題列與指令按鈕樣式，初次置中、可拖曳並攔截戰場輸入。沒有合法目的地時不開啟空白選單，直接顯示「沒有可前往的城市，無法撤退。」
 

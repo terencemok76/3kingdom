@@ -103,7 +103,7 @@ public partial class BattleSceneController
         _attackableGrids.Clear();
         HideCommandMenu();
         PlayBattleMovementSfx(movedOccupant, sourceGrid, movePath);
-        var trackAlliedMovement = _isResolvingAlliedAiTurn;
+        var trackAlliedMovement = _isResolvingAlliedAiTurn || _isResolvingCampaignAiTurn;
         if (trackAlliedMovement) _alliedAiMovementAnimations++;
         ApplyMoveAnimation(
             movedOccupant,

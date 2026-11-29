@@ -13,7 +13,7 @@ public partial class BattleSceneController
         var debugAvailable = IsBattleDebugAvailable;
         var isAiSide = IsCurrentTurnAiControlled();
         var allActed = HaveAllActingBattlePiecesActed();
-        var turnActionsLocked = IsTurnBannerInputLocked();
+        var turnActionsLocked = IsTurnBannerInputLocked() || _isResolvingAlliedAiTurn || _isResolvingCampaignAiTurn;
 
         if (_battleOptionDebugButton != null)
         {
@@ -83,6 +83,22 @@ public partial class BattleSceneController
             _monthlyBattleLimitOneDayButton.TooltipText = BattleText(
                 "ui.battle.test_month_limit_1_day_hint",
                 "End the next completed battle day and continue next month.");
+        }
+
+        if (_reinforcementEntranceDebugButton != null)
+        {
+            _reinforcementEntranceDebugButton.Visible = _activeCampaign != null;
+            _reinforcementEntranceDebugButton.Disabled = _isBattleFinished || turnActionsLocked;
+            _reinforcementEntranceDebugButton.Text = _debugBlockReinforcementEntrances
+                ? BattleText("ui.battle.debug_entrance_blocked", "Reinforcement entrances: blocked")
+                : BattleText("ui.battle.debug_entrance_open", "Reinforcement entrances: open");
+        }
+        if (_reinforcementArrivalDebugButton != null)
+        {
+            _reinforcementArrivalDebugButton.Visible = _activeCampaign != null;
+            _reinforcementArrivalDebugButton.Disabled = _isBattleFinished || turnActionsLocked ||
+                _activeCampaign?.Reinforcements.Exists(order => order.Status == ThreeKingdom.Data.ReinforcementStatus.Traveling && order.RemainingBattleDays > 1) != true;
+            _reinforcementArrivalDebugButton.Text = BattleText("ui.battle.debug_reinforcements_one_day", "Reinforcements: 1 day");
         }
 
         if (_endTurnButton != null && (IsStandaloneBattleAiTest || IsDebugAiStepMode))
@@ -195,7 +211,7 @@ public partial class BattleSceneController
 
     private void OnEnableAiButtonPressed()
     {
-        if (!IsBattleDebugAvailable || _isBattleFinished || IsTurnBannerInputLocked())
+        if (!IsBattleDebugAvailable || _isBattleFinished || IsTurnBannerInputLocked() || _isResolvingAlliedAiTurn || _isResolvingCampaignAiTurn)
         {
             return;
         }
@@ -208,7 +224,7 @@ public partial class BattleSceneController
 
     private void OnDisableAiButtonPressed()
     {
-        if (!IsBattleDebugAvailable || _isBattleFinished || IsTurnBannerInputLocked())
+        if (!IsBattleDebugAvailable || _isBattleFinished || IsTurnBannerInputLocked() || _isResolvingAlliedAiTurn || _isResolvingCampaignAiTurn)
         {
             return;
         }
@@ -221,7 +237,7 @@ public partial class BattleSceneController
 
     private void OnStartRoundButtonPressed()
     {
-        if (!IsBattleDebugAvailable || _isFieldAiRoundStarted || _isBattleFinished || IsTurnBannerInputLocked())
+        if (!IsBattleDebugAvailable || _isFieldAiRoundStarted || _isBattleFinished || IsTurnBannerInputLocked() || _isResolvingAlliedAiTurn || _isResolvingCampaignAiTurn)
         {
             return;
         }
@@ -293,6 +309,31 @@ public partial class BattleSceneController
                 "log.debug_month_limit_1_day",
                 "Debug: the next completed battle day reaches this month's limit; the campaign will continue next month."));
         ConfigureHud();
+        ConfigureFieldAiTestControls();
+        RefreshBattleLogPanel();
+    }
+
+    private void OnReinforcementEntranceDebugButtonPressed()
+    {
+        if (_activeCampaign == null || _isBattleFinished || IsTurnBannerInputLocked() ||
+            _isResolvingAlliedAiTurn || _isResolvingCampaignAiTurn) return;
+        _debugBlockReinforcementEntrances = !_debugBlockReinforcementEntrances;
+        AppendBattleLog("Battle", "Debug", _debugBlockReinforcementEntrances
+            ? BattleText("log.debug_entrance_blocked", "Debug: reinforcement entrances blocked until reopened.")
+            : BattleText("log.debug_entrance_open", "Debug: reinforcement entrances reopened; retrying reserve deployment."));
+        if (!_debugBlockReinforcementEntrances) RetryCampaignReinforcementDeploymentForDebug();
+        ConfigureFieldAiTestControls();
+        RefreshBattleLogPanel();
+    }
+
+    private void OnReinforcementArrivalDebugButtonPressed()
+    {
+        if (_activeCampaign == null || _isBattleFinished || IsTurnBannerInputLocked() ||
+            _isResolvingAlliedAiTurn || _isResolvingCampaignAiTurn) return;
+        foreach (var order in _activeCampaign.Reinforcements)
+            if (order.Status == ThreeKingdom.Data.ReinforcementStatus.Traveling && order.RemainingBattleDays > 1)
+                order.RemainingBattleDays = 1;
+        AppendBattleLog("Battle", "Debug", BattleText("log.debug_reinforcements_one_day", "Debug: traveling reinforcements arrive after one battle day."));
         ConfigureFieldAiTestControls();
         RefreshBattleLogPanel();
     }

@@ -52,6 +52,14 @@ public partial class BattleSceneController
         {
             _monthlyBattleLimitOneDayButton.Pressed += OnMonthlyBattleLimitOneDayButtonPressed;
         }
+        if (_reinforcementEntranceDebugButton != null)
+        {
+            _reinforcementEntranceDebugButton.Pressed += OnReinforcementEntranceDebugButtonPressed;
+        }
+        if (_reinforcementArrivalDebugButton != null)
+        {
+            _reinforcementArrivalDebugButton.Pressed += OnReinforcementArrivalDebugButtonPressed;
+        }
 
         if (_timeButton != null)
         {
