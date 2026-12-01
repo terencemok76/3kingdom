@@ -60,6 +60,10 @@ public partial class BattleSceneController
         {
             _reinforcementArrivalDebugButton.Pressed += OnReinforcementArrivalDebugButtonPressed;
         }
+        if (_pauseCampaignAiDebugButton != null)
+        {
+            _pauseCampaignAiDebugButton.Pressed += OnPauseCampaignAiDebugButtonPressed;
+        }
 
         if (_timeButton != null)
         {

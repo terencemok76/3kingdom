@@ -232,6 +232,11 @@ internal sealed partial class AttackDialogController
             OnConfirmPressed();
             return;
         }
+        _defenseSupportTroops?.Apply();
+        _defenseRequestGold?.Apply();
+        _defenseRequestFood?.Apply();
+        _defensePromiseGold?.Apply();
+        _defensePromiseFood?.Apply();
         var sourceOption = _defenseSupportSource;
         if (sourceOption == null || sourceOption.Selected < 0 || _context.TurnManager?.World == null || _pendingDefenseCommand == null)
         {

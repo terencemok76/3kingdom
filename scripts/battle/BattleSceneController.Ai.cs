@@ -61,7 +61,24 @@ public partial class BattleSceneController
             return true;
         }
 
-        if (!TryGetAiPathEndpointToward(sourceGrid, unit, protectedEntry.Grid, out var destination, out _, out _) || destination == sourceGrid)
+        // Movement rules depend on the selected unit. Evaluate this ally's
+        // route to a free grid beside the occupied protected unit.
+        var previousUnit = _selectedUnit;
+        var previousGrid = _selectedUnitGrid;
+        _selectedUnit = unit;
+        _selectedUnitGrid = sourceGrid;
+        BattleGridKey destination;
+        bool hasRoute;
+        try
+        {
+            hasRoute = TryGetAiPathEndpointTowardEnemy(sourceGrid, unit, protectedEntry.Grid, out destination, out _, out _);
+        }
+        finally
+        {
+            _selectedUnit = previousUnit;
+            _selectedUnitGrid = previousGrid;
+        }
+        if (!hasRoute || destination == sourceGrid)
         {
             return false;
         }

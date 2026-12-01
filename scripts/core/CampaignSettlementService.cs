@@ -266,7 +266,12 @@ internal static class CampaignSettlementService
         var arrivedInvitations = campaign.Invitations.Where(invitation => invitation.Status == BattleInvitationStatus.Accepted &&
             campaign.Reinforcements.Any(order => order.FactionId == invitation.InvitedFactionId && order.Side == invitation.Side &&
                 HasArrivedSupport(campaign, order) &&
-                order.InvitationId == invitation.Id)).ToList();
+                (order.InvitationId == invitation.Id ||
+                 (order.InvitationId == 0 &&
+                  campaign.Invitations.Count(candidate => candidate.Status == BattleInvitationStatus.Accepted &&
+                      candidate.InvitedFactionId == invitation.InvitedFactionId && candidate.Side == invitation.Side) == 1 &&
+                  campaign.Reinforcements.Count(candidate => candidate.InvitationId == 0 &&
+                      candidate.FactionId == invitation.InvitedFactionId && candidate.Side == invitation.Side) == 1)))).ToList();
 
         ReturnUndeployedReinforcements(world, campaign, attackerWonCity);
         var deferredRulerSuccessions = new Dictionary<int, int>();

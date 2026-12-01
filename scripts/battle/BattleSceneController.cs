@@ -161,6 +161,8 @@ public partial class BattleSceneController : Node2D
     private Button? _monthlyBattleLimitOneDayButton;
     private Button? _reinforcementEntranceDebugButton;
     private Button? _reinforcementArrivalDebugButton;
+    private Button? _pauseCampaignAiDebugButton;
+    private bool _debugPauseCampaignAi;
     private Label? _aiRoundStatusLabel;
     private Button? _timeButton;
     private Button? _weatherButton;

@@ -100,6 +100,14 @@ public partial class BattleSceneController
                 _activeCampaign?.Reinforcements.Exists(order => order.Status == ThreeKingdom.Data.ReinforcementStatus.Traveling && order.RemainingBattleDays > 1) != true;
             _reinforcementArrivalDebugButton.Text = BattleText("ui.battle.debug_reinforcements_one_day", "Reinforcements: 1 day");
         }
+        if (_pauseCampaignAiDebugButton != null)
+        {
+            _pauseCampaignAiDebugButton.Visible = _activeCampaign != null;
+            _pauseCampaignAiDebugButton.Disabled = _isBattleFinished || turnActionsLocked;
+            _pauseCampaignAiDebugButton.Text = _debugPauseCampaignAi
+                ? BattleText("ui.battle.debug_enemy_ai_paused", "Enemy AI: paused (debug)")
+                : BattleText("ui.battle.debug_enemy_ai_running", "Enemy AI: automatic");
+        }
 
         if (_endTurnButton != null && (IsStandaloneBattleAiTest || IsDebugAiStepMode))
         {
@@ -324,6 +332,19 @@ public partial class BattleSceneController
         if (!_debugBlockReinforcementEntrances) RetryCampaignReinforcementDeploymentForDebug();
         ConfigureFieldAiTestControls();
         RefreshBattleLogPanel();
+    }
+
+    private void OnPauseCampaignAiDebugButtonPressed()
+    {
+        if (_activeCampaign == null || _isBattleFinished || IsTurnBannerInputLocked() ||
+            _isResolvingAlliedAiTurn || _isResolvingCampaignAiTurn) return;
+        _debugPauseCampaignAi = !_debugPauseCampaignAi;
+        AppendBattleLog("Battle", "Debug", _debugPauseCampaignAi
+            ? BattleText("log.debug_enemy_ai_paused", "Debug: enemy AI paused; end its turns manually.")
+            : BattleText("log.debug_enemy_ai_running", "Debug: enemy AI automatic turns resumed."));
+        ConfigureFieldAiTestControls();
+        RefreshBattleLogPanel();
+        if (!_debugPauseCampaignAi) TryStartCampaignAiTurn();
     }
 
     private void OnReinforcementArrivalDebugButtonPressed()

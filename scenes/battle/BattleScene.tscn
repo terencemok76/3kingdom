@@ -2738,6 +2738,16 @@ layout_mode = 2
 size_flags_horizontal = 3
 text = "Reinforcements: 1 day"
 
+[node name="PauseCampaignAiRow" type="HBoxContainer" parent="UiLayer/BattleDebugOverlay/Center/Panel/Margin/DebugRoot"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="PauseCampaignAiButton" type="Button" parent="UiLayer/BattleDebugOverlay/Center/Panel/Margin/DebugRoot/PauseCampaignAiRow"]
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Enemy AI: automatic"
+
 [node name="EnvironmentControlsRow" type="HBoxContainer" parent="UiLayer/BattleDebugOverlay/Center/Panel/Margin/DebugRoot" unique_id=284192184]
 layout_mode = 2
 size_flags_horizontal = 3

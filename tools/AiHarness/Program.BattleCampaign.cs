@@ -2315,6 +2315,20 @@ internal static partial class Program
                bothWorld.GetDiplomacyRelation(2, 3)!.TrustFromAToB == 62,
             "multiple arrived invitations", "aggregate delivered agreements and apply relation changes once");
         var mixedGoldBefore = mixedCity.Gold;
+        var legacyWorld = System.Text.Json.JsonSerializer.Deserialize<WorldState>(System.Text.Json.JsonSerializer.Serialize(world))!;
+        var legacyCampaign = legacyWorld.ActiveBattleCampaigns.Single();
+        legacyCampaign.Reinforcements.Single().InvitationId = 0;
+        BattleCampaignService.CompleteCampaign(legacyWorld, legacyCampaign, CampaignBattleSide.Defender);
+        var legacyContribution = legacyWorld.BattleReports.Single().ParticipantContributions.Single(item => item.FactionId == 3);
+        Assert(legacyContribution.RewardGold > 0 && legacyContribution.PromiseFulfilled && legacyContribution.RelationDelta == 8,
+            "legacy allied invitation settlement", "one unlinked legacy order matches its sole accepted invitation");
+        var ambiguousWorld = System.Text.Json.JsonSerializer.Deserialize<WorldState>(System.Text.Json.JsonSerializer.Serialize(mixedWorld))!;
+        var ambiguousCampaign = ambiguousWorld.ActiveBattleCampaigns.Single();
+        foreach (var order in ambiguousCampaign.Reinforcements) order.InvitationId = 0;
+        BattleCampaignService.CompleteCampaign(ambiguousWorld, ambiguousCampaign, CampaignBattleSide.Defender);
+        var ambiguousContribution = ambiguousWorld.BattleReports.Single().ParticipantContributions.Single(item => item.FactionId == 3);
+        Assert(ambiguousContribution.RewardGold == 0 && ambiguousContribution.RelationDelta == 0,
+            "ambiguous legacy invitations", "unlinked orders are not assigned when several invitations could match");
         BattleCampaignService.CompleteCampaign(mixedWorld, mixedCampaign, CampaignBattleSide.Defender);
         var mixedContribution = mixedWorld.BattleReports.Single().ParticipantContributions.Single(item => item.FactionId == 3);
         var unpaidWorld = System.Text.Json.JsonSerializer.Deserialize<WorldState>(System.Text.Json.JsonSerializer.Serialize(world))!;

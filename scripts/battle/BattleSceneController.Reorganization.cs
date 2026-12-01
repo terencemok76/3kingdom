@@ -131,6 +131,8 @@ public partial class BattleSceneController
         transfer.Pressed += () =>
         {
             if (_activeCampaign == null || from.Selected < 0 || to.Selected < 0) return;
+            active.Apply();
+            wounded.Apply();
             var activeCount = (int)active.Value;
             var woundedCount = (int)wounded.Value;
             if (!CampaignReorganizationRules.TryTransfer(_activeCampaign, factionId, teams[from.Selected], teams[to.Selected], activeCount, woundedCount, out _))

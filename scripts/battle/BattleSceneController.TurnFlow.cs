@@ -384,7 +384,7 @@ public partial class BattleSceneController
 
     private void TryStartCampaignAiTurn()
     {
-        if (_activeCampaign != null && !_isBattleFinished && !IsTurnBannerInputLocked() &&
+        if (_activeCampaign != null && !_debugPauseCampaignAi && !_isBattleFinished && !IsTurnBannerInputLocked() &&
             !_isFieldAiRoundStarted && IsCurrentTurnAiControlled() &&
             !_isResolvingAlliedAiTurn && !_isResolvingCampaignAiTurn)
         {

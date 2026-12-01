@@ -610,6 +610,17 @@ internal sealed partial class AttackDialogController : FloatingOverlayController
 
     private void OnConfirmPressed()
     {
+        // A button press can arrive before a SpinBox applies its edited text.
+        // Commit it before taking the deployment snapshot or reading supplies.
+        _goldSpinBox?.Apply();
+        _foodSpinBox?.Apply();
+        if (_deploymentList != null)
+        {
+            foreach (var spin in _deploymentList.FindChildren("*", "SpinBox", true, false).OfType<SpinBox>().ToArray())
+            {
+                if (GodotObject.IsInstanceValid(spin) && !spin.IsQueuedForDeletion()) spin.Apply();
+            }
+        }
         var dialogCity = GetDialogCityContext();
         if (_targetCityOption == null || dialogCity == null)
         {

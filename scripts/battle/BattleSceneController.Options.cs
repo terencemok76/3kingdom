@@ -342,6 +342,7 @@ public partial class BattleSceneController
             _monthlyBattleLimitOneDayButton,
             _reinforcementEntranceDebugButton,
             _reinforcementArrivalDebugButton,
+            _pauseCampaignAiDebugButton,
             _battleOptionSaveLoadButton,
             _battleOptionLanguageButton,
             _battleOptionDebugButton,
