@@ -89,6 +89,19 @@ internal static partial class Program
         Assert(declineInvitation.Status == BattleInvitationStatus.Declined && declineCampaign.Reinforcements.Count == 0 &&
                returning.Location == CampaignTeamLocation.Reserve && returning.AwaitingEnvoyReserveTroops && BattleCampaignService.IsOfficerCommitted(declineWorld, 203),
             "envoy response timing", "declined envoy returns to reserve and waits for troops");
+        var arrivingTeam = new CampaignBattleTeamData { Id = 1, FactionId = 2,
+            Side = CampaignBattleSide.Defender, ControllerType = returning.ControllerType, OfficerId = 204,
+            Location = CampaignTeamLocation.Traveling, ReinforcementOrderId = 1, OriginCityId = 8,
+            ActiveTroops = 400, MaximumTroops = 400 };
+        var arrivingOrder = new ReinforcementOrderData { Id = 1, FactionId = 2, Side = CampaignBattleSide.Defender,
+            SourceCityId = 8, Status = ReinforcementStatus.Traveling, RemainingBattleDays = 1 };
+        arrivingOrder.Teams.Add(arrivingTeam);
+        declineCampaign.Reinforcements.Add(arrivingOrder);
+        BattleCampaignService.AdvanceCompletedBattleDay(declineCampaign, declineWorld);
+        Assert(returning.ActiveTroops == 0 && returning.AwaitingEnvoyReserveTroops &&
+               arrivingTeam.OfficerId == 204 && arrivingTeam.ActiveTroops == 400 &&
+               arrivingTeam.Location == CampaignTeamLocation.Field && arrivingOrder.Status == ReinforcementStatus.Deployed,
+            "envoy return preserves reinforcement", "a returning envoy cannot take an arriving reinforcement's troops or commander");
         var donor = new CampaignBattleTeamData { Id = declineCampaign.Teams.Max(team => team.Id) + 1, FactionId = 2,
             Side = CampaignBattleSide.Defender, ControllerType = returning.ControllerType, OfficerId = 201,
             Location = CampaignTeamLocation.Reserve, OriginCityId = 8, ActiveTroops = 1200, MaximumTroops = 1200 };

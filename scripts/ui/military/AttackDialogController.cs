@@ -284,35 +284,36 @@ internal sealed partial class AttackDialogController : FloatingOverlayController
 
     protected override void OnOverlayContentReady(VBoxContainer root)
     {
-        _targetCityOption = root.GetNodeOrNull<OptionButton>("TargetCityRow/TargetCityOption");
-        _targetCityMapButton = root.GetNodeOrNull<Button>("TargetCityRow/TargetCityMapButton");
+        var body = root.GetNode<VBoxContainer>("BodyScroll/Body");
+        _targetCityOption = body.GetNodeOrNull<OptionButton>("TargetCityRow/TargetCityOption");
+        _targetCityMapButton = body.GetNodeOrNull<Button>("TargetCityRow/TargetCityMapButton");
         _attackAdviceButton = root.GetNodeOrNull<Button>("ConfirmRow/AttackAdviceButton");
-        _defenderPlanRow = root.GetNodeOrNull<HBoxContainer>("DefenderPlanRow");
-        _defenderPlanLabel = root.GetNodeOrNull<Label>("DefenderPlanRow/DefenderPlanLabel");
-        _defenderPlanOption = root.GetNodeOrNull<OptionButton>("DefenderPlanRow/DefenderPlanOption");
-        _defenseSupportRow = root.GetNodeOrNull<HBoxContainer>("DefenseSupportRow");
-        _defenseSupportLabel = root.GetNodeOrNull<Label>("DefenseSupportRow/DefenseSupportLabel");
-        _defenseSupportSource = root.GetNodeOrNull<OptionButton>("DefenseSupportRow/DefenseSupportSource");
-        _defenseSupportTroops = root.GetNodeOrNull<SpinBox>("DefenseSupportRow/DefenseSupportTroops");
-        _defenseRequestResources = root.GetNodeOrNull<HBoxContainer>("DefenseRequestResources");
-        _defenseRequestGold = root.GetNodeOrNull<SpinBox>("DefenseRequestResources/Gold");
-        _defenseRequestFood = root.GetNodeOrNull<SpinBox>("DefenseRequestResources/Food");
-        _defenseSupportAddButton = root.GetNodeOrNull<Button>("DefenseSupportRow/DefenseSupportAddButton");
-        _defenseSupportRemoveButton = root.GetNodeOrNull<Button>("DefenseSupportRow/DefenseSupportRemoveButton");
-        _defenseSupportSummary = root.GetNodeOrNull<Label>("DefenseSupportSummary");
-        _defensePromiseRow = root.GetNodeOrNull<HBoxContainer>("DefensePromiseRow");
-        _defensePromiseLabel = root.GetNodeOrNull<Label>("DefensePromiseRow/DefensePromiseLabel");
-        _defensePromiseGold = root.GetNodeOrNull<SpinBox>("DefensePromiseRow/DefensePromiseGold");
-        _defensePromiseFood = root.GetNodeOrNull<SpinBox>("DefensePromiseRow/DefensePromiseFood");
-        _defenseMessengerRow = root.GetNodeOrNull<HBoxContainer>("DefenseMessengerRow");
-        _defenseMessengerLabel = root.GetNodeOrNull<Label>("DefenseMessengerRow/DefenseMessengerLabel");
-        _defenseMessengerOption = root.GetNodeOrNull<OptionButton>("DefenseMessengerRow/DefenseMessengerOption");
-        _defenseResponseEstimate = root.GetNodeOrNull<Label>("DefenseResponseEstimate");
-        _goldSpinBox = root.GetNodeOrNull<SpinBox>("GoldRow/GoldSpinBox");
-        _foodSpinBox = root.GetNodeOrNull<SpinBox>("FoodRow/FoodSpinBox");
-        _officerList = root.GetNodeOrNull<Tree>("OfficerTable");
-        _deploymentList = root.GetNodeOrNull<VBoxContainer>("DeploymentScroll/DeploymentList");
-        _deploymentSummaryLabel = root.GetNodeOrNull<Label>("DeploymentSummaryLabel");
+        _defenderPlanRow = body.GetNodeOrNull<HBoxContainer>("DefenderPlanRow");
+        _defenderPlanLabel = body.GetNodeOrNull<Label>("DefenderPlanRow/DefenderPlanLabel");
+        _defenderPlanOption = body.GetNodeOrNull<OptionButton>("DefenderPlanRow/DefenderPlanOption");
+        _defenseSupportRow = body.GetNodeOrNull<HBoxContainer>("DefenseSupportRow");
+        _defenseSupportLabel = body.GetNodeOrNull<Label>("DefenseSupportRow/DefenseSupportLabel");
+        _defenseSupportSource = body.GetNodeOrNull<OptionButton>("DefenseSupportRow/DefenseSupportSource");
+        _defenseSupportTroops = body.GetNodeOrNull<SpinBox>("DefenseSupportRow/DefenseSupportTroops");
+        _defenseRequestResources = body.GetNodeOrNull<HBoxContainer>("DefenseRequestResources");
+        _defenseRequestGold = body.GetNodeOrNull<SpinBox>("DefenseRequestResources/Gold");
+        _defenseRequestFood = body.GetNodeOrNull<SpinBox>("DefenseRequestResources/Food");
+        _defenseSupportAddButton = body.GetNodeOrNull<Button>("DefenseSupportRow/DefenseSupportAddButton");
+        _defenseSupportRemoveButton = body.GetNodeOrNull<Button>("DefenseSupportRow/DefenseSupportRemoveButton");
+        _defenseSupportSummary = body.GetNodeOrNull<Label>("DefenseSupportSummary");
+        _defensePromiseRow = body.GetNodeOrNull<HBoxContainer>("DefensePromiseRow");
+        _defensePromiseLabel = body.GetNodeOrNull<Label>("DefensePromiseRow/DefensePromiseLabel");
+        _defensePromiseGold = body.GetNodeOrNull<SpinBox>("DefensePromiseRow/DefensePromiseGold");
+        _defensePromiseFood = body.GetNodeOrNull<SpinBox>("DefensePromiseRow/DefensePromiseFood");
+        _defenseMessengerRow = body.GetNodeOrNull<HBoxContainer>("DefenseMessengerRow");
+        _defenseMessengerLabel = body.GetNodeOrNull<Label>("DefenseMessengerRow/DefenseMessengerLabel");
+        _defenseMessengerOption = body.GetNodeOrNull<OptionButton>("DefenseMessengerRow/DefenseMessengerOption");
+        _defenseResponseEstimate = body.GetNodeOrNull<Label>("DefenseResponseEstimate");
+        _goldSpinBox = body.GetNodeOrNull<SpinBox>("GoldRow/GoldSpinBox");
+        _foodSpinBox = body.GetNodeOrNull<SpinBox>("FoodRow/FoodSpinBox");
+        _officerList = body.GetNodeOrNull<Tree>("OfficerTable");
+        _deploymentList = body.GetNodeOrNull<VBoxContainer>("DeploymentScroll/DeploymentList");
+        _deploymentSummaryLabel = body.GetNodeOrNull<Label>("DeploymentSummaryLabel");
         _warningLabel = root.GetNodeOrNull<Label>("WarningLabel");
         _confirmButton = root.GetNodeOrNull<Button>("ConfirmRow/ConfirmButton");
 
@@ -645,6 +646,16 @@ internal sealed partial class AttackDialogController : FloatingOverlayController
             };
             SetWarning(warning);
             ShowOverlay();
+            return;
+        }
+        if (_editingDomesticReinforcement && allocation.Total > 0 &&
+            dialogCity.Troops - allocation.Total < BattleCampaignService.MinimumCityGarrison)
+        {
+            var cityName = _context.Localization?.GetCityName(dialogCity) ?? dialogCity.Name;
+            var remaining = dialogCity.Troops - allocation.Total;
+            SetWarning(_context.Localization?.Format("cmd.attack.reinforcement_minimum_garrison",
+                cityName, allocation.Total, remaining, BattleCampaignService.MinimumCityGarrison)
+                ?? $"{cityName}: {remaining} troops would remain; the minimum garrison is {BattleCampaignService.MinimumCityGarrison}.");
             return;
         }
         if (_dialogMode == DialogMode.Defense)

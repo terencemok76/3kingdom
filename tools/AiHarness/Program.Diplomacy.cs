@@ -10,6 +10,29 @@ namespace AiHarness;
 
 internal static partial class Program
 {
+    private static void RunAiAttackTreatyTest()
+    {
+        foreach (var status in new[] { DiplomacyStatusType.Alliance, DiplomacyStatusType.Truce, DiplomacyStatusType.Neutral })
+        {
+            var world = TestHelpers.World();
+            world.Cities.Add(TestHelpers.City(1, "StrongCity", 1, 2000, 5000, 9000, new[] { 101 }, new[] { 2 }));
+            world.Cities.Add(TestHelpers.City(2, "WeakCity", 2, 1000, 1000, 300, new[] { 201 }, new[] { 1 }));
+            world.Officers.Add(TestHelpers.Officer(101, "Attacker", 1));
+            world.Officers.Add(TestHelpers.Officer(201, "Neighbor", 2));
+            world.Factions.Add(TestHelpers.Faction(1, "AI", false, 101, new[] { 101 }));
+            world.Factions.Add(TestHelpers.Faction(2, "Neighbor", false, 201, new[] { 201 }));
+            var relation = new DiplomacyRelationData { FactionAId = 1, FactionBId = 2, Status = status, RemainingMonths = 12, RelationScore = 100 };
+            world.DiplomacyRelations.Add(relation);
+
+            _ = CreateServices(world).Ai.RunSingleCityDecision(1, 1);
+
+            var attacked = world.PendingCommands.Any(command => command.Type == CommandType.Attack && command.TargetCityId == 2);
+            Assert(attacked == (status == DiplomacyStatusType.Neutral), "AI respects attack treaties", $"status={status}, attacked={attacked}");
+            if (status != DiplomacyStatusType.Neutral)
+                Assert(relation.Status == status && relation.RemainingMonths == 12, "AI preserves treaty", $"status={status}");
+        }
+    }
+
     private static void RunAiDefensiveDiplomacyTruceTest()
     {
         var world = TestHelpers.World();

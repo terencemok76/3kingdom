@@ -373,7 +373,10 @@ public static class BattleCampaignService
         {
             if (envoy.ActiveTroops > 0) { envoy.AwaitingEnvoyReserveTroops = false; continue; }
             var donors = CampaignReorganizationRules.GetEligibleTeams(campaign, envoy.FactionId, envoy.ControllerType)
-                .Where(team => team != envoy && team.Side == envoy.Side && team.Location == CampaignTeamLocation.Reserve && team.ActiveTroops > 0)
+                // An arriving reinforcement must retain its commander and entry
+                // rules; it is not an unassigned reserve for a returning envoy.
+                .Where(team => team != envoy && team.Side == envoy.Side && team.Location == CampaignTeamLocation.Reserve &&
+                    team.ReinforcementOrderId == 0 && team.ActiveTroops > 0)
                 .OrderByDescending(team => team.ActiveTroops).ThenBy(team => team.Id).ToList();
             if (donors.Count == 0) continue;
             envoy.TroopType = donors[0].TroopType;

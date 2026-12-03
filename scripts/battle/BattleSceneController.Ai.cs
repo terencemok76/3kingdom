@@ -17,14 +17,34 @@ public partial class BattleSceneController
             return false;
         }
 
-        if (CalculateAttackableGrids(sourceGrid, unit).Contains(targetGrid) &&
-            TryGetAiOrdinaryAttackTarget(targetGrid, unit.TeamName, out _))
+        var targetHasEnemy = TryGetAiOrdinaryAttackTarget(targetGrid, unit.TeamName, out _);
+        if (targetHasEnemy && CalculateAttackableGrids(sourceGrid, unit).Contains(targetGrid))
         {
             AppendBattleLog(unit, "Cooperation", $"Ally attacks the requested area at {targetGrid}.");
             return TryExecuteAiAttack(sourceGrid, unit, targetGrid, 0, 0);
         }
 
-        if (!TryGetAiPathEndpointToward(sourceGrid, unit, targetGrid, out var destination, out _, out _) || destination == sourceGrid)
+        // Pathfinding uses the selected unit for movement rules; AI actions do
+        // not otherwise select the ally that received the objective.
+        var previousUnit = _selectedUnit;
+        var previousGrid = _selectedUnitGrid;
+        _selectedUnit = unit;
+        _selectedUnitGrid = sourceGrid;
+        BattleGridKey destination;
+        bool hasRoute;
+        try
+        {
+            hasRoute = targetHasEnemy
+                ? TryGetAiPathEndpointTowardEnemy(sourceGrid, unit, targetGrid, out destination, out _, out _)
+                : TryGetAiPathEndpointToward(sourceGrid, unit, targetGrid, out destination, out _, out _);
+        }
+        finally
+        {
+            _selectedUnit = previousUnit;
+            _selectedUnitGrid = previousGrid;
+        }
+
+        if (!hasRoute || destination == sourceGrid)
         {
             return false;
         }

@@ -579,10 +579,9 @@ public partial class BattleSceneController
             return false;
         }
 
-        // Allied infantry must create an entrance when the city is sealed;
-        // otherwise the generic enemy pursuit can lead them along the wall.
-        var alliedNeedsBreach = BattleAiSiegePlanner.NeedsAlliedBreach(_isResolvingAlliedAiTurn,
-            _isResolvingAlliedAiTurn && HasBreachedCityGate());
+        // Attackers need an entrance when the city is sealed; otherwise
+        // generic enemy pursuit can lead them back and forth along the wall.
+        var sealedGateNeedsBreach = BattleAiSiegePlanner.NeedsSealedGateBreach(HasBreachedCityGate());
 
         var breachActions = new List<(BattleGridKey Source, BattleOccupantInfo Unit, BattleGridKey Gate, int Damage, int Score)>();
         foreach (var attacker in candidates.Where(candidate => IsAttackerPiece(candidate.Occupant)))
@@ -608,8 +607,8 @@ public partial class BattleSceneController
                 var defenderRepair = GetAiDefenderGateRepairPotential(gateGrid);
                 var isUnit = attacker.Occupant.Category == CategoryUnit;
                 if (!BattleAiSiegePlanner.CanAttackGate(isRam, isUnit,
-                    alliedNeedsBreach && isUnit && IsOutsideCityWall(attacker.Grid.Grid),
-                    alliedNeedsBreach, turnsToBreach, damage, defenderRepair))
+                    sealedGateNeedsBreach && isUnit && IsOutsideCityWall(attacker.Grid.Grid),
+                    sealedGateNeedsBreach, turnsToBreach, damage, defenderRepair))
                 {
                     continue;
                 }
@@ -635,7 +634,7 @@ public partial class BattleSceneController
 
         var ramMoves = new List<(BattleGridKey Source, BattleOccupantInfo Ram, BattleGridKey Destination, BattleGridKey Gate, int PathEnergy, int PathSteps, int Score)>();
         foreach (var ram in candidates.Where(candidate => IsAttackerPiece(candidate.Occupant) &&
-                     (candidate.Occupant.TroopType == TroopRam || (alliedNeedsBreach &&
+                     (candidate.Occupant.TroopType == TroopRam || (sealedGateNeedsBreach &&
                       BattleAiSiegePlanner.CanApproachGate(false,
                          candidate.Occupant.Category == CategoryUnit, IsOutsideCityWall(candidate.Grid.Grid),
                          true, CanUseAttackCommand(candidate.Occupant), GetStructureAttackDamage(candidate.Occupant))))))

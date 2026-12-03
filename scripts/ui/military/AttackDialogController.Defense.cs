@@ -299,6 +299,7 @@ internal sealed partial class AttackDialogController
 
     private void SaveDomesticDefenseReinforcement(List<AttackOfficerDeploymentData> deployments)
     {
+        SetWarning(string.Empty);
         UpsertDefenseReinforcement(new DefenseReinforcementRequestData
         {
             SourceCityId = _domesticReinforcementSourceCityId > 0 ? _domesticReinforcementSourceCityId : GetDialogCityContext()?.Id ?? 0,

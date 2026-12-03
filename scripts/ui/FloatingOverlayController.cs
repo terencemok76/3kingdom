@@ -269,7 +269,7 @@ internal abstract class FloatingOverlayController
         _keepCenteredDuringInitialLayout = false;
     }
 
-    private static void ApplyOverlayInputThemes(Node root)
+    internal static void ApplyOverlayInputThemes(Node root)
     {
         foreach (var optionButton in EnumerateDescendants<OptionButton>(root))
         {

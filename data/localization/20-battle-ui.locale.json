@@ -297,7 +297,7 @@
 	"ui.battle.reinforcement_side": { "zhHant": "{0}援軍", "en": "{0} reinforcements" },
 	"ui.battle.reinforcement_team": { "zhHant": "{0}/{1} {2:N0}", "en": "{0}/{1} {2:N0}" },
 	"ui.battle.reinforcement_arrived": { "zhHant": "{0}抵達！\n{1}", "en": "{0} arrived!\n{1}" },
-	"ui.battle.reinforcement_arrival_batch": { "zhHant": "援軍抵達（{0} 支）\n{1}", "en": "Reinforcements arrived ({0})\n{1}" },
+	"ui.battle.reinforcement_arrival_batch": { "zhHant": "援助抵達（{0} 批）\n{1}", "en": "Reinforcements arrived ({0})\n{1}" },
 	"ui.battle.reinforcement_arrival_group": { "zhHant": "{0}：{1}", "en": "{0}: {1}" },
 	"log.campaign.reinforcement_arrived": { "zhHant": "援軍抵達戰區：{0}；戰隊：{1}；金 {2:N0}、糧 {3:N0}。", "en": "Reinforcements arrived: {0}; teams: {1}; gold {2:N0}, food {3:N0}." },
 	"log.campaign.reinforcement_resources_applied": { "zhHant": "援軍軍資已併入：金 {0:N0} + {1:N0} = {2:N0}；糧 {3:N0} + {4:N0} = {5:N0}。", "en": "Reinforcement supplies applied: gold {0:N0} + {1:N0} = {2:N0}; food {3:N0} + {4:N0} = {5:N0}." },

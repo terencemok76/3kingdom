@@ -3,6 +3,7 @@ using System.Linq;
 using Godot;
 using ThreeKingdom.Core;
 using ThreeKingdom.Data;
+using ThreeKingdom.UI;
 
 namespace ThreeKingdom.Battle;
 
@@ -23,15 +24,21 @@ public partial class BattleSceneController
         var shade = new ColorRect { Color = new Color(0, 0, 0, 0.72f), MouseFilter = Control.MouseFilterEnum.Stop };
         shade.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         _reorganizationLayer.AddChild(shade);
-        var center = new CenterContainer();
+        var center = new CenterContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
         center.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         _reorganizationLayer.AddChild(center);
-        var panel = new PanelContainer { CustomMinimumSize = new Vector2(600, 0) };
-        center.AddChild(panel);
+        var host = new Control { CustomMinimumSize = new Vector2(720, 0), MouseFilter = Control.MouseFilterEnum.Ignore };
+        center.AddChild(host);
+        var panel = new PanelContainer { MouseFilter = Control.MouseFilterEnum.Stop };
+        panel.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+        host.AddChild(panel);
         var box = new VBoxContainer();
         box.AddThemeConstantOverride("separation", 10);
         panel.AddChild(box);
-        box.AddChild(new Label { Text = BattleText("ui.battle.reorganize", "Reorganize troops"), HorizontalAlignment = HorizontalAlignment.Center });
+        var title = new Label { Text = BattleText("ui.battle.reorganize", "Reorganize troops"), HorizontalAlignment = HorizontalAlignment.Center };
+        title.AddThemeFontSizeOverride("font_size", 22);
+        title.AddThemeColorOverride("font_color", new Color(0.94f, 0.86f, 0.68f));
+        box.AddChild(title);
         box.AddChild(new Label { Text = BattleText("ui.battle.reorganize_hint", "Transfer between compatible teams."), AutowrapMode = TextServer.AutowrapMode.WordSmart, CustomMinimumSize = new Vector2(580, 0) });
         var from = new OptionButton { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         var to = new OptionButton { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
@@ -148,5 +155,13 @@ public partial class BattleSceneController
         var done = new Button { Text = BattleText("ui.battle.reorganize_done", "Done"), SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         done.Pressed += () => { _reorganizationLayer?.QueueFree(); _reorganizationLayer = null; if (_campaignDecisionPanel != null) _campaignDecisionPanel.Visible = true; };
         buttons.AddChild(transfer); buttons.AddChild(done); box.AddChild(buttons);
+        transfer.CustomMinimumSize = new Vector2(0, 42);
+        done.CustomMinimumSize = new Vector2(0, 42);
+        ApplyBattleOptionButtonStyle(transfer);
+        ApplyBattleOptionButtonStyle(done);
+        StrategyPanelChrome.Apply(panel);
+        FloatingOverlayController.ApplyOverlayInputThemes(panel);
+        host.CustomMinimumSize = new Vector2(720, panel.GetCombinedMinimumSize().Y);
+        panel.Resized += () => StrategyPanelChrome.Sync(panel);
     }
 }

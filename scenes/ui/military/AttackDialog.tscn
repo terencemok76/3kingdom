@@ -137,197 +137,208 @@ theme_override_styles/normal = SubResource("StyleBoxFlat_title_button_normal")
 theme_override_styles/hover = SubResource("StyleBoxFlat_title_button_hover")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_title_button_pressed")
 
-[node name="TargetCityRow" type="HBoxContainer" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot"]
+[node name="BodyScroll" type="ScrollContainer" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="Body" type="VBoxContainer" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot/BodyScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 10
+
+[node name="TargetCityRow" type="HBoxContainer" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot/BodyScroll/Body"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 8
 
-[node name="TargetCityLabel" type="Label" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot/TargetCityRow"]
+[node name="TargetCityLabel" type="Label" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot/BodyScroll/Body/TargetCityRow"]
 custom_minimum_size = Vector2(84, 0)
 layout_mode = 2
 text = "Target City"
 vertical_alignment = 1
 
-[node name="TargetCityOption" type="OptionButton" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot/TargetCityRow"]
+[node name="TargetCityOption" type="OptionButton" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot/BodyScroll/Body/TargetCityRow"]
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="TargetCityMapButton" type="Button" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot/TargetCityRow"]
+[node name="TargetCityMapButton" type="Button" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot/BodyScroll/Body/TargetCityRow"]
 custom_minimum_size = Vector2(72, 0)
 layout_mode = 2
 focus_mode = 0
 text = "地圖"
 
-[node name="DefenderPlanRow" type="HBoxContainer" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot"]
+[node name="DefenderPlanRow" type="HBoxContainer" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot/BodyScroll/Body"]
 visible = false
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 8
 
-[node name="DefenderPlanLabel" type="Label" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot/DefenderPlanRow"]
+[node name="DefenderPlanLabel" type="Label" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot/BodyScroll/Body/DefenderPlanRow"]
 custom_minimum_size = Vector2(84, 0)
 layout_mode = 2
 text = "Defense Plan"
 vertical_alignment = 1
 
-[node name="DefenderPlanOption" type="OptionButton" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot/DefenderPlanRow"]
+[node name="DefenderPlanOption" type="OptionButton" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot/BodyScroll/Body/DefenderPlanRow"]
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="DefenseSupportRow" type="HBoxContainer" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot"]
+[node name="DefenseSupportRow" type="HBoxContainer" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot/BodyScroll/Body"]
 visible = false
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 8
 
-[node name="DefenseSupportLabel" type="Label" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot/DefenseSupportRow"]
+[node name="DefenseSupportLabel" type="Label" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot/BodyScroll/Body/DefenseSupportRow"]
 custom_minimum_size = Vector2(84, 0)
 layout_mode = 2
 text = "Reinforce"
 vertical_alignment = 1
 
-[node name="DefenseSupportSource" type="OptionButton" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot/DefenseSupportRow"]
+[node name="DefenseSupportSource" type="OptionButton" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot/BodyScroll/Body/DefenseSupportRow"]
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="DefenseSupportTroops" type="SpinBox" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot/DefenseSupportRow"]
+[node name="DefenseSupportTroops" type="SpinBox" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot/BodyScroll/Body/DefenseSupportRow"]
 custom_minimum_size = Vector2(88, 0)
 layout_mode = 2
 rounded = true
 
-[node name="DefenseSupportAddButton" type="Button" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot/DefenseSupportRow"]
+[node name="DefenseSupportAddButton" type="Button" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot/BodyScroll/Body/DefenseSupportRow"]
 custom_minimum_size = Vector2(90, 0)
 layout_mode = 2
 text = "Add"
 
-[node name="DefenseSupportRemoveButton" type="Button" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot/DefenseSupportRow"]
+[node name="DefenseSupportRemoveButton" type="Button" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot/BodyScroll/Body/DefenseSupportRow"]
 layout_mode = 2
 text = "Remove"
 
-[node name="DefensePromiseRow" type="HBoxContainer" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot"]
+[node name="DefensePromiseRow" type="HBoxContainer" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot/BodyScroll/Body"]
 visible = false
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 8
 
-[node name="DefenseRequestResources" type="HBoxContainer" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot"]
+[node name="DefenseRequestResources" type="HBoxContainer" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot/BodyScroll/Body"]
 visible = false
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 8
 
-[node name="Label" type="Label" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot/DefenseRequestResources"]
+[node name="Label" type="Label" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot/BodyScroll/Body/DefenseRequestResources"]
 custom_minimum_size = Vector2(84, 0)
 layout_mode = 2
 
-[node name="Gold" type="SpinBox" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot/DefenseRequestResources"]
+[node name="Gold" type="SpinBox" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot/BodyScroll/Body/DefenseRequestResources"]
 custom_minimum_size = Vector2(110, 0)
 layout_mode = 2
 max_value = 999999.0
 rounded = true
 
-[node name="Food" type="SpinBox" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot/DefenseRequestResources"]
+[node name="Food" type="SpinBox" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot/BodyScroll/Body/DefenseRequestResources"]
 custom_minimum_size = Vector2(110, 0)
 layout_mode = 2
 max_value = 999999.0
 rounded = true
 
-[node name="DefensePromiseLabel" type="Label" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot/DefensePromiseRow"]
+[node name="DefensePromiseLabel" type="Label" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot/BodyScroll/Body/DefensePromiseRow"]
 custom_minimum_size = Vector2(84, 0)
 layout_mode = 2
 text = "Promise"
 vertical_alignment = 1
 
-[node name="DefensePromiseGold" type="SpinBox" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot/DefensePromiseRow"]
+[node name="DefensePromiseGold" type="SpinBox" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot/BodyScroll/Body/DefensePromiseRow"]
 custom_minimum_size = Vector2(110, 0)
 layout_mode = 2
 rounded = true
 
-[node name="DefensePromiseFood" type="SpinBox" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot/DefensePromiseRow"]
+[node name="DefensePromiseFood" type="SpinBox" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot/BodyScroll/Body/DefensePromiseRow"]
 custom_minimum_size = Vector2(110, 0)
 layout_mode = 2
 rounded = true
 
-[node name="DefenseMessengerRow" type="HBoxContainer" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot"]
+[node name="DefenseMessengerRow" type="HBoxContainer" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot/BodyScroll/Body"]
 visible = false
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 8
 
-[node name="DefenseMessengerLabel" type="Label" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot/DefenseMessengerRow"]
+[node name="DefenseMessengerLabel" type="Label" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot/BodyScroll/Body/DefenseMessengerRow"]
 custom_minimum_size = Vector2(84, 0)
 layout_mode = 2
 text = "Envoy"
 vertical_alignment = 1
 
-[node name="DefenseMessengerOption" type="OptionButton" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot/DefenseMessengerRow"]
+[node name="DefenseMessengerOption" type="OptionButton" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot/BodyScroll/Body/DefenseMessengerRow"]
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="DefenseResponseEstimate" type="Label" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot"]
+[node name="DefenseResponseEstimate" type="Label" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot/BodyScroll/Body"]
 visible = false
 layout_mode = 2
 autowrap_mode = 3
 
-[node name="DefenseSupportSummary" type="Label" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot"]
+[node name="DefenseSupportSummary" type="Label" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot/BodyScroll/Body"]
 visible = false
 layout_mode = 2
 autowrap_mode = 3
 
-[node name="TroopsRow" type="HBoxContainer" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot"]
+[node name="TroopsRow" type="HBoxContainer" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot/BodyScroll/Body"]
 visible = false
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 8
 
-[node name="TroopsLabel" type="Label" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot/TroopsRow"]
+[node name="TroopsLabel" type="Label" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot/BodyScroll/Body/TroopsRow"]
 custom_minimum_size = Vector2(84, 0)
 layout_mode = 2
 text = "Troops"
 vertical_alignment = 1
 
-[node name="TroopsSpinBox" type="SpinBox" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot/TroopsRow"]
+[node name="TroopsSpinBox" type="SpinBox" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot/BodyScroll/Body/TroopsRow"]
 layout_mode = 2
 size_flags_horizontal = 3
 rounded = true
 
-[node name="GoldRow" type="HBoxContainer" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot"]
+[node name="GoldRow" type="HBoxContainer" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot/BodyScroll/Body"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 8
 
-[node name="GoldLabel" type="Label" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot/GoldRow"]
+[node name="GoldLabel" type="Label" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot/BodyScroll/Body/GoldRow"]
 custom_minimum_size = Vector2(84, 0)
 layout_mode = 2
 text = "Gold"
 vertical_alignment = 1
 
-[node name="GoldSpinBox" type="SpinBox" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot/GoldRow"]
+[node name="GoldSpinBox" type="SpinBox" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot/BodyScroll/Body/GoldRow"]
 layout_mode = 2
 size_flags_horizontal = 3
 rounded = true
 
-[node name="FoodRow" type="HBoxContainer" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot"]
+[node name="FoodRow" type="HBoxContainer" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot/BodyScroll/Body"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 8
 
-[node name="FoodLabel" type="Label" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot/FoodRow"]
+[node name="FoodLabel" type="Label" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot/BodyScroll/Body/FoodRow"]
 custom_minimum_size = Vector2(84, 0)
 layout_mode = 2
 text = "Food"
 vertical_alignment = 1
 
-[node name="FoodSpinBox" type="SpinBox" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot/FoodRow"]
+[node name="FoodSpinBox" type="SpinBox" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot/BodyScroll/Body/FoodRow"]
 layout_mode = 2
 size_flags_horizontal = 3
 rounded = true
 
-[node name="OfficerListLabel" type="Label" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot"]
+[node name="OfficerListLabel" type="Label" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot/BodyScroll/Body"]
 layout_mode = 2
 text = "Officers"
 
-[node name="OfficerTable" type="Tree" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot"]
+[node name="OfficerTable" type="Tree" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot/BodyScroll/Body"]
 custom_minimum_size = Vector2(0, 150)
 layout_mode = 2
 size_flags_horizontal = 3
@@ -335,16 +346,16 @@ column_titles_visible = true
 hide_root = true
 select_mode = 1
 
-[node name="DeploymentListLabel" type="Label" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot"]
+[node name="DeploymentListLabel" type="Label" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot/BodyScroll/Body"]
 layout_mode = 2
 text = "Troop Deployment"
 
-[node name="DeploymentScroll" type="ScrollContainer" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot"]
+[node name="DeploymentScroll" type="ScrollContainer" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot/BodyScroll/Body"]
 custom_minimum_size = Vector2(0, 120)
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="DeploymentList" type="VBoxContainer" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot/DeploymentScroll"]
+[node name="DeploymentList" type="VBoxContainer" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot/BodyScroll/Body/DeploymentScroll"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 8
@@ -357,7 +368,7 @@ size_flags_horizontal = 3
 text = "Warning"
 autowrap_mode = 3
 
-[node name="DeploymentSummaryLabel" type="Label" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot"]
+[node name="DeploymentSummaryLabel" type="Label" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot/BodyScroll/Body"]
 layout_mode = 2
 text = "Deployment Summary"
 autowrap_mode = 3

@@ -289,6 +289,7 @@ public class AiController
             .Select(world.GetCity)
             .Where(target => target != null && target.OwnerFactionId != factionId)
             .Cast<CityData>()
+            .Where(target => !HasActiveDiplomacyBlock(world, factionId, target.OwnerFactionId))
             .OrderByDescending(target => world.CanFactionViewCity(factionId, target.Id)
                 ? GetKnownResourceAttackBonus(world, factionId, target)
                 : 0)

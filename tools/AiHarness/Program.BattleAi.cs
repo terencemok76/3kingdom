@@ -181,15 +181,15 @@ internal static partial class Program
     private static void RunBattleAiSiegePlannerTest()
     {
         var type = typeof(BattleSceneController).Assembly.GetType("ThreeKingdom.Battle.BattleAiSiegePlanner")!;
-        bool Needs(bool allied, bool passable) => InvokePrivateStatic<bool>(type, "NeedsAlliedBreach", allied, passable);
+        bool Needs(bool passable) => InvokePrivateStatic<bool>(type, "NeedsSealedGateBreach", passable);
         bool Attack(bool ram, bool unit, bool outside, bool needs, int turns, int damage, int repair) =>
             InvokePrivateStatic<bool>(type, "CanAttackGate", ram, unit, outside, needs, turns, damage, repair);
         bool Move(bool ram, bool unit, bool outside, bool needs, bool canAttack, int damage) =>
             InvokePrivateStatic<bool>(type, "CanApproachGate", ram, unit, outside, needs, canAttack, damage);
-        Assert(Needs(true, false) && !Needs(true, true) && !Needs(false, false),
-            "Allied breach applies only during allied turns with no open or broken gate", "closed / open or broken / other turn");
+        Assert(Needs(false) && !Needs(true),
+            "Attackers breach sealed gates, including outside allied turns", "closed / open or broken");
         Assert(Attack(false, true, true, true, 8, 100, 100) && !Attack(false, true, false, true, 8, 100, 100),
-            "Allied units outside attack sealed gates even against repairs", "outside / inside");
+            "Attacking units outside attack sealed gates even against repairs", "outside / inside");
         Assert(!Attack(false, true, true, false, 3, 100, 0) && Attack(false, true, true, false, 2, 100, 0) &&
                !Attack(false, true, true, false, 2, 100, 100) && Attack(false, true, true, false, 1, 100, 100),
             "Ordinary gate attacks preserve finishing and repair rules", "long / finish / repair / final blow");
@@ -198,7 +198,7 @@ internal static partial class Program
         Assert(Move(true, false, false, false, false, 0) && Move(false, true, true, true, true, 10) &&
                !Move(false, true, false, true, true, 10) && !Move(false, true, true, true, false, 10) &&
                !Move(false, true, true, true, true, 0) && !Move(false, true, true, false, true, 10),
-            "Only eligible allies and rams approach gates", "position / attack / damage / gate state");
+            "Only eligible attackers and rams approach gates", "position / attack / damage / gate state");
         var attackCandidates = new (int, int, int, int)[] { (10, 5, 2, 2), (10, 6, 3, 1), (10, 6, 1, 3), (10, 6, 1, 2), (10, 6, 1, 2) };
         var moveCandidates = new (int, int, int, int, int)[] { (20, 3, 1, 1, 1), (20, 2, 3, 1, 1), (20, 2, 2, 2, 1), (20, 2, 2, 1, 2), (20, 2, 2, 1, 1), (20, 2, 2, 1, 1) };
         Assert(InvokePrivateStatic<int>(type, "SelectAttackIndex", (object)attackCandidates) == 3 &&

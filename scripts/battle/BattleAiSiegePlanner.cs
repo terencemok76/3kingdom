@@ -5,21 +5,21 @@ namespace ThreeKingdom.Battle;
 // Compares facts collected by the scene without accessing nodes or battle state.
 internal static class BattleAiSiegePlanner
 {
-    internal static bool NeedsAlliedBreach(bool alliedTurn, bool anyOpenOrBrokenGate) =>
-        alliedTurn && !anyOpenOrBrokenGate;
+    internal static bool NeedsSealedGateBreach(bool anyOpenOrBrokenGate) =>
+        !anyOpenOrBrokenGate;
 
-    internal static bool CanAttackGate(bool isRam, bool isUnit, bool outsideWall, bool alliedNeedsBreach,
+    internal static bool CanAttackGate(bool isRam, bool isUnit, bool outsideWall, bool sealedGateNeedsBreach,
         int turnsToBreach, int damage, int defenderRepair)
     {
-        var alliedBreach = alliedNeedsBreach && isUnit && outsideWall;
+        var sealedGateBreach = sealedGateNeedsBreach && isUnit && outsideWall;
         var finishingAttack = isUnit && turnsToBreach <= 2;
         var repairStalemate = turnsToBreach > 1 && defenderRepair >= damage;
-        return (isRam || finishingAttack || alliedBreach) && (!repairStalemate || alliedBreach);
+        return (isRam || finishingAttack || sealedGateBreach) && (!repairStalemate || sealedGateBreach);
     }
 
     internal static bool CanApproachGate(bool isRam, bool isUnit, bool outsideWall,
-        bool alliedNeedsBreach, bool canAttack, int damage) =>
-        isRam || (alliedNeedsBreach && isUnit && outsideWall && canAttack && damage > 0);
+        bool sealedGateNeedsBreach, bool canAttack, int damage) =>
+        isRam || (sealedGateNeedsBreach && isUnit && outsideWall && canAttack && damage > 0);
 
     internal static int AttackScore(int turns, int damage, bool isRam, int threat, int intelligence) =>
         12000 - turns * 1200 + damage * 3 + (isRam ? 4000 : 0) +
