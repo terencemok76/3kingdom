@@ -236,7 +236,12 @@ public static class BattleCampaignService
             request.AcceptedYear = world.Year;
             request.AcceptedMonth = world.Month;
         }
-        world.PrewarAllianceRequests.RemoveAll(request => !request.IsPending && GetPrewarAllianceMonthsRemaining(world, request) == 0);
+        world.PrewarAllianceRequests.RemoveAll(request => !request.IsPending &&
+            (GetPrewarAllianceMonthsRemaining(world, request) == 0 ||
+             world.GetCity(request.TargetCityId) is not { } target ||
+             target.OwnerFactionId <= 0 || target.OwnerFactionId == request.InviterFactionId ||
+             target.OwnerFactionId == request.AllyFactionId ||
+             (request.TargetFactionId > 0 && target.OwnerFactionId != request.TargetFactionId)));
     }
 
     public static void DispatchPrewarAllies(WorldState world, ActiveBattleCampaignData campaign)

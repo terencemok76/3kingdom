@@ -2,7 +2,7 @@ namespace ThreeKingdom.Data;
 
 public static class SaveSlotSettings
 {
-    public const int Count = 100;
+    public const int Count = 200;
     public static string GetPath(int slotIndex) => $"user://saves/slot{slotIndex:00}.json";
 }
 

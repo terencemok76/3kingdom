@@ -5,6 +5,10 @@ namespace ThreeKingdom.Battle;
 // Compares facts collected by the scene without accessing nodes or battle state.
 internal static class BattleAiSiegePlanner
 {
+    internal static bool HoldBlockedInnerCityPursuit(bool isSiege, bool isDefender, bool isInside,
+        bool hasFullRoute, bool hasInsideEnemy) =>
+        isSiege && isDefender && isInside && !hasFullRoute && !hasInsideEnemy;
+
     internal static bool NeedsSealedGateBreach(bool anyOpenOrBrokenGate) =>
         !anyOpenOrBrokenGate;
 

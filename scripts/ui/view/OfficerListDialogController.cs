@@ -16,6 +16,7 @@ internal sealed class OfficerListDialogController : FloatingOverlayController
     private bool _showAppointments;
     private Button? _covertOfficersButton;
     private Button? _appointmentsButton;
+    private Button? _attackAgreementsButton;
     private Vector2 _resizeStartMouse;
     private Vector2 _resizeStartSize;
 
@@ -31,6 +32,15 @@ internal sealed class OfficerListDialogController : FloatingOverlayController
         InitializeOverlay();
         _context.OfficerListDialog = OverlayRoot;
         _context.ApplyOfficerListTheme();
+        if (_attackAgreementsButton != null && _context.ViewCityOfficersButton is { } agreementTemplate)
+        {
+            foreach (var state in new[] { "normal", "hover", "pressed", "disabled", "focus" })
+                if (agreementTemplate.HasThemeStyleboxOverride(state))
+                    _attackAgreementsButton.AddThemeStyleboxOverride(state, agreementTemplate.GetThemeStylebox(state));
+            foreach (var color in new[] { "font_color", "font_hover_color", "font_pressed_color", "font_disabled_color" })
+                if (agreementTemplate.HasThemeColorOverride(color))
+                    _attackAgreementsButton.AddThemeColorOverride(color, agreementTemplate.GetThemeColor(color));
+        }
         if (_covertOfficersButton != null && _context.ViewCityOfficersButton is { } template)
         {
             foreach (var state in new[] { "normal", "hover", "pressed", "disabled", "focus" })
@@ -145,6 +155,14 @@ internal sealed class OfficerListDialogController : FloatingOverlayController
                 _context.AddLog(_context.ItemEmptyMessage());
             }
 
+            UpdateDialogTitle();
+            RequestDeferredTableVisualRefresh();
+            return;
+        }
+
+        if (_context.IsOfficerListInViewMode() && _context.IsOfficerListShowingAttackAgreements())
+        {
+            _context.PopulateAttackAgreementRows(root);
             UpdateDialogTitle();
             RequestDeferredTableVisualRefresh();
             return;
@@ -299,6 +317,8 @@ internal sealed class OfficerListDialogController : FloatingOverlayController
         _context.ViewFactionOfficersButton = root.GetNodeOrNull<Button>("OfficerListContentMargin/OfficerListContent/OfficerListToolbar/ViewFactionOfficersButton");
         _context.ViewFactionItemsButton = root.GetNodeOrNull<Button>("OfficerListContentMargin/OfficerListContent/OfficerListToolbar/ViewFactionItemsButton");
         _context.ViewDiplomacyRelationsButton = root.GetNodeOrNull<Button>("OfficerListContentMargin/OfficerListContent/OfficerListToolbar/ViewDiplomacyRelationsButton");
+        _attackAgreementsButton = root.GetNodeOrNull<Button>("OfficerListContentMargin/OfficerListContent/OfficerListToolbar/ViewAttackAgreementsButton");
+        if (_attackAgreementsButton != null) _attackAgreementsButton.Pressed += OnViewAttackAgreementsPressed;
         _context.ViewCitiesButton = root.GetNodeOrNull<Button>("OfficerListContentMargin/OfficerListContent/OfficerListToolbar/ViewCitiesButton");
         _context.ViewLogisticsButton = root.GetNodeOrNull<Button>("OfficerListContentMargin/OfficerListContent/OfficerListToolbar/ViewLogisticsButton");
         _covertOfficersButton = root.GetNodeOrNull<Button>("OfficerListContentMargin/OfficerListContent/OfficerListToolbar/ViewCovertOfficersButton");
@@ -447,6 +467,17 @@ internal sealed class OfficerListDialogController : FloatingOverlayController
         PopulateDialog();
     }
 
+    private void OnViewAttackAgreementsPressed()
+    {
+        if (!_context.IsOfficerListInViewMode()) return;
+        _showCovertOfficers = false;
+        _showAppointments = false;
+        if (_context.OfficerListAuxRow != null) _context.OfficerListAuxRow.Visible = false;
+        _context.SetOfficerListContentToAttackAgreements();
+        RefreshChrome();
+        PopulateDialog();
+    }
+
     private void OnViewDiplomacyRelationsPressed()
     {
         if (!_context.IsOfficerListInViewMode())
@@ -575,7 +606,7 @@ internal sealed class OfficerListDialogController : FloatingOverlayController
 
     private void OnOfficerListColumnTitleClicked(long column, long mouseButtonIndex)
     {
-        if (!_showCovertOfficers && !_showAppointments) _context.HandleOfficerListColumnTitleClicked(column, mouseButtonIndex);
+        if (!_showCovertOfficers && !_showAppointments && !_context.IsOfficerListShowingAttackAgreements()) _context.HandleOfficerListColumnTitleClicked(column, mouseButtonIndex);
     }
     private void OnOfficerListConfirmPressed() => _context.HandleOfficerListConfirmPressed();
 
@@ -647,6 +678,7 @@ internal sealed class OfficerListDialogController : FloatingOverlayController
         factionButton.Text = localization.T("ui.view_faction_officers");
         itemButton.Text = localization.T("ui.view_faction_items");
         diplomacyButton.Text = localization.T("ui.view_diplomacy_relations");
+        if (_attackAgreementsButton != null) _attackAgreementsButton.Text = localization.T("ui.campaign.agreement_view");
         citiesButton.Text = localization.T("ui.view_cities");
         logisticsButton.Text = localization.T("ui.view_logistics");
 
@@ -686,6 +718,11 @@ internal sealed class OfficerListDialogController : FloatingOverlayController
         factionButton.Visible = canInspectFaction;
         itemButton.Visible = canInspectFaction;
         diplomacyButton.Visible = canInspectFaction;
+        if (_attackAgreementsButton != null)
+        {
+            _attackAgreementsButton.Visible = canInspectFaction;
+            _attackAgreementsButton.Disabled = _context.IsOfficerListShowingAttackAgreements();
+        }
         cityButton.Disabled = !_showCovertOfficers && !_showAppointments && _context.IsOfficerListShowingCityOfficers();
         factionButton.Disabled = !canInspectFaction || _context.IsOfficerListShowingFactionOfficers();
         itemButton.Disabled = !canInspectFaction || _context.IsOfficerListShowingItems();
@@ -729,6 +766,12 @@ internal sealed class OfficerListDialogController : FloatingOverlayController
         if (_context.IsOfficerListShowingItems())
         {
             _context.SetOfficerListDialogTitle(localization.T("ui.view_title.items_faction"));
+            return;
+        }
+
+        if (_context.IsOfficerListShowingAttackAgreements())
+        {
+            _context.SetOfficerListDialogTitle(localization.T("ui.campaign.agreement_view_title"));
             return;
         }
 

@@ -181,6 +181,12 @@ internal static partial class Program
     private static void RunBattleAiSiegePlannerTest()
     {
         var type = typeof(BattleSceneController).Assembly.GetType("ThreeKingdom.Battle.BattleAiSiegePlanner")!;
+        bool Hold(bool siege, bool defender, bool inside, bool route, bool insideEnemy) =>
+            InvokePrivateStatic<bool>(type, "HoldBlockedInnerCityPursuit", siege, defender, inside, route, insideEnemy);
+        Assert(Hold(true, true, true, false, false) && !Hold(false, true, true, false, false) &&
+               !Hold(true, false, true, false, false) && !Hold(true, true, false, false, false) &&
+               !Hold(true, true, true, true, false) && !Hold(true, true, true, false, true),
+            "Garrison holds when an outside enemy is unreachable", "siege, side, position, route and enemy location");
         bool Needs(bool passable) => InvokePrivateStatic<bool>(type, "NeedsSealedGateBreach", passable);
         bool Attack(bool ram, bool unit, bool outside, bool needs, int turns, int damage, int repair) =>
             InvokePrivateStatic<bool>(type, "CanAttackGate", ram, unit, outside, needs, turns, damage, repair);

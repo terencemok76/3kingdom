@@ -430,7 +430,7 @@ internal sealed class DiplomacyDialogController : FloatingOverlayController
         var request = GetExistingPrewarInvitation();
         if (world == null || request == null) return;
         world.PrewarAllianceRequests.Remove(request);
-        RefreshExistingPrewarInvitation();
+        RefreshCampaignInvitations();
         UpdateConfirmButtonState();
         SetWarning(string.Empty);
     }
@@ -448,8 +448,10 @@ internal sealed class DiplomacyDialogController : FloatingOverlayController
         var relation = world.GetDiplomacyRelation(city.OwnerFactionId, allyId);
         _campaignInvite.Visible = GetSelectedActionType() == DiplomacyActionType.InviteJointAttack;
         _inviteCampaign.Clear();
-        foreach (var target in world.Cities.Where(c => c.OwnerFactionId > 0 && c.OwnerFactionId != city.OwnerFactionId && c.OwnerFactionId != allyId &&
-                     world.Cities.Any(own => own.OwnerFactionId == city.OwnerFactionId && own.ConnectedCityIds.Contains(c.Id))).OrderBy(c => c.Id))
+        foreach (var target in world.Cities.Where(c =>
+                     world.PrewarAllianceRequests.Any(request => request.InviterFactionId == city.OwnerFactionId && request.AllyFactionId == allyId && request.TargetCityId == c.Id) ||
+                     (c.OwnerFactionId > 0 && c.OwnerFactionId != city.OwnerFactionId && c.OwnerFactionId != allyId &&
+                      world.Cities.Any(own => own.OwnerFactionId == city.OwnerFactionId && own.ConnectedCityIds.Contains(c.Id)))).OrderBy(c => c.Id))
         {
             _inviteCampaign.AddItem(loc.GetCityName(target));
             _inviteCampaign.SetItemMetadata(_inviteCampaign.ItemCount - 1, target.Id);
@@ -476,7 +478,10 @@ internal sealed class DiplomacyDialogController : FloatingOverlayController
             var previousId = SelectedId(_inviteSource);
             var targetId = SelectedId(_inviteCampaign);
             var allyId = GetSelectedTargetFactionId();
+            var existing = GetExistingPrewarInvitation();
+            var selectedSourceId = existing?.SourceCityId > 0 ? existing.SourceCityId : previousId;
             _inviteSource.Clear();
+            var selectedSourceFound = false;
             foreach (var source in world.Cities.Where(city => city.OwnerFactionId == allyId &&
                          BattleCampaignService.GetFriendlyRouteLinks(world, city.Id, targetId, allyId) > 0).OrderBy(city => city.Id))
             {
@@ -484,8 +489,20 @@ internal sealed class DiplomacyDialogController : FloatingOverlayController
                 var responseDays = BattleCampaignService.GetInvitationResponseDays(world, targetId, allyId, source.Id, _selectedOfficerId);
                 _inviteSource.AddItem(loc.Format("ui.campaign.invite_source_timing", loc.GetCityName(source), responseDays, links * 2));
                 _inviteSource.SetItemMetadata(_inviteSource.ItemCount - 1, source.Id);
-                if (source.Id == previousId) _inviteSource.Select(_inviteSource.ItemCount - 1);
+                if (source.Id == selectedSourceId)
+                {
+                    _inviteSource.Select(_inviteSource.ItemCount - 1);
+                    selectedSourceFound = true;
+                }
             }
+            if (existing != null && selectedSourceId > 0 && !selectedSourceFound)
+            {
+                var originalSource = world.GetCity(selectedSourceId);
+                _inviteSource.AddItem(originalSource != null ? loc.GetCityName(originalSource) : $"#{selectedSourceId}");
+                _inviteSource.SetItemMetadata(_inviteSource.ItemCount - 1, selectedSourceId);
+                _inviteSource.Select(_inviteSource.ItemCount - 1);
+            }
+            _inviteSource.Disabled = existing != null;
         }
         RefreshExistingPrewarInvitation();
         UpdateConfirmButtonState();

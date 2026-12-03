@@ -207,6 +207,10 @@ size_flags_horizontal = 3
 layout_mode = 2
 size_flags_horizontal = 3
 
+[node name="ViewAttackAgreementsButton" type="Button" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot/OfficerListContentMargin/OfficerListContent/OfficerListToolbar"]
+layout_mode = 2
+size_flags_horizontal = 3
+
 [node name="ViewCitiesButton" type="Button" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot/OfficerListContentMargin/OfficerListContent/OfficerListToolbar" unique_id=469244433]
 layout_mode = 2
 size_flags_horizontal = 3

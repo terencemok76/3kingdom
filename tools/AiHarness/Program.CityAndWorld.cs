@@ -79,6 +79,24 @@ internal static partial class Program
                !expiryWorld.PrewarAllianceRequests.Contains(expiring) && !BattleCampaignService.IsOfficerCommitted(expiryWorld, 102),
             "prewar alliance expiry", "agreement expires after six months across years and releases envoy after save round trip");
 
+        foreach (var newOwner in new[] { 0, 1, 3, 4 })
+        {
+            var changedWorld = CreateBattleCampaignWorld();
+            changedWorld.Cities.Add(TestHelpers.City(4, "Ally", 3, 1500, 4000, 4000, new[] { 301 }, new[] { 2 }));
+            changedWorld.Officers.Add(TestHelpers.Officer(301, "AllyOfficer", 4));
+            changedWorld.Factions.Add(TestHelpers.Faction(3, "Ally", false, 301, new[] { 301 }));
+            changedWorld.DiplomacyRelations.Add(new DiplomacyRelationData { FactionAId = 1, FactionBId = 3, Status = DiplomacyStatusType.Alliance, RemainingMonths = 12, RelationScore = 80 });
+            var changed = new PrewarAllianceRequestData { InviterFactionId = 1, AllyFactionId = 3, TargetCityId = 2, EnvoyOfficerId = 102, RequestedTroops = 600 };
+            var scheduled = BattleCampaignService.TrySchedulePrewarAlliance(changedWorld, changed);
+            var changedTurn = CreateServices(changedWorld).Turn;
+            changedTurn.AdvanceMonth();
+            var wasAccepted = !changed.IsPending && BattleCampaignService.IsOfficerCommitted(changedWorld, 102);
+            changedWorld.GetCity(2)!.OwnerFactionId = newOwner;
+            changedTurn.AdvanceMonth();
+            Assert(scheduled && wasAccepted && !changedWorld.PrewarAllianceRequests.Contains(changed) && !BattleCampaignService.IsOfficerCommitted(changedWorld, 102),
+                "prewar target ownership changed", $"owner={newOwner}, envoy released");
+        }
+
         var declinedWorld = CreateBattleCampaignWorld();
         declinedWorld.Cities.Add(TestHelpers.City(4, "Ally", 3, 1500, 4000, 4000, new[] { 301 }, new[] { 2 }));
         declinedWorld.Officers.Add(TestHelpers.Officer(301, "AllyOfficer", 4));

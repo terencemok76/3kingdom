@@ -105,6 +105,7 @@ public partial class HudController : CanvasLayer
         Cities,
         Items,
         DiplomacyRelations,
+        AttackAgreements,
         Logistics
     }
 

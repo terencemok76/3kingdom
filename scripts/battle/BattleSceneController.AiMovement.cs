@@ -53,6 +53,16 @@ public partial class BattleSceneController
         }
 
         var usesFullRoute = routedPursuits.Count > 0;
+        if (BattleAiSiegePlanner.HoldBlockedInnerCityPursuit(
+                _mapData != null && _mapData.ScenarioDefinition.ScenarioType != BattleScenarioType.FieldBattle,
+                IsDefenderPiece(unit),
+                sourceGrid.Level == 0 && IsInsideCityGroundGrid(sourceGrid.Grid),
+                usesFullRoute,
+                enemyGrids.Any(grid => grid.Level == 0 && IsInsideCityGroundGrid(grid.Grid))))
+        {
+            return false;
+        }
+
         var destination = usesFullRoute
             ? routedPursuits
                 .OrderBy(route => route.EnergyCost)

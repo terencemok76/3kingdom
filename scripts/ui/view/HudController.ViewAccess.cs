@@ -135,7 +135,7 @@ public partial class HudController
     internal bool ViewCanOpenMainDialog() => _selectedCity != null && _turnManager?.World != null && _officerListDialog != null && _officerListTable != null;
     internal bool ViewIsOfficerListInViewMode() => _officerListMode == OfficerListMode.View;
     internal bool ViewIsOfficerListSelectionOnlyMode() => _officerListMode is OfficerListMode.CommandSelection or OfficerListMode.GenericSelection;
-    internal bool ViewIsOfficerListShowingNonOfficerContent() => _officerListContentMode is OfficerListContentMode.Cities or OfficerListContentMode.Items or OfficerListContentMode.DiplomacyRelations or OfficerListContentMode.Logistics;
+    internal bool ViewIsOfficerListShowingNonOfficerContent() => _officerListContentMode is OfficerListContentMode.Cities or OfficerListContentMode.Items or OfficerListContentMode.DiplomacyRelations or OfficerListContentMode.AttackAgreements or OfficerListContentMode.Logistics;
     internal bool ViewIsOfficerListShowingCityContent() => _turnManager?.World != null && _officerListTable != null && _officerListContentMode == OfficerListContentMode.Cities;
     internal TreeItem? ViewGetSelectedOfficerListItem() => _officerListTable?.GetSelected();
     internal OfficerData? ViewGetOfficerById(int officerId) => _turnManager?.World?.GetOfficer(officerId);
@@ -176,6 +176,11 @@ public partial class HudController
     }
 
     internal void ViewSetOfficerListContentToCities() => _officerListContentMode = OfficerListContentMode.Cities;
+    internal void ViewSetOfficerListContentToAttackAgreements()
+    {
+        _officerListScope = OfficerListScope.Faction;
+        _officerListContentMode = OfficerListContentMode.AttackAgreements;
+    }
     internal void ViewSetOfficerListContentToLogistics()
     {
         _officerListScope = OfficerListScope.Faction;
@@ -229,6 +234,7 @@ public partial class HudController
     internal bool ViewIsOfficerListShowingFactionOfficers() => _officerListContentMode == OfficerListContentMode.Officers && _officerListScope == OfficerListScope.Faction;
     internal bool ViewIsOfficerListShowingItems() => _officerListContentMode == OfficerListContentMode.Items;
     internal bool ViewIsOfficerListShowingDiplomacyRelations() => _officerListContentMode == OfficerListContentMode.DiplomacyRelations;
+    internal bool ViewIsOfficerListShowingAttackAgreements() => _officerListContentMode == OfficerListContentMode.AttackAgreements;
     internal bool ViewIsOfficerListShowingLogistics() => _officerListContentMode == OfficerListContentMode.Logistics;
     internal bool ViewIsOfficerListFactionScope() => _officerListScope == OfficerListScope.Faction;
     internal string ViewGetCityListDialogTitle()
@@ -304,6 +310,34 @@ public partial class HudController
         }
 
         return items.Count;
+    }
+
+    internal int ViewPopulateAttackAgreementRows(TreeItem root)
+    {
+        var world = _turnManager?.World;
+        if (world == null || _selectedCity == null || _localization == null || _officerListTable == null)
+            return 0;
+        var agreements = world.PrewarAllianceRequests
+            .Where(request => !request.IsPending && request.InviterFactionId == _selectedCity.OwnerFactionId)
+            .OrderBy(request => request.AllyFactionId).ThenBy(request => request.TargetCityId).ToList();
+        for (var i = 0; i < agreements.Count; i++)
+        {
+            var agreement = agreements[i];
+            var row = _officerListTable.CreateItem(root);
+            row.SetText(0, _localization.GetFactionName(world, agreement.AllyFactionId));
+            var target = world.GetCity(agreement.TargetCityId);
+            var source = world.GetCity(agreement.SourceCityId);
+            row.SetText(1, target != null ? _localization.GetCityName(target) : $"#{agreement.TargetCityId}");
+            row.SetText(2, source != null ? _localization.GetCityName(source) : $"#{agreement.SourceCityId}");
+            row.SetText(3, agreement.RequestedTroops.ToString("N0"));
+            row.SetText(4, agreement.RequestedGold.ToString("N0"));
+            row.SetText(5, agreement.RequestedFood.ToString("N0"));
+            row.SetText(6, agreement.PromisedGold.ToString("N0"));
+            row.SetText(7, agreement.PromisedFood.ToString("N0"));
+            row.SetText(8, BattleCampaignService.GetPrewarAllianceMonthsRemaining(world, agreement).ToString());
+            ApplyViewTableRowStriping(row, i, _officerListTable.Columns);
+        }
+        return agreements.Count;
     }
 
     internal int ViewPopulateDiplomacyRelationRows(TreeItem root)

@@ -190,6 +190,20 @@ public partial class HudController
             return;
         }
 
+        if (_officerListContentMode == OfficerListContentMode.AttackAgreements)
+        {
+            _officerListTable.Columns = 9;
+            var titles = new[] { "ui.campaign.agreement_ally", "ui.campaign.agreement_target", "ui.campaign.agreement_source", "ui.troops", "ui.campaign.agreement_requested_gold", "ui.campaign.agreement_requested_food", "ui.campaign.agreement_promised_gold", "ui.campaign.agreement_promised_food", "ui.campaign.agreement_months" };
+            var widths = new[] { 90, 90, 90, 80, 80, 80, 80, 80, 140 };
+            for (var column = 0; column < titles.Length; column++)
+            {
+                _officerListTable.SetColumnTitle(column, _localization.T(titles[column]));
+                _officerListTable.SetColumnCustomMinimumWidth(column, widths[column]);
+                _officerListTable.SetColumnTitleAlignment(column, HorizontalAlignment.Left);
+            }
+            return;
+        }
+
         if (_officerListContentMode == OfficerListContentMode.DiplomacyRelations)
         {
             _officerListTable.Columns = 6;

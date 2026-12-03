@@ -185,6 +185,7 @@ public sealed class ViewUiContext : IFloatingOverlayContext
     internal void SetOfficerListContentToFactionOfficers() => _hud.ViewSetOfficerListContentToFactionOfficers();
     internal void SetOfficerListContentToFactionItems() => _hud.ViewSetOfficerListContentToFactionItems();
     internal void SetOfficerListContentToDiplomacyRelations() => _hud.ViewSetOfficerListContentToDiplomacyRelations();
+    internal void SetOfficerListContentToAttackAgreements() => _hud.ViewSetOfficerListContentToAttackAgreements();
     internal void SetOfficerListContentToCities() => _hud.ViewSetOfficerListContentToCities();
     internal void SetOfficerListContentToLogistics() => _hud.ViewSetOfficerListContentToLogistics();
     internal void SetOfficerListConfirmButtonToDefaultText() => _hud.ViewSetOfficerListConfirmButtonToDefaultText();
@@ -207,6 +208,7 @@ public sealed class ViewUiContext : IFloatingOverlayContext
     internal bool IsOfficerListShowingFactionOfficers() => _hud.ViewIsOfficerListShowingFactionOfficers();
     internal bool IsOfficerListShowingItems() => _hud.ViewIsOfficerListShowingItems();
     internal bool IsOfficerListShowingDiplomacyRelations() => _hud.ViewIsOfficerListShowingDiplomacyRelations();
+    internal bool IsOfficerListShowingAttackAgreements() => _hud.ViewIsOfficerListShowingAttackAgreements();
     internal bool IsOfficerListShowingLogistics() => _hud.ViewIsOfficerListShowingLogistics();
     internal bool IsOfficerListFactionScope() => _hud.ViewIsOfficerListFactionScope();
     internal string GetCityListDialogTitle() => _hud.ViewGetCityListDialogTitle();
@@ -218,6 +220,7 @@ public sealed class ViewUiContext : IFloatingOverlayContext
     internal int PopulateCityRows(TreeItem root) => _hud.ViewPopulateCityRows(root);
     internal int PopulateItemRows(TreeItem root) => _hud.ViewPopulateItemRows(root);
     internal int PopulateDiplomacyRelationRows(TreeItem root) => _hud.ViewPopulateDiplomacyRelationRows(root);
+    internal int PopulateAttackAgreementRows(TreeItem root) => _hud.ViewPopulateAttackAgreementRows(root);
     internal int PopulateLogisticsRows(TreeItem root) => _hud.ViewPopulateLogisticsRows(root);
     internal (List<OfficerData> Officers, bool IncludeCityName, string EmptyMessage)? GetOfficerListRowsData() => _hud.ViewGetOfficerListRowsData();
     internal void PopulateOfficerRow(TreeItem row, OfficerData officer, bool includeCityName) => _hud.ViewPopulateOfficerRow(row, officer, includeCityName);
