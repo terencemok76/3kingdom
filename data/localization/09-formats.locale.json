@@ -340,6 +340,10 @@
                                               "zhHant":  "查看武將（{0}）",
                                               "en":  "View Officers ({0})"
                                           },
+    "fmt.view_title.officers_city_faction":  {
+                                              "zhHant":  "查看武將（{0}・{1}）",
+                                              "en":  "View Officers ({0} · {1})"
+                                          },
     "fmt.year_month":  {
                            "zhHant":  "{0}年 {1}月",
                            "en":  "Year {0}  Month {1}"

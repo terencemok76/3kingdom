@@ -10,6 +10,36 @@ namespace AiHarness;
 
 internal static partial class Program
 {
+    private static void RunCapturedAppointmentLoadTest()
+    {
+        var world = TestHelpers.World(year: 200);
+        var captive = TestHelpers.Officer(10, "Captive", 0);
+        captive.CaptiveFactionId = 2;
+        captive.JailedCityId = 2;
+        captive.Appointments.Add(OfficerAppointmentRules.Governor);
+        captive.Appointments.Add(OfficerAppointmentRules.Chancellor);
+        var serving = TestHelpers.Officer(11, "Serving", 1);
+        serving.Appointments.Add(OfficerAppointmentRules.Governor);
+        world.Officers.AddRange(new[] { captive, serving });
+        var faction = TestHelpers.Faction(1, "Faction", false, 11, new[] { 11 });
+        faction.ChancellorOfficerId = 10;
+        world.Factions.Add(faction);
+        world.Cities.Add(TestHelpers.City(1, "Home", 1, 0, 0, 0, new[] { 11 }, Array.Empty<int>()));
+        world.Cities.Add(TestHelpers.City(2, "Jail", 2, 0, 0, 0, Array.Empty<int>(), Array.Empty<int>()));
+        var path = Path.Combine(Path.GetTempPath(), "3kingdom-captive-" + Guid.NewGuid().ToString("N") + ".json");
+        var repository = new WorldRepository(refreshOfficerReferenceDataOnLoad: false);
+        try
+        {
+            var saved = repository.SaveGame(path, world, "Captive", 1);
+            var loaded = repository.LoadSavedGame(path);
+            Assert(saved && loaded != null && loaded.GetOfficer(10)!.CaptiveFactionId == 2 &&
+                   loaded.GetOfficer(10)!.Appointments.Count == 0 && loaded.GetFaction(1)!.ChancellorOfficerId == 0 &&
+                   loaded.GetOfficer(11)!.Appointments.Contains(OfficerAppointmentRules.Governor),
+                "legacy captive appointments", "load clears captive posts and preserves serving governor");
+        }
+        finally { if (File.Exists(path)) File.Delete(path); }
+    }
+
     private static void RunExpandedSaveSlotsTest()
     {
         var slots = new[] { 1, 10, 11, 20, 21, 50, 51, 99, 100, 101, 199, 200 };

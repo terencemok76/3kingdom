@@ -1092,6 +1092,10 @@ internal static partial class Program
         var heir = TestHelpers.Officer(203, "Heir", 4);
         world.Officers.Add(heir);
         var faction = world.GetFaction(2)!;
+        var captiveGovernor = world.GetOfficer(202)!;
+        captiveGovernor.Appointments.Add(OfficerAppointmentRules.Governor);
+        captiveGovernor.Appointments.Add(OfficerAppointmentRules.Chancellor);
+        faction.ChancellorOfficerId = captiveGovernor.Id;
         faction.OfficerIds.Add(203);
         world.GetOfficer(201)!.RelationshipType[heir.Name] = "family,blood";
         var campaign = BattleCampaignService.CreateCampaign(world, CreateBattleCampaignAttack(), DefenderBattlePlan.CityDefense);
@@ -1105,6 +1109,8 @@ internal static partial class Program
         Assert(faction.RulerOfficerId == 203 && heir.Appointments.Contains(OfficerAppointmentRules.Lord) &&
                !faction.OfficerIds.Contains(201) && !faction.OfficerIds.Contains(202),
             "campaign settlement", "ruler succession runs after captured candidates are removed");
+        Assert(captiveGovernor.CaptiveFactionId == 1 && captiveGovernor.Appointments.Count == 0 && faction.ChancellorOfficerId == 0,
+            "campaign settlement", "captured governor and chancellor lose their appointments and faction post");
     }
 
     private static void RunCampaignRetreatReturnEdgesTest()

@@ -787,8 +787,12 @@ internal sealed class OfficerListDialogController : FloatingOverlayController
             return;
         }
 
+        var selectedCity = _context.SelectedCity;
+        var world = _context.World;
         _context.SetOfficerListDialogTitle(_context.IsOfficerListFactionScope()
             ? localization.T("ui.view_title.officers_faction")
-            : localization.Format("fmt.view_title.officers_city_name", _context.SelectedCity != null ? localization.GetCityName(_context.SelectedCity) : localization.T("ui.view_title.officers_city")));
+            : selectedCity != null && world != null
+                ? localization.Format("fmt.view_title.officers_city_faction", localization.GetFactionName(world, selectedCity.OwnerFactionId), localization.GetCityName(selectedCity))
+                : localization.T("ui.view_title.officers_city"));
     }
 }

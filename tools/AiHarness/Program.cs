@@ -47,6 +47,7 @@ internal static partial class Program
         {
             RunSaveLoadRoundTripTest();
             RunExpandedSaveSlotsTest();
+            RunCapturedAppointmentLoadTest();
             PrintSummary();
             return;
         }

@@ -399,11 +399,19 @@ public class WorldRepository
         foreach (var officer in world.Officers)
         {
             OfficerAppointmentRules.NormalizeOfficer(officer);
+            // Older campaign settlements could leave a captured governor or
+            // chancellor holding office. A captive cannot serve an appointment.
+            if (officer.CaptiveFactionId > 0)
+                officer.Appointments.Clear();
         }
 
         foreach (var faction in world.Factions)
         {
             faction.OfficerIds ??= new List<int>();
+            if (world.GetOfficer(faction.ChancellorOfficerId)?.CaptiveFactionId > 0)
+                faction.ChancellorOfficerId = 0;
+            if (world.GetOfficer(faction.ChiefStrategistOfficerId)?.CaptiveFactionId > 0)
+                faction.ChiefStrategistOfficerId = 0;
             var chief = world.GetOfficer(faction.ChiefStrategistOfficerId);
             if (chief != null && faction.OfficerIds.Contains(chief.Id))
                 OfficerAppointmentRules.RemoveAppointment(chief, OfficerAppointmentRules.Strategist);

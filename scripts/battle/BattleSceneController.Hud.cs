@@ -99,6 +99,20 @@ public partial class BattleSceneController
             return;
         }
 
+        if (_activeCampaign != null && CampaignRuntimeContext.World is { } world)
+        {
+            var factionId = BattleTeamIdentity.IsAttacker(teamName)
+                ? _activeCampaign.AttackerFactionId
+                : _activeCampaign.DefenderFactionId;
+            var ruler = world.GetFaction(factionId) is { } faction
+                ? world.GetOfficer(faction.RulerOfficerId)
+                : null;
+            portrait.Texture = ruler == null ? null :
+                GetOfficerPortraitTexture(ruler.Id) ?? GetOfficerPortraitTexture(ruler.Name);
+            portrait.Visible = portrait.Texture != null;
+            return;
+        }
+
         var commandingOfficer = _occupantsByGrid.Values
             .SelectMany(occupants => occupants)
             .Where(occupant => occupant.TeamName == teamName &&

@@ -86,16 +86,15 @@ internal static class CampaignCaptiveService
         var faction = world.Factions.FirstOrDefault(candidate => candidate.OfficerIds.Contains(officer.Id) || candidate.RulerOfficerId == officer.Id);
         if (faction == null)
         {
+            officer.Appointments.Clear();
             return;
         }
 
         var wasRuler = faction.RulerOfficerId == officer.Id;
         faction.OfficerIds.Remove(officer.Id);
-        OfficerAppointmentRules.ClearMilitaryAppointments(officer);
-        OfficerAppointmentRules.RemoveAppointment(officer, OfficerAppointmentRules.Strategist);
+        officer.Appointments.Clear();
+        if (faction.ChancellorOfficerId == officer.Id) faction.ChancellorOfficerId = 0;
         if (faction.ChiefStrategistOfficerId == officer.Id) faction.ChiefStrategistOfficerId = 0;
-        OfficerAppointmentRules.RemoveAppointment(officer, OfficerAppointmentRules.ChiefStrategist);
-        OfficerAppointmentRules.RemoveAppointment(officer, OfficerAppointmentRules.Lord);
         if (!wasRuler)
         {
             return;

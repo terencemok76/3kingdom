@@ -18,6 +18,7 @@ internal sealed class TestToolsDialogController : FloatingOverlayController
     private Button? _forceSurrenderButton;
     private Button? _forceCitySurrenderButton;
     private Button? _cycleCityOwnerButton;
+    private Button? _addGarrisonOfficerButton;
     private Button? _maxAffinityButton;
     private Button? _forceCovertButton;
     private Button? _assignCovertButton;
@@ -115,6 +116,8 @@ internal sealed class TestToolsDialogController : FloatingOverlayController
         {
             _cycleCityOwnerButton.Text = localization?.T("ui.test_cycle_city_owner") ?? "Switch City Faction";
         }
+        if (_addGarrisonOfficerButton != null)
+            _addGarrisonOfficerButton.Text = localization?.IsTraditionalChinese == true ? "測試調入守將" : "Test: Move Defender";
         if (_maxAffinityButton != null)
             _maxAffinityButton.Text = localization?.T("ui.test_max_affinity") ?? "Max All Officer Affinity";
         if (_forceCovertButton != null)
@@ -143,6 +146,7 @@ internal sealed class TestToolsDialogController : FloatingOverlayController
         _forceSurrenderButton = root.GetNodeOrNull<Button>("SurrenderActionRow/ForceSurrenderButton");
         _forceCitySurrenderButton = root.GetNodeOrNull<Button>("CitySurrenderActionRow/ForceCitySurrenderButton");
         _cycleCityOwnerButton = root.GetNodeOrNull<Button>("OwnershipActionRow/CycleCityOwnerButton");
+        _addGarrisonOfficerButton = root.GetNodeOrNull<Button>("OwnershipActionRow/AddGarrisonOfficerButton");
         _maxAffinityButton = root.GetNodeOrNull<Button>("AffinityActionRow/MaxAffinityButton");
         _forceCovertButton = root.GetNodeOrNull<Button>("CovertActionRow/ForceCovertButton");
         _covertOfficerOption = root.GetNodeOrNull<OptionButton>("AssignCovertRow/OfficerOption");
@@ -154,7 +158,7 @@ internal sealed class TestToolsDialogController : FloatingOverlayController
         _loyaltyMiddleButton = root.GetNodeOrNull<Button>("LoyaltyActionRow/MiddleButton");
         _loyaltyHighButton = root.GetNodeOrNull<Button>("LoyaltyActionRow/HighButton");
 
-        foreach (var button in new[] { _testCaptiveButton, _battleEquipmentButton, _engineerButton, _bowWorkshopButton, _horsePastureButton, _caravanRoadBattleButton, _forceSurrenderButton, _forceCitySurrenderButton, _cycleCityOwnerButton, _maxAffinityButton, _forceCovertButton, _assignCovertButton, _allianceAssignButton, _loyaltyLowButton, _loyaltyMiddleButton, _loyaltyHighButton }.Where(button => button != null))
+        foreach (var button in new[] { _testCaptiveButton, _battleEquipmentButton, _engineerButton, _bowWorkshopButton, _horsePastureButton, _caravanRoadBattleButton, _forceSurrenderButton, _forceCitySurrenderButton, _cycleCityOwnerButton, _addGarrisonOfficerButton, _maxAffinityButton, _forceCovertButton, _assignCovertButton, _allianceAssignButton, _loyaltyLowButton, _loyaltyMiddleButton, _loyaltyHighButton }.Where(button => button != null))
         {
             if (_context.ViewButton == null)
             {
@@ -225,6 +229,7 @@ internal sealed class TestToolsDialogController : FloatingOverlayController
         {
             _cycleCityOwnerButton.Pressed += OnCycleCityOwnerPressed;
         }
+        if (_addGarrisonOfficerButton != null) _addGarrisonOfficerButton.Pressed += OnAddGarrisonOfficerPressed;
         if (_maxAffinityButton != null) _maxAffinityButton.Pressed += OnMaxAffinityPressed;
         if (_forceCovertButton != null) _forceCovertButton.Pressed += OnForceCovertPressed;
         if (_assignCovertButton != null) _assignCovertButton.Pressed += OnAssignCovertPressed;
@@ -330,6 +335,37 @@ internal sealed class TestToolsDialogController : FloatingOverlayController
     private void OnCycleCityOwnerPressed()
     {
         _context.CycleTestCityOwner();
+    }
+
+    private void OnAddGarrisonOfficerPressed()
+    {
+        var world = _context.World;
+        var city = _context.SelectedCity;
+        if (world == null || city == null || !_context.IsGodModeEnabled()) return;
+        var faction = world.GetFaction(city.OwnerFactionId);
+        var officer = faction?.OfficerIds.Select(world.GetOfficer)
+            .Where(o => o != null && o.Id != faction.RulerOfficerId && o.CityId != city.Id && o.CaptiveFactionId <= 0 &&
+                (o.DeathYear <= 0 || world.Year <= o.DeathYear) && o.Appointments.Count == 0 &&
+                world.GetCity(o.CityId)?.OwnerFactionId == faction.Id && !BattleCampaignService.IsOfficerCommitted(world, o.Id) &&
+                !OfficerAvailabilityRules.IsTravelingWithLogistics(world, o.Id) &&
+                !(o.LastAssignedYear == world.Year && o.LastAssignedMonth == world.Month) &&
+                !world.PendingCommands.Any(command => command.OfficerIds.Contains(o.Id)))
+            .OrderBy(o => world.InternalAffairsSchedules.Any(schedule => schedule.OfficerId == o!.Id && schedule.State == InternalAffairsScheduleState.Active))
+            .ThenBy(o => o!.Id).FirstOrDefault();
+        if (officer == null)
+        {
+            if (_summaryLabel != null) _summaryLabel.Text = _context.Localization?.IsTraditionalChinese == true ? "沒有可調入的同勢力待命武將。" : "No available officer from this faction.";
+            return;
+        }
+        var removedSchedules = world.InternalAffairsSchedules.RemoveAll(schedule => schedule.OfficerId == officer.Id);
+        world.GetCity(officer.CityId)?.OfficerIds.Remove(officer.Id);
+        officer.CityId = city.Id;
+        if (!city.OfficerIds.Contains(officer.Id)) city.OfficerIds.Add(officer.Id);
+        _context.UiEventHub.PublishOfficerStateChanged(officer.Id, city.Id, city.OwnerFactionId);
+        if (_summaryLabel != null) _summaryLabel.Text = _context.Localization?.IsTraditionalChinese == true
+            ? $"已將 {_context.Localization.GetOfficerName(officer)} 調入 {_context.Localization.GetCityName(city)}。{(removedSchedules > 0 ? "原內政工作已取消。" : "")}"
+            : $"Moved {officer.Name} to {city.Name}.{(removedSchedules > 0 ? " Previous internal affairs canceled." : "")}";
+        Callable.From(UpdateOverlayLayoutNow).CallDeferred();
     }
 
     private void OnMaxAffinityPressed()

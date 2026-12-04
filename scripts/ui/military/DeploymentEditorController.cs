@@ -15,11 +15,12 @@ internal sealed class DeploymentEditorController
     private readonly Action<Node> _applyInputTheme;
     private readonly Action _refresh;
     private readonly Action<string> _warning;
+    private readonly Action _clearGarrisonWarning;
     private readonly Action _show;
     private readonly Func<TroopType, string> _troopName;
 
     public DeploymentEditorController(MilitaryUiContext context, DeploymentDraft draft, Func<CityData?> city,
-        Action<Node> applyInputTheme, Action refresh, Action<string> warning, Action show, Func<TroopType, string> troopName)
+        Action<Node> applyInputTheme, Action refresh, Action<string> warning, Action clearGarrisonWarning, Action show, Func<TroopType, string> troopName)
     {
         _context = context;
         _draft = draft;
@@ -27,6 +28,7 @@ internal sealed class DeploymentEditorController
         _applyInputTheme = applyInputTheme;
         _refresh = refresh;
         _warning = warning;
+        _clearGarrisonWarning = clearGarrisonWarning;
         _show = show;
         _troopName = troopName;
     }
@@ -56,6 +58,7 @@ internal sealed class DeploymentEditorController
         }
         typeOption.ItemSelected += index =>
         {
+            _clearGarrisonWarning();
             var type = (TroopType)typeOption.GetItemMetadata((int)index).AsInt32();
             _draft.SetTroopType(officer.Id, type, AvailableTroops(type));
             _refresh();
@@ -65,11 +68,12 @@ internal sealed class DeploymentEditorController
 
         var count = new SpinBox { MinValue = 0, Step = 1, Rounded = true, CustomMinimumSize = new Vector2(90, 0) };
         ConfigureCount(count, _draft.MaxTroops(officer.Id, deployment.TroopType, AvailableTroops(deployment.TroopType)), deployment.TroopCount);
-        count.ValueChanged += value => { _draft.SetTroopCount(officer.Id, (int)value, AvailableTroops(deployment.TroopType)); _refresh(); };
+        count.GetLineEdit().TextChanged += _ => _clearGarrisonWarning();
+        count.ValueChanged += value => { _clearGarrisonWarning(); _draft.SetTroopCount(officer.Id, (int)value, AvailableTroops(deployment.TroopType)); _refresh(); };
         _applyInputTheme(count);
         row.AddChild(count);
         var max = new Button { Text = _context.Localization?.T("ui.max") ?? "Max", CustomMinimumSize = new Vector2(58, 0) };
-        max.Pressed += () => { _draft.SetTroopCount(officer.Id, int.MaxValue, AvailableTroops(deployment.TroopType)); _refresh(); };
+        max.Pressed += () => { _clearGarrisonWarning(); _draft.SetTroopCount(officer.Id, int.MaxValue, AvailableTroops(deployment.TroopType)); _refresh(); };
         _context.ApplyCommandButtonTheme(max);
         row.AddChild(max);
         return row;

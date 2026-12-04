@@ -662,7 +662,16 @@ public partial class BattleSceneController
         }
 
         var key = entry.Keys[_officerSpeechRandom.Next(entry.Keys.Count)];
-        _officerSpeechTeamNameLabel.Text = FormatTeamName(occupant.TeamName);
+        var world = CampaignRuntimeContext.World;
+        var faction = _activeCampaign != null && occupant.FactionId > 0
+            ? world?.GetFaction(occupant.FactionId)
+            : null;
+        var ruler = faction == null ? null : world?.GetOfficer(faction.RulerOfficerId);
+        _officerSpeechTeamNameLabel.Text = ruler != null
+            ? _localization.GetOfficerName(ruler)
+            : faction != null && world != null
+                ? _localization.GetFactionName(world, faction.Id)
+                : FormatTeamName(occupant.TeamName);
         _officerSpeechNameLabel.Text = FormatOfficerName(occupant.OfficerName);
         _officerSpeechTextLabel.Text = BattleText(key, key);
         if (_officerSpeechPortrait != null)

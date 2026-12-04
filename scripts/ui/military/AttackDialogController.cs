@@ -49,6 +49,7 @@ internal sealed partial class AttackDialogController : FloatingOverlayController
     private VBoxContainer? _deploymentList;
     private Label? _deploymentSummaryLabel;
     private Label? _warningLabel;
+    private bool _minimumGarrisonWarningVisible;
     private Button? _confirmButton;
     private bool _officerListSignalsConnected;
     private bool _officerListGuiInputConnected;
@@ -72,7 +73,7 @@ internal sealed partial class AttackDialogController : FloatingOverlayController
     {
         _context = context;
         _deploymentEditor = new DeploymentEditorController(context, _draft, GetDialogCityContext,
-            ApplyInputThemeToSubtree, RefreshDeploymentEditor, SetWarning, ShowOverlay, GetTroopTypeDisplayName);
+            ApplyInputThemeToSubtree, RefreshDeploymentEditor, SetWarning, ClearMinimumGarrisonWarning, ShowOverlay, GetTroopTypeDisplayName);
     }
 
     public void Initialize()
@@ -648,7 +649,7 @@ internal sealed partial class AttackDialogController : FloatingOverlayController
             ShowOverlay();
             return;
         }
-        if (_editingDomesticReinforcement && allocation.Total > 0 &&
+        if ((_editingDomesticReinforcement || (_dialogMode == DialogMode.Attack && IsReinforcementTarget())) && allocation.Total > 0 &&
             dialogCity.Troops - allocation.Total < BattleCampaignService.MinimumCityGarrison)
         {
             var cityName = _context.Localization?.GetCityName(dialogCity) ?? dialogCity.Name;
@@ -656,6 +657,7 @@ internal sealed partial class AttackDialogController : FloatingOverlayController
             SetWarning(_context.Localization?.Format("cmd.attack.reinforcement_minimum_garrison",
                 cityName, allocation.Total, remaining, BattleCampaignService.MinimumCityGarrison)
                 ?? $"{cityName}: {remaining} troops would remain; the minimum garrison is {BattleCampaignService.MinimumCityGarrison}.");
+            _minimumGarrisonWarningVisible = true;
             return;
         }
         if (_dialogMode == DialogMode.Defense)
@@ -925,6 +927,7 @@ internal sealed partial class AttackDialogController : FloatingOverlayController
 
     private void SetWarning(string text)
     {
+        _minimumGarrisonWarningVisible = false;
         if (_warningLabel == null)
         {
             return;
@@ -932,6 +935,11 @@ internal sealed partial class AttackDialogController : FloatingOverlayController
 
         _warningLabel.Text = text;
         _warningLabel.Visible = !string.IsNullOrWhiteSpace(text);
+    }
+
+    private void ClearMinimumGarrisonWarning()
+    {
+        if (_minimumGarrisonWarningVisible) SetWarning(string.Empty);
     }
 
     private void SetFieldRowVisible(string rowName, bool visible)

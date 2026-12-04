@@ -137,9 +137,23 @@ public partial class BattleSceneController
         var configuredGrids = attacker
             ? scenarioDefinition.AttackerRetreatExitGrids
             : scenarioDefinition.DefenderRetreatExitGrids;
-        return configuredGrids.Count > 0
-            ? configuredGrids
-            : GetDefaultRetreatExitGrids(attacker);
+        if (configuredGrids.Count > 0)
+        {
+            return configuredGrids;
+        }
+
+        // A northwest-facing siege wall separates the map along X rather than Y.
+        // Swap the default corners so the attacker exits outside the wall and
+        // the defender exits from the courtyard. Field maps keep their defaults.
+        var swapSides = scenarioDefinition.ScenarioType != BattleScenarioType.FieldBattle &&
+            _mapData != null && Enumerable.Range(0, BattleMapData.Width).Any(x =>
+                Enumerable.Range(0, BattleMapData.Height).Any(y =>
+                {
+                    var cell = _mapData.GetCell(x, y);
+                    return cell.Structure == BattleStructureType.Gate &&
+                           cell.StructureFacing == BattleStructureFacing.NorthWest;
+                }));
+        return GetDefaultRetreatExitGrids(attacker != swapSides);
     }
 
     private static IEnumerable<Vector2I> GetDefaultRetreatExitGrids(bool attacker)

@@ -211,6 +211,11 @@ layout_mode = 2
 focus_mode = 0
 text = "切換城市勢力"
 
+[node name="AddGarrisonOfficerButton" type="Button" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot/OwnershipActionRow"]
+layout_mode = 2
+focus_mode = 0
+text = "測試調入守將"
+
 [node name="AffinityActionRow" type="HBoxContainer" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot"]
 layout_mode = 2
 alignment = 1
