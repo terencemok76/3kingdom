@@ -847,7 +847,7 @@ public static class BattleCampaignService
         }
     }
 
-    public static void AdvanceCompletedBattleDay(ActiveBattleCampaignData campaign, WorldState? world = null)
+    public static void AdvanceCompletedBattleDay(ActiveBattleCampaignData campaign, WorldState? world = null, bool promoteArrivedReinforcements = true)
     {
         campaign.BattleDaysThisMonth++;
         campaign.TotalBattleDays++;
@@ -883,8 +883,8 @@ public static class BattleCampaignService
         // its travel clock on the following battle day.
         if (world != null) AdvanceInvitationResponses(world, campaign);
 
-        PromoteReserves(campaign, CampaignBattleSide.Attacker);
-        PromoteReserves(campaign, CampaignBattleSide.Defender);
+        PromoteReserves(campaign, CampaignBattleSide.Attacker, promoteArrivedReinforcements, promoteArrivedReinforcements);
+        PromoteReserves(campaign, CampaignBattleSide.Defender, promoteArrivedReinforcements, promoteArrivedReinforcements);
     }
 
     public static bool HasReachedMonthlyBattleLimit(
@@ -993,7 +993,7 @@ public static class BattleCampaignService
         return true;
     }
 
-    public static void PromoteReserves(ActiveBattleCampaignData campaign, CampaignBattleSide side)
+    public static void PromoteReserves(ActiveBattleCampaignData campaign, CampaignBattleSide side, bool includeDomesticArrivedReinforcements = true, bool includeForeignArrivedReinforcements = true)
     {
         CampaignReorganizationRules.SynchronizeReinforcementTeamReferences(campaign);
         var activeCount = campaign.Teams.Count(team => team.Side == side && team.ActiveTroops > 0 && IsActiveBattleLocation(campaign, team));
@@ -1028,7 +1028,9 @@ public static class BattleCampaignService
         }
 
         foreach (var order in campaign.Reinforcements
-                     .Where(item => item.Side == side && item.Status is ReinforcementStatus.Arrived or ReinforcementStatus.Reserve)
+                     .Where(item => item.Side == side && item.Status is ReinforcementStatus.Arrived or ReinforcementStatus.Reserve &&
+                                    (item.FactionId == (side == CampaignBattleSide.Attacker ? campaign.AttackerFactionId : campaign.DefenderFactionId)
+                                        ? includeDomesticArrivedReinforcements : includeForeignArrivedReinforcements))
                      .OrderBy(item => item.DispatchYear)
                      .ThenBy(item => item.DispatchMonth)
                      .ThenBy(item => item.Id))
@@ -1175,8 +1177,13 @@ public static class BattleCampaignService
 
     private static void ReleaseCityBattleSiegeEquipment(ActiveBattleCampaignData campaign)
     {
-        PromoteReserves(campaign, CampaignBattleSide.Attacker);
-        PromoteReserves(campaign, CampaignBattleSide.Defender);
+        // A post-field transition is not a domestic reinforcement placement
+        // event. Already deployed teams may resume the city battle, but a
+        // domestic order that merely arrived must stay in reserve until the
+        // battle scene can place it successfully. Foreign support keeps its
+        // existing arrival timing; it has no player deployment step here.
+        PromoteReserves(campaign, CampaignBattleSide.Attacker, includeDomesticArrivedReinforcements: false);
+        PromoteReserves(campaign, CampaignBattleSide.Defender, includeDomesticArrivedReinforcements: false);
     }
 
     private static void UpsertParticipant(

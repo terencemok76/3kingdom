@@ -64,6 +64,12 @@ public partial class BattleSceneController
         {
             _pauseCampaignAiDebugButton.Pressed += OnPauseCampaignAiDebugButtonPressed;
         }
+        if (_debugNoLossOfficer != null)
+            _debugNoLossOfficer.ItemSelected += _ => RefreshDebugNoLossButton();
+        if (_debugNoLossToggle != null)
+            _debugNoLossToggle.Pressed += ToggleDebugNoLoss;
+        if (_debugAddCityGuard != null)
+            _debugAddCityGuard.Pressed += DebugAddCityGuard;
 
         if (_timeButton != null)
         {

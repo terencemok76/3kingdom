@@ -311,25 +311,21 @@ internal static class CampaignSettlementService
                     order.FactionId == team.FactionId && order.FactionId != campaign.AttackerFactionId && order.FactionId != campaign.DefenderFactionId);
                 if (foreignOrder != null || team.Side == CampaignBattleSide.Attacker && team.FactionId == campaign.AttackerFactionId && !attackerWonCity)
                 {
+                    // Battle-end active and wounded figures are snapshots. The
+                    // disbanded total is a later outcome and may overlap them.
                     var active = ActivePersonnel(team);
                     var wounded = WoundedPersonnel(team);
                     if (team.Side == CampaignBattleSide.Attacker)
                     {
-                        report.AttackerActiveTroops -= active;
-                        report.AttackerWoundedTroops -= wounded;
                         report.AttackerDisbandedTroops += active + wounded;
                     }
                     else
                     {
-                        report.DefenderActiveTroops -= active;
-                        report.DefenderWoundedTroops -= wounded;
                         report.DefenderDisbandedTroops += active + wounded;
                     }
                     var contribution = report.ParticipantContributions.FirstOrDefault(item => item.FactionId == team.FactionId && item.Side == team.Side);
                     if (contribution != null)
                     {
-                        contribution.ActiveTroops -= active;
-                        contribution.WoundedTroops -= wounded;
                         contribution.TroopsDisbanded += active + wounded;
                     }
                     DisbandReinforcementTeam(world, campaign, team, foreignOrder?.SourceCityId ?? campaign.SourceCityId, attackerWonCity);
@@ -340,12 +336,28 @@ internal static class CampaignSettlementService
             var officerDestination = team.OfficerReturnCityId > 0
                 ? world.GetCity(team.OfficerReturnCityId) is { } officerCity && officerCity.OwnerFactionId == GetRetreatFactionId(world, team) ? officerCity : destination
                 : destination;
+            if (team.OfficerReturnCityId <= 0 && campaign.PostFieldDecision == PostFieldBattleDecision.Withdraw &&
+                team.Side == CampaignBattleSide.Attacker && team.FactionId == campaign.AttackerFactionId &&
+                team.ReinforcementOrderId > 0 && world.GetCity(team.OriginCityId) is { } reinforcementOrigin &&
+                reinforcementOrigin.OwnerFactionId == team.FactionId)
+                officerDestination = reinforcementOrigin;
+            var returnedBefore = team.ReturnedTroops;
             if (!attackerWonCity && team.Side == CampaignBattleSide.Attacker && team.EquipmentType == BattleEquipmentType.None &&
                 team.SiegeEngineType == SiegeEngineType.None && team.TroopOrigins != null && team.TroopOrigins.Count > 0)
                 ReturnMixedTeamToOrigins(world, destination, team, officerDestination);
             else
                 ReturnTeamToCity(world, destination, team, officerDestination);
-            PlaceReinforcementOfficer(world, campaign, team, destination.Id, attackerWonCity);
+            // The report is created before settlement. Include personnel returned
+            // here without counting teams already returned earlier a second time.
+            var newlyReturned = Math.Max(0, team.ReturnedTroops - returnedBefore);
+            if (team.Side == CampaignBattleSide.Attacker)
+                report.AttackerReturnedTroops += newlyReturned;
+            else
+                report.DefenderReturnedTroops += newlyReturned;
+            var returnContribution = report.ParticipantContributions.FirstOrDefault(item =>
+                item.FactionId == team.FactionId && item.Side == team.Side);
+            if (returnContribution != null) returnContribution.TroopsReturned += newlyReturned;
+            PlaceReinforcementOfficer(world, campaign, team, officerDestination.Id, attackerWonCity);
         }
 
         if (attackerWonCity)

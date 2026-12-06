@@ -162,6 +162,11 @@ public partial class BattleSceneController : Node2D
     private Button? _reinforcementEntranceDebugButton;
     private Button? _reinforcementArrivalDebugButton;
     private Button? _pauseCampaignAiDebugButton;
+    private OptionButton? _debugNoLossOfficer;
+    private Button? _debugNoLossToggle;
+    private Button? _debugAddCityGuard;
+    private readonly HashSet<(int FactionId, string OfficerName)> _debugNoLossOfficers = new();
+    private readonly List<(int FactionId, string OfficerName)> _debugNoLossChoices = new();
     private bool _debugPauseCampaignAi;
     private Label? _aiRoundStatusLabel;
     private Button? _timeButton;

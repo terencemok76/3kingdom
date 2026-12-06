@@ -2748,6 +2748,26 @@ layout_mode = 2
 size_flags_horizontal = 3
 text = "Enemy AI: automatic"
 
+[node name="NoLossRow" type="HBoxContainer" parent="UiLayer/BattleDebugOverlay/Center/Panel/Margin/DebugRoot"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="DebugAddCityGuard" type="Button" parent="UiLayer/BattleDebugOverlay/Center/Panel/Margin/DebugRoot"]
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+text = "Test: add inner city defender"
+
+[node name="Officer" type="OptionButton" parent="UiLayer/BattleDebugOverlay/Center/Panel/Margin/DebugRoot/NoLossRow"]
+custom_minimum_size = Vector2(180, 38)
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Toggle" type="Button" parent="UiLayer/BattleDebugOverlay/Center/Panel/Margin/DebugRoot/NoLossRow"]
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "No troop loss: OFF"
+
 [node name="EnvironmentControlsRow" type="HBoxContainer" parent="UiLayer/BattleDebugOverlay/Center/Panel/Margin/DebugRoot" unique_id=284192184]
 layout_mode = 2
 size_flags_horizontal = 3

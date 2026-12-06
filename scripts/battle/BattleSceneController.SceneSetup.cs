@@ -116,6 +116,9 @@ public partial class BattleSceneController
         _reinforcementEntranceDebugButton ??= GetNodeOrNull<Button>("UiLayer/BattleDebugOverlay/Center/Panel/Margin/DebugRoot/ReinforcementDebugRow/ReinforcementEntranceDebugButton");
         _reinforcementArrivalDebugButton ??= GetNodeOrNull<Button>("UiLayer/BattleDebugOverlay/Center/Panel/Margin/DebugRoot/ReinforcementDebugRow/ReinforcementArrivalDebugButton");
         _pauseCampaignAiDebugButton ??= GetNodeOrNull<Button>("UiLayer/BattleDebugOverlay/Center/Panel/Margin/DebugRoot/PauseCampaignAiRow/PauseCampaignAiButton");
+        _debugNoLossOfficer ??= GetNodeOrNull<OptionButton>("UiLayer/BattleDebugOverlay/Center/Panel/Margin/DebugRoot/NoLossRow/Officer");
+        _debugNoLossToggle ??= GetNodeOrNull<Button>("UiLayer/BattleDebugOverlay/Center/Panel/Margin/DebugRoot/NoLossRow/Toggle");
+        _debugAddCityGuard ??= GetNodeOrNull<Button>("UiLayer/BattleDebugOverlay/Center/Panel/Margin/DebugRoot/DebugAddCityGuard");
         _aiRoundStatusLabel ??= GetNodeOrNull<Label>("UiLayer/TopBar/AiRoundStatusLabel");
         _timeButton ??= GetNodeOrNull<Button>("UiLayer/BattleDebugOverlay/Center/Panel/Margin/DebugRoot/EnvironmentControlsRow/TimeButton");
         _weatherButton ??= GetNodeOrNull<Button>("UiLayer/BattleDebugOverlay/Center/Panel/Margin/DebugRoot/EnvironmentControlsRow/WeatherButton");

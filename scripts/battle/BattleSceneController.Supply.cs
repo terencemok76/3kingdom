@@ -117,6 +117,9 @@ public partial class BattleSceneController
                 continue;
             }
 
+            if (_debugNoLossOfficers.Contains((currentUnit.FactionId, currentUnit.OfficerName)))
+                continue;
+
             var deserters = Math.Max(1, Mathf.FloorToInt(currentUnit.TroopCount * (StarvationDesertionPercent / 100.0f)));
             deserters = Math.Min(deserters, currentUnit.TroopCount);
             var updatedUnit = currentUnit with

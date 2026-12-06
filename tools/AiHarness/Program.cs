@@ -170,6 +170,7 @@ internal static partial class Program
             RunAlliedReorganizationTest();
             RunArrivedReserveReorganizationTest();
             RunPlayerReorganizationTransferTest();
+            RunPhase4CampaignAcceptanceEdgesTest();
             RunCampaignDeploymentValidationTest();
             RunCampaignRetreatReturnEdgesTest();
             RunCampaignCaptiveSuccessionTest();

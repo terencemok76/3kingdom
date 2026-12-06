@@ -1,4 +1,9 @@
 using Godot;
+using System.Linq;
+using System;
+using ThreeKingdom.Core;
+using ThreeKingdom.Data;
+using static ThreeKingdom.Battle.BattleUnitTypes;
 
 namespace ThreeKingdom.Battle;
 
@@ -145,12 +150,56 @@ public partial class BattleSceneController
             return;
         }
 
+        RefreshDebugNoLossOfficers();
         ConfigureFieldAiTestControls();
         RefreshBattleDebugDialogText();
         if (_battleDebugOverlay != null)
         {
             _battleDebugOverlay.Visible = true;
         }
+    }
+
+    private void RefreshDebugNoLossOfficers()
+    {
+        if (_debugNoLossOfficer == null) return;
+        var previousIndex = _debugNoLossOfficer.Selected;
+        var previous = previousIndex >= 0 && previousIndex < _debugNoLossChoices.Count
+            ? _debugNoLossChoices[previousIndex] : ((int, string)?)null;
+        _debugNoLossOfficer.Clear();
+        _debugNoLossChoices.Clear();
+        foreach (var unit in _occupantsByGrid.Values.SelectMany(units => units)
+                     .Where(unit => unit.Category == CategoryUnit && !string.IsNullOrWhiteSpace(unit.OfficerName))
+                     .OrderBy(unit => unit.TeamName).ThenBy(unit => unit.OfficerName))
+        {
+            var key = (unit.FactionId, unit.OfficerName);
+            if (_debugNoLossChoices.Contains(key)) continue;
+            _debugNoLossChoices.Add(key);
+            _debugNoLossOfficer.AddItem($"{FormatTeamName(unit.TeamName)} · {unit.OfficerName}");
+        }
+        if (previous.HasValue && _debugNoLossChoices.IndexOf(previous.Value) is var selected && selected >= 0)
+            _debugNoLossOfficer.Select(selected);
+        RefreshDebugNoLossButton();
+    }
+
+    private void RefreshDebugNoLossButton()
+    {
+        if (_debugNoLossToggle == null || _debugNoLossOfficer == null) return;
+        var index = _debugNoLossOfficer.Selected;
+        var valid = index >= 0 && index < _debugNoLossChoices.Count;
+        _debugNoLossToggle.Disabled = !valid || _isBattleFinished;
+        var enabled = valid && _debugNoLossOfficers.Contains(_debugNoLossChoices[index]);
+        _debugNoLossToggle.Text = BattleText(enabled ? "ui.battle.debug_no_loss_on" : "ui.battle.debug_no_loss_off", enabled ? "不損兵：開" : "不損兵：關");
+    }
+
+    private void ToggleDebugNoLoss()
+    {
+        if (_debugNoLossOfficer == null || _isBattleFinished) return;
+        var index = _debugNoLossOfficer.Selected;
+        if (index < 0 || index >= _debugNoLossChoices.Count) return;
+        var key = _debugNoLossChoices[index];
+        if (!_debugNoLossOfficers.Add(key)) _debugNoLossOfficers.Remove(key);
+        RefreshDebugNoLossButton();
+        AppendBattleLog(key.OfficerName, "Debug", $"No troop loss: {(_debugNoLossOfficers.Contains(key) ? "ON" : "OFF")}");
     }
 
     private void HideBattleDebugDialog()
@@ -207,6 +256,12 @@ public partial class BattleSceneController
 
     private void RefreshBattleDebugDialogText()
     {
+        if (_debugAddCityGuard != null)
+        {
+            _debugAddCityGuard.Visible = _activeCampaign?.Stage == CampaignStage.FieldBattle;
+            _debugAddCityGuard.Disabled = _isBattleFinished || _activeCampaign?.Stage != CampaignStage.FieldBattle;
+            _debugAddCityGuard.Text = BattleText("ui.battle.debug_add_city_guard", "Test: add inner city defender");
+        }
         if (_battleOptionDebugButton != null)
         {
             _battleOptionDebugButton.Text = BattleText("ui.battle.debug", "Debug");
@@ -215,6 +270,47 @@ public partial class BattleSceneController
         {
             _battleDebugTitleLabel.Text = BattleText("ui.battle.debug_title", "Battle Debug");
         }
+    }
+
+    private void DebugAddCityGuard()
+    {
+        var world = CampaignRuntimeContext.World;
+        var campaign = _activeCampaign;
+        var city = world?.GetCity(campaign?.TargetCityId ?? 0);
+        var faction = world?.GetFaction(campaign?.DefenderFactionId ?? 0);
+        if (world == null || campaign?.Stage != CampaignStage.FieldBattle || city == null || faction == null ||
+            city.OwnerFactionId != faction.Id || city.InfantryTroops <= 0 || _isBattleFinished)
+            return;
+        var officer = faction.OfficerIds.Select(world.GetOfficer).FirstOrDefault(o => o != null &&
+            o.CityId != city.Id && o.CaptiveFactionId <= 0 && o.Appointments.Count == 0 &&
+            (o.DeathYear <= 0 || world.Year <= o.DeathYear) &&
+            world.GetCity(o.CityId)?.OwnerFactionId == faction.Id &&
+            !BattleCampaignService.IsOfficerCommitted(world, o.Id) &&
+            !OfficerAvailabilityRules.IsTravelingWithLogistics(world, o.Id) &&
+            !(o.LastAssignedYear == world.Year && o.LastAssignedMonth == world.Month) &&
+            !world.PendingCommands.Any(command => command.OfficerIds.Contains(o.Id)));
+        if (officer == null)
+        {
+            AppendBattleLog("Debug", "Debug", "No available defender to add to the inner city.");
+            return;
+        }
+        var count = Math.Min(200, city.InfantryTroops);
+        world.InternalAffairsSchedules.RemoveAll(schedule => schedule.OfficerId == officer.Id);
+        world.GetCity(officer.CityId)?.OfficerIds.Remove(officer.Id);
+        officer.CityId = city.Id;
+        if (!city.OfficerIds.Contains(officer.Id)) city.OfficerIds.Add(officer.Id);
+        city.InfantryTroops -= count;
+        campaign.Teams.Add(new CampaignBattleTeamData
+        {
+            Id = campaign.Teams.Select(team => team.Id).DefaultIfEmpty(0).Max() + 1,
+            FactionId = faction.Id, Side = CampaignBattleSide.Defender,
+            ControllerType = faction.IsPlayer ? CampaignControllerType.Player : CampaignControllerType.Ai,
+            OfficerId = officer.Id, TroopType = TroopType.Infantry, ActiveTroops = count,
+            MaximumTroops = count, OriginCityId = city.Id, Location = CampaignTeamLocation.InnerCity
+        });
+        var participant = campaign.Participants.FirstOrDefault(p => p.FactionId == faction.Id && p.Side == CampaignBattleSide.Defender);
+        if (participant != null) participant.TroopsCommitted += count;
+        AppendBattleLog("Debug", "Debug", $"Added inner city defender {officer.NameZhHant}: {count} infantry from the city.");
     }
 
     private void OnEnableAiButtonPressed()

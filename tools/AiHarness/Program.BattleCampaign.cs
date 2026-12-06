@@ -713,6 +713,8 @@ internal static partial class Program
             var displacedWorld = CreateBattleCampaignWorld();
             var displacedCampaign = BattleCampaignService.CreateCampaign(displacedWorld, CreateBattleCampaignAttack(), DefenderBattlePlan.CityDefense);
             displacedCampaign.AttackerWonFieldBattle = true;
+            var woundedTeam = displacedCampaign.Teams.First(item => item.Side == CampaignBattleSide.Attacker && item.ActiveTroops >= 9);
+            CampaignTroopOriginRules.ApplyCounts(woundedTeam, woundedTeam.ActiveTroops - 9, woundedTeam.WoundedTroops + 9);
             var lostSource = displacedWorld.GetCity(1)!;
             var refuge = displacedWorld.GetCity(3)!;
             lostSource.OwnerFactionId = 2;
@@ -728,7 +730,8 @@ internal static partial class Program
             var officer = displacedWorld.GetOfficer(101)!;
             var correctReturn = hasRefuge
                 ? refuge.InfantryTroops == refugeInfantry + attackerInfantry && refuge.Gold == refugeGold + carriedGold && refuge.Food == refugeFood + carriedFood && officer.CityId == refuge.Id && refuge.OfficerIds.Contains(101)
-                : FreeOfficerMovement.IsFreeOfficer(displacedWorld, officer) && displacedReport.AttackerDisbandedTroops == attackerSurvivors && displacedReport.AttackerActiveTroops == 0;
+                : FreeOfficerMovement.IsFreeOfficer(displacedWorld, officer) && displacedReport.AttackerDisbandedTroops == attackerSurvivors &&
+                  displacedReport.AttackerActiveTroops == attackerSurvivors - 9 && displacedReport.AttackerWoundedTroops == 9 && displacedReport.AttackerReturnedTroops == 0;
             Assert(correctReturn && lostSource.Gold == sourceGold && lostSource.Food == sourceFood && lostSource.Troops == sourceTroops,
                 "withdrawal lost source", $"refuge={hasRefuge}, correct={correctReturn}, disbanded={displacedReport.AttackerDisbandedTroops}, source={lostSource.Gold}/{lostSource.Food}/{lostSource.Troops}");
         }
@@ -792,6 +795,23 @@ internal static partial class Program
             "arrived reserve reorganization", "transfer changes existing teams without deploying or crediting supply");
         Assert(!CampaignReorganizationRules.TryTransfer(campaign, 1, traveling, field, 1, 0, out _),
             "arrived reserve reorganization", "traveling team cannot transfer");
+        var postFieldDay = System.Text.Json.JsonSerializer.Deserialize<ActiveBattleCampaignData>(System.Text.Json.JsonSerializer.Serialize(campaign))!;
+        postFieldDay.AttackerFactionId = 1;
+        postFieldDay.DefenderFactionId = 2;
+        postFieldDay.Reinforcements.RemoveAll(order => order.Id == 11);
+        postFieldDay.Reinforcements.Add(new ReinforcementOrderData
+        {
+            Id = 12, Side = CampaignBattleSide.Attacker, FactionId = 3, Status = ReinforcementStatus.Reserve,
+            Gold = 11, Food = 12, Teams = new() { new CampaignBattleTeamData
+            {
+                OfficerId = 104, FactionId = 3, Side = CampaignBattleSide.Attacker,
+                ReinforcementOrderId = 12, ActiveTroops = 20, MaximumTroops = 20, Location = CampaignTeamLocation.Reserve
+            } }
+        });
+        BattleCampaignService.AdvanceCompletedBattleDay(postFieldDay, promoteArrivedReinforcements: false);
+        Assert(postFieldDay.Reinforcements.All(order => order.Status == ReinforcementStatus.Reserve && order.Teams.Single().Location == CampaignTeamLocation.Reserve) &&
+               postFieldDay.AttackerGold == 10 && postFieldDay.AttackerFood == 20,
+            "post-field elapsed day", "domestic and foreign blocked reinforcements stay in reserve without delivering supplies");
         var withdrawal = System.Text.Json.JsonSerializer.Deserialize<ActiveBattleCampaignData>(System.Text.Json.JsonSerializer.Serialize(campaign))!;
         withdrawal.SourceCityId = 1; withdrawal.TargetCityId = 3; withdrawal.AttackerFactionId = 1; withdrawal.DefenderFactionId = 2;
         withdrawal.Participants.Add(new BattleParticipantData { FactionId = 1, Side = CampaignBattleSide.Attacker, TroopsCommitted = 200 });
@@ -808,9 +828,9 @@ internal static partial class Program
         var report = withdrawalWorld.BattleReports.Single();
         var contribution = report.ParticipantContributions.Single();
         Assert(report.AttackerCommittedTroops == 200 && report.AttackerActiveTroops == 65 && report.AttackerWoundedTroops == 5 &&
-               report.AttackerReturnedTroops == 30 && report.AttackerLostTroops == 100 && contribution.TroopsCommitted == 200 &&
-               contribution.TroopsReturned == 30 && contribution.TroopsLost == 100,
-            "arrived reserve reorganization", "report counts undeployed survivors as returned without false losses");
+               report.AttackerReturnedTroops == 100 && report.AttackerLostTroops == 100 && contribution.TroopsCommitted == 200 &&
+               contribution.TroopsReturned == 100 && contribution.TroopsLost == 100,
+            "arrived reserve reorganization", "report counts both field and undeployed survivors as returned without false losses");
         BattleCampaignService.PromoteReserves(campaign, CampaignBattleSide.Attacker);
         Assert(arrivedOrder.Status == ReinforcementStatus.Deployed && campaign.Teams.Contains(reserve) && campaign.AttackerGold == 17 && campaign.AttackerFood == 29,
             "arrived reserve reorganization", "normal promotion deploys and credits supply once");
@@ -1085,6 +1105,151 @@ internal static partial class Program
                returnedReinforcement.Location == CampaignTeamLocation.Field && deployCampaign.Teams.Count == 3 && reinforcement.Status == ReinforcementStatus.Deployed,
             "player reorganization", "empty reserve waits and refilled deployed reinforcement returns without duplication");
     }
+    // These are end-to-end rule tests for the Phase 4 acceptance paths.  They
+    // deliberately start with a real field-battle victory rather than setting
+    // a city-battle state directly, so a regression in the hand-off between
+    // the decision UI and campaign settlement cannot hide behind unit tests.
+    private static void RunPhase4CampaignAcceptanceEdgesTest()
+    {
+        ActiveBattleCampaignData CreateFieldVictoryCampaign()
+        {
+            var campaign = new ActiveBattleCampaignData
+            {
+                SourceCityId = 1,
+                TargetCityId = 3,
+                AttackerFactionId = 1,
+                DefenderFactionId = 2,
+                Stage = CampaignStage.FieldBattle,
+                AttackerWonFieldBattle = true,
+                IsAwaitingPlayerDecision = true,
+                AttackerFood = 4,
+                DefenderFood = 4
+            };
+            var main = new CampaignBattleTeamData
+            {
+                Id = 1, FactionId = 1, Side = CampaignBattleSide.Attacker,
+                ControllerType = CampaignControllerType.Player, OfficerId = 101,
+                OriginCityId = 1, ActiveTroops = 40, WoundedTroops = 20,
+                MaximumTroops = 100, ReorganizationCapacity = 100
+            };
+            var domesticReserve = new CampaignBattleTeamData
+            {
+                Id = 2, FactionId = 1, Side = CampaignBattleSide.Attacker,
+                ControllerType = CampaignControllerType.Player, OfficerId = 102,
+                OriginCityId = 2, ReinforcementOrderId = 10,
+                ActiveTroops = 20, WoundedTroops = 10, MaximumTroops = 100,
+                ReorganizationCapacity = 100, Location = CampaignTeamLocation.Reserve
+            };
+            var defender = new CampaignBattleTeamData
+            {
+                Id = 3, FactionId = 2, Side = CampaignBattleSide.Defender,
+                ControllerType = CampaignControllerType.Player, OfficerId = 201,
+                OriginCityId = 3, ActiveTroops = 30, WoundedTroops = 10,
+                MaximumTroops = 100, Location = CampaignTeamLocation.InnerCity
+            };
+            var foreign = new CampaignBattleTeamData
+            {
+                Id = 4, FactionId = 4, Side = CampaignBattleSide.Attacker,
+                ControllerType = CampaignControllerType.Ai, OfficerId = 401,
+                OriginCityId = 4, ReinforcementOrderId = 11,
+                ActiveTroops = 25, MaximumTroops = 100, Location = CampaignTeamLocation.Reserve
+            };
+            campaign.Teams.AddRange(new[] { main, defender });
+            campaign.Reinforcements.Add(new ReinforcementOrderData
+            {
+                Id = 10, FactionId = 1, Side = CampaignBattleSide.Attacker,
+                SourceCityId = 2, Status = ReinforcementStatus.Reserve, Gold = 7, Food = 9,
+                Teams = new() { domesticReserve }
+            });
+            campaign.Reinforcements.Add(new ReinforcementOrderData
+            {
+                Id = 11, FactionId = 4, Side = CampaignBattleSide.Attacker,
+                SourceCityId = 4, Status = ReinforcementStatus.Reserve, Gold = 11, Food = 13,
+                Teams = new() { foreign }
+            });
+            return campaign;
+        }
+
+        var immediate = CreateFieldVictoryCampaign();
+        var immediateMain = immediate.Teams.Single(team => team.Id == 1);
+        var immediateReserve = immediate.Reinforcements.Single(order => order.Id == 10).Teams.Single();
+        var immediateForeign = immediate.Reinforcements.Single(order => order.Id == 11).Teams.Single();
+        var eligible = CampaignReorganizationRules.GetEligibleTeams(immediate, 1);
+        Assert(eligible.Contains(immediateMain) && eligible.Contains(immediateReserve) && !eligible.Contains(immediateForeign),
+            "phase4 acceptance eligibility", "domestic arrived reserve is selectable while foreign allied reserve is excluded");
+        Assert(CampaignReorganizationRules.TryTransfer(immediate, 1, immediateMain, immediateReserve, 15, 10, out _),
+            "phase4 acceptance transfer", "cross-origin active and wounded transfer succeeds before the post-field decision");
+        var order = immediate.Reinforcements.Single(item => item.Id == 10);
+        Assert(order.Status == ReinforcementStatus.Reserve && immediate.AttackerGold == 0 && immediate.AttackerFood == 4 &&
+               immediateReserve.TroopOrigins.Single(item => item.CityId == 1).ActiveTroops == 15 &&
+               immediateReserve.TroopOrigins.Single(item => item.CityId == 1).WoundedTroops == 10,
+            "phase4 acceptance transfer", "reorganization neither deploys the reserve nor delivers its supplies early");
+        BattleCampaignService.ApplyPostFieldDecision(immediate, PostFieldBattleDecision.ImmediateAssault);
+        Assert(immediate.Stage == CampaignStage.CityBattle && immediate.Teams.Single(team => team.Id == 3).Location == CampaignTeamLocation.Field &&
+               immediateReserve.Location == CampaignTeamLocation.Reserve,
+            "phase4 immediate siege", "field victory moves city defenders into siege while undeployed domestic support remains reserve");
+
+        var delayed = CreateFieldVictoryCampaign();
+        BattleCampaignService.ApplyPostFieldDecision(delayed, PostFieldBattleDecision.PrepareNextMonthSiege);
+        var delayedDefender = delayed.Teams.Single(team => team.Id == 3);
+        Assert(delayed.Stage == CampaignStage.SiegePreparation && delayedDefender.Location == CampaignTeamLocation.InnerCity,
+            "phase4 delayed siege", "defenders stay inside the city until the following campaign month");
+        var reloadedDelayed = System.Text.Json.JsonSerializer.Deserialize<ActiveBattleCampaignData>(System.Text.Json.JsonSerializer.Serialize(delayed))!;
+        BattleCampaignService.BeginNextCampaignMonth(reloadedDelayed, 200, 2);
+        Assert(reloadedDelayed.Stage == CampaignStage.CityBattle && reloadedDelayed.Teams.Single(team => team.Id == 3).Location == CampaignTeamLocation.Field,
+            "phase4 delayed siege", "save/load and month transition preserve the post-field decision and release defenders exactly once");
+
+        var withdrawal = CreateFieldVictoryCampaign();
+        var withdrawalMain = withdrawal.Teams.Single(team => team.Id == 1);
+        var withdrawalReserve = withdrawal.Reinforcements.Single(order => order.Id == 10).Teams.Single();
+        CampaignReorganizationRules.TryTransfer(withdrawal, 1, withdrawalMain, withdrawalReserve, 15, 10, out _);
+        BattleCampaignService.ApplyPostFieldDecision(withdrawal, PostFieldBattleDecision.Withdraw);
+        var withdrawalWorld = new WorldState();
+        withdrawalWorld.Cities.AddRange(new[]
+        {
+            new CityData { Id = 1, OwnerFactionId = 1 }, new CityData { Id = 2, OwnerFactionId = 1 },
+            new CityData { Id = 3, OwnerFactionId = 2 }, new CityData { Id = 4, OwnerFactionId = 4 }
+        });
+        BattleCampaignService.CompleteCampaign(withdrawalWorld, withdrawal, CampaignBattleSide.Defender);
+        var firstSettlement = withdrawalWorld.Cities.Select(city => city.Troops).ToArray();
+        BattleCampaignService.CompleteCampaign(withdrawalWorld, withdrawal, CampaignBattleSide.Defender);
+        Assert(withdrawalWorld.GetCity(1)!.InfantryTroops == 60 && withdrawalWorld.GetCity(2)!.InfantryTroops == 30 &&
+               withdrawalWorld.GetCity(3)!.InfantryTroops == 40 && withdrawalWorld.GetCity(4)!.InfantryTroops == 25 &&
+               withdrawalWorld.GetCity(2)!.Gold == 7 && withdrawalWorld.GetCity(2)!.Food == 9 &&
+               firstSettlement.SequenceEqual(withdrawalWorld.Cities.Select(city => city.Troops)) && withdrawalWorld.BattleReports.Count == 1,
+            "phase4 withdrawal settlement", "mixed origins, reserves and allied support return once; pending domestic supplies return to their source once");
+        var withdrawalReport = withdrawalWorld.BattleReports.Single();
+        Assert(withdrawalReport.AttackerReturnedTroops == 115 && withdrawalReport.DefenderReturnedTroops == 40 &&
+               withdrawalReport.AttackerReturnedTroops == firstSettlement[0] + firstSettlement[1] + firstSettlement[3] &&
+               withdrawalReport.DefenderReturnedTroops == firstSettlement[2],
+            "phase4 withdrawal report", "returned totals match all destination cities, including reserves and allies, after repeated settlement");
+
+        foreach (var sourceStillFriendly in new[] { true, false })
+        {
+            var world = new WorldState();
+            world.Cities.AddRange(new[] { new CityData { Id = 1, OwnerFactionId = 1 },
+                new CityData { Id = 2, OwnerFactionId = sourceStillFriendly ? 1 : 2 },
+                new CityData { Id = 3, OwnerFactionId = 2 } });
+            world.Officers.Add(TestHelpers.Officer(102, "Reinforcement", 2));
+            world.Factions.Add(TestHelpers.Faction(1, "Attacker", true, 0, new[] { 102 }));
+            world.Factions.Add(TestHelpers.Faction(2, "Defender", false, 0, Array.Empty<int>()));
+            var campaign = CreateFieldVictoryCampaign();
+            var reinforcement = campaign.Reinforcements.Single(o => o.Id == 10);
+            reinforcement.Status = ReinforcementStatus.Deployed;
+            reinforcement.SuppliesDelivered = true;
+            var deployed = reinforcement.Teams.Single();
+            deployed.Location = CampaignTeamLocation.Field;
+            deployed.HasEnteredBattle = true;
+            campaign.Teams.Add(deployed);
+            BattleCampaignService.ApplyPostFieldDecision(campaign, PostFieldBattleDecision.Withdraw);
+            BattleCampaignService.CompleteCampaign(world, campaign, CampaignBattleSide.Defender);
+            var expectedCity = sourceStillFriendly ? 2 : 1;
+            Assert(world.GetOfficer(102)!.CityId == expectedCity &&
+                   world.Cities.Sum(city => city.OfficerIds.Count(id => id == 102)) == 1,
+                "phase4 deployed reinforcement withdrawal", "officer returns to friendly reinforcement source or falls back when it is lost");
+        }
+    }
+
     private static void RunCampaignCaptiveSuccessionTest()
     {
         var world = CreateBattleCampaignWorld();
@@ -1432,9 +1597,9 @@ internal static partial class Program
         var returned = BattleCampaignService.TryReturnSupportTeamToOrigin(returnWorld, returningCart);
         BattleCampaignService.CompleteCampaign(returnWorld, returnCampaign, CampaignBattleSide.Attacker);
         var returnReport = returnWorld.BattleReports.Single();
-        Assert(returned && returnReport.AttackerReturnedTroops == BattleSupportRules.SupplyCartEngineerRequirement && returnReport.AttackerLostTroops == 0 &&
-               returnReport.AttackerCommittedTroops == returnReport.AttackerActiveTroops + returnReport.AttackerReturnedTroops,
-            "campaign returned equipment crew", "a returned cart's engineers are reported as returned without exceeding committed personnel");
+        Assert(returned && returnReport.AttackerReturnedTroops == returnReport.AttackerCommittedTroops && returnReport.AttackerLostTroops == 0 &&
+               returnReport.AttackerActiveTroops + BattleSupportRules.SupplyCartEngineerRequirement == returnReport.AttackerReturnedTroops,
+            "campaign returned equipment crew", "already returned cart crew and remaining field personnel each count once");
 
         var (disbandWorld, disbandCampaign, _, _) = Setup();
         disbandWorld.GetCity(1)!.OwnerFactionId = 2;
@@ -1443,7 +1608,7 @@ internal static partial class Program
         BattleCampaignService.ApplyPostFieldDecision(disbandCampaign, PostFieldBattleDecision.Withdraw);
         BattleCampaignService.CompleteCampaign(disbandWorld, disbandCampaign, CampaignBattleSide.Defender);
         var disbandReport = disbandWorld.BattleReports.Single();
-        Assert(disbandReport.AttackerDisbandedTroops == committed && disbandReport.AttackerActiveTroops == 0 && disbandReport.AttackerLostTroops == 0,
+        Assert(disbandReport.AttackerDisbandedTroops == committed && disbandReport.AttackerActiveTroops == committed && disbandReport.AttackerLostTroops == 0,
             "campaign disbanded equipment crew", $"disbanded={disbandReport.AttackerDisbandedTroops}/{committed}, lost={disbandReport.AttackerLostTroops}");
     }
 
@@ -2108,7 +2273,8 @@ internal static partial class Program
                                    report?.AttackerFoodGained == campaign.DefenderFood;
         var participantContributions = report?.ParticipantContributions ?? new List<WorldState.BattleParticipantContributionData>();
         var contributionTotalsMatch = participantContributions.Count == campaign.Participants.Count &&
-                                      participantContributions.All(item => item.TroopsCommitted >= item.ActiveTroops + item.WoundedTroops + item.TroopsReturned + item.TroopsLost) &&
+                                      participantContributions.All(item => item.TroopsCommitted >= item.ActiveTroops + item.WoundedTroops + item.TroopsLost &&
+                                          item.TroopsCommitted >= item.TroopsReturned + item.TroopsLost) &&
                                       participantContributions.Any(item => item.FactionId == 1 && item.Side == CampaignBattleSide.Attacker) &&
                                       participantContributions.Any(item => item.FactionId == 2 && item.Side == CampaignBattleSide.Defender);
 
@@ -2293,6 +2459,8 @@ internal static partial class Program
         var deployedNoCityWorld = System.Text.Json.JsonSerializer.Deserialize<WorldState>(System.Text.Json.JsonSerializer.Serialize(world))!;
         var deployedNoCityCampaign = deployedNoCityWorld.ActiveBattleCampaigns.Single();
         var deployedNoCityTeam = deployedNoCityCampaign.Teams.Single(team => team.FactionId == 3);
+        deployedNoCityTeam.ActiveTroops -= 7;
+        deployedNoCityTeam.WoundedTroops += 7;
         var deployedNoCityTroops = deployedNoCityTeam.ActiveTroops + deployedNoCityTeam.WoundedTroops;
         var deployedNoCityOfficer = deployedNoCityTeam.OfficerId;
         deployedNoCityWorld.GetCity(4)!.OwnerFactionId = 1;
@@ -2302,8 +2470,9 @@ internal static partial class Program
         Assert(FreeOfficerMovement.IsFreeOfficer(deployedNoCityWorld, deployedNoCityWorld.GetOfficer(deployedNoCityOfficer)!) &&
                deployedNoCityTeam.ActiveTroops == 0 && deployedNoCityTeam.WoundedTroops == 0 &&
                deployedNoCityReport.DefenderDisbandedTroops == deployedNoCityTroops && deployedNoCityContribution.TroopsDisbanded == deployedNoCityTroops &&
-               deployedNoCityContribution.ActiveTroops == 0 && deployedNoCityContribution.WoundedTroops == 0,
-            "deployed ally no city", "survivors disband, the officer becomes free, and the report preserves the disbanded count");
+               deployedNoCityContribution.ActiveTroops == deployedNoCityTroops - 7 && deployedNoCityContribution.WoundedTroops == 7 &&
+               deployedNoCityReport.DefenderWoundedTroops >= 7,
+            "deployed ally no city", "disbanded survivors and wounded remain visible in the battle-end snapshots");
         var mixedWorld = System.Text.Json.JsonSerializer.Deserialize<WorldState>(System.Text.Json.JsonSerializer.Serialize(world))!;
         var mixedCampaign = mixedWorld.ActiveBattleCampaigns.Single();
         mixedWorld.Month++;

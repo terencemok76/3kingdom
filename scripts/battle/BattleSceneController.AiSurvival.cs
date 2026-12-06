@@ -10,6 +10,41 @@ namespace ThreeKingdom.Battle;
 
 public partial class BattleSceneController
 {
+    // A small surviving detachment can stay behind a stronger nearby ally
+    // without automatically leaving the battle or giving up a decisive hit.
+    private bool TryExecuteAiWeakUnitReposition(IReadOnlyList<(BattleGridKey Grid, BattleOccupantInfo Occupant)> candidates)
+    {
+        foreach (var (source, unit) in candidates.Where(c => c.Occupant.Category == CategoryUnit &&
+                     !string.IsNullOrWhiteSpace(c.Occupant.OfficerName) && c.Occupant.TroopCount > 0 &&
+                     c.Occupant.TroopCount <= 100 &&
+                     string.IsNullOrEmpty(GetCampaignTeam(c.Occupant)?.CooperationObjective)))
+        {
+            var allies = GetAllBattlePieces().Where(e => e.Occupant.TeamName == unit.TeamName &&
+                e.Occupant.Marker != unit.Marker && e.Occupant.Category == CategoryUnit &&
+                e.Occupant.TroopCount >= unit.TroopCount * 2 &&
+                GetManhattanDistance(source.Grid, e.Grid.Grid) <= 4).ToList();
+            if (allies.Count == 0 || GetAiBestOffensiveActionScore(source, unit) >= BattleAiScoring.DecisiveActionScore) continue;
+            var threat = GetAiThreatScore(source, unit);
+            if (threat <= 0) continue;
+            _selectedUnit = unit;
+            _selectedUnitGrid = source;
+            var destinations = CalculateReachableGrids(source, GetAvailableMoveEnergy(unit), GetAvailableMoveRange(unit))
+                .Where(g => g != source && IsAiSafeMovementDestination(g) &&
+                            !IsAiSiegeApproachReservedGrid(g, unit.TeamName) &&
+                            allies.Any(a => GetManhattanDistance(g.Grid, a.Grid.Grid) <= 4))
+                .Select(g => (Grid: g, Threat: GetAiThreatScore(g, unit)))
+                .Where(candidate => candidate.Threat < threat)
+                .OrderBy(candidate => candidate.Threat)
+                .ThenBy(candidate => GetManhattanDistance(source.Grid, candidate.Grid.Grid)).ToList();
+            if (destinations.Count == 0) continue;
+            var destination = destinations[0].Grid;
+            FocusCameraOnBattleGrid(source);
+            AppendBattleLog(unit, "AI", BattleFormat("log.ai.weak_reposition", "Decision: preserve weak team; move from {0} to {1} near stronger allies.", source, destination));
+            return TryExecuteBattleActionIntent(new BattleActionIntent(BattleActionKind.Move, source, destination), unit);
+        }
+        return false;
+    }
+
     private bool TryExecuteBestAiSurvivalAction(IReadOnlyList<(BattleGridKey Grid, BattleOccupantInfo Occupant)> candidates)
     {
         var actions = new List<AiSurvivalAction>();

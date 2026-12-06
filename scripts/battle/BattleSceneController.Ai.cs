@@ -132,6 +132,8 @@ public partial class BattleSceneController
             () => TryExecuteAiSiegeStage(candidates),
             () => TryExecuteAiPrioritySupplyStage(candidates),
             () => TryExecuteBestAiSurvivalAction(candidates),
+            () => TryExecuteAiFrontlineYield(candidates),
+            () => TryExecuteAiWeakUnitReposition(candidates),
             () => TryExecuteAiRoadYield(candidates),
             () => TryExecuteBestAiOffensiveAction(candidates),
             () => TryExecuteAiFortressMissionAdvance(candidates),
@@ -144,6 +146,108 @@ public partial class BattleSceneController
         FocusCameraOnBattleGrid(waitingCandidate.Grid);
         AppendBattleLog(waitingCandidate.Occupant, "AI", BattleFormat("log.ai.wait", "Decision: wait at {0}; no legal move or attack.", waitingCandidate.Grid));
         MarkUnitActed(waitingCandidate.Occupant);
+    }
+
+    // A broken gate is not road terrain. Free a currently blocked attack
+    // position only when another unacted ally can use it this turn.
+    private bool TryExecuteAiFrontlineYield(IReadOnlyList<(BattleGridKey Grid, BattleOccupantInfo Occupant)> candidates)
+    {
+        if (_mapData == null) return false;
+        var previousUnit = _selectedUnit;
+        var previousGrid = _selectedUnitGrid;
+        var moved = false;
+        try
+        {
+            foreach (var blocker in candidates.Where(c => c.Occupant.Category == CategoryUnit &&
+                         !string.IsNullOrWhiteSpace(c.Occupant.OfficerName) &&
+                         string.IsNullOrEmpty(GetCampaignTeam(c.Occupant)?.CooperationObjective)))
+            {
+                // A unit that can attack already may yield only if it can
+                // still attack after moving aside.
+                var canAttackHere = HasAiDirectAttackOpportunity(blocker.Grid, blocker.Occupant);
+                var enemies = GetAllBattlePieces().Where(e =>
+                    IsAttackerPiece(e.Occupant) != IsAttackerPiece(blocker.Occupant) &&
+                    !IsHiddenFromSide(e.Occupant, blocker.Occupant.TeamName) &&
+                    GetManhattanDistance(e.Grid.Grid, blocker.Grid.Grid) <= 2).ToList();
+                if (enemies.Count == 0) continue;
+                _selectedUnit = blocker.Occupant;
+                _selectedUnitGrid = blocker.Grid;
+                var threat = GetAiThreatScore(blocker.Grid, blocker.Occupant);
+                var moveEnergy = GetAvailableMoveEnergy(blocker.Occupant) - (canAttackHere ? NormalAttackEnergyCost : 0);
+                var destinations = CalculateReachableGrids(blocker.Grid, moveEnergy, GetAvailableMoveRange(blocker.Occupant))
+                    .Where(g => g != blocker.Grid && g.Level == blocker.Grid.Level &&
+                                GetManhattanDistance(g.Grid, blocker.Grid.Grid) == 1 &&
+                                IsAiSafeMovementDestination(g) &&
+                                !_mapData.GetCell(g.X, g.Y).HasBridgeHealth &&
+                                !IsAiSiegeApproachReservedGrid(g, blocker.Occupant.TeamName) &&
+                                GetAiThreatScore(g, blocker.Occupant) <= threat).ToList();
+                foreach (var teammate in candidates.Where(c => c.Occupant.Marker != blocker.Occupant.Marker &&
+                             c.Occupant.TeamName == blocker.Occupant.TeamName && c.Occupant.Category == CategoryUnit &&
+                             c.Occupant.Energy > NormalAttackEnergyCost && CanUseAttackCommand(c.Occupant) &&
+                             string.IsNullOrEmpty(GetCampaignTeam(c.Occupant)?.CooperationObjective)))
+                {
+                    _selectedUnit = teammate.Occupant;
+                    _selectedUnitGrid = teammate.Grid;
+                    if (HasAiDirectAttackOpportunity(teammate.Grid, teammate.Occupant)) continue;
+                    foreach (var enemy in enemies)
+                    foreach (var approach in GetMovementNeighbors(enemy.Grid).Select(step => step.Grid).Distinct())
+                    {
+                        if (!IsWithinMap(approach.Grid) || !IsAiSafeMovementDestination(approach) ||
+                            !TryGetAiOrdinaryAttackTarget(enemy.Grid, teammate.Occupant.TeamName, out _) ||
+                            !CalculateAttackableGrids(approach, teammate.Occupant).Contains(enemy.Grid)) continue;
+                        var energy = teammate.Occupant.Energy - NormalAttackEnergyCost;
+                        var range = GetAvailableMoveRange(teammate.Occupant);
+                        if (TryBuildMovePath(teammate.Grid, approach, energy, range, out _)) continue;
+                        foreach (var destination in destinations)
+                        {
+                            if (!TryBuildMovePath(teammate.Grid, approach, energy, range, out var path,
+                                    blocker.Grid, new HashSet<BattleGridKey> { destination }) || !path.Contains(blocker.Grid)) continue;
+                            _selectedUnit = blocker.Occupant;
+                            _selectedUnitGrid = blocker.Grid;
+                            BattleGridKey? attackTarget = null;
+                            if (canAttackHere)
+                            {
+                                foreach (var targetGrid in CalculateAttackableGrids(destination, blocker.Occupant))
+                                {
+                                    if (TryGetAiOrdinaryAttackTarget(targetGrid, blocker.Occupant.TeamName, out _))
+                                    {
+                                        attackTarget = targetGrid;
+                                        break;
+                                    }
+                                }
+                                if (!attackTarget.HasValue)
+                                {
+                                    _selectedUnit = teammate.Occupant;
+                                    _selectedUnitGrid = teammate.Grid;
+                                    continue;
+                                }
+                            }
+                            FocusCameraOnBattleGrid(blocker.Grid);
+                            AppendBattleLog(blocker.Occupant, "AI", BattleFormat("log.ai.frontline_yield", "Decision: yield frontline at {0}; move to {1} so {2} can attack {3}.", blocker.Grid, destination, FormatLogUnit(teammate.Occupant), enemy.Grid));
+                            if (attackTarget.HasValue && TryGetAiOrdinaryAttackTarget(attackTarget.Value, blocker.Occupant.TeamName, out var attackUnit))
+                            {
+                                var score = GetAiOffensiveActionScore(attackTarget.Value, blocker.Occupant.TeamName, attackUnit, GetAttackDamageAgainst(blocker.Occupant, attackUnit), supportCount: 0);
+                                moved = TryExecuteAiMoveAndAttack(blocker.Grid, blocker.Occupant, destination, attackTarget.Value, score, GetAiDecisionNoise(blocker.Grid, attackTarget.Value, 1));
+                            }
+                            else
+                            {
+                                moved = TryExecuteBattleActionIntent(new BattleActionIntent(BattleActionKind.Move, blocker.Grid, destination), blocker.Occupant);
+                            }
+                            return moved;
+                        }
+                    }
+                }
+            }
+            return false;
+        }
+        finally
+        {
+            if (!moved)
+            {
+                _selectedUnit = previousUnit;
+                _selectedUnitGrid = previousGrid;
+            }
+        }
     }
 
     private bool TryExecuteAiCooperationStage(IReadOnlyList<(BattleGridKey Grid, BattleOccupantInfo Occupant)> candidates)
@@ -278,7 +382,8 @@ public partial class BattleSceneController
                      .ThenBy(candidate => candidate.Grid.Y)
                      .ThenBy(candidate => candidate.Grid.X))
         {
-            if (_mapData.GetCell(blocker.Grid.X, blocker.Grid.Y).Terrain != BattleTerrainType.Road ||
+            if (HasAiDirectAttackOpportunity(blocker.Grid, blocker.Occupant) ||
+                _mapData.GetCell(blocker.Grid.X, blocker.Grid.Y).Terrain != BattleTerrainType.Road ||
                 !TryGetAiRoadYieldDestination(blocker.Grid, blocker.Occupant, out var destination) ||
                 !TryGetAiTeammateBlockedByRoad(blocker.Grid, destination, blocker.Occupant, candidates, out var delayedTeammate, out var enemyGrid))
             {

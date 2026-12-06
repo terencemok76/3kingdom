@@ -1343,7 +1343,7 @@ public partial class BattleSceneController
                 // The field encounter consumes its current battle day.  The
                 // next stage begins at the following dawn, including normal
                 // reinforcement and invitation progress for the elapsed day.
-                BattleCampaignService.AdvanceCompletedBattleDay(_activeCampaign, CampaignRuntimeContext.World);
+                BattleCampaignService.AdvanceCompletedBattleDay(_activeCampaign, CampaignRuntimeContext.World, promoteArrivedReinforcements: false);
                 if (CampaignRuntimeContext.World.GetFaction(_activeCampaign.AttackerFactionId)?.IsPlayer != true)
                     _activeCampaign.PostFieldDecision = CampaignPostFieldDecisionRules.ChooseAiDecision(CampaignRuntimeContext.World, _activeCampaign, GetMonthlyBattleDayLimit());
                 _activeCampaign.IsAwaitingPlayerDecision = true;

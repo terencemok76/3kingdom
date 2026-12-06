@@ -130,6 +130,8 @@ public partial class BattleSceneController
 
     private BattleOccupantInfo ApplyMessDesertion(BattleGridKey grid, BattleOccupantInfo unit)
     {
+        if (_debugNoLossOfficers.Contains((unit.FactionId, unit.OfficerName)))
+            return unit;
         var deserters = Math.Max(1, Mathf.FloorToInt(unit.TroopCount * (MessDesertionPercent / 100.0f)));
         deserters = Math.Min(deserters, unit.TroopCount);
         if (deserters <= 0)

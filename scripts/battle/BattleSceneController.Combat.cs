@@ -386,6 +386,9 @@ public partial class BattleSceneController
         bool ignoresBuildingCover = false,
         bool isGuardReducibleAttack = false)
     {
+        if (target.Category == CategoryUnit && _debugNoLossOfficers.Contains((target.FactionId, target.OfficerName)))
+            return new BattleCasualtyResult(target, 0, 0, 0);
+
         if (!ignoresBuildingCover && IsBuildingCoverActive(targetGrid))
         {
             damage = Mathf.Max(1, Mathf.RoundToInt(damage * (1.0f - BuildingCoverDamageReduction)));
