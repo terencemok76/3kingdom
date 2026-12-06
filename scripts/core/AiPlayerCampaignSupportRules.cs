@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using System.Collections.Generic;
 using ThreeKingdom.Data;
 
 namespace ThreeKingdom.Core;
@@ -39,9 +40,7 @@ public static class AiPlayerCampaignSupportRules
             !ValidateResponse(world, new PendingCommandData { TargetCityId = campaign.TargetCityId }, response)) return false;
         try
         {
-            var deployments = response.Troops > 0
-                ? new[] { new AttackOfficerDeploymentData { OfficerId = response.OfficerId, TroopType = response.TroopType, TroopCount = response.Troops } }
-                : Array.Empty<AttackOfficerDeploymentData>();
+            var deployments = GetDeployments(response);
             var order = BattleCampaignService.DispatchReinforcement(world, campaign, response.SourceCityId, response.Side, deployments,
                 response.Gold, response.Food, response.Troops > 0 ? CampaignSupplyOwnership.Expedition : CampaignSupplyOwnership.Gift);
             order.InvitationId = invitation.Id;
@@ -192,16 +191,31 @@ public static class AiPlayerCampaignSupportRules
             request.Troops < 0 || request.Troops > request.RequestedTroops || request.Gold < 0 || request.Gold > request.RequestedGold ||
             request.Food < 0 || request.Food > request.RequestedFood || request.Gold > source.Gold || request.Food > source.Food ||
             request.Troops + request.Gold + request.Food <= 0) return false;
+        var deployments = GetDeployments(request);
+        if (deployments.Any(item => item.TroopCount <= 0 || item.TroopType is not (TroopType.Infantry or TroopType.Spearman or TroopType.Cavalry or TroopType.Archer or TroopType.Crossbow)) ||
+            deployments.Select(item => item.OfficerId).Distinct().Count() != deployments.Count ||
+            deployments.Sum(item => (long)item.TroopCount) != request.Troops) return false;
         var relation = world.GetDiplomacyRelation(request.InviterFactionId, player.Id);
         if (request.Troops > 0 && (relation is not { Status: DiplomacyStatusType.Alliance, RemainingMonths: > 0 } ||
-            request.TroopType == TroopType.Siege || source.GetTroops(request.TroopType) < request.Troops ||
-            source.Troops - request.Troops < BattleCampaignService.MinimumCityGarrison || !source.OfficerIds.Contains(request.OfficerId) ||
-            world.GetOfficer(request.OfficerId) is not { } officer || officer.CityId != source.Id || !player.OfficerIds.Contains(officer.Id) ||
-            officer.CaptiveFactionId > 0 || (officer.DeathYear > 0 && world.Year > officer.DeathYear) ||
-            BattleCampaignService.IsOfficerCommitted(world, request.OfficerId) ||
-            OfficerAvailabilityRules.IsTravelingWithLogistics(world, request.OfficerId) ||
-            (officer.LastAssignedYear == world.Year && officer.LastAssignedMonth == world.Month) ||
-            world.InternalAffairsSchedules.Any(schedule => schedule.State == InternalAffairsScheduleState.Active && schedule.OfficerId == request.OfficerId))) return false;
+            source.Troops - request.Troops < BattleCampaignService.MinimumCityGarrison ||
+            deployments.GroupBy(item => item.TroopType).Any(group => group.Sum(item => (long)item.TroopCount) > source.GetTroops(group.Key)))) return false;
+        foreach (var deployment in deployments)
+        {
+            var id = deployment.OfficerId;
+            if (!source.OfficerIds.Contains(id) || world.GetOfficer(id) is not { } officer || officer.CityId != source.Id ||
+                !player.OfficerIds.Contains(id) || officer.CaptiveFactionId > 0 || (officer.DeathYear > 0 && world.Year > officer.DeathYear) ||
+                BattleCampaignService.IsOfficerCommitted(world, id) || OfficerAvailabilityRules.IsTravelingWithLogistics(world, id) ||
+                (officer.LastAssignedYear == world.Year && officer.LastAssignedMonth == world.Month) ||
+                world.InternalAffairsSchedules.Any(schedule => schedule.State == InternalAffairsScheduleState.Active && schedule.OfficerId == id)) return false;
+        }
         return true;
     }
+    public static List<AttackOfficerDeploymentData> GetDeployments(PlayerCampaignSupportRequestData request)
+    {
+        if (request.Deployments is { Count: > 0 }) return request.Deployments;
+        return request.Troops > 0
+            ? new List<AttackOfficerDeploymentData> { new() { OfficerId = request.OfficerId, TroopType = request.TroopType, TroopCount = request.Troops } }
+            : new List<AttackOfficerDeploymentData>();
+    }
+
 }

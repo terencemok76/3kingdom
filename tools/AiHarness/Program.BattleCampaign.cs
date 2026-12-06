@@ -263,6 +263,32 @@ internal static partial class Program
         });
         Assert(AiPlayerCampaignSupportRules.CreatePrebattleRequest(newConflictWorld, newConflictAttack)?.Side != CampaignBattleSide.Defender,
             "prebattle opposing support", "defender does not invite a player already reserved for the attacker");
+        var (multiWorld, multiAttack) = Setup();
+        var multiCity = multiWorld.GetCity(4)!;
+        multiWorld.Officers.Add(TestHelpers.Officer(302, "Second officer", 4));
+        multiCity.OfficerIds.Add(302); multiWorld.GetFaction(3)!.OfficerIds.Add(302);
+        var multiRequest = AiPlayerCampaignSupportRules.CreatePrebattleRequest(multiWorld, multiAttack)!;
+        multiRequest.SourceCityId = 4; multiRequest.Troops = 300; multiRequest.Gold = 10; multiRequest.Food = 10;
+        multiRequest.Deployments.Add(new AttackOfficerDeploymentData { OfficerId = 301, TroopType = TroopType.Infantry, TroopCount = 100 });
+        multiRequest.Deployments.Add(new AttackOfficerDeploymentData { OfficerId = 302, TroopType = TroopType.Infantry, TroopCount = 200 });
+        var multiValid = AiPlayerCampaignSupportRules.ValidateResponse(multiWorld, multiAttack, multiRequest);
+        var multiCopy = System.Text.Json.JsonSerializer.Deserialize<PlayerCampaignSupportRequestData>(System.Text.Json.JsonSerializer.Serialize(multiRequest))!;
+        multiCopy.Deployments[1].OfficerId = 301;
+        var duplicateRejected = !AiPlayerCampaignSupportRules.ValidateResponse(multiWorld, multiAttack, multiCopy);
+        multiCopy.Deployments[1].OfficerId = 302; multiCopy.Deployments[1].TroopCount = 5000; multiCopy.Troops = 5100; multiCopy.RequestedTroops = 6000;
+        var excessiveRejected = !AiPlayerCampaignSupportRules.ValidateResponse(multiWorld, multiAttack, multiCopy);
+        multiCopy = System.Text.Json.JsonSerializer.Deserialize<PlayerCampaignSupportRequestData>(System.Text.Json.JsonSerializer.Serialize(multiRequest))!;
+        multiWorld.GetOfficer(302)!.CaptiveFactionId = 2;
+        var unavailableRejected = !AiPlayerCampaignSupportRules.ValidateResponse(multiWorld, multiAttack, multiCopy);
+        multiWorld.GetOfficer(302)!.CaptiveFactionId = 0;
+        var beforeMulti = multiCity.Troops;
+        multiRequest.Status = BattleInvitationStatus.Accepted; multiAttack.PlayerSupportRequest = multiRequest;
+        var multiResult = CreateServices(multiWorld).Resolver.ResolvePendingCommand(multiAttack);
+        var multiOrder = multiWorld.ActiveBattleCampaigns.Single().Reinforcements.Single(order => order.FactionId == 3);
+        Assert(multiValid && duplicateRejected && excessiveRejected && unavailableRejected && multiResult.ActiveBattleCampaignId > 0 &&
+            multiOrder.Teams.Count == 2 && multiOrder.Teams.Sum(team => team.ActiveTroops) == 300 &&
+            multiCity.Troops == beforeMulti - 300 && multiOrder.Gold == 10 && multiOrder.Food == 10,
+            "multi-officer player support",  $"valid={multiValid}, duplicate={duplicateRejected}, excessive={excessiveRejected}, unavailable={unavailableRejected}, result={multiResult.ActiveBattleCampaignId}, teams={multiOrder.Teams.Count}, troops={multiCity.Troops}/{beforeMulti}, gold={multiOrder.Gold}, food={multiOrder.Food}");
         var playerCity = world.GetCity(4)!;
         var beforeTroops = playerCity.Troops; var beforeGold = playerCity.Gold; var beforeFood = playerCity.Food;
         var request = AiPlayerCampaignSupportRules.CreatePrebattleRequest(world, attack);
@@ -463,17 +489,22 @@ internal static partial class Program
         var lateAccepted = AiPlayerCampaignSupportRules.RespondToCampaignRequest(lateWorld, lateCampaign, lateRequest, new PlayerCampaignSupportRequestData(), true);
         Assert(!lateAccepted && lateRequest.Status == BattleInvitationStatus.Declined && lateCampaign.Reinforcements.Count == 0,
             "AI player support unavailable envoy", "an envoy changing faction after arrival invalidates the player response");
+        playerWorld.Officers.Add(TestHelpers.Officer(302, "Second support officer", 4));
+        playerSource.OfficerIds.Add(302); playerWorld.GetFaction(3)!.OfficerIds.Add(302);
         if (pendingPlayer != null)
         {
             var response = new PlayerCampaignSupportRequestData { Side = pendingPlayer.Side, InviterFactionId = pendingPlayer.InviterFactionId,
                 RequestedTroops = pendingPlayer.RequestedTroops, RequestedGold = pendingPlayer.RequestedGold, RequestedFood = pendingPlayer.RequestedFood,
-                SourceCityId = 4, OfficerId = 301, TroopType = TroopType.Infantry, Troops = 100, Gold = 10, Food = 10 };
+                SourceCityId = 4, OfficerId = 301, TroopType = TroopType.Infantry, Troops = 100, Gold = 10, Food = 10,
+                Deployments = new List<AttackOfficerDeploymentData> {
+                    new() { OfficerId = 301, TroopType = TroopType.Infantry, TroopCount = 40 },
+                    new() { OfficerId = 302, TroopType = TroopType.Infantry, TroopCount = 60 } } };
             Assert(!AiPlayerCampaignSupportRules.RespondToCampaignRequest(playerWorld, playerCampaign, pendingPlayer, response, true),
                 "AI support request", "player cannot answer before the envoy arrives");
             BattleCampaignService.AdvanceInvitationResponses(playerWorld, playerCampaign, pendingPlayer.ResponseBattleDays);
             var acceptedPlayer = AiPlayerCampaignSupportRules.RespondToCampaignRequest(playerWorld, playerCampaign, pendingPlayer, response, true);
             Assert(acceptedPlayer && pendingPlayer.Status == BattleInvitationStatus.Accepted && playerCampaign.IsPlayerInvolved &&
-                   playerCampaign.Reinforcements.Single().Teams.Single().ControllerType == CampaignControllerType.Player &&
+                   playerCampaign.Reinforcements.Single().Teams.Count == 2 && playerCampaign.Reinforcements.Single().Teams.All(team => team.ControllerType == CampaignControllerType.Player) &&
                    playerSource.Troops == playerTroops - 100 && playerSource.Gold == playerGold - 10 && playerSource.Food == playerFood - 10 &&
                    !AiPlayerCampaignSupportRules.RespondToCampaignRequest(playerWorld, playerCampaign, pendingPlayer, response, true),
                 "AI support request", "ongoing campaign accepts selected player support exactly once");

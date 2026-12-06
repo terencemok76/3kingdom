@@ -223,6 +223,12 @@ internal static partial class Program
     private static void RunBattleAiStrategyScoringTest()
     {
         var type = typeof(BattleSceneController).Assembly.GetType("ThreeKingdom.Battle.BattleAiScoring")!;
+        bool Worthwhile(int damage, int enemy, int threat, int combat, int intelligence) =>
+            InvokePrivateStatic<bool>(type, "IsWorthwhileWeakTeamAttack", damage, enemy, threat, combat, intelligence);
+        Assert(Worthwhile(30, 100, 50, 50, 50) && !Worthwhile(5, 100, 50, 50, 50) &&
+               !Worthwhile(30, 100, 100, 50, 50) && Worthwhile(27, 100, 50, 90, 90) &&
+               !Worthwhile(27, 100, 50, 40, 40) && !Worthwhile(0, 1, 0, 100, 100),
+            "Weak team evaluates attack value", "enemy strength, projected damage, risk and bounded officer attributes");
         int Expected(int value, float chance) => InvokePrivateStatic<int>(type, "GetExpectedStrategyScore", value, chance);
         int ConfusionValue(int troops, bool officer) => InvokePrivateStatic<int>(type, "GetConfusionValue", troops, officer);
         var targetValue = ConfusionValue(1200, true);

@@ -129,6 +129,7 @@ public partial class BattleSceneController
 
         if (BattleAiPlanner.TryExecuteFirstAction(
             () => TryExecuteAiCooperationStage(candidates),
+            () => TryExecuteAiWorthwhileWeakAttack(candidates),
             () => TryExecuteAiSiegeStage(candidates),
             () => TryExecuteAiPrioritySupplyStage(candidates),
             () => TryExecuteBestAiSurvivalAction(candidates),

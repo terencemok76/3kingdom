@@ -1256,9 +1256,7 @@ public partial class CommandResolver
             BattleCampaignService.DispatchDefenseReinforcementRequests(world, campaign, pendingCommand);
             if (playerSupportAccepted && playerSupport != null)
             {
-                var deployments = playerSupport.Troops > 0
-                    ? new List<AttackOfficerDeploymentData> { new() { OfficerId = playerSupport.OfficerId, TroopType = playerSupport.TroopType, TroopCount = playerSupport.Troops } }
-                    : new List<AttackOfficerDeploymentData>();
+                var deployments = AiPlayerCampaignSupportRules.GetDeployments(playerSupport);
                 var invitation = BattleCampaignService.CreateInvitation(campaign, playerSupport.InviterFactionId, playerFactionId, playerSupport.Side,
                     BattleCampaignService.GetRequestedSupportType(playerSupport.RequestedTroops, playerSupport.RequestedGold, playerSupport.RequestedFood),
                     playerSupport.EnvoyOfficerId, playerSupport.RequestedTroops, playerSupport.RequestedGold, playerSupport.RequestedFood, playerSupport.SourceCityId);

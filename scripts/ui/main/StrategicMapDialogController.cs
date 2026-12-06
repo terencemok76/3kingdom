@@ -37,6 +37,7 @@ internal sealed class StrategicMapDialogController : FloatingOverlayController
     private StrategicMapSelectionRequest? _selectionRequest;
     private int _pendingSelectedCityId;
     private bool _signalsConnected;
+    private Action? _onClosed;
 
     protected override Vector2 MinimumOverlaySize => new(980.0f, 720.0f);
 
@@ -48,8 +49,9 @@ internal sealed class StrategicMapDialogController : FloatingOverlayController
 
     public void Initialize() => InitializeOverlay();
 
-    public void Show()
+    public void Show(Action? onClosed = null)
     {
+        _onClosed = onClosed;
         _selectionRequest = null;
         _pendingSelectedCityId = _context.SelectedCity?.Id ?? 0;
         RefreshContent();
@@ -58,6 +60,7 @@ internal sealed class StrategicMapDialogController : FloatingOverlayController
 
     public void ShowSelection(StrategicMapSelectionRequest request)
     {
+        _onClosed = null;
         if (request.SelectableCityIds.Count == 0 || !EnsureOverlayReady())
         {
             return;
@@ -137,6 +140,9 @@ internal sealed class StrategicMapDialogController : FloatingOverlayController
         }
 
         base.OnOverlayCloseRequested();
+        var onClosed = _onClosed;
+        _onClosed = null;
+        onClosed?.Invoke();
     }
 
     private void RefreshContent()

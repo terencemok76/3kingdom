@@ -270,6 +270,7 @@ public class PlayerCampaignSupportRequestData
     public int RequestedFood { get; set; }
     public BattleInvitationStatus Status { get; set; } = BattleInvitationStatus.Pending;
     public int SourceCityId { get; set; }
+    public List<AttackOfficerDeploymentData> Deployments { get; set; } = new();
     public int OfficerId { get; set; }
     public TroopType TroopType { get; set; } = TroopType.Infantry;
     public int Troops { get; set; }

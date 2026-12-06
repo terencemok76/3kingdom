@@ -12,11 +12,38 @@ public partial class BattleSceneController
 {
     // A small surviving detachment can stay behind a stronger nearby ally
     // without automatically leaving the battle or giving up a decisive hit.
+    // Siege movement must not consume a vulnerable team's action when it can
+    // immediately land a valuable hit against a nearby weakened enemy.
+    private bool TryExecuteAiWorthwhileWeakAttack(IReadOnlyList<(BattleGridKey Grid, BattleOccupantInfo Occupant)> candidates)
+    {
+        foreach (var (source, unit) in candidates.Where(c => c.Occupant.Category == CategoryUnit &&
+                     c.Occupant.TroopCount > 0 && !string.IsNullOrWhiteSpace(c.Occupant.OfficerName) &&
+                     string.IsNullOrEmpty(GetCampaignTeam(c.Occupant)?.CooperationObjective)))
+        {
+            if (unit.Energy < NormalAttackEnergyCost || !CanUseAttackCommand(unit) ||
+                !GetAllBattlePieces().Any(e => e.Occupant.TeamName == unit.TeamName &&
+                    e.Occupant.Marker != unit.Marker && e.Occupant.Category == CategoryUnit &&
+                    (long)e.Occupant.TroopCount >= (long)unit.TroopCount * 2 &&
+                    GetManhattanDistance(source.Grid, e.Grid.Grid) <= 4)) continue;
+            var threat = GetAiThreatScore(source, unit);
+            var combat = GetOfficerBattleAttribute(unit.OfficerName);
+            var intelligence = GetOfficerTacticalIntelligence(unit.OfficerName);
+            foreach (var targetGrid in CalculateAttackableGrids(source, unit))
+            {
+                if (!TryGetAiOrdinaryAttackTarget(targetGrid, unit.TeamName, out var target) || target.Category != CategoryUnit) continue;
+                var damage = CapUnitCasualties(target, GetAttackDamageAgainst(unit, target), NormalAttackCasualtyCapRatio);
+                if (!BattleAiScoring.IsWorthwhileWeakTeamAttack(damage, target.TroopCount, threat, combat, intelligence)) continue;
+                var score = GetAiOffensiveActionScore(targetGrid, unit.TeamName, target, damage, supportCount: 0);
+                return TryExecuteAiAttack(source, unit, targetGrid, score, GetAiDecisionNoise(source, targetGrid, 1));
+            }
+        }
+        return false;
+    }
+
     private bool TryExecuteAiWeakUnitReposition(IReadOnlyList<(BattleGridKey Grid, BattleOccupantInfo Occupant)> candidates)
     {
         foreach (var (source, unit) in candidates.Where(c => c.Occupant.Category == CategoryUnit &&
                      !string.IsNullOrWhiteSpace(c.Occupant.OfficerName) && c.Occupant.TroopCount > 0 &&
-                     c.Occupant.TroopCount <= 100 &&
                      string.IsNullOrEmpty(GetCampaignTeam(c.Occupant)?.CooperationObjective)))
         {
             var allies = GetAllBattlePieces().Where(e => e.Occupant.TeamName == unit.TeamName &&
@@ -25,7 +52,7 @@ public partial class BattleSceneController
                 GetManhattanDistance(source.Grid, e.Grid.Grid) <= 4).ToList();
             if (allies.Count == 0 || GetAiBestOffensiveActionScore(source, unit) >= BattleAiScoring.DecisiveActionScore) continue;
             var threat = GetAiThreatScore(source, unit);
-            if (threat <= 0) continue;
+            if (threat <= 0 || HasWorthwhileWeakTeamAttack(source, unit, threat)) continue;
             _selectedUnit = unit;
             _selectedUnitGrid = source;
             var destinations = CalculateReachableGrids(source, GetAvailableMoveEnergy(unit), GetAvailableMoveRange(unit))
@@ -43,6 +70,21 @@ public partial class BattleSceneController
             return TryExecuteBattleActionIntent(new BattleActionIntent(BattleActionKind.Move, source, destination), unit);
         }
         return false;
+    }
+
+    private bool HasWorthwhileWeakTeamAttack(BattleGridKey source, BattleOccupantInfo unit, int threat)
+    {
+        if (unit.Energy < NormalAttackEnergyCost || !CanUseAttackCommand(unit)) return false;
+        var positions = CalculateReachableGrids(source, unit.Energy - NormalAttackEnergyCost, GetAvailableMoveRange(unit))
+            .Where(grid => grid == source || IsAiSafeMovementDestination(grid)).ToList();
+        if (!positions.Contains(source)) positions.Add(source);
+        var combat = GetOfficerBattleAttribute(unit.OfficerName);
+        var intelligence = GetOfficerTacticalIntelligence(unit.OfficerName);
+        return positions.SelectMany(grid => CalculateAttackableGrids(grid, unit))
+            .Distinct()
+            .Any(grid => TryGetAiOrdinaryAttackTarget(grid, unit.TeamName, out var target) &&
+                target.Category == CategoryUnit &&
+                BattleAiScoring.IsWorthwhileWeakTeamAttack(CapUnitCasualties(target, GetAttackDamageAgainst(unit, target), NormalAttackCasualtyCapRatio), target.TroopCount, threat, combat, intelligence));
     }
 
     private bool TryExecuteBestAiSurvivalAction(IReadOnlyList<(BattleGridKey Grid, BattleOccupantInfo Occupant)> candidates)

@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using System.Collections.Generic;
 using Godot;
 using ThreeKingdom.Core;
 using ThreeKingdom.Data;
@@ -28,6 +29,14 @@ public partial class HudController
         _aiPlayerSupportLayer.AddChild(center);
         var panel = new PanelContainer { CustomMinimumSize = new Vector2(620, 0) };
         center.AddChild(panel);
+        StrategyPanelChrome.Apply(panel);
+        panel.ZIndex = 1;
+        // CenterContainer must not lay out the decorative sibling as content.
+        if (center.GetNodeOrNull<Control>("StrategyPanelChrome") is { } chrome)
+            chrome.TopLevel = true;
+        panel.Resized += () => StrategyPanelChrome.Sync(panel);
+        center.SortChildren += () => Callable.From(() => StrategyPanelChrome.Sync(panel)).CallDeferred();
+        Callable.From(() => StrategyPanelChrome.Sync(panel)).CallDeferred();
         var box = new VBoxContainer();
         box.AddThemeConstantOverride("separation", 8);
         panel.AddChild(box);
@@ -39,6 +48,17 @@ public partial class HudController
             AutowrapMode = TextServer.AutowrapMode.WordSmart, CustomMinimumSize = new Vector2(600, 0)
         });
         var opponentId = request.Side == CampaignBattleSide.Defender ? attack.ActorFactionId : target?.OwnerFactionId ?? 0;
+        string DiplomacyLine(int factionId, string roleKey)
+        {
+            if (factionId <= 0) return localization.Format("ui.ai_support.diplomacy_unknown", localization.T(roleKey));
+            var relation = world.GetDiplomacyRelation(playerId, factionId);
+            var status = GetDiplomacyStatusText(relation?.Status ?? DiplomacyStatusType.Neutral);
+            return localization.Format("ui.ai_support.diplomacy", localization.T(roleKey),
+                localization.GetFactionName(world, factionId), status, relation?.RelationScore ?? 0,
+                DiplomacyScoreRules.GetTrustScore(relation, factionId, playerId));
+        }
+        box.AddChild(new Label { Text = DiplomacyLine(request.InviterFactionId, "ui.ai_support.requester") });
+        box.AddChild(new Label { Text = DiplomacyLine(opponentId, "ui.ai_support.opponent") });
         if (request.RequestedTroops > 0 && opponentId > 0)
         {
             var relation = world.GetDiplomacyRelation(playerId, opponentId);
@@ -51,9 +71,9 @@ public partial class HudController
             });
         }
         var source = new OptionButton { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
-        var officer = new OptionButton { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
-        var troopType = new OptionButton { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
-        var troops = new SpinBox { MinValue = 0, Step = 1, Rounded = true, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        var deploymentRows = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        var deployments = new List<(int OfficerId, OptionButton Type, SpinBox Count)>();
+        var totalLabel = new Label();
         var gold = new SpinBox { MinValue = 0, Step = 1, Rounded = true, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         var food = new SpinBox { MinValue = 0, Step = 1, Rounded = true, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         var warning = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart, CustomMinimumSize = new Vector2(600, 24) };
@@ -64,17 +84,13 @@ public partial class HudController
             row.AddChild(control); box.AddChild(row);
         }
         AddRow("ui.ai_support.source", source);
-        AddRow("ui.ai_support.officer", officer);
-        AddRow("ui.ai_support.troop_type", troopType);
-        AddRow("ui.ai_support.troops", troops);
+        box.AddChild(new Label { Text = localization.T("ui.ai_support.deployments") });
+        var scroll = new ScrollContainer { CustomMinimumSize = new Vector2(0, 150), HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
+        scroll.AddChild(deploymentRows); box.AddChild(scroll);
+        box.AddChild(totalLabel);
         AddRow("ui.ai_support.gold", gold);
         AddRow("ui.ai_support.food", food);
         box.AddChild(warning);
-        foreach (var type in new[] { TroopType.Infantry, TroopType.Spearman, TroopType.Cavalry, TroopType.Archer, TroopType.Crossbow })
-        {
-            troopType.AddItem(localization.T("ui.ai_support.type_" + type.ToString().ToLowerInvariant()));
-            troopType.SetItemMetadata(troopType.ItemCount - 1, (int)type);
-        }
         foreach (var city in world.Cities.Where(city => city.OwnerFactionId == playerId &&
                      BattleCampaignService.GetFriendlyRouteLinks(world, city.Id, attack.TargetCityId, playerId) > 0).OrderBy(city => city.Id))
         {
@@ -83,20 +99,18 @@ public partial class HudController
             source.SetItemMetadata(source.ItemCount - 1, city.Id);
         }
         int Selected(OptionButton option) => option.Selected < 0 ? 0 : option.GetItemMetadata(option.Selected).AsInt32();
-        void RefreshLimits()
+        void RefreshTotal()
         {
-            var city = world.GetCity(Selected(source));
-            var type = (TroopType)Selected(troopType);
-            troops.MaxValue = city == null ? 0 : Math.Max(0, Math.Min(request.RequestedTroops,
-                Math.Min(city.GetTroops(type), city.Troops - BattleCampaignService.MinimumCityGarrison)));
-            gold.MaxValue = city == null ? 0 : Math.Max(0, Math.Min(request.RequestedGold, city.Gold));
-            food.MaxValue = city == null ? 0 : Math.Max(0, Math.Min(request.RequestedFood, city.Food));
+            var total = deployments.Sum(item => (int)item.Count.Value);
+            totalLabel.Text = localization.Format("ui.ai_support.total_troops", total, request.RequestedTroops);
         }
         void RefreshSource()
         {
-            officer.Clear();
-            officer.AddItem(localization.T("ui.ai_support.choose_officer")); officer.SetItemMetadata(0, 0);
+            foreach (var child in deploymentRows.GetChildren()) { deploymentRows.RemoveChild(child); child.QueueFree(); }
+            deployments.Clear();
             var city = world.GetCity(Selected(source));
+            gold.MaxValue = city == null ? 0 : Math.Max(0, Math.Min(request.RequestedGold, city.Gold));
+            food.MaxValue = city == null ? 0 : Math.Max(0, Math.Min(request.RequestedFood, city.Food));
             if (city != null)
                 foreach (var item in city.OfficerIds.Select(world.GetOfficer).Where(item => item != null &&
                              item.CityId == city.Id && world.GetFaction(playerId)?.OfficerIds.Contains(item.Id) == true &&
@@ -105,16 +119,39 @@ public partial class HudController
                              !(item.LastAssignedYear == world.Year && item.LastAssignedMonth == world.Month) &&
                              !world.InternalAffairsSchedules.Any(schedule => schedule.State == InternalAffairsScheduleState.Active && schedule.OfficerId == item.Id)).OrderBy(item => item!.Id))
                 {
-                    officer.AddItem(localization.GetOfficerName(item!)); officer.SetItemMetadata(officer.ItemCount - 1, item!.Id);
+                    var row = new HBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+                    row.AddChild(new Label { Text = localization.GetOfficerName(item!), CustomMinimumSize = new Vector2(130, 0) });
+                    var type = new OptionButton { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+                    foreach (var kind in new[] { TroopType.Infantry, TroopType.Spearman, TroopType.Cavalry, TroopType.Archer, TroopType.Crossbow })
+                    {
+                        type.AddItem(localization.T("ui.ai_support.type_" + kind.ToString().ToLowerInvariant()));
+                        type.SetItemMetadata(type.ItemCount - 1, (int)kind);
+                    }
+                    var count = new SpinBox { MinValue = 0, MaxValue = Math.Max(0, Math.Min(request.RequestedTroops, city.Troops - BattleCampaignService.MinimumCityGarrison)),
+                        Step = 1, Rounded = true, CustomMinimumSize = new Vector2(140, 0) };
+                    count.ValueChanged += _ => RefreshTotal();
+                    row.AddChild(type); row.AddChild(count); deploymentRows.AddChild(row);
+                    deployments.Add((item!.Id, type, count));
+                    FloatingOverlayController.ApplyOverlayInputThemes(row);
                 }
-            RefreshLimits();
+            RefreshTotal();
         }
         source.ItemSelected += _ => RefreshSource();
-        troopType.ItemSelected += _ => RefreshLimits();
         RefreshSource();
         var buttons = new HBoxContainer();
         var accept = new Button { Text = localization.T("ui.accept"), SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         var reject = new Button { Text = localization.T("ui.reject"), SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        var map = new Button { Text = localization.T("ui.strategic_map.open_selector"), SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        MilitaryApplyCommandButtonTheme(accept);
+        MilitaryApplyCommandButtonTheme(reject);
+        MilitaryApplyCommandButtonTheme(map);
+        FloatingOverlayController.ApplyOverlayInputThemes(box);
+        map.Pressed += () =>
+        {
+            if (_aiPlayerSupportLayer == null || _mainHudUiController == null) return;
+            _aiPlayerSupportLayer.Hide();
+            _mainHudUiController.ShowStrategicMapDialog(() => _aiPlayerSupportLayer?.Show());
+        };
         void Finish()
         {
             _aiPlayerSupportLayer?.QueueFree(); _aiPlayerSupportLayer = null;
@@ -122,8 +159,13 @@ public partial class HudController
         }
         accept.Pressed += () =>
         {
-            request.SourceCityId = Selected(source); request.OfficerId = Selected(officer); request.TroopType = (TroopType)Selected(troopType);
-            request.Troops = (int)troops.Value; request.Gold = (int)gold.Value; request.Food = (int)food.Value;
+            request.SourceCityId = Selected(source);
+            request.Deployments = deployments.Where(item => item.Count.Value > 0)
+                .Select(item => new AttackOfficerDeploymentData { OfficerId = item.OfficerId, TroopType = (TroopType)Selected(item.Type), TroopCount = (int)item.Count.Value }).ToList();
+            request.Troops = request.Deployments.Sum(item => item.TroopCount);
+            request.OfficerId = request.Deployments.FirstOrDefault()?.OfficerId ?? 0;
+            request.TroopType = request.Deployments.FirstOrDefault()?.TroopType ?? TroopType.Infantry;
+            request.Gold = (int)gold.Value; request.Food = (int)food.Value;
             if (!AiPlayerCampaignSupportRules.ValidateResponse(world, attack, request))
             {
                 warning.Text = localization.T("ui.ai_support.invalid");
@@ -138,7 +180,7 @@ public partial class HudController
             Finish();
         };
         reject.Pressed += () => { request.Status = BattleInvitationStatus.Declined; Finish(); };
-        buttons.AddChild(accept); buttons.AddChild(reject); box.AddChild(buttons);
+        buttons.AddChild(map); buttons.AddChild(accept); buttons.AddChild(reject); box.AddChild(buttons);
     }
 
     private bool TryShowPendingAiCampaignSupport(Action onResolved, int campaignId = 0)

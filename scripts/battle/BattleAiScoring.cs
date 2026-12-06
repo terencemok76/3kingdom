@@ -9,6 +9,18 @@ internal static class BattleAiScoring
 {
     internal const int DecisiveActionScore = 5000;
 
+    // A small unit should take a valuable hit against a weakened enemy even
+    // when a stronger ally is nearby. Attributes only modestly adjust the
+    // threshold; the predicted damage remains the main factor.
+    internal static bool IsWorthwhileWeakTeamAttack(int damage, int enemyTroops, int threat, int combat, int intelligence)
+    {
+        if (damage <= 0 || enemyTroops <= 0) return false;
+        var attributeBonus = System.Math.Clamp((combat + intelligence - 100) / 20, -5, 5);
+        var requiredPercent = 30 - attributeBonus;
+        return (long)damage * 100 >= (long)enemyTroops * requiredPercent &&
+               (long)damage * 2 >= System.Math.Max(0, threat);
+    }
+
     internal static int GetExpectedStrategyScore(int value, float successChance)
     {
         return (int)(System.Math.Max(0, value) * System.Math.Clamp(successChance, 0f, 100f) / 100f);
