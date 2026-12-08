@@ -26,7 +26,7 @@ public static class FreeOfficerMovement
         var random = CreateRandom(world, 17);
         foreach (var officer in world.Officers)
         {
-            if (IsEmployed(world, officer) || !IsOldEnough(world, officer))
+            if (officer.CaptiveFactionId > 0 || IsEmployed(world, officer) || !IsOldEnough(world, officer))
             {
                 continue;
             }
@@ -73,7 +73,7 @@ public static class FreeOfficerMovement
         foreach (var officer in world.Officers)
         {
             if (officer.DisplacedRulerFactionId > 0 && GetPlayerExiledRuler(world)?.Id == officer.Id) continue;
-            if (IsEmployed(world, officer) || !IsOldEnough(world, officer))
+            if (officer.CaptiveFactionId > 0 || IsEmployed(world, officer) || !IsOldEnough(world, officer))
             {
                 continue;
             }

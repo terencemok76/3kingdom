@@ -674,6 +674,18 @@ internal static partial class Program
 
     private static void RunFreeOfficerMovementTest()
     {
+        var captiveWorld = TestHelpers.World(year: 200, month: 1);
+        captiveWorld.Cities.Add(TestHelpers.City(1, "Jail", 2, 0, 0, 0, Array.Empty<int>(), Array.Empty<int>()));
+        var captiveOfficer = TestHelpers.Officer(149, "Captive", 0);
+        captiveOfficer.BirthYear = 170;
+        captiveOfficer.CaptiveFactionId = 2;
+        captiveOfficer.JailedCityId = 1;
+        captiveWorld.Officers.Add(captiveOfficer);
+        FreeOfficerMovement.InitializeLocations(captiveWorld);
+        FreeOfficerMovement.Advance(captiveWorld);
+        Assert(captiveOfficer.CityId == 0 && captiveOfficer.CaptiveFactionId == 2 && captiveOfficer.JailedCityId == 1,
+            "captive excluded from free movement", "initialization and monthly movement leave the jailed officer untouched");
+
         var world = TestHelpers.World(year: 200, month: 1);
         world.Cities.Add(TestHelpers.City(1, "FreeStart", 0, 1000, 1000, 1000, Array.Empty<int>(), new[] { 2 }));
         world.Cities.Add(TestHelpers.City(2, "FreeNext", 0, 1000, 1000, 1000, Array.Empty<int>(), new[] { 1 }));

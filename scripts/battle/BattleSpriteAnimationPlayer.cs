@@ -16,6 +16,7 @@ public partial class BattleSpriteAnimationPlayer : Node2D
     private int _builtFramesPerRow;
     private int _builtSourceFrameOffset;
     private int _builtFrameWidthOverride;
+    private bool _builtDistributeFrameWidths;
     private int _builtFrameHeightOverride;
     private int _builtInsetPixels;
     private string _builtCropSignature = string.Empty;
@@ -35,6 +36,9 @@ public partial class BattleSpriteAnimationPlayer : Node2D
 
     [Export(PropertyHint.Range, "0,512,1")]
     public int FrameWidthOverride { get; set; }
+
+    [Export]
+    public bool DistributeFrameWidths { get; set; }
 
     [Export(PropertyHint.Range, "0,512,1")]
     public int FrameHeightOverride { get; set; }
@@ -191,6 +195,7 @@ public partial class BattleSpriteAnimationPlayer : Node2D
              _builtFramesPerRow == FramesPerRow &&
              _builtSourceFrameOffset == SourceFrameOffset &&
              _builtFrameWidthOverride == FrameWidthOverride &&
+             _builtDistributeFrameWidths == DistributeFrameWidths &&
              _builtFrameHeightOverride == FrameHeightOverride &&
              _builtInsetPixels == FrameInsetPixels &&
              _builtCropSignature == cropSignature &&
@@ -205,6 +210,7 @@ public partial class BattleSpriteAnimationPlayer : Node2D
         _builtFramesPerRow = FramesPerRow;
         _builtSourceFrameOffset = SourceFrameOffset;
         _builtFrameWidthOverride = FrameWidthOverride;
+        _builtDistributeFrameWidths = DistributeFrameWidths;
         _builtFrameHeightOverride = FrameHeightOverride;
         _builtInsetPixels = FrameInsetPixels;
         _builtCropSignature = cropSignature;
@@ -230,26 +236,32 @@ public partial class BattleSpriteAnimationPlayer : Node2D
             var sourceFrame = frame + SourceFrameOffset;
             var frameColumn = sourceFrame % framesPerRow;
             var frameRow = sourceFrame / framesPerRow;
+            var columnStart = DistributeFrameWidths && FrameWidthOverride <= 0
+                ? frameColumn * SpriteSheet.GetWidth() / framesPerRow
+                : frameColumn * frameWidth;
+            var columnWidth = DistributeFrameWidths && FrameWidthOverride <= 0
+                ? (frameColumn + 1) * SpriteSheet.GetWidth() / framesPerRow - columnStart
+                : frameWidth;
             var crop = GetFrameCrop(frame);
             var verticalCrop = GetFrameVerticalCrop(frame);
             var cropLeft = Mathf.RoundToInt(crop.X);
             var cropRight = Mathf.RoundToInt(crop.Y);
             var cropTop = Mathf.RoundToInt(verticalCrop.X);
             var cropBottom = Mathf.RoundToInt(verticalCrop.Y);
-            var frameRegionWidth = regionWidth - cropLeft - cropRight;
+            var frameRegionWidth = columnWidth - (inset * 2) - cropLeft - cropRight;
             var frameRegionHeight = frameHeight - cropTop - cropBottom;
             if (frameRegionWidth <= 0 || frameRegionHeight <= 0)
             {
                 _frameTextures.Add(new AtlasTexture
                 {
                     Atlas = SpriteSheet,
-                    Region = new Rect2(frameColumn * frameWidth, frameRow * frameHeight, frameWidth, frameHeight),
+                    Region = new Rect2(columnStart, frameRow * frameHeight, columnWidth, frameHeight),
                     FilterClip = true
                 });
                 continue;
             }
 
-            var sourceX = (frameColumn * frameWidth) + inset + cropLeft;
+            var sourceX = columnStart + inset + cropLeft;
             var sourceY = (frameRow * frameHeight) + cropTop;
             if (sourceX < 0)
             {

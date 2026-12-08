@@ -101,7 +101,9 @@ public partial class BattleSceneController
                 infoLines.Add(BattleFormat("ui.battle.menu_status", "Status: {0}", FormatBattleStatus(_selectedUnit)));
                 infoLines.Add(BattleFormat("ui.battle.menu_command", "Command: {0}", isAiAlly
                     ? BattleText("ui.battle.command_ai_ally", "AI controlled")
-                    : _selectedUnit.HasAttackedThisTurn
+                    : _selectedUnit.HasAttackedThisTurn ||
+                      (_selectedUnit.TeamName == GetCurrentTurnSideName() &&
+                       IsDebugAiStepMode && IsCurrentTurnAiControlled() && HasUnitActed(_selectedUnit))
                     ? BattleText("ui.battle.already_used_this_turn", "Already used this turn")
                     : canCommandSelectedUnit
                         ? BattleText("ui.battle.ready", "Ready")
@@ -111,6 +113,10 @@ public partial class BattleSceneController
                 if (_selectedUnit.Category != CategorySiegeEngine)
                 {
                     infoLines.Add(BattleFormat("ui.battle.menu_morale", "Morale: {0}", FormatMorale(_selectedUnit)));
+                }
+                if (_selectedUnit.MaxWeaponAmmo.HasValue)
+                {
+                    infoLines.Add(BattleFormat("ui.battle.menu_ammo", "Ammo: {0}", FormatWeaponAmmo(_selectedUnit)));
                 }
                 infoLines.Add(strengthText);
                 var attributes = _commandMenu.GetNodeOrNull<HBoxContainer>("MenuMargin/MenuButtons/AttributesRow");

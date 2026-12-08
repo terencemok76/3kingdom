@@ -97,7 +97,11 @@ public partial class BattleSceneController
             ClearOccludedUnitSilhouettes();
         }
 
-        var attackAnimationDuration = ApplyAttackAnimation(attackingUnit, attackDirection);
+        // Decide from the pre-attack ammo: spending the last projectile must
+        // still play the normal ranged animation for that shot.
+        var attackAnimationDuration = isWeakCloseAttack
+            ? 0.0
+            : ApplyAttackAnimation(attackingUnit, attackDirection);
         var hurtAnimationDuration = GetTargetHurtAnimationDuration(_selectedUnitGrid.Value, targetGrid, attackingUnit);
         var projectileDuration = IsArrowProjectileAttacker(attackingUnit) && !isWeakCloseAttack
             ? ArrowProjectileEffectDurationSeconds
@@ -1186,6 +1190,7 @@ public partial class BattleSceneController
         foreach (var participant in candidate.Participants)
         {
             var attackDirection = GetInfantryDirection(participant.Grid.Grid, candidate.TargetGrid.Grid);
+            var isWeakCloseAttack = CanUseAmmoDepletedWeakAttack(participant.Occupant);
             var isInitiator = participant.Grid == _selectedUnitGrid.Value;
             var isInitiatorAmbush = isInitiator && isHiddenAmbush;
             var energyCost = isInitiator ? NormalAttackEnergyCost : UnionAttackSupportEnergyCost;
@@ -1203,7 +1208,10 @@ public partial class BattleSceneController
 
             ReplaceOccupantAtGrid(participant.Grid, participant.Occupant, attackingUnit);
             updatedParticipants.Add(new UnionAttackParticipant(participant.Grid, attackingUnit));
-            maxAttackAnimationDuration = Math.Max(maxAttackAnimationDuration, ApplyAttackAnimation(attackingUnit, attackDirection));
+            if (!isWeakCloseAttack)
+            {
+                maxAttackAnimationDuration = Math.Max(maxAttackAnimationDuration, ApplyAttackAnimation(attackingUnit, attackDirection));
+            }
             if (participant.Grid == _selectedUnitGrid.Value)
             {
                 updatedSelectedUnit = attackingUnit;

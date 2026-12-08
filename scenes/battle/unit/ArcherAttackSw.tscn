@@ -1,31 +1,32 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://cwlsx5wdm3qdm"]
 
 [ext_resource type="Script" uid="uid://bm84p53syvb8o" path="res://scripts/battle/BattleSpriteAnimationPlayer.cs" id="1_8jwvd"]
-[ext_resource type="Texture2D" path="res://assets/battle/unit/archer_attack_se.png" id="2_r6exs"]
+[ext_resource type="Texture2D" uid="uid://dmtskqqrif7y2" path="res://assets/battle/unit/archer_attack_se_v2.png" id="2_r6exs"]
 
-[sub_resource type="AtlasTexture" id="AtlasTexture_frame0"]
+[sub_resource type="AtlasTexture" id="AtlasTexture_xglej"]
 atlas = ExtResource("2_r6exs")
-region = Rect2(0, 0, 85, 90)
+region = Rect2(289, 0, 61, 128)
 filter_clip = true
 
-[node name="ArcherAttackSw" type="Node2D"]
+[node name="ArcherAttackSw" type="Node2D" unique_id=1324553423]
 script = ExtResource("1_8jwvd")
 SpriteSheet = ExtResource("2_r6exs")
 FrameCount = 6
-FramesPerRow = 3
-FrameWidthOverride = 85
-FrameHeightOverride = 90
-FramesPerSecond = 8.0
-BaseOffset = Vector2(0, 0)
+FramesPerRow = 6
+DistributeFrameWidths = true
+FrameHeightOverride = 128
+FramesPerSecond = 9.5
+PreviewFrame = 5
+BaseOffset = Vector2(0, -2)
 FlipH = true
 MirrorFrameOffsetsWhenFlipped = true
-ClickRadius = 32.0
-FrameOffsets = Array[Vector2]([Vector2(7.5, -17), Vector2(-1.5, -18), Vector2(-6, -18), Vector2(7, 0), Vector2(3, 0), Vector2(-2.5, 0)])
+FrameCropPixels = Array[Vector2]([Vector2(0, 0), Vector2(0, 1), Vector2(0, 5), Vector2(-5, 7), Vector2(-7, 1), Vector2(-2, 0)])
+FrameOffsets = Array[Vector2]([])
 
-[node name="Sprite" type="Sprite2D" parent="."]
+[node name="Sprite" type="Sprite2D" parent="." unique_id=375545999]
 texture_filter = 1
-texture = SubResource("AtlasTexture_frame0")
-offset = Vector2(-7.5, -17)
+texture = SubResource("AtlasTexture_xglej")
+offset = Vector2(0, -2)
 flip_h = true
 
-[node name="AnimationPlayer" type="AnimationPlayer" parent="."]
+[node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=1864840812]

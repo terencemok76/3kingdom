@@ -1,24 +1,29 @@
 [gd_scene format=3 uid="uid://crfpq71aujpe4"]
 
-[ext_resource type="Script" uid="uid://bm84p53syvb8o" path="res://scripts/battle/BattleSpriteAnimationPlayer.cs" id="1_p2siy"]
-[ext_resource type="Texture2D" uid="uid://b7dme3mtr2dq2" path="res://assets/battle/unit/spearman_idle_ne.png" id="2_bpgoh"]
+[ext_resource type="Script" path="res://scripts/battle/BattleSpriteAnimationPlayer.cs" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/battle/unit/spearman_idle_ne_v2.png" id="2_texture"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_first"]
+atlas = ExtResource("2_texture")
+region = Rect2(0, 0, 75, 128)
+filter_clip = true
 
 [node name="SpearmanIdleNe" type="Node2D" unique_id=758826173]
-script = ExtResource("1_p2siy")
-SpriteSheet = ExtResource("2_bpgoh")
-FrameWidthOverride = 64
+script = ExtResource("1_script")
+SpriteSheet = ExtResource("2_texture")
+FrameCount = 4
+FramesPerRow = 4
+DistributeFrameWidths = true
 FrameHeightOverride = 128
-PreviewFrame = 3
-BaseOffset = Vector2(0, 8)
+FramesPerSecond = 5.0
+BaseOffset = Vector2(0, -14)
 ClickRadius = 34.0
-FrameCropPixels = Array[Vector2]([Vector2(0, 0), Vector2(4, 0), Vector2(0, 0), Vector2(0, 0)])
-FrameOffsets = Array[Vector2]([Vector2(-12.5, -24), Vector2(-5, -24), Vector2(2, -24), Vector2(11, -24)])
+FrameCropPixels = Array[Vector2]([Vector2(0, 0), Vector2(0, 0), Vector2(0, 0), Vector2(0, 0)])
+FrameOffsets = Array[Vector2]([Vector2(0, 0), Vector2(0, 0), Vector2(0, 0), Vector2(0, 0)])
 
 [node name="Sprite" type="Sprite2D" parent="." unique_id=1950170541]
 texture_filter = 1
-texture = ExtResource("2_bpgoh")
-offset = Vector2(11, -16)
-hframes = 4
-frame = 3
+texture = SubResource("AtlasTexture_first")
+offset = Vector2(0, -14)
 
 [node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=337555694]

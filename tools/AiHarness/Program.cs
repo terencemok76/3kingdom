@@ -15,6 +15,12 @@ internal static partial class Program
 
     private static void Main(string[] args)
     {
+        if (args.Contains("--free-officer-movement-only", StringComparer.OrdinalIgnoreCase))
+        {
+            RunFreeOfficerMovementTest();
+            PrintSummary();
+            return;
+        }
         if (args.Contains("--succession-refactor-only", StringComparer.OrdinalIgnoreCase))
         {
             RunSpyAssassinationPlayerSuccessionPendingTest();

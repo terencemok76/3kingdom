@@ -1,21 +1,26 @@
 [gd_scene format=3 uid="uid://ciiinjuav87ng"]
 
-[ext_resource type="Script" uid="uid://bm84p53syvb8o" path="res://scripts/battle/BattleSpriteAnimationPlayer.cs" id="1_af30c"]
-[ext_resource type="Texture2D" uid="uid://d07rxgo883etm" path="res://assets/battle/unit/catapult_idle_se.png" id="2_jqi73"]
+[ext_resource type="Script" uid="uid://bm84p53syvb8o" path="res://scripts/battle/BattleSpriteAnimationPlayer.cs" id="1_script"]
+[ext_resource type="Texture2D" uid="uid://bjoc12qvcra5k" path="res://assets/battle/unit/catapult_idle_se_v2.png" id="2_texture"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_yp70f"]
+atlas = ExtResource("2_texture")
+region = Rect2(0, 0, 121, 180)
+filter_clip = true
 
 [node name="CatapultIdleSe" type="Node2D" unique_id=1439128436]
-script = ExtResource("1_af30c")
-SpriteSheet = ExtResource("2_jqi73")
-FrameWidthOverride = 110
-FrameHeightOverride = 150
-BaseOffset = Vector2(0, 35)
+script = ExtResource("1_script")
+SpriteSheet = ExtResource("2_texture")
+DistributeFrameWidths = true
+FrameHeightOverride = 180
+BaseOffset = Vector2(0, -16)
 ClickRadius = 46.0
-FrameOffsets = Array[Vector2]([Vector2(-4.5, -59), Vector2(2, -59), Vector2(4.5, -59), Vector2(6.5, -59)])
+FrameCropPixels = Array[Vector2]([Vector2(0, 0), Vector2(0, 0), Vector2(0, 2), Vector2(0, 0)])
+FrameOffsets = Array[Vector2]([Vector2(0, 0), Vector2(0, 0), Vector2(0, 0), Vector2(0, 0)])
 
 [node name="Sprite" type="Sprite2D" parent="." unique_id=1945524965]
 texture_filter = 1
-texture = ExtResource("2_jqi73")
-offset = Vector2(-4.5, -24)
-hframes = 4
+texture = SubResource("AtlasTexture_yp70f")
+offset = Vector2(0, -16)
 
 [node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=64993339]

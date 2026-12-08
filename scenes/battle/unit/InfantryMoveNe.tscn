@@ -1,30 +1,28 @@
 [gd_scene format=3 uid="uid://ds2guauj6qg41"]
 
-[ext_resource type="Script" uid="uid://bm84p53syvb8o" path="res://scripts/battle/BattleSpriteAnimationPlayer.cs" id="1_f4jyf"]
-[ext_resource type="Texture2D" uid="uid://dcxfvlpuy5kpd" path="res://assets/battle/unit/infantry_move_nw.png" id="2_f5mun"]
+[ext_resource type="Script" path="res://scripts/battle/BattleSpriteAnimationPlayer.cs" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/battle/unit/infantry_move_ne_v2.png" id="2_texture"]
 
-[sub_resource type="AtlasTexture" id="AtlasTexture_k16lh"]
-atlas = ExtResource("2_f5mun")
-region = Rect2(170, 85, 85, 85)
+[sub_resource type="AtlasTexture" id="AtlasTexture_first"]
+atlas = ExtResource("2_texture")
+region = Rect2(0, 0, 56, 128)
 filter_clip = true
 
 [node name="InfantryMoveNe" type="Node2D" unique_id=475416974]
-script = ExtResource("1_f4jyf")
-SpriteSheet = ExtResource("2_f5mun")
-FrameCount = 6
-FramesPerRow = 3
-FramesPerSecond = 8.0
-PreviewFrame = 5
-BaseOffset = Vector2(0, 0)
-FlipH = true
-MirrorFrameOffsetsWhenFlipped = true
-FrameCropPixels = Array[Vector2]([Vector2(0, 0), Vector2(0, 0), Vector2(0, 0), Vector2(0, 0), Vector2(0, 0), Vector2(0, 0)])
-FrameOffsets = Array[Vector2]([Vector2(-2, -10), Vector2(0, -10), Vector2(6, -10), Vector2(0, -10), Vector2(2, -10), Vector2(8, -11)])
+script = ExtResource("1_script")
+SpriteSheet = ExtResource("2_texture")
+FrameCount = 8
+FramesPerRow = 8
+DistributeFrameWidths = true
+FrameHeightOverride = 128
+FramesPerSecond = 20.0
+BaseOffset = Vector2(0, -14)
+FrameCropPixels = Array[Vector2]([Vector2(0, 0), Vector2(0, 0), Vector2(0, 0), Vector2(0, 0), Vector2(0, 0), Vector2(0, 0), Vector2(0, 0), Vector2(0, 0)])
+FrameOffsets = Array[Vector2]([Vector2(0, 0), Vector2(0, 0), Vector2(0, 0), Vector2(0, 0), Vector2(0, 0), Vector2(0, 0), Vector2(0, 0), Vector2(0, 0)])
 
 [node name="Sprite" type="Sprite2D" parent="." unique_id=548682012]
 texture_filter = 1
-texture = SubResource("AtlasTexture_k16lh")
-offset = Vector2(-8, -11)
-flip_h = true
+texture = SubResource("AtlasTexture_first")
+offset = Vector2(0, -14)
 
 [node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=1807604831]
