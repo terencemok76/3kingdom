@@ -37,6 +37,7 @@ internal static class BattlePresentationSettings
     internal const double WorkerAttackAnimationDurationSeconds = 0.75;
     internal const double WorkerWorkAnimationDurationSeconds = 0.8;
     internal const double CatapultAttackAnimationDurationSeconds = 0.72;
+    internal const double CarAttackAnimationDurationSeconds = 0.72;
     internal const double InfantryHurtAnimationDurationSeconds = 0.5;
     internal const double SpearmanHurtAnimationDurationSeconds = 0.65;
     internal const double ArcherHurtAnimationDurationSeconds = 0.5;

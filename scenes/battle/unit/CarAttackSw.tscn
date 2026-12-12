@@ -1,0 +1,34 @@
+[gd_scene format=3 uid="uid://d1ciutfbvfdhh"]
+
+[ext_resource type="Script" uid="uid://bm84p53syvb8o" path="res://scripts/battle/BattleSpriteAnimationPlayer.cs" id="1_script"]
+[ext_resource type="Texture2D" uid="uid://bstoo67wf8g0i" path="res://assets/battle/unit/car_attack_se_v2.png" id="2_texture"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_d2wpt"]
+atlas = ExtResource("2_texture")
+region = Rect2(0, 0, 105, 128)
+filter_clip = true
+
+[node name="CarAttackSw" type="Node2D" unique_id=637934745]
+script = ExtResource("1_script")
+SpriteSheet = ExtResource("2_texture")
+FrameCount = 6
+FramesPerRow = 6
+DistributeFrameWidths = true
+FrameHeightOverride = 128
+FramesPerSecond = 8.5
+BaseOffset = Vector2(2, -8)
+SpriteScale = Vector2(0.8, 0.8)
+FlipH = true
+MirrorFrameOffsetsWhenFlipped = true
+ClickRadius = 36.0
+FrameCropPixels = Array[Vector2]([Vector2(0, 4), Vector2(0, 6), Vector2(0, 5), Vector2(0, 5), Vector2(0, 0), Vector2(0, 0)])
+FrameOffsets = Array[Vector2]([Vector2(0, 0), Vector2(0, 0), Vector2(0, 0), Vector2(0, 0), Vector2(0, 0), Vector2(0, 0)])
+
+[node name="Sprite" type="Sprite2D" parent="." unique_id=1526535485]
+texture_filter = 1
+scale = Vector2(0.8, 0.8)
+texture = SubResource("AtlasTexture_d2wpt")
+offset = Vector2(2, -8)
+flip_h = true
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=1598821924]

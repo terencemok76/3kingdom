@@ -1,26 +1,31 @@
 [gd_scene format=3 uid="uid://dgw86jdiprel5"]
 
-[ext_resource type="Script" uid="uid://bm84p53syvb8o" path="res://scripts/battle/BattleSpriteAnimationPlayer.cs" id="1_32qpa"]
-[ext_resource type="Texture2D" path="res://assets/battle/unit/car_idle_ne.png" id="2_2rx33"]
+[ext_resource type="Script" uid="uid://bm84p53syvb8o" path="res://scripts/battle/BattleSpriteAnimationPlayer.cs" id="1_script"]
+[ext_resource type="Texture2D" uid="uid://co5ke4cf5ufmf" path="res://assets/battle/unit/car_idle_ne_v2.png" id="2_texture"]
 
-[node name="CarIdleNw" type="Node2D"]
-script = ExtResource("1_32qpa")
-SpriteSheet = ExtResource("2_2rx33")
-FrameCount = 1
-FramesPerRow = 1
-FrameWidthOverride = 128
+[sub_resource type="AtlasTexture" id="AtlasTexture_pkwkg"]
+atlas = ExtResource("2_texture")
+region = Rect2(0, 0, 91, 128)
+filter_clip = true
+
+[node name="CarIdleNw" type="Node2D" unique_id=2069500296]
+script = ExtResource("1_script")
+SpriteSheet = ExtResource("2_texture")
+FrameCount = 6
+FramesPerRow = 6
+DistributeFrameWidths = true
 FrameHeightOverride = 128
-FramesPerSecond = 1.0
-BaseOffset = Vector2(-8.5, 2)
+BaseOffset = Vector2(-8.5, -4)
 FlipH = true
 MirrorFrameOffsetsWhenFlipped = true
 ClickRadius = 36.0
-FrameOffsets = Array[Vector2]([Vector2(0, 0)])
+FrameCropPixels = Array[Vector2]([Vector2(0, 0), Vector2(0, 6), Vector2(-6, 6), Vector2(-5, 8), Vector2(-7, 9), Vector2(-8, 0)])
+FrameOffsets = Array[Vector2]([Vector2(0, 0), Vector2(0, 0), Vector2(3, 0), Vector2(4, 0), Vector2(4, 0), Vector2(8, 0)])
 
-[node name="Sprite" type="Sprite2D" parent="."]
+[node name="Sprite" type="Sprite2D" parent="." unique_id=1560326568]
 texture_filter = 1
-texture = ExtResource("2_2rx33")
-offset = Vector2(-8.5, 2)
+texture = SubResource("AtlasTexture_pkwkg")
+offset = Vector2(-8.5, -4)
 flip_h = true
 
-[node name="AnimationPlayer" type="AnimationPlayer" parent="."]
+[node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=537808870]

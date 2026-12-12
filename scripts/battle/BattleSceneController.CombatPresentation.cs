@@ -141,6 +141,15 @@ public partial class BattleSceneController
             return CatapultAttackAnimationDurationSeconds;
         }
 
+        if (occupant.Category == CategorySiegeEngine && occupant.TroopType == TroopRam)
+        {
+            occupant.Marker.PlayAction(
+                GetCarAttackScene(direction),
+                GetCarIdleScene(direction),
+                CarAttackAnimationDurationSeconds);
+            return CarAttackAnimationDurationSeconds;
+        }
+
         if (occupant.Category != CategoryUnit)
         {
             return 0.0;

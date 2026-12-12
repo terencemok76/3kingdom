@@ -78,6 +78,10 @@ internal static class BattleUnitVisualCatalog
     internal const string CarIdleSouthWestScenePath = "res://scenes/battle/unit/CarIdleSw.tscn";
     internal const string CarIdleNorthEastScenePath = "res://scenes/battle/unit/CarIdleNe.tscn";
     internal const string CarIdleNorthWestScenePath = "res://scenes/battle/unit/CarIdleNw.tscn";
+    internal const string CarAttackSouthEastScenePath = "res://scenes/battle/unit/CarAttackSe.tscn";
+    internal const string CarAttackSouthWestScenePath = "res://scenes/battle/unit/CarAttackSw.tscn";
+    internal const string CarAttackNorthEastScenePath = "res://scenes/battle/unit/CarAttackNe.tscn";
+    internal const string CarAttackNorthWestScenePath = "res://scenes/battle/unit/CarAttackNw.tscn";
     internal const string SupplyCarIdleSouthEastScenePath = "res://scenes/battle/unit/SupplyCarIdleSe.tscn";
     internal const string SupplyCarIdleSouthWestScenePath = "res://scenes/battle/unit/SupplyCarIdleSw.tscn";
     internal const string SupplyCarIdleNorthEastScenePath = "res://scenes/battle/unit/SupplyCarIdleNe.tscn";
@@ -211,6 +215,17 @@ internal static class BattleUnitVisualCatalog
             BattleSpriteDirection.NorthWest => CarIdleNorthWestScenePath,
             BattleSpriteDirection.SouthWest => CarIdleSouthWestScenePath,
             _ => CarIdleSouthEastScenePath
+        };
+    }
+
+    internal static string GetCarAttackScene(BattleSpriteDirection direction)
+    {
+        return direction switch
+        {
+            BattleSpriteDirection.NorthEast => CarAttackNorthEastScenePath,
+            BattleSpriteDirection.NorthWest => CarAttackNorthWestScenePath,
+            BattleSpriteDirection.SouthWest => CarAttackSouthWestScenePath,
+            _ => CarAttackSouthEastScenePath
         };
     }
 
