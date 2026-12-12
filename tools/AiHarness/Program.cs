@@ -200,6 +200,7 @@ internal static partial class Program
             RunForeignAidDiplomacyTest();
             RunAiAttackTreatyTest();
             RunPrewarAllianceRequestTest();
+            RunPrewarDispatchValidationTest();
             RunAiCampaignReinforcementTest();
             RunPlayerCampaignReinforcementCommandTest();
             RunCampaignRetreatDestinationTest();

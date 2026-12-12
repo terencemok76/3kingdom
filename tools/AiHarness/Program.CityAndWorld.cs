@@ -10,6 +10,56 @@ namespace AiHarness;
 
 internal static partial class Program
 {
+    private static void RunPrewarDispatchValidationTest()
+    {
+        foreach (var change in new[] { "ownership", "route", "capture", "automatic source", "lost posting" })
+        foreach (var duringReply in new[] { false, true })
+        {
+            // A campaign envoy may already have left the home city's roster.
+            if (duringReply && change == "lost posting") continue;
+            var world = CreateBattleCampaignWorld();
+            var source = TestHelpers.City(4, "Ally", 3, 1500, 4000, 4000, new[] { 301 }, new[] { 2 });
+            world.Cities.Add(source);
+            world.Officers.Add(TestHelpers.Officer(301, "AllyOfficer", 4));
+            world.Factions.Add(TestHelpers.Faction(3, "Ally", false, 301, new[] { 301 }));
+            world.DiplomacyRelations.Add(new DiplomacyRelationData
+            {
+                FactionAId = 1, FactionBId = 3, Status = DiplomacyStatusType.Alliance, RemainingMonths = 12, RelationScore = 100
+            });
+            var request = new PrewarAllianceRequestData
+            {
+                InviterFactionId = 1, AllyFactionId = 3, TargetCityId = 2, EnvoyOfficerId = 102,
+                SourceCityId = change == "automatic source" ? 0 : 4, RequestedTroops = 100, RequestedGold = 30, RequestedFood = 40
+            };
+            var scheduled = BattleCampaignService.TrySchedulePrewarAlliance(world, request);
+            CreateServices(world).Turn.AdvanceMonth();
+            var accepted = scheduled && !request.IsPending && world.PrewarAllianceRequests.Contains(request);
+            var envoy = world.GetOfficer(102)!;
+            var campaign = BattleCampaignService.CreateCampaign(world, CreateBattleCampaignAttack(), DefenderBattlePlan.FieldIntercept);
+            var before = world.Cities.Select(c => (c.Id, c.Troops, c.Gold, c.Food)).ToArray();
+            if (duringReply) BattleCampaignService.DispatchPrewarAllies(world, campaign);
+            switch (change)
+            {
+                case "ownership": source.OwnerFactionId = 2; break;
+                case "capture": envoy.CaptiveFactionId = 2; break;
+                case "lost posting": world.GetCity(3)!.OfficerIds.Remove(envoy.Id); break;
+                default: source.ConnectedCityIds.Clear(); break;
+            }
+            BattleCampaignService.DispatchPrewarAllies(world, campaign);
+            var timing = duringReply
+                ? campaign.Invitations.SingleOrDefault() is { Status: BattleInvitationStatus.Pending, ResponseBattleDays: > 0 }
+                : campaign.Invitations.SingleOrDefault() is { Status: BattleInvitationStatus.Declined, ResponseBattleDays: 0 };
+            BattleCampaignService.DispatchPrewarAllies(world, campaign);
+            BattleCampaignService.AdvanceInvitationResponses(world, campaign, 10);
+            Assert(accepted && timing && campaign.Invitations.SingleOrDefault() is { Status: BattleInvitationStatus.Declined } &&
+                   campaign.Reinforcements.Count == 0 && world.PrewarAllianceRequests.Count == 0 &&
+                   (duringReply || !BattleCampaignService.IsOfficerCommitted(world, envoy.Id)) &&
+                   (change != "capture" || envoy.CaptiveFactionId == 2) &&
+                   before.SequenceEqual(world.Cities.Select(c => (c.Id, c.Troops, c.Gold, c.Food))),
+                $"prewar dispatch {change} duringReply={duringReply}", $"accepted={accepted}, timing={timing}, orders={campaign.Reinforcements.Count}");
+        }
+    }
+
     private static void RunPrewarAllianceRequestTest()
     {
         var world = CreateBattleCampaignWorld();

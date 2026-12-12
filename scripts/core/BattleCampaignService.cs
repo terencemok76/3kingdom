@@ -156,15 +156,27 @@ public static class BattleCampaignService
     public static int GetFriendlyRouteLinks(WorldState world, int sourceCityId, int targetCityId, int factionId) =>
         FindFriendlyRouteLinks(world, sourceCityId, targetCityId, factionId);
 
+    private static bool HasPrewarSource(WorldState world, PrewarAllianceRequestData request)
+    {
+        bool CanReach(int id) => FindFriendlyRouteLinks(world, id, request.TargetCityId, request.AllyFactionId) > 0;
+        return request.SourceCityId > 0
+            ? world.GetCity(request.SourceCityId)?.OwnerFactionId == request.AllyFactionId && CanReach(request.SourceCityId)
+            : world.Cities.Any(city => city.OwnerFactionId == request.AllyFactionId && CanReach(city.Id));
+    }
+
+    private static OfficerData? GetPrewarEnvoy(WorldState world, PrewarAllianceRequestData request)
+    {
+        var envoy = world.GetOfficer(request.EnvoyOfficerId);
+        return envoy != null && world.GetFaction(request.InviterFactionId)?.OfficerIds.Contains(envoy.Id) == true &&
+            envoy.CaptiveFactionId <= 0 && (envoy.DeathYear <= 0 || world.Year <= envoy.DeathYear) &&
+            world.GetCity(envoy.CityId) is { } city && city.OwnerFactionId == request.InviterFactionId && city.OfficerIds.Contains(envoy.Id) ? envoy : null;
+    }
+
     public static bool TrySchedulePrewarAlliance(WorldState world, PrewarAllianceRequestData request)
     {
         var target = world.GetCity(request.TargetCityId);
         var relation = world.GetDiplomacyRelation(request.InviterFactionId, request.AllyFactionId);
-        var envoy = world.GetOfficer(request.EnvoyOfficerId);
-        var inviter = world.GetFaction(request.InviterFactionId);
-        if (envoy == null || inviter == null || !inviter.OfficerIds.Contains(envoy.Id) ||
-            world.GetCity(envoy.CityId) is not { } envoyCity || envoyCity.OwnerFactionId != inviter.Id || !envoyCity.OfficerIds.Contains(envoy.Id) ||
-            envoy.CaptiveFactionId > 0 || (envoy.DeathYear > 0 && world.Year > envoy.DeathYear) ||
+        if (GetPrewarEnvoy(world, request) is not { } envoy ||
             IsOfficerCommitted(world, envoy.Id) || OfficerAvailabilityRules.IsTravelingWithLogistics(world, envoy.Id) ||
             (envoy.LastAssignedYear == world.Year && envoy.LastAssignedMonth == world.Month) ||
             world.InternalAffairsSchedules.Any(schedule => schedule.State == InternalAffairsScheduleState.Active && schedule.OfficerId == envoy.Id) ||
@@ -172,10 +184,7 @@ public static class BattleCampaignService
             target.OwnerFactionId == request.InviterFactionId || target.OwnerFactionId == request.AllyFactionId ||
             relation is not { Status: DiplomacyStatusType.Alliance, RemainingMonths: > 0 } ||
             (request.RequestedTroops <= 0 && request.RequestedGold <= 0 && request.RequestedFood <= 0) ||
-            (request.SourceCityId > 0 && (world.GetCity(request.SourceCityId)?.OwnerFactionId != request.AllyFactionId ||
-                FindFriendlyRouteLinks(world, request.SourceCityId, request.TargetCityId, request.AllyFactionId) <= 0)) ||
-            (request.SourceCityId <= 0 && !world.Cities.Any(city => city.OwnerFactionId == request.AllyFactionId &&
-                FindFriendlyRouteLinks(world, city.Id, request.TargetCityId, request.AllyFactionId) > 0)) ||
+            !HasPrewarSource(world, request) ||
             world.PrewarAllianceRequests.Any(item => item.InviterFactionId == request.InviterFactionId && item.AllyFactionId == request.AllyFactionId && item.TargetCityId == request.TargetCityId)) return false;
         request.TargetFactionId = target.OwnerFactionId;
         request.IsPending = true;
@@ -187,17 +196,10 @@ public static class BattleCampaignService
     {
         var target = world.GetCity(request.TargetCityId);
         var relation = world.GetDiplomacyRelation(request.InviterFactionId, request.AllyFactionId);
-        var envoy = world.GetOfficer(request.EnvoyOfficerId);
-        var inviter = world.GetFaction(request.InviterFactionId);
         if (target == null || target.OwnerFactionId != request.TargetFactionId ||
             relation is not { Status: DiplomacyStatusType.Alliance, RemainingMonths: > 0 } ||
-            envoy == null || inviter == null || !inviter.OfficerIds.Contains(envoy.Id) || envoy.CaptiveFactionId > 0 ||
-            (envoy.DeathYear > 0 && world.Year > envoy.DeathYear) ||
-            world.GetCity(envoy.CityId) is not { } envoyCity || envoyCity.OwnerFactionId != inviter.Id || !envoyCity.OfficerIds.Contains(envoy.Id) ||
-            (request.SourceCityId > 0 && (world.GetCity(request.SourceCityId)?.OwnerFactionId != request.AllyFactionId ||
-                FindFriendlyRouteLinks(world, request.SourceCityId, request.TargetCityId, request.AllyFactionId) <= 0)) ||
-            (request.SourceCityId <= 0 && !world.Cities.Any(city => city.OwnerFactionId == request.AllyFactionId &&
-                FindFriendlyRouteLinks(world, city.Id, request.TargetCityId, request.AllyFactionId) > 0))) return false;
+            GetPrewarEnvoy(world, request) is not { } envoy ||
+            !HasPrewarSource(world, request)) return false;
         var trust = DiplomacyScoreRules.GetTrustScore(relation, request.AllyFactionId, request.InviterFactionId);
         var enemyRelation = world.GetDiplomacyRelation(request.AllyFactionId, target.OwnerFactionId);
         var threat = DiplomacyScoreRules.CalculateThreatScore(world, request.AllyFactionId, target.OwnerFactionId, enemyRelation);
@@ -270,8 +272,10 @@ public static class BattleCampaignService
                 CampaignBattleSide.Attacker, GetRequestedSupportType(request.RequestedTroops, request.RequestedGold, request.RequestedFood), request.EnvoyOfficerId,
                 request.RequestedTroops, request.RequestedGold, request.RequestedFood, request.SourceCityId, request.PromisedGold, request.PromisedFood);
             if (world.GetCity(request.TargetCityId)?.OwnerFactionId != request.TargetFactionId ||
-                relation is not { Status: DiplomacyStatusType.Alliance, RemainingMonths: > 0 })
+                relation is not { Status: DiplomacyStatusType.Alliance, RemainingMonths: > 0 } ||
+                !HasPrewarSource(world, request) || GetPrewarEnvoy(world, request) == null)
             {
+                invitation.ResponseBattleDays = 0;
                 invitation.Status = BattleInvitationStatus.Declined;
                 invitation.DecisionReason = "Circumstances changed.";
             }
