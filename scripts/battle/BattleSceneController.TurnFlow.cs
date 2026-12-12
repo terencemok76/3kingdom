@@ -489,6 +489,7 @@ public partial class BattleSceneController
             if (AdvanceBattleEnvironmentPeriod())
             {
                 ResolveEndOfDaySupplyEffects();
+                CheckCampaignPauseAfterSupply();
             }
 
             RefreshBattleResultState();

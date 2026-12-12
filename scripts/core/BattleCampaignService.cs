@@ -1163,6 +1163,10 @@ public static class BattleCampaignService
             var foodCost = (foodLimitedRecovery + 19) / 20;
             CampaignTroopOriginRules.ApplyCounts(team, team.ActiveTroops + foodLimitedRecovery, team.WoundedTroops - foodLimitedRecovery);
             food = Math.Max(0, food - foodCost);
+            if (side == CampaignBattleSide.Attacker)
+                campaign.AttackerFoodSpent += foodCost;
+            else
+                campaign.DefenderFoodSpent += foodCost;
         }
     }
 

@@ -1089,6 +1089,15 @@ public partial class BattleSceneController
         AnnounceCampaignReinforcementArrivals(arrivingOrderIds, deliveredSupplyOrderIds);
         RecalculateBattleHudTotals();
         ConfigureHud();
+    }
+
+    private void CheckCampaignPauseAfterSupply()
+    {
+        if (_activeCampaign == null || _campaignReturnQueued) return;
+
+        // Arrivals are processed before desertion. Persist both before handing
+        // the campaign back to the map for a reply or monthly recovery.
+        SyncCampaignFromBattle();
         RefreshBattleResultState();
         if (_isBattleFinished) return;
         var playerFactionId = CampaignRuntimeContext.World?.Factions.FirstOrDefault(faction => faction.IsPlayer)?.Id ?? 0;

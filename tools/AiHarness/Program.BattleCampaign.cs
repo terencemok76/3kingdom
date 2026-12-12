@@ -987,8 +987,15 @@ internal static partial class Program
         var alreadyReturned = new CampaignBattleTeamData { Id = 62, FactionId = 2, Side = CampaignBattleSide.Defender, OfficerId = 62, ReturnedTroops = 30, MaximumTroops = 30, Location = CampaignTeamLocation.NeighborCity, RetreatDestinationCityId = 2 };
         var withdrawalCampaign = new ActiveBattleCampaignData { SourceCityId = 1, TargetCityId = 2, AttackerFactionId = 1, DefenderFactionId = 2, Stage = CampaignStage.FieldBattle, AttackerWonFieldBattle = true, Teams = new() { withdrawalDefender, alreadyReturned } };
         BattleCampaignService.ApplyPostFieldDecision(withdrawalCampaign, PostFieldBattleDecision.Withdraw);
+        // Reproduce the manually edited Lu Zhi fixture with stale counts and no destination.
+        var legacyReturn = new CampaignBattleTeamData { Id = 63, FactionId = 2, Side = CampaignBattleSide.Defender,
+            ActiveTroops = 20, WoundedTroops = 5, ReturnedTroops = 25, MaximumTroops = 25, Location = CampaignTeamLocation.NeighborCity };
+        withdrawalCampaign.Teams.Add(legacyReturn);
+        withdrawalCity.InfantryTroops += 25;
         BattleCampaignService.CompleteCampaign(withdrawalWorld, withdrawalCampaign, CampaignBattleSide.Defender);
-        Assert(withdrawalCity.InfantryTroops == 110 && withdrawalDefender.ReturnedTroops == 80 && alreadyReturned.ReturnedTroops == 30,
+        Assert(legacyReturn.ReturnedTroops == 25 && legacyReturn.ActiveTroops == 0 && legacyReturn.WoundedTroops == 0,
+            "player reorganization", "stale field counts cannot duplicate a strategic return");
+        Assert(withdrawalCity.InfantryTroops == 135 && withdrawalDefender.ReturnedTroops == 80 && alreadyReturned.ReturnedTroops == 30,
             "player reorganization", "attacker withdrawal settles inner-city fallback without duplicating strategic returns");
         var reserveFallback = new CampaignBattleTeamData { Id = 52, FactionId = 2, Side = CampaignBattleSide.Defender, ControllerType = CampaignControllerType.Player,
             OfficerId = 52, ActiveTroops = 20, MaximumTroops = 20, ReorganizationCapacity = 100, Location = CampaignTeamLocation.InnerCity, RetreatDestinationCityId = 2 };
@@ -1023,6 +1030,8 @@ internal static partial class Program
         var reserveAttacker = new CampaignBattleTeamData { Id = 25, Side = CampaignBattleSide.Attacker, Location = CampaignTeamLocation.Reserve, ActiveTroops = 50, WoundedTroops = 40, MaximumTroops = 100 };
         recoveryCampaign.Teams.AddRange(new[] { cityDefender, outsideDefender, campAttacker, reserveDefender, reserveAttacker });
         BattleCampaignService.BeginNextCampaignMonth(recoveryCampaign, 200, 2);
+        Assert(recoveryCampaign.DefenderFoodSpent == 5 && recoveryCampaign.AttackerFoodSpent == 3,
+            "player reorganization", "monthly recovery food is recorded once for each side");
         Assert(cityDefender.WoundedTroops == 0 && cityDefender.ActiveTroops == 90 && outsideDefender.WoundedTroops == 20 &&
                campAttacker.WoundedTroops == 20 && reserveDefender.WoundedTroops == 0 && reserveAttacker.WoundedTroops == 0 && recoveryCampaign.DefenderFood == 5 && recoveryCampaign.AttackerFood == 7,
             "player reorganization", "field recovers half, both reserves and defender inner city recover fully");

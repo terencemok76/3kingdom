@@ -180,6 +180,10 @@ internal static class CampaignSettlementService
     {
         if (campaign.SettlementCompleted) return;
         CampaignReorganizationRules.SynchronizeReinforcementTeamReferences(campaign);
+        // A manually edited save may retain field counts after a strategic
+        // return and omit the destination. Only ReturnedTroops still applies.
+        foreach (var team in campaign.Teams.Where(team => team.Location == CampaignTeamLocation.NeighborCity))
+            CampaignTroopOriginRules.ApplyCounts(team, 0, 0);
         foreach (var invitation in campaign.Invitations.Where(item => item.Status == BattleInvitationStatus.Pending))
         {
             invitation.Status = BattleInvitationStatus.Cancelled;
@@ -301,7 +305,7 @@ internal static class CampaignSettlementService
         ResolveDeferredCapturedRulerSuccessions(world, deferredRulerSuccessions);
 
         foreach (var team in campaign.Teams.Where(team =>
-                     team.Location is not (CampaignTeamLocation.Eliminated or CampaignTeamLocation.Captured) &&
+                     team.Location is not (CampaignTeamLocation.Eliminated or CampaignTeamLocation.Captured or CampaignTeamLocation.NeighborCity) &&
                      team.RetreatDestinationCityId <= 0))
         {
             var destination = ResolveReturnCity(world, campaign, team, winner, attackerWonCity);

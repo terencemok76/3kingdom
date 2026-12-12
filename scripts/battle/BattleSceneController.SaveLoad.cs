@@ -241,6 +241,7 @@ public partial class BattleSceneController
             return;
         }
 
+        SyncCampaignFromBattle();
         _activeCampaign.BattleSnapshotJson = CreateCampaignBattleSnapshot();
         var resolvedDescription = string.IsNullOrWhiteSpace(description)
             ? $"Campaign {_activeCampaign.Id} · Battle T{_turnNumber}"
