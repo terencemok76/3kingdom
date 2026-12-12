@@ -6,6 +6,8 @@
 script = ExtResource("1_field_hanzhong")
 DisplayName = "Field Battle (Hanzhong)"
 ScenarioType = 1
+AttackerRetreatExitGrids = Array[Vector2i]([Vector2i(0, 19), Vector2i(1, 19), Vector2i(0, 20), Vector2i(1, 20), Vector2i(0, 21), Vector2i(1, 21), Vector2i(0, 22), Vector2i(1, 22)])
+DefenderRetreatExitGrids = Array[Vector2i]([Vector2i(23, 3), Vector2i(24, 3), Vector2i(23, 4), Vector2i(24, 4), Vector2i(23, 5), Vector2i(24, 5), Vector2i(23, 6), Vector2i(24, 6)])
 Weather = 1
 WindDirection = 2
 WindPower = 1

@@ -6,6 +6,7 @@
 script = ExtResource("1_field_xiangyang")
 DisplayName = "Field Battle (Xiangyang)"
 ScenarioType = 1
+DefenderRetreatExitGrids = Array[Vector2i]([Vector2i(23, 3), Vector2i(24, 3), Vector2i(23, 4), Vector2i(24, 4), Vector2i(23, 5), Vector2i(24, 5), Vector2i(23, 6), Vector2i(24, 6)])
 UnitSpawnGrids = Dictionary[String, Vector2i]({
 "AttackerA": Vector2i(10, 21),
 "AttackerB": Vector2i(12, 21),

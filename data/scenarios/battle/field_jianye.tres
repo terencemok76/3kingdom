@@ -6,6 +6,7 @@
 script = ExtResource("1_field_jianye")
 DisplayName = "Field Battle (Jianye)"
 ScenarioType = 1
+DefenderRetreatExitGrids = Array[Vector2i]([Vector2i(14, 0), Vector2i(15, 0), Vector2i(16, 0), Vector2i(17, 0), Vector2i(14, 1), Vector2i(15, 1), Vector2i(16, 1), Vector2i(17, 1)])
 Weather = 1
 WindDirection = 2
 WindPower = 1
