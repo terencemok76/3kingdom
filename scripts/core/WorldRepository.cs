@@ -158,7 +158,7 @@ public class WorldRepository
             BattleLocationNameEn = location?.NameEn ?? location?.Name ?? string.Empty,
             BattleLocationNameZhHant = location?.NameZhHant ?? location?.Name ?? string.Empty,
             PlayerRulerNameEn = playerRuler?.Name ?? string.Empty,
-            PlayerRulerNameZhHant = playerRuler?.NameZhHant ?? playerRuler?.Name ?? string.Empty
+            PlayerRulerNameZhHant = !string.IsNullOrWhiteSpace(playerRuler?.NameZhHant) ? playerRuler.NameZhHant : playerRuler?.Name ?? string.Empty
         };
     }
 

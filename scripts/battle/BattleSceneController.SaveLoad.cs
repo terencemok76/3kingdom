@@ -231,7 +231,13 @@ public partial class BattleSceneController
         var savedAt = DateTime.TryParse(summary.SavedAtUtc, out var savedTime)
             ? savedTime.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss")
             : BattleText("ui.unknown", "Unknown");
-        return BattleFormat("fmt.save_slot_summary", "Slot: {0}    Type: {1}\nStory: {3}    Progress: Year {5}, Month {6}\nDescription: {2}\nSaved: {4}", summary.SlotIndex, saveType, description, storyName, savedAt, summary.Year, summary.Month);
+        var ruler = _localization.IsTraditionalChinese
+            ? (!string.IsNullOrWhiteSpace(summary.PlayerRulerNameZhHant) ? summary.PlayerRulerNameZhHant : summary.PlayerRulerNameEn)
+            : (!string.IsNullOrWhiteSpace(summary.PlayerRulerNameEn) ? summary.PlayerRulerNameEn : summary.PlayerRulerNameZhHant);
+        if (string.IsNullOrWhiteSpace(ruler)) ruler = BattleText("ui.unknown", "Unknown");
+        ruler = ruler.Replace("[", "[lb]");
+        return BattleFormat("fmt.save_slot_summary", "Slot: {0}    Type: {1}\nStory: {3}    Progress: Year {5}, Month {6}\nDescription: {2}\nSaved: {4}", summary.SlotIndex, saveType, description, storyName, savedAt, summary.Year, summary.Month)
+            + "\n" + BattleFormat("fmt.save_player_ruler_field", "Player Ruler: {0}", ruler);
     }
 
     private void SaveCampaignToSlot(WorldRepository repository, int slot, string description)

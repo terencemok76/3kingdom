@@ -10,6 +10,8 @@ internal sealed class PrefectAuthorizationDialogController : FloatingOverlayCont
 {
     private readonly PersonnelUiContext _context;
     private OptionButton? _authorizationOption;
+    private HBoxContainer? _directionRow;
+    private OptionButton? _directionOption;
     private HBoxContainer? _planJobRow;
     private HBoxContainer? _planDurationRow;
     private OptionButton? _planJobOption;
@@ -18,7 +20,7 @@ internal sealed class PrefectAuthorizationDialogController : FloatingOverlayCont
     private Button? _advisorButton;
     private Button? _confirmButton;
     private bool _signalsConnected;
-    protected override Vector2 MinimumOverlaySize => new(500.0f, 320.0f);
+    protected override Vector2 MinimumOverlaySize => new(500.0f, 430.0f);
 
     public PrefectAuthorizationDialogController(PersonnelUiContext context)
         : base(context, "res://scenes/ui/personnel/PrefectAuthorizationDialog.tscn")
@@ -67,6 +69,8 @@ internal sealed class PrefectAuthorizationDialogController : FloatingOverlayCont
         SetLabelText("AuthorizationLabel", _context.Localization.T("ui.prefect_authorization_mode"));
         SetLabelText("PlanJobRow/PlanJobLabel", _context.Localization.T("ui.internal_affairs_job"));
         SetLabelText("PlanDurationRow/PlanDurationLabel", _context.Localization.T("ui.internal_affairs_duration"));
+        SetLabelText("DirectionRow/DirectionLabel", _context.Localization.IsTraditionalChinese ? "發展方向" : "Development direction");
+        PopulateDirections();
         if (_confirmButton != null)
         {
             _confirmButton.Text = _context.Localization.T("ui.confirm_plan");
@@ -81,6 +85,8 @@ internal sealed class PrefectAuthorizationDialogController : FloatingOverlayCont
     protected override void OnOverlayContentReady(VBoxContainer root)
     {
         _authorizationOption = root.GetNodeOrNull<OptionButton>("AuthorizationOption");
+        _directionRow = root.GetNodeOrNull<HBoxContainer>("DirectionRow");
+        _directionOption = root.GetNodeOrNull<OptionButton>("DirectionRow/DirectionOption");
         _planJobRow = root.GetNodeOrNull<HBoxContainer>("PlanJobRow");
         _planDurationRow = root.GetNodeOrNull<HBoxContainer>("PlanDurationRow");
         _planJobOption = root.GetNodeOrNull<OptionButton>("PlanJobRow/PlanJobOption");
@@ -109,6 +115,10 @@ internal sealed class PrefectAuthorizationDialogController : FloatingOverlayCont
             {
                 _planJobOption.ItemSelected += _ => UpdateSummary();
             }
+            if (_directionOption != null)
+            {
+                _directionOption.ItemSelected += _ => UpdateSummary();
+            }
 
             if (_confirmButton != null)
             {
@@ -132,6 +142,8 @@ internal sealed class PrefectAuthorizationDialogController : FloatingOverlayCont
         AddAuthorizationOption(PrefectAuthorizationType.Half);
         AddAuthorizationOption(PrefectAuthorizationType.Full);
         PopulatePlanJobOptions();
+        _directionOption?.Clear();
+        PopulateDirections();
 
         var city = _context.SelectedCity;
         var selectedIndex = 0;
@@ -141,6 +153,7 @@ internal sealed class PrefectAuthorizationDialogController : FloatingOverlayCont
             {
                 PrefectAuthorizationType.Half => 1,
                 PrefectAuthorizationType.Full => 2,
+                PrefectAuthorizationType.Direction => 1,
                 _ => 0
             };
         }
@@ -234,7 +247,9 @@ internal sealed class PrefectAuthorizationDialogController : FloatingOverlayCont
         var message = prefect == null
             ? localization.T("ui.personnel_advice_prefect_missing")
             : GetSelectedAuthorizationType() == PrefectAuthorizationType.Half
-                ? BuildHalfAuthorizationAdvice(world, city, prefect, localization)
+                ? (localization.IsTraditionalChinese
+                    ? $"{localization.GetOfficerName(prefect)}將依所選方向安排內政，遇到缺糧或城防危機會優先處理。"
+                    : $"{localization.GetOfficerName(prefect)} will plan work around the selected direction, prioritizing food and defense emergencies.")
                 : localization.Format("fmt.personnel_advice_authorization", localization.GetOfficerName(prefect), GetAuthorizationDisplayName(GetSelectedAuthorizationType()), GetJobDisplayName(GetSelectedPlanJobType()), GetSelectedPlanDuration());
         _context.ShowAdvisorMessage(advisor, role, message);
     }
@@ -316,15 +331,11 @@ internal sealed class PrefectAuthorizationDialogController : FloatingOverlayCont
             city.Id,
             authorizationType);
         var logMessages = new System.Collections.Generic.List<string> { _context.GetLocalizedResultMessage(result) };
-        if (result.Success && authorizationType == PrefectAuthorizationType.Half)
+        if (result.Success && authorizationType == PrefectAuthorizationType.Half && _directionOption != null)
         {
-            var planResult = commandResolver.ExecuteSetPrefectPlan(
-                turnManager.GetPlayerFactionId(),
-                city.Id,
-                GetSelectedPlanJobType(),
-                GetSelectedPlanDuration());
-            logMessages.Add(_context.GetLocalizedResultMessage(planResult));
-            result = planResult;
+            result = commandResolver.ExecuteSetCityDevelopmentDirection(turnManager.GetPlayerFactionId(), city.Id,
+                (CityDevelopmentDirection)_directionOption.GetSelectedMetadata().AsInt32());
+            logMessages.Add(_context.GetLocalizedResultMessage(result));
         }
 
         _context.AddLog(string.Join(" | ", logMessages.Where(message => !string.IsNullOrWhiteSpace(message))), isPlayerRelated: true);
@@ -364,24 +375,18 @@ internal sealed class PrefectAuthorizationDialogController : FloatingOverlayCont
         var currentPlanSourceText = city.PrefectPlanRemainingMonths > 0
             ? GetPlanSourceDisplayName(city.PrefectPlanIsPlayerDirected)
             : _context.Localization.T("ui.none");
-        var pendingPlanText = GetSelectedAuthorizationType() == PrefectAuthorizationType.Half
-            ? $"{GetJobDisplayName(GetSelectedPlanJobType())} / {GetSelectedPlanDuration()}"
+        var pendingDirectionText = GetSelectedAuthorizationType() == PrefectAuthorizationType.Half && _directionOption != null
+            ? GetDirectionName((CityDevelopmentDirection)_directionOption.GetSelectedMetadata().AsInt32())
             : _context.Localization.T("ui.none");
-        var pendingPlanSourceText = GetSelectedAuthorizationType() switch
-        {
-            PrefectAuthorizationType.Half => GetPlanSourceDisplayName(true),
-            PrefectAuthorizationType.Full => GetPlanSourceDisplayName(false),
-            _ => _context.Localization.T("ui.none")
-        };
 
         _summaryLabel.Text =
             $"{_context.Localization.T("ui.prefect_authorization_prefect")}: {prefectName}\n" +
             $"{_context.Localization.T("ui.prefect_authorization_current")}: {currentMode}\n" +
+            $"{(_context.Localization.IsTraditionalChinese ? "目前發展方向" : "Current direction")}: {GetDirectionName(city.DevelopmentDirection)}\n" +
             $"{_context.Localization.T("ui.prefect_authorization_pending")}: {selectedMode}\n" +
             $"{_context.Localization.T("ui.current_plan")}: {planText}\n" +
             $"{_context.Localization.T("ui.prefect_plan_source")}: {currentPlanSourceText}\n" +
-            $"{_context.Localization.T("ui.pending_plan")}: {pendingPlanText}\n" +
-            $"{_context.Localization.T("ui.prefect_plan_pending_source")}: {pendingPlanSourceText}";
+            $"{(_context.Localization.IsTraditionalChinese ? "選擇的方向" : "Selected direction")}: {pendingDirectionText}";
     }
 
     private PrefectAuthorizationType GetSelectedAuthorizationType()
@@ -435,6 +440,7 @@ internal sealed class PrefectAuthorizationDialogController : FloatingOverlayCont
             PrefectAuthorizationType.None => _context.Localization.T("ui.prefect_authorization.none"),
             PrefectAuthorizationType.Half => _context.Localization.T("ui.prefect_authorization.half"),
             PrefectAuthorizationType.Full => _context.Localization.T("ui.prefect_authorization.full"),
+            PrefectAuthorizationType.Direction => _context.Localization.T("ui.prefect_authorization.half"),
             _ => authorizationType.ToString()
         };
     }
@@ -472,7 +478,8 @@ internal sealed class PrefectAuthorizationDialogController : FloatingOverlayCont
 
     private void UpdatePlanInputsVisibility()
     {
-        var visible = GetSelectedAuthorizationType() == PrefectAuthorizationType.Half;
+        var visible = false;
+        if (_directionRow != null) _directionRow.Visible = GetSelectedAuthorizationType() == PrefectAuthorizationType.Half;
         if (_planJobRow != null)
         {
             _planJobRow.Visible = visible;
@@ -482,6 +489,34 @@ internal sealed class PrefectAuthorizationDialogController : FloatingOverlayCont
         {
             _planDurationRow.Visible = visible;
         }
+    }
+
+    private void PopulateDirections()
+    {
+        if (_directionOption == null || _context.Localization == null) return;
+        var selected = _directionOption.Selected >= 0
+            ? (CityDevelopmentDirection)_directionOption.GetSelectedMetadata().AsInt32()
+            : _context.SelectedCity?.DevelopmentDirection ?? CityDevelopmentDirection.Balanced;
+        _directionOption.Clear();
+        var chinese = _context.Localization.IsTraditionalChinese;
+        var namesZh = new[] { "均衡", "農業", "商業", "馬產", "原料", "工坊", "要塞" };
+        var namesEn = new[] { "Balanced", "Agriculture", "Commerce", "Horses", "Resources", "Workshop", "Fortress" };
+        for (var i = 0; i < namesZh.Length; i++)
+        {
+            _directionOption.AddItem(chinese ? namesZh[i] : namesEn[i]);
+            _directionOption.SetItemMetadata(i, i);
+        }
+        _directionOption.Select((int)selected);
+    }
+
+    private string GetDirectionName(CityDevelopmentDirection direction)
+    {
+        var chinese = _context.Localization?.IsTraditionalChinese == true;
+        var names = chinese
+            ? new[] { "均衡", "農業", "商業", "馬產", "原料", "工坊", "要塞" }
+            : new[] { "Balanced", "Agriculture", "Commerce", "Horses", "Resources", "Workshop", "Fortress" };
+        var index = (int)direction;
+        return index >= 0 && index < names.Length ? names[index] : direction.ToString();
     }
 
     private InternalAffairsJobType GetSelectedPlanJobType()

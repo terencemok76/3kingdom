@@ -6,7 +6,13 @@ public enum PrefectAuthorizationType
 {
     None = 0,
     Half = 1,
-    Full = 2
+    Full = 2,
+    Direction = 3
+}
+
+public enum CityDevelopmentDirection
+{
+    Balanced, Agriculture, Commerce, Horses, Resources, Workshop, Fortress
 }
 
 public class CityResourceDepositData
@@ -165,7 +171,13 @@ public class CityData
     public int LastSearchMonth { get; set; } = -1;
     public int LastCivilReliefYear { get; set; } = -1;
     public int LastCivilReliefMonth { get; set; } = -1;
-    public PrefectAuthorizationType PrefectAuthorizationType { get; set; } = PrefectAuthorizationType.None;
+    private PrefectAuthorizationType _prefectAuthorizationType;
+    public PrefectAuthorizationType PrefectAuthorizationType
+    {
+        get => _prefectAuthorizationType;
+        set => _prefectAuthorizationType = value == PrefectAuthorizationType.Direction ? PrefectAuthorizationType.Half : value;
+    }
+    public CityDevelopmentDirection DevelopmentDirection { get; set; } = CityDevelopmentDirection.Balanced;
     public InternalAffairsJobType PrefectPlanJobType { get; set; } = InternalAffairsJobType.Farm;
     public ConstructionProjectType PrefectPlanConstructionProjectType { get; set; } = ConstructionProjectType.None;
     public int PrefectPlanInvestedGold { get; set; }

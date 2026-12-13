@@ -143,14 +143,15 @@ public partial class HudController
 
         var text = LocalizeFormat(
             "fmt.save_slot_summary_table",
-            "[table=2][cell expand=1]Slot: {0}[/cell][cell expand=1]Type: {1}[/cell][cell expand=1]Story: {3}[/cell][cell expand=1]Progress: Year {5}, Month {6}[/cell][cell expand=1]Description: {2}[/cell][cell expand=1]Saved: {4}[/cell][/table]",
+            "[table=2][cell expand=1]Slot: {0}[/cell][cell expand=1]Type: {1}[/cell][cell expand=1]Story: {3}[/cell][cell expand=1]Progress: Year {5}, Month {6}[/cell][cell expand=1]Description: {2}[/cell][cell expand=1]Saved: {4}[/cell][cell expand=1]Player Ruler: {7}[/cell][cell expand=1][/cell][/table]",
             summary.SlotIndex,
             GetSaveSlotTypeText(summary),
             EscapeBbcodeText(description),
             EscapeBbcodeText(storyName),
             savedTime,
             summary.Year,
-            summary.Month);
+            summary.Month,
+            EscapeBbcodeText(GetSaveRulerName(summary)));
         return summary.IsCampaignBattleSave
             ? text + "\n" + LocalizeFormat(
                 "fmt.save_slot_campaign_battle_table",
@@ -162,6 +163,12 @@ public partial class HudController
     }
 
     private static string EscapeBbcodeText(string value) => value.Replace("[", "[lb]");
+
+    private string GetSaveRulerName(SaveSlotSummary summary)
+    {
+        var name = GetSaveBattleName(summary.PlayerRulerNameZhHant, summary.PlayerRulerNameEn);
+        return string.IsNullOrWhiteSpace(name) ? Localize("ui.unknown", "Unknown") : name;
+    }
 
     private string GetSaveBattleName(string zhHant, string english) =>
         _localization?.IsTraditionalChinese != false

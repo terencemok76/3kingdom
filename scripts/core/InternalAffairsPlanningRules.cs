@@ -61,6 +61,30 @@ internal static class InternalAffairsPlanningRules
             )
         };
 
+        var direction = city.DevelopmentDirection;
+        var storageProject = direction switch
+        {
+            CityDevelopmentDirection.Agriculture when CityDevelopmentDirectionRules.WantsStorage(city, MarketProductType.Food, ConstructionProjectType.Granary) => ConstructionProjectType.Granary,
+            CityDevelopmentDirection.Resources when CityDevelopmentDirectionRules.WantsStorage(city, MarketProductType.Wood, ConstructionProjectType.ResourceDepot) || CityDevelopmentDirectionRules.WantsStorage(city, MarketProductType.Metal, ConstructionProjectType.ResourceDepot) || CityDevelopmentDirectionRules.WantsStorage(city, MarketProductType.Stone, ConstructionProjectType.ResourceDepot) => ConstructionProjectType.ResourceDepot,
+            CityDevelopmentDirection.Horses when CityDevelopmentDirectionRules.WantsStorage(city, MarketProductType.Horse, ConstructionProjectType.HorseStable) => ConstructionProjectType.HorseStable,
+            _ => ConstructionProjectType.None
+        };
+        var preferred = direction switch
+        {
+            _ when CityDevelopmentDirectionRules.CanBuild(city, storageProject) => InternalAffairsJobType.Construction,
+            CityDevelopmentDirection.Agriculture when city.Farm < 100 => InternalAffairsJobType.Farm,
+            CityDevelopmentDirection.Commerce when city.Commercial < 100 => InternalAffairsJobType.Commercial,
+            CityDevelopmentDirection.Resources when CityDevelopmentDirectionRules.HasExtractionCapacity(city) => InternalAffairsJobType.Extraction,
+            CityDevelopmentDirection.Fortress when city.Defense < 100 && city.Stone >= 2 => InternalAffairsJobType.Defend,
+            CityDevelopmentDirection.Horses or CityDevelopmentDirection.Workshop when CityDevelopmentDirectionRules.CanBuild(city, CityDevelopmentDirectionRules.ChooseConstruction(world, city)) => InternalAffairsJobType.Construction,
+            _ => (InternalAffairsJobType?)null
+        };
+        // Emergencies take precedence over a long-term development preference.
+        if (city.Food < 500 && !activeJobs.Contains(InternalAffairsJobType.Farm)) return InternalAffairsJobType.Farm;
+        if (city.Defense < 25 && city.Stone >= 2 && !activeJobs.Contains(InternalAffairsJobType.Defend)) return InternalAffairsJobType.Defend;
+        if (preferred.HasValue && !activeJobs.Contains(preferred.Value) &&
+            (preferred != InternalAffairsJobType.Construction || !activeConstructionProjects.Contains(CityDevelopmentDirectionRules.ChooseConstruction(world, city)))) return preferred;
+
         var selectedJob = candidates
             .Where(candidate => !activeJobs.Contains(candidate.JobType))
             .OrderBy(candidate => candidate.Score)

@@ -719,6 +719,7 @@ public partial class HudController : CanvasLayer
             PrefectAuthorizationType.None => _localization.T("ui.prefect_authorization.none"),
             PrefectAuthorizationType.Half => _localization.T("ui.prefect_authorization.half"),
             PrefectAuthorizationType.Full => _localization.T("ui.prefect_authorization.full"),
+            PrefectAuthorizationType.Direction => _localization.T("ui.prefect_authorization.half"),
             _ => city.PrefectAuthorizationType.ToString()
         };
     }

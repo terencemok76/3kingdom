@@ -354,10 +354,13 @@ public partial class CommandResolver
         }
         else if (authorizationType == PrefectAuthorizationType.Full && city.PrefectPlanRemainingMonths <= 0)
         {
+            city.DevelopmentDirection = CityDevelopmentDirectionRules.Choose(world, city);
             var plannedJob = ChooseAuthorizedPlanJob(world, city, prefect);
             if (plannedJob.HasValue)
             {
                 city.PrefectPlanJobType = plannedJob.Value;
+                city.PrefectPlanConstructionProjectType = plannedJob.Value == InternalAffairsJobType.Construction
+                    ? CityDevelopmentDirectionRules.ChooseConstruction(world, city) : ConstructionProjectType.None;
                 city.PrefectPlanTotalMonths = ChooseAuthorizedPlanDuration(city, plannedJob.Value, prefect);
                 city.PrefectPlanRemainingMonths = city.PrefectPlanTotalMonths;
                 city.PrefectPlanInvestedGold = GetRecommendedInternalAffairsGold(plannedJob.Value, city.PrefectPlanTotalMonths);
@@ -381,6 +384,22 @@ public partial class CommandResolver
                 prefect != null ? GetOfficerDisplayName(prefect, GameLanguage.English) : GetAppointmentName(OfficerAppointmentRules.Governor, GameLanguage.English),
                 GetPrefectAuthorizationTypeName(authorizationType, GameLanguage.English)
             });
+    }
+
+    public CommandResult ExecuteSetCityDevelopmentDirection(int actorFactionId, int cityId, CityDevelopmentDirection direction)
+    {
+        if (_turnManager?.World == null) return LocalizedResult(false, "cmd.world_not_initialized");
+        var world = _turnManager.World;
+        var city = world.GetCity(cityId);
+        if (city == null) return LocalizedResult(false, "cmd.source_city_not_found");
+        if (city.OwnerFactionId != actorFactionId) return LocalizedResult(false, "cmd.city_not_controlled");
+        if (city.PrefectAuthorizationType != PrefectAuthorizationType.Half || GetCityPrefect(world, city) == null)
+            return LocalizedResult(false, "cmd.prefect_plan.authorization_required");
+        if (!System.Enum.IsDefined(typeof(CityDevelopmentDirection), direction))
+            return LocalizedResult(false, "cmd.prefect_plan.authorization_required");
+        city.DevelopmentDirection = direction;
+        var names = new[] { "均衡", "農業", "商業", "馬產", "原料", "工坊", "要塞" };
+        return LocalizedResult(true, "cmd.prefect_direction.set", new object[] { GetCityName(city, GameLanguage.TraditionalChinese), names[(int)direction] }, new object[] { GetCityName(city, GameLanguage.English), direction.ToString() });
     }
 
     public CommandResult ExecuteSetPrefectPlan(int actorFactionId, int cityId, InternalAffairsJobType jobType, int months)

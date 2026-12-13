@@ -64,6 +64,7 @@
                                                    "zhHant":  "此城市尚未任命太守，無法授權。",
                                                    "en":  "This city has no appointed prefect to authorize."
                                                },
+    "cmd.prefect_direction.set": { "zhHant": "已將「{0}」的發展方向設為「{1}」。現有計劃完成後生效。", "en": "Set {0}'s development direction to {1}. It takes effect after the current plan." },
     "cmd.authorize_prefect.resolved":  {
                                            "zhHant":  "已將「{0}」的太守授權模式設為「{2}」。",
                                            "en":  "Set the prefect authorization mode for \"{0}\" to \"{2}\"."

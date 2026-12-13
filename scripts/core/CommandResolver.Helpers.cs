@@ -665,10 +665,13 @@ public partial class CommandResolver
 
         if (city.PrefectAuthorizationType == PrefectAuthorizationType.Full)
         {
+            city.DevelopmentDirection = CityDevelopmentDirectionRules.Choose(world, city);
             var plannedJob = ChooseAuthorizedPlanJob(world, city, prefect);
             if (plannedJob.HasValue)
             {
                 city.PrefectPlanJobType = plannedJob.Value;
+                city.PrefectPlanConstructionProjectType = plannedJob.Value == InternalAffairsJobType.Construction
+                    ? CityDevelopmentDirectionRules.ChooseConstruction(world, city) : ConstructionProjectType.None;
                 city.PrefectPlanTotalMonths = ChooseAuthorizedPlanDuration(city, plannedJob.Value, prefect);
                 city.PrefectPlanRemainingMonths = city.PrefectPlanTotalMonths;
                 city.PrefectPlanInvestedGold = GetRecommendedInternalAffairsGold(plannedJob.Value, city.PrefectPlanTotalMonths);
@@ -676,6 +679,9 @@ public partial class CommandResolver
                 return;
             }
         }
+
+        if (city.PrefectAuthorizationType == PrefectAuthorizationType.Half)
+            ClearCityAuthorizedPlan(city);
 
         if (city.PrefectAuthorizationType == PrefectAuthorizationType.None)
         {
@@ -691,7 +697,7 @@ public partial class CommandResolver
 
     private static bool RequiresAppointedPrefect(PrefectAuthorizationType authorizationType)
     {
-        return authorizationType is PrefectAuthorizationType.Half or PrefectAuthorizationType.Full;
+        return authorizationType is PrefectAuthorizationType.Half or PrefectAuthorizationType.Full or PrefectAuthorizationType.Direction;
     }
 
     private static void ClearOfficerAppointment(OfficerData officer, string appointment)
@@ -760,6 +766,7 @@ public partial class CommandResolver
             PrefectAuthorizationType.None => _localization.TForLanguage(language, "ui.prefect_authorization.none"),
             PrefectAuthorizationType.Half => _localization.TForLanguage(language, "ui.prefect_authorization.half"),
             PrefectAuthorizationType.Full => _localization.TForLanguage(language, "ui.prefect_authorization.full"),
+            PrefectAuthorizationType.Direction => _localization.TForLanguage(language, "ui.prefect_authorization.half"),
             _ => authorizationType.ToString()
         };
     }

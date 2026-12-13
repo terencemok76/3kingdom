@@ -277,5 +277,14 @@ internal static partial class Program
             summary.PlayerRulerNameZhHant == "孫堅",
             "Battle save summary includes attacker, defender, location, and player ruler",
             $"attacker={summary.BattleAttackerNameZhHant}, defender={summary.BattleDefenderNameZhHant}, location={summary.BattleLocationNameZhHant}, ruler={summary.PlayerRulerNameZhHant}");
+        playerRuler.NameZhHant = string.Empty;
+        world.Factions[0].NameZhHant = "舊勢力名稱";
+        var mapSummary = WorldRepository.BuildSaveSlotSummary(new SaveGameData { World = world, IsCampaignBattleSave = false }, 10);
+        Assert(!mapSummary.IsCampaignBattleSave && mapSummary.PlayerRulerNameEn == "Sun Jian" && mapSummary.PlayerRulerNameZhHant == "Sun Jian",
+            "Map summary uses current ruler and falls back when Chinese name is missing", $"ruler={mapSummary.PlayerRulerNameZhHant}");
+        world.Factions[0].RulerOfficerId = 999999;
+        var missing = WorldRepository.BuildSaveSlotSummary(new SaveGameData { World = world }, 11);
+        Assert(string.IsNullOrEmpty(missing.PlayerRulerNameZhHant) && missing.Exists,
+            "Missing ruler does not prevent slot summary", $"exists={missing.Exists}");
     }
 }

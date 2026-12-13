@@ -445,8 +445,8 @@
         "en": "Attacker: {0}    Defender: {1}\nLocation: {2}"
     },
     "fmt.save_slot_summary_table": {
-        "zhHant": "[table=2][cell expand=1]欄位：{0}[/cell][cell expand=1]類型：{1}[/cell][cell expand=1]劇本：{3}[/cell][cell expand=1]進度：{5}年 {6}月[/cell][cell expand=1]描述：{2}[/cell][cell expand=1]存檔時間：{4}[/cell][/table]",
-        "en": "[table=2][cell expand=1]Slot: {0}[/cell][cell expand=1]Type: {1}[/cell][cell expand=1]Story: {3}[/cell][cell expand=1]Progress: Year {5}, Month {6}[/cell][cell expand=1]Description: {2}[/cell][cell expand=1]Saved: {4}[/cell][/table]"
+        "zhHant": "[table=2][cell expand=1]欄位：{0}[/cell][cell expand=1]類型：{1}[/cell][cell expand=1]劇本：{3}[/cell][cell expand=1]進度：{5}年 {6}月[/cell][cell expand=1]描述：{2}[/cell][cell expand=1]存檔時間：{4}[/cell][cell expand=1]玩家君主：{7}[/cell][cell expand=1][/cell][/table]",
+        "en": "[table=2][cell expand=1]Slot: {0}[/cell][cell expand=1]Type: {1}[/cell][cell expand=1]Story: {3}[/cell][cell expand=1]Progress: Year {5}, Month {6}[/cell][cell expand=1]Description: {2}[/cell][cell expand=1]Saved: {4}[/cell][cell expand=1]Player Ruler: {7}[/cell][cell expand=1][/cell][/table]"
     },
     "fmt.save_slot_campaign_battle_table": {
         "zhHant": "[table=2][cell expand=1]攻方：{0}[/cell][cell expand=1]守方：{1}[/cell][cell expand=1]地點：{2}[/cell][cell expand=1][/cell][/table]",

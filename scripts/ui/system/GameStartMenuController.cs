@@ -1160,6 +1160,8 @@ public partial class GameStartMenuController : CanvasLayer
                 ? (!string.IsNullOrWhiteSpace(summary.StoryNameZhHant) ? summary.StoryNameZhHant : summary.StoryNameEn)
                 : (!string.IsNullOrWhiteSpace(summary.StoryNameEn) ? summary.StoryNameEn : summary.StoryNameZhHant);
             var description = string.IsNullOrWhiteSpace(summary.Description) ? _localization.T("ui.no_description") : summary.Description;
+            var ruler = GetSaveBattleName(summary.PlayerRulerNameZhHant, summary.PlayerRulerNameEn);
+            if (string.IsNullOrWhiteSpace(ruler)) ruler = _localization.T("ui.unknown");
             rows.Add((_localization.Format("fmt.save_slot_field", summary.SlotIndex), _localization.Format("fmt.save_type_field", GetSaveSlotTypeText(summary))));
             rows.Add((_localization.Format("fmt.save_story_field", storyName), _localization.Format("fmt.save_progress_field", summary.Year, summary.Month)));
             rows.Add((_localization.Format("fmt.save_description_field", description), _localization.Format("fmt.save_time_field", FormatSavedTime(summary.SavedAtUtc))));
@@ -1167,11 +1169,11 @@ public partial class GameStartMenuController : CanvasLayer
             if (summary.IsCampaignBattleSave)
             {
                 rows.Add((_localization.Format("fmt.save_attacker_field", GetSaveBattleName(summary.BattleAttackerNameZhHant, summary.BattleAttackerNameEn)), _localization.Format("fmt.save_defender_field", GetSaveBattleName(summary.BattleDefenderNameZhHant, summary.BattleDefenderNameEn))));
-                rows.Add((_localization.Format("fmt.save_location_field", GetSaveBattleName(summary.BattleLocationNameZhHant, summary.BattleLocationNameEn)), _localization.Format("fmt.save_player_ruler_field", GetSaveBattleName(summary.PlayerRulerNameZhHant, summary.PlayerRulerNameEn))));
+                rows.Add((_localization.Format("fmt.save_location_field", GetSaveBattleName(summary.BattleLocationNameZhHant, summary.BattleLocationNameEn)), _localization.Format("fmt.save_player_ruler_field", ruler)));
             }
             else
             {
-                rows.Add((_localization.Format("fmt.save_player_ruler_field", GetSaveBattleName(summary.PlayerRulerNameZhHant, summary.PlayerRulerNameEn)), string.Empty));
+                rows.Add((_localization.Format("fmt.save_player_ruler_field", ruler), string.Empty));
             }
         }
 
@@ -1406,7 +1408,8 @@ public partial class GameStartMenuController : CanvasLayer
             EscapeBbcodeText(storyName),
             FormatSavedTime(summary.SavedAtUtc),
             summary.Year,
-            summary.Month);
+            summary.Month,
+            EscapeBbcodeText(GetSaveBattleName(summary.PlayerRulerNameZhHant, summary.PlayerRulerNameEn)));
         return summary.IsCampaignBattleSave
             ? text + "\n" + _localization.Format(
                 "fmt.save_slot_campaign_battle_table",
