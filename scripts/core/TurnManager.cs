@@ -738,6 +738,7 @@ public class TurnManager
         city.Defense = ClampCityStat(city.Defense + cityEvent.DefenseDelta);
         city.Population = ClampCityStat(city.Population + cityEvent.PopulationDelta);
         ApplyCityTroopEventLoss(city, cityEvent.TroopDelta);
+        StorageConditionRules.OnEvent(city, cityEvent.EventType, severityMultiplier);
 
         city.CurrentMonthlyEventType = cityEvent.EventType.ToString();
         city.CurrentMonthlyEventYear = World.Year;

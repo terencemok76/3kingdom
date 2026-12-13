@@ -32,6 +32,7 @@ internal static partial class Program
         {
             RunPrefectDirectionTest();
             RunPrefectBlockedNoticeTest();
+            RunStorageConditionTest();
             RunInternalAffairsScheduleTest();
             RunInternalAffairsOfficerLockTest();
             RunAiCityPrefectAppointmentTest();

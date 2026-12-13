@@ -9,7 +9,6 @@ namespace ThreeKingdom.Core;
 
 public partial class CommandResolver
 {
-    private readonly Dictionary<int, string> _lastAuthorityBlockByCity = new();
     public CommandResult ScheduleInternalAffairs(
         int actorFactionId,
         int cityId,
@@ -41,9 +40,9 @@ public partial class CommandResolver
             return LocalizedResult(false, "cmd.internal_affairs.invalid_duration");
         }
 
-        // Survey is one deliberate expedition. A completed result must be
-        // reviewed before an officer can spend another month on the same site.
-        if (jobType == InternalAffairsJobType.Survey)
+        var restoring = jobType == InternalAffairsJobType.Construction && StorageConditionRules.Health(city, constructionProjectType) < 100;
+        if (restoring) investedGold = GetRecommendedInternalAffairsGold(jobType, 1);
+        if (jobType == InternalAffairsJobType.Survey || restoring)
         {
             months = 1;
         }
@@ -212,6 +211,7 @@ public partial class CommandResolver
         if (schedule.IsAuthorizedPlan)
         {
             ClearCityAuthorizedPlan(city);
+            AuthorityBlockTrackingRules.Reset(city);
         }
 
         ReleaseInternalAffairsOfficerAssignment(world, schedule.OfficerId);
@@ -254,6 +254,7 @@ public partial class CommandResolver
         ReleaseInternalAffairsOfficerAssignment(world, schedule.OfficerId);
         schedule.State = InternalAffairsScheduleState.Paused;
         schedule.OfficerId = 0;
+        if (schedule.IsAuthorizedPlan) AuthorityBlockTrackingRules.Reset(city);
 
         return LocalizedResult(
             true,
@@ -402,6 +403,7 @@ public partial class CommandResolver
 
         var world = _turnManager.World;
         var blocks = new Dictionary<int, (string Code, string Zh, string En)>();
+        var blockedPlanKeys = new Dictionary<int, string>();
         results.AddRange(EnsureAuthorizedPrefectPlans(world, blocks));
         results.AddRange(TryAutoResumeGoldPausedSchedules(world));
         foreach (var schedule in world.InternalAffairsSchedules.Where(item => item.State == InternalAffairsScheduleState.Active).ToList())
@@ -421,6 +423,8 @@ public partial class CommandResolver
             }
 
             var isPlayerRelated = city.OwnerFactionId == _turnManager.GetPlayerFactionId();
+            if (schedule.IsAuthorizedPlan && isPlayerRelated)
+                blockedPlanKeys[city.Id] = $"{schedule.JobType}:{schedule.ConstructionProjectType}";
 
             var officer = world.GetOfficer(schedule.OfficerId);
             if (officer == null || officer.CityId != city.Id)
@@ -470,14 +474,20 @@ public partial class CommandResolver
                 continue;
             }
 
+            if (StorageConditionRules.Health(city, schedule.ConstructionProjectType) < 100 &&
+                !ConstructionRules.CanAffordResourceCost(city, StorageConditionRules.Cost(city, schedule.ConstructionProjectType)))
+                monthlyGoldCost = 0;
             city.Gold -= monthlyGoldCost;
 
+            var previousProgress = IsConstructionProjectJob(schedule.JobType)
+                ? ConstructionRules.GetProjectProgress(city, schedule.ConstructionProjectType) : 0;
             var gains = ApplyInternalAffairsJob(world, city, officer, schedule.JobType, schedule.ConstructionProjectType, schedule.InvestedGold, schedule.TotalMonths);
             if (schedule.IsAuthorizedPlan && isPlayerRelated)
             {
-                if (IsConstructionProjectJob(schedule.JobType) && gains.ConstructionResult.WaitingForMaterials)
+                if (IsConstructionProjectJob(schedule.JobType) && gains.ConstructionResult.WaitingForMaterials &&
+                    gains.ConstructionResult.ValuesGained == 0 && gains.ConstructionResult.CurrentProgress <= previousProgress)
                 {
-                    var cost = ConstructionRules.GetResourceCost(schedule.ConstructionProjectType);
+                    var cost = StorageConditionRules.Cost(city, schedule.ConstructionProjectType);
                     blocks[city.Id] = ("materials", $"建設或製造等待原料，需要木材 {cost.Wood}、金屬 {cost.Metal}、石材 {cost.Stone}，結算時有 {city.Wood}／{city.Metal}／{city.Stone}。", $"Construction or manufacturing needs wood {cost.Wood}, metal {cost.Metal}, stone {cost.Stone}; at resolution {city.Wood}/{city.Metal}/{city.Stone} were available.");
                 }
                 else if (schedule.JobType == InternalAffairsJobType.Defend && gains.Defense == 0 && city.Defense < 100)
@@ -489,7 +499,7 @@ public partial class CommandResolver
             }
             var completedAtMaximumLevel = IsConstructionProjectJob(schedule.JobType) &&
                                           ConstructionRules.IsAtMaximumLevel(city, schedule.ConstructionProjectType);
-            schedule.RemainingMonths = completedAtMaximumLevel ? 0 : schedule.RemainingMonths - 1;
+            schedule.RemainingMonths = completedAtMaximumLevel || gains.ConstructionResult.Restored ? 0 : schedule.RemainingMonths - 1;
             if (schedule.IsAuthorizedPlan)
             {
                 city.PrefectPlanJobType = schedule.JobType;
@@ -614,21 +624,26 @@ public partial class CommandResolver
             if (city?.OwnerFactionId == _turnManager.GetPlayerFactionId() && !blocks.ContainsKey(city.Id))
             {
                 var cost = GetInternalAffairsMonthlyGoldCost(schedule);
-                blocks[city.Id] = ("gold", $"結算時金錢不足，當月需要 {cost}，當時只有 {city.Gold}。", $"Insufficient gold at resolution: {cost} needed, {city.Gold} available.");
+                blockedPlanKeys[city.Id] = $"{schedule.JobType}:{schedule.ConstructionProjectType}";
+                blocks[city.Id] = city.Gold < cost
+                    ? ("gold", $"結算時金錢不足，當月需要 {cost}，當時只有 {city.Gold}。", $"Insufficient gold at resolution: {cost} needed, {city.Gold} available.")
+                    : ("officer", "金錢已足夠，但沒有可執行內政的武將，計劃仍在暫停。", "Gold is available, but no officer is available to resume the plan.");
             }
         }
         foreach (var pair in blocks)
         {
-            if (_lastAuthorityBlockByCity.TryGetValue(pair.Key, out var previous) && previous == pair.Value.Code) continue;
             var city = world.GetCity(pair.Key);
             if (city == null || city.OwnerFactionId != _turnManager.GetPlayerFactionId()) continue;
+            var planKey = blockedPlanKeys.TryGetValue(city.Id, out var activeKey) ? activeKey :
+                city.PrefectPlanRemainingMonths > 0 ? $"{city.PrefectPlanJobType}:{city.PrefectPlanConstructionProjectType}" : $"direction:{city.DevelopmentDirection}";
+            if (!AuthorityBlockTrackingRules.Record(city, world.Year, world.Month, planKey)) continue;
             results.Add(new CommandResult { Success = true, IsPlayerRelated = true, IsAuthorityBlockedNotice = true,
                 AuthorityNoticeOfficerId = GetCityPrefect(world, city)?.Id ?? 0,
                 MessageZhHant = $"{GetCityName(city, GameLanguage.TraditionalChinese)}：{pair.Value.Zh}",
                 MessageEn = $"{GetCityName(city, GameLanguage.English)}: {pair.Value.En}" });
         }
-        _lastAuthorityBlockByCity.Clear();
-        foreach (var pair in blocks) _lastAuthorityBlockByCity[pair.Key] = pair.Value.Code;
+        foreach (var city in world.Cities.Where(city => city.OwnerFactionId == _turnManager.GetPlayerFactionId() && !blocks.ContainsKey(city.Id)))
+            AuthorityBlockTrackingRules.Reset(city);
 
         world.InternalAffairsSchedules.RemoveAll(item =>
             item.State is InternalAffairsScheduleState.Terminated or
@@ -799,7 +814,7 @@ public partial class CommandResolver
                 continue;
             }
 
-            city.Gold -= planGold;
+            // Check affordability here. The schedule charges once when the officer works.
             city.PrefectPlanInvestedGold = planGold;
             var officer = TrySelectInternalAffairsOfficerForSchedule(world, city, city.PrefectPlanJobType);
             var newSchedule = CreateAuthorizedPlanSchedule(world, city, officer?.Id ?? 0);

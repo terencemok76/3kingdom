@@ -20,6 +20,8 @@ internal static class CityDevelopmentDirectionRules
 
     internal static ConstructionProjectType ChooseConstruction(WorldState world, CityData city)
     {
+        var repair = StorageConditionRules.Priority(city);
+        if (repair != ConstructionProjectType.None) return repair;
         var target = city.DevelopmentDirection switch
         {
             CityDevelopmentDirection.Agriculture => ConstructionProjectType.Granary,
@@ -39,7 +41,7 @@ internal static class CityDevelopmentDirectionRules
 
     internal static bool CanBuild(CityData city, ConstructionProjectType project) =>
         project != ConstructionProjectType.None && !ConstructionRules.IsAtMaximumLevel(city, project) &&
-        ConstructionRules.CanAffordResourceCost(city, ConstructionRules.GetResourceCost(project));
+        ConstructionRules.CanAffordResourceCost(city, StorageConditionRules.Cost(city, project));
 
     internal static bool HasExtractionCapacity(CityData city)
     {
@@ -58,7 +60,7 @@ internal static class CityDevelopmentDirectionRules
     {
         if (!HasExtractionCapacity(city) || project == ConstructionProjectType.None) return false;
         var deposit = ResourceRules.GetPreferredDeposit(city);
-        var cost = ConstructionRules.GetResourceCost(project);
+        var cost = StorageConditionRules.Cost(city, project);
         return deposit?.Type switch
         {
             StrategicResourceType.Wood => city.Wood < cost.Wood,

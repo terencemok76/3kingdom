@@ -58,11 +58,11 @@ public static class MarketRules
 
     public static int GetCapacity(CityData city, MarketProductType product) => product switch
     {
-        MarketProductType.Food => (city.FoodStorageCapacity > 0 ? city.FoodStorageCapacity : BaseFoodStorageCapacity) + city.GranaryLevel * GranaryCapacityPerLevel,
-        MarketProductType.Horse => (city.HorseStorageCapacity > 0 ? city.HorseStorageCapacity : BaseHorseStorageCapacity) + city.HorseStableLevel * HorseStableCapacityPerLevel,
-        MarketProductType.Metal => (city.MetalStorageCapacity > 0 ? city.MetalStorageCapacity : BaseRawResourceStorageCapacity) + city.ResourceDepotLevel * ResourceDepotCapacityPerLevel,
-        MarketProductType.Wood => (city.WoodStorageCapacity > 0 ? city.WoodStorageCapacity : BaseRawResourceStorageCapacity) + city.ResourceDepotLevel * ResourceDepotCapacityPerLevel,
-        MarketProductType.Stone => (city.StoneStorageCapacity > 0 ? city.StoneStorageCapacity : BaseRawResourceStorageCapacity) + city.ResourceDepotLevel * ResourceDepotCapacityPerLevel,
+        MarketProductType.Food => (city.FoodStorageCapacity > 0 ? city.FoodStorageCapacity : BaseFoodStorageCapacity) + StorageConditionRules.Bonus(city, ConstructionProjectType.Granary, GranaryCapacityPerLevel),
+        MarketProductType.Horse => (city.HorseStorageCapacity > 0 ? city.HorseStorageCapacity : BaseHorseStorageCapacity) + StorageConditionRules.Bonus(city, ConstructionProjectType.HorseStable, HorseStableCapacityPerLevel),
+        MarketProductType.Metal => (city.MetalStorageCapacity > 0 ? city.MetalStorageCapacity : BaseRawResourceStorageCapacity) + StorageConditionRules.Bonus(city, ConstructionProjectType.ResourceDepot, ResourceDepotCapacityPerLevel),
+        MarketProductType.Wood => (city.WoodStorageCapacity > 0 ? city.WoodStorageCapacity : BaseRawResourceStorageCapacity) + StorageConditionRules.Bonus(city, ConstructionProjectType.ResourceDepot, ResourceDepotCapacityPerLevel),
+        MarketProductType.Stone => (city.StoneStorageCapacity > 0 ? city.StoneStorageCapacity : BaseRawResourceStorageCapacity) + StorageConditionRules.Bonus(city, ConstructionProjectType.ResourceDepot, ResourceDepotCapacityPerLevel),
         _ => 0
     };
 

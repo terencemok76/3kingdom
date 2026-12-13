@@ -28,7 +28,9 @@ internal sealed class InternalAffairsDialogController : FloatingOverlayControlle
     private bool _isUpdatingGoldSpinBox;
     private bool _goldValueManuallyEdited;
     private bool _signalsConnected;
-    protected override Vector2 MinimumOverlaySize => new(500.0f, 498.0f);
+    protected override Vector2 MinimumOverlaySize => new(720.0f, 620.0f);
+    protected override bool AutoFitOverlayWidth => true;
+    protected override bool AutoFitOverlayHeight => true;
 
     public InternalAffairsDialogController(InternalAffairsUiContext context)
         : base(context, "res://scenes/ui/internal_affairs/InternalAffairsDialog.tscn")
@@ -151,6 +153,8 @@ internal sealed class InternalAffairsDialogController : FloatingOverlayControlle
             {
                 _jobOption.ItemSelected += OnJobSelectionChanged;
             }
+            if (_constructionProjectOption != null)
+                _constructionProjectOption.ItemSelected += _ => RefreshConstructionProjectVisibility();
             if (_durationSpinBox != null)
             {
                 _durationSpinBox.ValueChanged += OnDurationValueChanged;
@@ -385,14 +389,17 @@ internal sealed class InternalAffairsDialogController : FloatingOverlayControlle
             return;
         }
 
-        var resourceCost = ConstructionRules.GetResourceCost(projectType);
+        var resourceCost = city == null ? ConstructionRules.GetResourceCost(projectType) : StorageConditionRules.Cost(city, projectType);
         var actionText = projectName;
         if (_context.Localization != null && city != null)
         {
             if (jobType == InternalAffairsJobType.Construction)
             {
                 var currentLevel = ConstructionRules.GetLevel(city, projectType);
-                actionText = currentLevel <= 0
+                var health = StorageConditionRules.Health(city, projectType);
+                actionText = health < 100
+                    ? _context.Localization.Format("fmt.storage_action", _context.Localization.T(health == 0 ? "ui.rebuild" : "ui.repair"), projectName, health)
+                    : currentLevel <= 0
                     ? _context.Localization.Format("fmt.internal_affairs_build_facility", projectName)
                     : _context.Localization.Format("fmt.internal_affairs_upgrade_facility", projectName, currentLevel, currentLevel + 1);
                 if (projectType == ConstructionProjectType.SiegeWorkshop && currentLevel > 0)
@@ -674,6 +681,7 @@ internal sealed class InternalAffairsDialogController : FloatingOverlayControlle
     {
         RefreshConstructionProjectOptionText();
         RefreshConstructionProjectVisibility();
+        Callable.From(UpdateOverlayLayoutNow).CallDeferred();
         if (_goldSpinBox != null && !_goldValueManuallyEdited)
         {
             SetGoldSpinBoxValue(GetSuggestedInvestmentGold());
@@ -984,6 +992,9 @@ internal sealed class InternalAffairsDialogController : FloatingOverlayControlle
             return jobName;
         }
 
+        var health = StorageConditionRules.Health(city, schedule.ConstructionProjectType);
+        if (health < 100 && _context.Localization is { } localization)
+            jobName = localization.T(health == 0 ? "ui.rebuild" : "ui.repair");
         return $"{jobName} ({GetConstructionProjectName(schedule.ConstructionProjectType)} {GetConstructionProjectProgressText(city, schedule.ConstructionProjectType)})";
     }
 
@@ -1103,9 +1114,16 @@ internal sealed class InternalAffairsDialogController : FloatingOverlayControlle
         RefreshConstructionProjectLabel();
         if (_durationSpinBox != null)
         {
-            var isSurvey = GetSelectedJobType() == InternalAffairsJobType.Survey;
-            _durationSpinBox.Editable = !isSurvey;
-            if (isSurvey)
+            var restoring = GetSelectedJobType() == InternalAffairsJobType.Construction && _context.SelectedCity is { } city &&
+                StorageConditionRules.Health(city, GetSelectedConstructionProjectType()) < 100;
+            if (_goldSpinBox != null)
+            {
+                _goldSpinBox.Editable = !restoring;
+                if (restoring) SetGoldSpinBoxValue(InternalAffairsPlanningRules.GetRecommendedInternalAffairsGold(InternalAffairsJobType.Construction, 1));
+            }
+            var singleMonth = GetSelectedJobType() == InternalAffairsJobType.Survey || restoring;
+            _durationSpinBox.Editable = !singleMonth;
+            if (singleMonth)
             {
                 _durationSpinBox.Value = 1;
             }

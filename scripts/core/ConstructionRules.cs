@@ -20,7 +20,8 @@ internal static class ConstructionRules
         int CurrentProgress,
         int RequiredForNextValue,
         StrategicResourceCost MaterialsSpent,
-        bool WaitingForMaterials);
+        bool WaitingForMaterials,
+        bool Restored = false);
 
     private const int SiegeEnginePointsPerUnit = 100;
     private const int DefenseStoneCostPerPoint = 2;
@@ -57,6 +58,7 @@ internal static class ConstructionRules
         };
 
     internal static bool IsAtMaximumLevel(CityData city, ConstructionProjectType projectType) =>
+        StorageConditionRules.Health(city, projectType) == 100 &&
         IsAtMaximumLevel(projectType, GetLevel(city, projectType));
 
     private static bool IsAtMaximumLevel(ConstructionProjectType projectType, int level) =>
@@ -179,6 +181,14 @@ internal static class ConstructionRules
     {
         var currentValue = GetProjectValue(city, projectType);
         var currentProgress = GetProjectProgress(city, projectType);
+        if (progressPoints > 0 && StorageConditionRules.Health(city, projectType) < 100)
+        {
+            var cost = StorageConditionRules.Cost(city, projectType);
+            var restored = TrySpendResourceCost(city, cost);
+            if (restored) StorageConditionRules.Restore(city, projectType);
+            return new(0, currentValue, currentProgress, GetRequiredPointsForNextLevel(currentValue),
+                restored ? cost : StrategicResourceCost.None, !restored, restored);
+        }
         if (progressPoints <= 0 || projectType == ConstructionProjectType.None || IsAtMaximumLevel(projectType, currentValue))
         {
             return new ConstructionProgressResult(0, currentValue, currentProgress, GetRequiredPointsForNextValue(projectType, currentValue), StrategicResourceCost.None, false);
@@ -260,7 +270,7 @@ internal static class ConstructionRules
             : city.GetSiegeEngineCount(GetSiegeEngineType(projectType));
     }
 
-    private static int GetProjectProgress(CityData city, ConstructionProjectType projectType)
+    internal static int GetProjectProgress(CityData city, ConstructionProjectType projectType)
     {
         if (IsFacilityProject(projectType))
         {

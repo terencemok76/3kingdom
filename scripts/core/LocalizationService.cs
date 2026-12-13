@@ -269,6 +269,8 @@ public class LocalizationService
     public string FormatFacilityProgress(CityData city, ConstructionProjectType projectType)
     {
         var level = ConstructionRules.GetLevel(city, projectType);
+        var health = StorageConditionRules.Health(city, projectType);
+        if (health < 100) return $"Lv.{level} · {health}%";
         var progress = ConstructionRules.GetProgress(city, projectType);
         var required = ConstructionRules.GetRequiredPointsForNextLevel(level);
         return Format("fmt.facility_level_progress", level, progress, required);
@@ -303,6 +305,12 @@ public class LocalizationService
 
     public string FormatFacilityTooltip(CityData city, ConstructionProjectType projectType)
     {
+        var health = StorageConditionRules.Health(city, projectType);
+        if (health < 100)
+        {
+            var cost = StorageConditionRules.Cost(city, projectType);
+            return Format("fmt.storage_damage", health, T(health == 0 ? "ui.rebuild" : "ui.repair"), cost.Wood, cost.Metal, cost.Stone);
+        }
         var level = Math.Max(0, ConstructionRules.GetLevel(city, projectType));
         if (level <= 0)
         {

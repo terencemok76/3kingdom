@@ -20,22 +20,53 @@ internal static partial class Program
         services.Resolver.ExecuteAuthorizePrefect(1, 1, PrefectAuthorizationType.Half);
         services.Resolver.ExecuteSetCityDevelopmentDirection(1, 1, CityDevelopmentDirection.Commerce);
         var first = services.Resolver.ResolveInternalAffairsSchedules();
-        var notice = first.FirstOrDefault(item => item.IsAuthorityBlockedNotice);
+        Assert(!first.Any(item => item.IsAuthorityBlockedNotice) && city.AuthorityBlockedMonths == 1,
+            "First blocked month does not notify", $"months={city.AuthorityBlockedMonths}");
+        var sameMonth = services.Resolver.ResolveInternalAffairsSchedules();
+        Assert(!sameMonth.Any(item => item.IsAuthorityBlockedNotice) && city.AuthorityBlockedMonths == 1,
+            "Repeated resolution in the same month does not advance the counter", $"months={city.AuthorityBlockedMonths}");
+        var persisted = System.Text.Json.JsonSerializer.Deserialize<CityData>(System.Text.Json.JsonSerializer.Serialize(city));
+        Assert(persisted?.AuthorityBlockedMonths == 1 && persisted.AuthorityBlockedPlanKey == city.AuthorityBlockedPlanKey,
+            "Blocked month survives serialization", $"months={persisted?.AuthorityBlockedMonths}");
+        var savePath = System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"3kingdom-authority-{Guid.NewGuid():N}.json");
+        try
+        {
+            var repository = new WorldRepository(refreshOfficerReferenceDataOnLoad: false);
+            var saved = repository.SaveGame(savePath, world, "Authority notice test", 1);
+            var loadedWorld = repository.LoadSavedGame(savePath);
+            if (loadedWorld != null) loadedWorld.Month = 3;
+            var loadedNotices = loadedWorld == null ? new List<CommandResult>() : CreateServices(loadedWorld).Resolver.ResolveInternalAffairsSchedules();
+            Assert(saved && loadedNotices.Any(item => item.IsAuthorityBlockedNotice && item.MessageZhHant.Contains("金錢不足")),
+                "Full save/load preserves first blocked month", $"saved={saved}, notices={loadedNotices.Count(item => item.IsAuthorityBlockedNotice)}");
+        }
+        finally
+        {
+            if (System.IO.File.Exists(savePath)) System.IO.File.Delete(savePath);
+        }
+        world.Month = 3;
+        var second = services.Resolver.ResolveInternalAffairsSchedules();
+        var notice = second.FirstOrDefault(item => item.IsAuthorityBlockedNotice);
         Assert(notice != null && notice.AuthorityNoticeOfficerId == 101 && notice.MessageZhHant.Contains("測試城") && notice.MessageZhHant.Contains("金錢不足"),
             "Delegated plan reports city and insufficient gold", $"notice={notice?.MessageZhHant}");
+        world.Month = 4;
         var repeated = services.Resolver.ResolveInternalAffairsSchedules();
         Assert(!repeated.Any(item => item.IsAuthorityBlockedNotice), "Unchanged blockage is not repeated", $"notices={repeated.Count(item => item.IsAuthorityBlockedNotice)}");
         city.Gold = 1000;
+        world.Month = 5;
         var recovered = services.Resolver.ResolveInternalAffairsSchedules();
         Assert(!recovered.Any(item => item.IsAuthorityBlockedNotice), "Recovered delegated work clears blockage", $"notices={recovered.Count(item => item.IsAuthorityBlockedNotice)}");
         city.Gold = 0;
+        world.Month = 6;
         var blockedAgain = services.Resolver.ResolveInternalAffairsSchedules();
-        Assert(blockedAgain.Any(item => item.IsAuthorityBlockedNotice && item.MessageZhHant.Contains("金錢不足")),
-            "A new interruption is reported after recovery", $"notices={blockedAgain.Count(item => item.IsAuthorityBlockedNotice)}");
+        Assert(!blockedAgain.Any(item => item.IsAuthorityBlockedNotice), "A new interruption starts a new count", $"months={city.AuthorityBlockedMonths}");
+        world.Month = 7;
+        var blockedAgainSecond = services.Resolver.ResolveInternalAffairsSchedules();
+        Assert(blockedAgainSecond.Any(item => item.IsAuthorityBlockedNotice && item.MessageZhHant.Contains("金錢不足")),
+            "A new two-month interruption is reported after recovery", $"notices={blockedAgainSecond.Count(item => item.IsAuthorityBlockedNotice)}");
 
         var materialWorld = TestHelpers.World(month: 2);
         var materialCity = TestHelpers.City(2, "Materials", 1, 1000, 3000, 1000, new[] { 201 }, Array.Empty<int>());
-        materialCity.GranaryProgress = 99;
+        materialCity.GranaryProgress = 100;
         materialCity.PrefectAuthorizationType = PrefectAuthorizationType.Half;
         var materialPrefect = TestHelpers.Officer(201, "Prefect", 2);
         materialPrefect.Appointments.Add(OfficerAppointmentRules.Governor);
@@ -44,11 +75,37 @@ internal static partial class Program
         materialWorld.Factions.Add(TestHelpers.Faction(1, "Player", true, 201, new[] { 201 }));
         materialWorld.InternalAffairsSchedules.Add(new InternalAffairsScheduleData { Id = 1, CityId = 2, OfficerId = 201, IsAuthorizedPlan = true,
             JobType = InternalAffairsJobType.Construction, ConstructionProjectType = ConstructionProjectType.Granary,
-            InvestedGold = 100, TotalMonths = 2, RemainingMonths = 2, State = InternalAffairsScheduleState.Active });
+            InvestedGold = 100, TotalMonths = 3, RemainingMonths = 3, State = InternalAffairsScheduleState.Active });
         var materialServices = CreateServices(materialWorld);
         var materialResults = materialServices.Resolver.ResolveInternalAffairsSchedules();
+        Assert(!materialResults.Any(item => item.IsAuthorityBlockedNotice), "First material shortage does not notify", $"notices={materialResults.Count(item => item.IsAuthorityBlockedNotice)}");
+        materialWorld.Month = 3;
+        materialResults = materialServices.Resolver.ResolveInternalAffairsSchedules();
         Assert(materialResults.Any(item => item.IsAuthorityBlockedNotice && item.MessageZhHant.Contains("原料") && item.MessageZhHant.Contains("木材 40")),
             "Delegated construction reports missing material amounts", $"notices={materialResults.Count(item => item.IsAuthorityBlockedNotice)}");
+
+        var partialWorld = TestHelpers.World(month: 2);
+        var partialCity = TestHelpers.City(7, "Partial", 1, 1000, 3000, 1000, new[] { 701 }, Array.Empty<int>());
+        partialCity.GranaryProgress = 99;
+        partialCity.PrefectAuthorizationType = PrefectAuthorizationType.Half;
+        var partialPrefect = TestHelpers.Officer(701, "Prefect", 7);
+        partialPrefect.Appointments.Add(OfficerAppointmentRules.Governor);
+        partialWorld.Cities.Add(partialCity);
+        partialWorld.Officers.Add(partialPrefect);
+        partialWorld.Factions.Add(TestHelpers.Faction(1, "Player", true, 701, new[] { 701 }));
+        partialWorld.InternalAffairsSchedules.Add(new InternalAffairsScheduleData { Id = 1, CityId = 7, OfficerId = 701, IsAuthorizedPlan = true,
+            JobType = InternalAffairsJobType.Construction, ConstructionProjectType = ConstructionProjectType.Granary,
+            InvestedGold = 100, TotalMonths = 4, RemainingMonths = 4, State = InternalAffairsScheduleState.Active });
+        var partialServices = CreateServices(partialWorld);
+        partialServices.Resolver.ResolveInternalAffairsSchedules();
+        Assert(partialCity.GranaryProgress == 100 && partialCity.AuthorityBlockedMonths == 0,
+            "Construction progress before a material limit counts as progress", $"progress={partialCity.GranaryProgress} blocked={partialCity.AuthorityBlockedMonths}");
+        partialWorld.Month = 3;
+        partialServices.Resolver.ResolveInternalAffairsSchedules();
+        partialWorld.Month = 4;
+        var partialNotices = partialServices.Resolver.ResolveInternalAffairsSchedules();
+        Assert(partialNotices.Any(item => item.IsAuthorityBlockedNotice && item.MessageZhHant.Contains("原料")),
+            "Construction alerts only after two months without progress", $"notices={partialNotices.Count(item => item.IsAuthorityBlockedNotice)}");
 
         var exhaustedWorld = TestHelpers.World(month: 2);
         var exhaustedCity = TestHelpers.City(4, "Exhausted", 1, 1000, 3000, 1000, new[] { 401 }, Array.Empty<int>());
@@ -63,8 +120,84 @@ internal static partial class Program
         exhaustedWorld.Factions.Add(TestHelpers.Faction(1, "Player", true, 401, new[] { 401 }));
         var exhaustedServices = CreateServices(exhaustedWorld);
         var exhaustedResults = exhaustedServices.Resolver.ResolveInternalAffairsSchedules();
+        exhaustedWorld.Month = 3;
+        exhaustedResults = exhaustedServices.Resolver.ResolveInternalAffairsSchedules();
         Assert(exhaustedResults.Any(item => item.IsAuthorityBlockedNotice && item.MessageZhHant.Contains("沒有可採集的資源點")),
             "Delegated resource plan reports exhausted deposits", $"notices={exhaustedResults.Count(item => item.IsAuthorityBlockedNotice)}");
+
+        var multiWorld = TestHelpers.World(month: 2);
+        multiWorld.Factions.Add(TestHelpers.Faction(1, "Player", true, 101, new[] { 101, 201 }));
+        multiWorld.Factions.Add(TestHelpers.Faction(2, "AI", false, 301, new[] { 301 }));
+        foreach (var (id, owner, officerId) in new[] { (1, 1, 101), (2, 1, 201), (3, 2, 301), (4, 1, 0) })
+        {
+            var officerIds = officerId == 0 ? Array.Empty<int>() : new[] { officerId };
+            var testCity = TestHelpers.City(id, $"City{id}", owner, 0, 3000, 1000, officerIds, Array.Empty<int>());
+            testCity.Defense = 60;
+            testCity.PrefectAuthorizationType = PrefectAuthorizationType.Half;
+            multiWorld.Cities.Add(testCity);
+            if (officerId == 0) continue;
+            var testPrefect = TestHelpers.Officer(officerId, $"Prefect{officerId}", id);
+            testPrefect.Appointments.Add(OfficerAppointmentRules.Governor);
+            multiWorld.Officers.Add(testPrefect);
+        }
+        var multiServices = CreateServices(multiWorld);
+        multiServices.Resolver.ResolveInternalAffairsSchedules();
+        multiWorld.Month = 3;
+        var notices = multiServices.Resolver.ResolveInternalAffairsSchedules().Where(item => item.IsAuthorityBlockedNotice).ToList();
+        Assert(notices.Count == 3 && notices.Any(item => item.AuthorityNoticeOfficerId == 101) && notices.Any(item => item.AuthorityNoticeOfficerId == 201) &&
+               notices.Any(item => item.AuthorityNoticeOfficerId == 0 && item.MessageEn.Contains("No prefect")) && notices.All(item => item.AuthorityNoticeOfficerId != 301),
+            "Multiple cities identify their own prefect and exclude AI", $"notices={notices.Count}");
+
+        var resumeWorld = TestHelpers.World(month: 2);
+        var resumeCity = TestHelpers.City(5, "Resume", 1, 1000, 3000, 1000, new[] { 501 }, Array.Empty<int>());
+        resumeCity.PrefectAuthorizationType = PrefectAuthorizationType.Half;
+        var busyPrefect = TestHelpers.Officer(501, "Busy", 5);
+        busyPrefect.Appointments.Add(OfficerAppointmentRules.Governor);
+        resumeWorld.Cities.Add(resumeCity);
+        resumeWorld.Officers.Add(busyPrefect);
+        resumeWorld.Factions.Add(TestHelpers.Faction(1, "Player", true, 501, new[] { 501 }));
+        resumeWorld.InternalAffairsSchedules.Add(new InternalAffairsScheduleData { Id = 1, CityId = 5, OfficerId = 501, JobType = InternalAffairsJobType.Farm,
+            InvestedGold = 1, TotalMonths = 3, RemainingMonths = 3, State = InternalAffairsScheduleState.Active });
+        resumeWorld.InternalAffairsSchedules.Add(new InternalAffairsScheduleData { Id = 2, CityId = 5, IsAuthorizedPlan = true, JobType = InternalAffairsJobType.Commercial,
+            InvestedGold = 70, TotalMonths = 3, RemainingMonths = 2, State = InternalAffairsScheduleState.Paused, InterruptedReason = "insufficient_gold" });
+        var resumeServices = CreateServices(resumeWorld);
+        resumeServices.Resolver.ResolveInternalAffairsSchedules();
+        resumeWorld.Month = 3;
+        var resumeNotices = resumeServices.Resolver.ResolveInternalAffairsSchedules().Where(item => item.IsAuthorityBlockedNotice).ToList();
+        Assert(resumeNotices.Any(item => item.MessageEn.Contains("no officer") && !item.MessageEn.Contains("Insufficient gold")),
+            "Paused plan reports unavailable officer after gold recovers", $"notice={resumeNotices.FirstOrDefault()?.MessageEn}");
+
+        var changeWorld = TestHelpers.World(month: 2);
+        var changeCity = TestHelpers.City(6, "Changed", 1, 0, 3000, 1000, new[] { 601 }, Array.Empty<int>());
+        changeCity.PrefectAuthorizationType = PrefectAuthorizationType.Half;
+        var changePrefect = TestHelpers.Officer(601, "Prefect", 6);
+        changePrefect.Appointments.Add(OfficerAppointmentRules.Governor);
+        changeWorld.Cities.Add(changeCity);
+        changeWorld.Officers.Add(changePrefect);
+        changeWorld.Factions.Add(TestHelpers.Faction(1, "Player", true, 601, new[] { 601 }));
+        changeWorld.InternalAffairsSchedules.Add(new InternalAffairsScheduleData { Id = 3, CityId = 6, IsAuthorizedPlan = true, JobType = InternalAffairsJobType.Commercial,
+            InvestedGold = 70, TotalMonths = 3, RemainingMonths = 2, State = InternalAffairsScheduleState.Paused, InterruptedReason = "insufficient_gold" });
+        var changeServices = CreateServices(changeWorld);
+        var firstReason = changeServices.Resolver.ResolveInternalAffairsSchedules();
+        changeWorld.Month = 3;
+        changeCity.Gold = 1000;
+        changePrefect.LastAssignedYear = changeWorld.Year;
+        changePrefect.LastAssignedMonth = changeWorld.Month;
+        var changedReason = changeServices.Resolver.ResolveInternalAffairsSchedules();
+        Assert(!firstReason.Any(item => item.IsAuthorityBlockedNotice) && changedReason.Any(item => item.IsAuthorityBlockedNotice && item.MessageEn.Contains("no officer")),
+            "Two blocked months with different reasons report the latest reason", $"notices={changedReason.Count(item => item.IsAuthorityBlockedNotice)}");
+
+        var trackingType = typeof(TurnManager).Assembly.GetType("ThreeKingdom.Core.AuthorityBlockTrackingRules")!;
+        var record = trackingType.GetMethod("Record", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)!;
+        var trackedCity = new CityData { OwnerFactionId = 1 };
+        var december = (bool)record.Invoke(null, new object[] { trackedCity, 184, 12, "Commercial:None" })!;
+        var reloaded = System.Text.Json.JsonSerializer.Deserialize<CityData>(System.Text.Json.JsonSerializer.Serialize(trackedCity))!;
+        var january = (bool)record.Invoke(null, new object[] { reloaded, 185, 1, "Commercial:None" })!;
+        var february = (bool)record.Invoke(null, new object[] { reloaded, 185, 2, "Commercial:None" })!;
+        Assert(!december && january && !february && reloaded.AuthorityBlockedNotified,
+            "Two consecutive months cross year and survive save/load without repeated notices", $"dec={december} jan={january} feb={february}");
+        var differentPlan = (bool)record.Invoke(null, new object[] { reloaded, 185, 3, "Farm:None" })!;
+        Assert(!differentPlan && reloaded.AuthorityBlockedMonths == 1, "Changing plan starts a new blocked-month count", $"months={reloaded.AuthorityBlockedMonths}");
     }
 
     private static void RunPrefectDirectionTest()

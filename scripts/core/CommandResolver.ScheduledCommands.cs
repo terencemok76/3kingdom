@@ -1438,6 +1438,7 @@ public partial class CommandResolver
 
         // A captured city never inherits its former owner's work orders.  This
         // applies equally to player and AI cities, including paused schedules.
+        StorageConditionRules.OnCapture(targetCity);
         world.InternalAffairsSchedules.RemoveAll(schedule => schedule.CityId == targetCity.Id);
         targetCity.OwnerFactionId = sourceCity.OwnerFactionId;
         ClearCityPrefectAuthorization(targetCity);

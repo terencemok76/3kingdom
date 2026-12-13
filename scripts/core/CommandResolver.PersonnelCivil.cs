@@ -351,6 +351,7 @@ public partial class CommandResolver
         {
             RemoveAuthorizedPlanSchedule(world, city);
             ClearCityAuthorizedPlan(city);
+            AuthorityBlockTrackingRules.Reset(city);
         }
         else if (authorizationType == PrefectAuthorizationType.Full && city.PrefectPlanRemainingMonths <= 0)
         {
@@ -397,6 +398,8 @@ public partial class CommandResolver
             return LocalizedResult(false, "cmd.prefect_plan.authorization_required");
         if (!System.Enum.IsDefined(typeof(CityDevelopmentDirection), direction))
             return LocalizedResult(false, "cmd.prefect_plan.authorization_required");
+        if (city.DevelopmentDirection != direction && GetAuthorizedPlanSchedule(world, city.Id) == null)
+            AuthorityBlockTrackingRules.Reset(city);
         city.DevelopmentDirection = direction;
         var names = new[] { "均衡", "農業", "商業", "馬產", "原料", "工坊", "要塞" };
         return LocalizedResult(true, "cmd.prefect_direction.set", new object[] { GetCityName(city, GameLanguage.TraditionalChinese), names[(int)direction] }, new object[] { GetCityName(city, GameLanguage.English), direction.ToString() });
@@ -438,6 +441,7 @@ public partial class CommandResolver
         }
 
         RemoveAuthorizedPlanSchedule(world, city);
+        AuthorityBlockTrackingRules.Reset(city);
         city.PrefectPlanJobType = jobType;
         city.PrefectPlanTotalMonths = Math.Min(months, 24);
         city.PrefectPlanRemainingMonths = Math.Min(months, 24);

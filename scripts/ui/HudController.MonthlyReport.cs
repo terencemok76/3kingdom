@@ -166,9 +166,16 @@ public partial class HudController
         content.AddThemeConstantOverride("separation", 5);
         card.AddChild(content);
         var status = BuildStorageStatus(city);
+        var damaged = StorageConditionRules.Facilities.Any(project => StorageConditionRules.Health(city, project) < 100);
+        var warning = damaged || status == _localization!.T("ui.storage_full");
+        if (damaged)
+        {
+            var damageText = _localization!.T("ui.storage_damaged");
+            status = status == _localization.T("ui.storage_normal") ? damageText : $"{status}｜{damageText}";
+        }
         var cityLabel = new Label { Text = $"{_localization!.GetCityName(city)}｜{status}" };
         cityLabel.AddThemeFontSizeOverride("font_size", 18);
-        cityLabel.AddThemeColorOverride("font_color", status == _localization.T("ui.storage_full") ? new Color(0.96f, 0.5f, 0.4f) : new Color(0.94f, 0.84f, 0.62f));
+        cityLabel.AddThemeColorOverride("font_color", warning ? new Color(0.96f, 0.5f, 0.4f) : new Color(0.94f, 0.84f, 0.62f));
         content.AddChild(cityLabel);
         content.AddChild(new Label
         {
@@ -195,6 +202,21 @@ public partial class HudController
                 city.HorseStableLevel,
                 city.ResourceDepotLevel)
         });
+        foreach (var project in StorageConditionRules.Facilities)
+        {
+            if (StorageConditionRules.Health(city, project) == 100) continue;
+            var key = project switch
+            {
+                ConstructionProjectType.Granary => "ui.granary",
+                ConstructionProjectType.HorseStable => "ui.horse_stable",
+                _ => "ui.resource_depot"
+            };
+            content.AddChild(new Label
+            {
+                Text = $"{_localization.T(key)} · {_localization.FormatFacilityTooltip(city, project)}",
+                AutowrapMode = TextServer.AutowrapMode.WordSmart
+            });
+        }
         if (report.StorageLoss.HasLoss)
         {
             content.AddChild(new Label

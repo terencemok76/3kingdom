@@ -284,6 +284,7 @@ internal static class CampaignSettlementService
         {
             // Campaign captures use the same ownership rule as normal attacks:
             // no internal-affairs schedule may survive the change of faction.
+            StorageConditionRules.OnCapture(targetCity);
             world.InternalAffairsSchedules.RemoveAll(schedule => schedule.CityId == targetCity.Id);
             targetCity.OwnerFactionId = campaign.AttackerFactionId;
             foreach (var officerId in targetCity.OfficerIds.ToList())

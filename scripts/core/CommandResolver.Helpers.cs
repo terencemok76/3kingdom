@@ -662,6 +662,7 @@ public partial class CommandResolver
     private void ResetAuthorizedPlanForNewPrefect(WorldState world, CityData city, OfficerData prefect)
     {
         RemoveAuthorizedPlanSchedule(world, city);
+        AuthorityBlockTrackingRules.Reset(city);
 
         if (city.PrefectAuthorizationType == PrefectAuthorizationType.Full)
         {
@@ -693,6 +694,7 @@ public partial class CommandResolver
     {
         city.PrefectAuthorizationType = PrefectAuthorizationType.None;
         ClearCityAuthorizedPlan(city);
+        AuthorityBlockTrackingRules.Reset(city);
     }
 
     private static bool RequiresAppointedPrefect(PrefectAuthorizationType authorizationType)
@@ -1023,6 +1025,13 @@ public partial class CommandResolver
                    FormatConstructionProjectProgress(city, projectType, language),
                    progressResult.ValuesGained)
                ?? string.Empty;
+        if (progressResult.Restored || StorageConditionRules.Health(city, projectType) < 100)
+        {
+            var name = GetConstructionProjectName(projectType, language);
+            progressText = language == GameLanguage.TraditionalChinese
+                ? $" {name}耐久 {StorageConditionRules.Health(city, projectType)}%。"
+                : $" {name} condition {StorageConditionRules.Health(city, projectType)}%.";
+        }
         if (progressResult.WaitingForMaterials)
         {
             return $"{progressText} {_localization?.FormatForLanguage(language, "fmt.internal_affairs_construction_waiting_materials")}".Trim();

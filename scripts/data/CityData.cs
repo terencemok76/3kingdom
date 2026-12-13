@@ -86,6 +86,9 @@ public class CityData
     public int HorsePastureProgress { get; set; }
     public int ResourceDepotLevel { get; set; }
     public int ResourceDepotProgress { get; set; }
+    public int GranaryHealth { get; set; } = 100;
+    public int HorseStableHealth { get; set; } = 100;
+    public int ResourceDepotHealth { get; set; } = 100;
     public int GranaryLevel { get; set; }
     public int GranaryProgress { get; set; }
     public int HorseStableLevel { get; set; }
@@ -184,6 +187,13 @@ public class CityData
     public int PrefectPlanTotalMonths { get; set; }
     public int PrefectPlanRemainingMonths { get; set; }
     public bool PrefectPlanIsPlayerDirected { get; set; }
+    // Consecutive months a delegated task could not progress, persisted across saves.
+    public int AuthorityBlockedMonths { get; set; }
+    public int AuthorityBlockedLastYear { get; set; } = -1;
+    public int AuthorityBlockedLastMonth { get; set; } = -1;
+    public int AuthorityBlockedOwnerFactionId { get; set; }
+    public string AuthorityBlockedPlanKey { get; set; } = string.Empty;
+    public bool AuthorityBlockedNotified { get; set; }
 
     public List<CityResourceDepositData> ResourceDeposits { get; set; } = new();
 

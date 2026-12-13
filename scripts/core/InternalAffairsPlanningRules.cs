@@ -71,6 +71,7 @@ internal static class InternalAffairsPlanningRules
         };
         var preferred = direction switch
         {
+            _ when StorageConditionRules.Priority(city) != ConstructionProjectType.None => InternalAffairsJobType.Construction,
             _ when CityDevelopmentDirectionRules.CanBuild(city, storageProject) => InternalAffairsJobType.Construction,
             CityDevelopmentDirection.Agriculture when city.Farm < 100 => InternalAffairsJobType.Farm,
             CityDevelopmentDirection.Commerce when city.Commercial < 100 => InternalAffairsJobType.Commercial,
@@ -130,6 +131,7 @@ internal static class InternalAffairsPlanningRules
             InternalAffairsJobType.Commercial when city.Commercial < 45 => 4,
             InternalAffairsJobType.Defend when city.Defense < 50 => 4,
             InternalAffairsJobType.WaterControl when city.DisasterPrevention < 35 => 4,
+            InternalAffairsJobType.Construction when StorageConditionRules.Priority(city) != ConstructionProjectType.None => 1,
             InternalAffairsJobType.Construction when GetMissingFacilityCount(city) > 0 => 3,
             InternalAffairsJobType.Defend when leadership >= 75 => 3,
             InternalAffairsJobType.Commercial when politics >= 75 && ambition >= 60 => 3,

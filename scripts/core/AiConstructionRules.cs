@@ -31,6 +31,8 @@ internal static class AiConstructionRules
 
     internal static ConstructionProjectType ChooseConstructionProjectType(WorldState world, CityData city, AiCityDevelopmentPlan plan)
     {
+        var repair = StorageConditionRules.Priority(city);
+        if (repair != ConstructionProjectType.None) return repair;
         var plannedProject = ChoosePlannedConstructionProject(city, plan);
         if (plannedProject != ConstructionProjectType.None)
         {

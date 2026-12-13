@@ -549,7 +549,8 @@ public partial class HudController : CanvasLayer
                 ownerRow,
                 populationLoyaltyRow,
                 farmCommercialRow,
-                new CityStatRowDefinition(_localization.T("ui.defense"), Number(city?.Defense ?? 0), _localization.T("ui.disaster_prevention"), Number(city?.DisasterPrevention ?? 0))
+                new CityStatRowDefinition(_localization.T("ui.defense"), Number(city?.Defense ?? 0), _localization.T("ui.disaster_prevention"), Number(city?.DisasterPrevention ?? 0)),
+                new CityStatRowDefinition(_localization.T("ui.city_character"), city == null ? "-" : canViewCity ? BuildCityCharacter(city) : UnknownInfoText, string.Empty, string.Empty, _localization.T("ui.city_character_tooltip"), string.Empty)
             ],
             _ =>
             [
@@ -561,6 +562,20 @@ public partial class HudController : CanvasLayer
                 farmCommercialRow
             ]
         };
+    }
+
+    // A factual snapshot, recalculated from the city rather than a separate
+    // specialization level or an instruction to the prefect.
+    private string BuildCityCharacter(CityData city)
+    {
+        if (_localization == null) return string.Empty;
+        if (city.SiegeWorkshopLevel > 0) return _localization.T("ui.city_character_workshop");
+        if (city.HorsePastureLevel > 0) return _localization.T("ui.city_character_horses");
+        var deposit = city.ResourceDeposits?.FirstOrDefault(item => item.RemainingReserve > 0 && item.MonthlyYield > 0);
+        if (deposit != null)
+            return _localization.Format("fmt.city_character_deposit", GetResourceDisplayName(deposit.Type));
+        return _localization.T(city.Farm > city.Commercial ? "ui.city_character_farm" :
+            city.Commercial > city.Farm ? "ui.city_character_commerce" : "ui.city_character_balanced");
     }
 
     private Control CreateCityStatsRowControl(CityStatRowDefinition row, int rowIndex)
