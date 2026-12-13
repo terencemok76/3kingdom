@@ -75,38 +75,45 @@ internal static class InternalAffairsPlanningRules
             CityDevelopmentDirection.Agriculture when city.Farm < 100 => InternalAffairsJobType.Farm,
             CityDevelopmentDirection.Commerce when city.Commercial < 100 => InternalAffairsJobType.Commercial,
             CityDevelopmentDirection.Resources when CityDevelopmentDirectionRules.HasExtractionCapacity(city) => InternalAffairsJobType.Extraction,
+            CityDevelopmentDirection.Resources when ResourceRules.HasSurveyableResource(world, city) => InternalAffairsJobType.Survey,
             CityDevelopmentDirection.Fortress when city.Defense < 100 && city.Stone >= 2 => InternalAffairsJobType.Defend,
             CityDevelopmentDirection.Horses or CityDevelopmentDirection.Workshop when CityDevelopmentDirectionRules.CanBuild(city, CityDevelopmentDirectionRules.ChooseConstruction(world, city)) => InternalAffairsJobType.Construction,
+            CityDevelopmentDirection.Horses or CityDevelopmentDirection.Workshop when CityDevelopmentDirectionRules.CanGatherMissingMaterials(city, CityDevelopmentDirectionRules.ChooseConstruction(world, city)) => InternalAffairsJobType.Extraction,
             _ => (InternalAffairsJobType?)null
         };
         // Emergencies take precedence over a long-term development preference.
-        if (city.Food < 500 && !activeJobs.Contains(InternalAffairsJobType.Farm)) return InternalAffairsJobType.Farm;
+        if (city.Food < 500 && city.Farm < 100 && !activeJobs.Contains(InternalAffairsJobType.Farm)) return InternalAffairsJobType.Farm;
         if (city.Defense < 25 && city.Stone >= 2 && !activeJobs.Contains(InternalAffairsJobType.Defend)) return InternalAffairsJobType.Defend;
         if (preferred.HasValue && !activeJobs.Contains(preferred.Value) &&
             (preferred != InternalAffairsJobType.Construction || !activeConstructionProjects.Contains(CityDevelopmentDirectionRules.ChooseConstruction(world, city)))) return preferred;
 
         var selectedJob = candidates
-            .Where(candidate => !activeJobs.Contains(candidate.JobType))
+            .Where(candidate => !activeJobs.Contains(candidate.JobType) && IsUsefulFallbackJob(world, city, candidate.JobType, activeConstructionProjects))
             .OrderBy(candidate => candidate.Score)
             .ThenBy(candidate => (int)candidate.JobType)
             .Select(candidate => (InternalAffairsJobType?)candidate.JobType)
             .FirstOrDefault();
 
-        if (selectedJob == InternalAffairsJobType.Construction)
-        {
-            var projectType = AiConstructionRules.ChooseConstructionProjectType(world, city);
-            if (activeConstructionProjects.Contains(projectType))
-            {
-                return candidates
-                    .Where(candidate => candidate.JobType != InternalAffairsJobType.Construction && !activeJobs.Contains(candidate.JobType))
-                    .OrderBy(candidate => candidate.Score)
-                    .ThenBy(candidate => (int)candidate.JobType)
-                    .Select(candidate => (InternalAffairsJobType?)candidate.JobType)
-                    .FirstOrDefault();
-            }
-        }
-
         return selectedJob;
+    }
+
+    private static bool IsUsefulFallbackJob(WorldState world, CityData city, InternalAffairsJobType job, HashSet<ConstructionProjectType> activeProjects)
+    {
+        return job switch
+        {
+            InternalAffairsJobType.Farm => city.Farm < 100,
+            InternalAffairsJobType.Commercial => city.Commercial < 100,
+            InternalAffairsJobType.Defend => city.Defense < 100 && city.Stone >= 2,
+            InternalAffairsJobType.WaterControl => city.DisasterPrevention < 100 && city.Wood >= 1 && city.Stone >= 2,
+            InternalAffairsJobType.Construction => IsUsefulConstruction(world, city, activeProjects),
+            _ => false
+        };
+    }
+
+    private static bool IsUsefulConstruction(WorldState world, CityData city, HashSet<ConstructionProjectType> activeProjects)
+    {
+        var project = CityDevelopmentDirectionRules.ChooseConstruction(world, city);
+        return !activeProjects.Contains(project) && CityDevelopmentDirectionRules.CanBuild(city, project);
     }
 
     internal static int ChooseAuthorizedPlanDuration(CityData city, InternalAffairsJobType jobType, OfficerData? prefect = null)
@@ -118,6 +125,7 @@ internal static class InternalAffairsPlanningRules
 
         return jobType switch
         {
+            InternalAffairsJobType.Survey or InternalAffairsJobType.Extraction => 1,
             InternalAffairsJobType.Farm when city.Farm < 45 => 4,
             InternalAffairsJobType.Commercial when city.Commercial < 45 => 4,
             InternalAffairsJobType.Defend when city.Defense < 50 => 4,

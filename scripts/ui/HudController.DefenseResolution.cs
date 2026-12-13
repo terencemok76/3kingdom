@@ -36,6 +36,13 @@ public partial class HudController
             .ToList();
         var playerFactionId = _turnManager.GetPlayerFactionId();
         var pendingResults = _commandResolver.ResolveInternalAffairsSchedules();
+        _pendingAuthorityBlockNotices.Clear();
+        foreach (var notice in pendingResults.Where(result => result.IsAuthorityBlockedNotice))
+        {
+            var prefect = world.GetOfficer(notice.AuthorityNoticeOfficerId);
+            _pendingAuthorityBlockNotices.Add((GetLocalizedResultMessage(notice), notice.AuthorityNoticeOfficerId,
+                prefect != null ? _localization.GetOfficerName(prefect) : string.Empty));
+        }
         for (var index = 0; index < pendingResults.Count; index += 1)
         {
             var isPlayerRelated = pendingResults[index].IsPlayerRelated ??

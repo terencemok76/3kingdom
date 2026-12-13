@@ -14,6 +14,8 @@ public partial class HudController
     private Vector2 _monthlyReportDragOffset;
     private bool _isDraggingMonthlyReport;
     private bool _monthlyEconomyReportEnabled = true;
+    private readonly List<(string Message, int OfficerId, string OfficerName)> _pendingAuthorityBlockNotices = new();
+    private Control? _authorityBlockDialog;
 
     private void ShowMonthlyEconomyReport(MonthlyEconomyResult result)
     {
@@ -153,6 +155,7 @@ public partial class HudController
         var report = _pendingMonthlyEconomyReport;
         _pendingMonthlyEconomyReport = null;
         ShowMonthlyEconomyReport(report);
+        if (_monthlyEconomyReportDialog == null) ShowAuthorityBlockNotices();
     }
 
     private Control CreateMonthlyReportCityCard(CityData city, MonthlyCityEconomyReport report, MonthlyEconomyResult monthlyResult)
@@ -421,10 +424,59 @@ public partial class HudController
 
     private void CloseMonthlyEconomyReport()
     {
+        var wasVisible = _monthlyEconomyReportDialog != null;
         _monthlyEconomyReportDialog?.QueueFree();
         _monthlyEconomyReportDialog = null;
         _monthlyEconomyReportPanel = null;
         _isDraggingMonthlyReport = false;
+        if (wasVisible) Callable.From(ShowAuthorityBlockNotices).CallDeferred();
+    }
+
+    private void ShowAuthorityBlockNotices()
+    {
+        if (_pendingAuthorityBlockNotices.Count == 0 || _authorityBlockDialog != null) return;
+        var dialog = GD.Load<PackedScene>(FactionOutcomeDialogScenePath).Instantiate<Control>();
+        _authorityBlockDialog = dialog;
+        var overlayRoot = GetNodeOrNull<Control>("Root") as Node ?? this;
+        overlayRoot.AddChild(dialog);
+        dialog.GetNode<Label>("Center/OutcomePanel/Root/Header/TitleLabel").Text =
+            _localization?.IsTraditionalChinese != false ? "太守內政受阻" : "Delegated work interrupted";
+        var content = dialog.GetNode<VBoxContainer>("Center/OutcomePanel/Root/Body/Content");
+        var message = content.GetNode<Label>("MessageLabel");
+        content.RemoveChild(message);
+        message.QueueFree();
+        var scroll = new ScrollContainer { CustomMinimumSize = new Vector2(620, 180), SizeFlagsVertical = Control.SizeFlags.ExpandFill };
+        content.AddChild(scroll);
+        content.MoveChild(scroll, 0);
+        var reports = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        reports.AddThemeConstantOverride("separation", 20);
+        scroll.AddChild(reports);
+        foreach (var notice in _pendingAuthorityBlockNotices)
+        {
+            var row = new HBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+            row.AddThemeConstantOverride("separation", 16);
+            reports.AddChild(row);
+            if (notice.OfficerId > 0 && BuildOfficerPortraitTexture(notice.OfficerId) is { } portrait)
+                row.AddChild(new TextureRect { Texture = portrait, CustomMinimumSize = new Vector2(110, 140),
+                    ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered });
+            var text = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, Alignment = BoxContainer.AlignmentMode.Center };
+            text.AddThemeConstantOverride("separation", 8);
+            row.AddChild(text);
+            var chinese = _localization?.IsTraditionalChinese != false;
+            var speaker = string.IsNullOrWhiteSpace(notice.OfficerName)
+                ? (chinese ? "城務報告" : "City report")
+                : (chinese ? $"太守　{notice.OfficerName}" : $"Prefect {notice.OfficerName}");
+            var speakerLabel = new Label { Text = speaker };
+            speakerLabel.AddThemeColorOverride("font_color", new Color(0.94f, 0.84f, 0.62f));
+            text.AddChild(speakerLabel);
+            text.AddChild(new Label { Text = (chinese ? "稟報主公：\n" : "My lord,\n") + notice.Message,
+                AutowrapMode = TextServer.AutowrapMode.WordSmart, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill });
+        }
+        _pendingAuthorityBlockNotices.Clear();
+        var button = dialog.GetNode<Button>("Center/OutcomePanel/Root/Body/Content/ButtonRow/AcknowledgeButton");
+        button.Text = _localization?.T("ui.acknowledge") ?? "OK";
+        button.Pressed += () => { dialog.QueueFree(); _authorityBlockDialog = null; };
+        dialog.Visible = true;
     }
 
     private void OnMonthlyEconomyReportDontShowAgainToggled(bool pressed)

@@ -31,6 +31,7 @@ internal static partial class Program
         if (args.Contains("--internal-affairs-planning-only", StringComparer.OrdinalIgnoreCase))
         {
             RunPrefectDirectionTest();
+            RunPrefectBlockedNoticeTest();
             RunInternalAffairsScheduleTest();
             RunInternalAffairsOfficerLockTest();
             RunAiCityPrefectAppointmentTest();

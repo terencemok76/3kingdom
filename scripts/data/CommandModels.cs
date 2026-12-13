@@ -295,6 +295,9 @@ public class DefenseReinforcementRequestData
 public class CommandResult
 {
     public bool Success { get; set; }
+    // Transient notice for player-owned, automatically managed city plans.
+    public bool IsAuthorityBlockedNotice { get; set; }
+    public int AuthorityNoticeOfficerId { get; set; }
     // Transient visibility metadata; the defender can be notified when an operation is exposed.
     public bool SpyExposed { get; set; }
     public string Message { get; set; } = string.Empty;

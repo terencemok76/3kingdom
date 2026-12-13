@@ -9,6 +9,7 @@ namespace ThreeKingdom.Core;
 
 public partial class CommandResolver
 {
+    private readonly Dictionary<int, string> _lastAuthorityBlockByCity = new();
     public CommandResult ScheduleInternalAffairs(
         int actorFactionId,
         int cityId,
@@ -400,7 +401,8 @@ public partial class CommandResolver
         }
 
         var world = _turnManager.World;
-        results.AddRange(EnsureAuthorizedPrefectPlans(world));
+        var blocks = new Dictionary<int, (string Code, string Zh, string En)>();
+        results.AddRange(EnsureAuthorizedPrefectPlans(world, blocks));
         results.AddRange(TryAutoResumeGoldPausedSchedules(world));
         foreach (var schedule in world.InternalAffairsSchedules.Where(item => item.State == InternalAffairsScheduleState.Active).ToList())
         {
@@ -434,6 +436,8 @@ public partial class CommandResolver
             if (officer == null || officer.CityId != city.Id)
             {
                 schedule.OfficerId = 0;
+                if (schedule.IsAuthorizedPlan && isPlayerRelated)
+                    blocks[city.Id] = ("officer", "沒有可執行內政的武將。", "No officer is available for internal affairs.");
                 continue;
             }
 
@@ -444,6 +448,8 @@ public partial class CommandResolver
                 schedule.State = InternalAffairsScheduleState.Paused;
                 schedule.OfficerId = 0;
                 schedule.InterruptedReason = "insufficient_gold";
+                if (schedule.IsAuthorizedPlan && isPlayerRelated)
+                    blocks[city.Id] = ("gold", $"結算時金錢不足，當月需要 {monthlyGoldCost}，當時只有 {city.Gold}。", $"Insufficient gold at resolution: {monthlyGoldCost} needed, {city.Gold} available.");
                 var insufficientGoldResult = LocalizedResult(
                     true,
                     "cmd.internal_affairs.paused_insufficient_gold",
@@ -467,6 +473,20 @@ public partial class CommandResolver
             city.Gold -= monthlyGoldCost;
 
             var gains = ApplyInternalAffairsJob(world, city, officer, schedule.JobType, schedule.ConstructionProjectType, schedule.InvestedGold, schedule.TotalMonths);
+            if (schedule.IsAuthorizedPlan && isPlayerRelated)
+            {
+                if (IsConstructionProjectJob(schedule.JobType) && gains.ConstructionResult.WaitingForMaterials)
+                {
+                    var cost = ConstructionRules.GetResourceCost(schedule.ConstructionProjectType);
+                    blocks[city.Id] = ("materials", $"建設或製造等待原料，需要木材 {cost.Wood}、金屬 {cost.Metal}、石材 {cost.Stone}，結算時有 {city.Wood}／{city.Metal}／{city.Stone}。", $"Construction or manufacturing needs wood {cost.Wood}, metal {cost.Metal}, stone {cost.Stone}; at resolution {city.Wood}/{city.Metal}/{city.Stone} were available.");
+                }
+                else if (schedule.JobType == InternalAffairsJobType.Defend && gains.Defense == 0 && city.Defense < 100)
+                    blocks[city.Id] = ("stone", "石材不足，防衛工作未能取得成果。", "Insufficient stone to improve defenses.");
+                else if (schedule.JobType == InternalAffairsJobType.WaterControl && gains.DisasterPrevention == 0 && city.DisasterPrevention < 100)
+                    blocks[city.Id] = ("water_materials", "木材或石材不足，防災工作未能取得成果。", "Insufficient wood or stone for disaster prevention.");
+                else if (schedule.JobType == InternalAffairsJobType.Extraction && !gains.ResourceOutput.HasOutput)
+                    blocks[city.Id] = ("deposit", "沒有可採集的資源，採集工作未能取得成果。", "No extractable deposit is available.");
+            }
             var completedAtMaximumLevel = IsConstructionProjectJob(schedule.JobType) &&
                                           ConstructionRules.IsAtMaximumLevel(city, schedule.ConstructionProjectType);
             schedule.RemainingMonths = completedAtMaximumLevel ? 0 : schedule.RemainingMonths - 1;
@@ -588,6 +608,28 @@ public partial class CommandResolver
             results.Add(resolveResult);
         }
 
+        foreach (var schedule in world.InternalAffairsSchedules.Where(item => item.IsAuthorizedPlan && item.State == InternalAffairsScheduleState.Paused && item.InterruptedReason == "insufficient_gold"))
+        {
+            var city = world.GetCity(schedule.CityId);
+            if (city?.OwnerFactionId == _turnManager.GetPlayerFactionId() && !blocks.ContainsKey(city.Id))
+            {
+                var cost = GetInternalAffairsMonthlyGoldCost(schedule);
+                blocks[city.Id] = ("gold", $"結算時金錢不足，當月需要 {cost}，當時只有 {city.Gold}。", $"Insufficient gold at resolution: {cost} needed, {city.Gold} available.");
+            }
+        }
+        foreach (var pair in blocks)
+        {
+            if (_lastAuthorityBlockByCity.TryGetValue(pair.Key, out var previous) && previous == pair.Value.Code) continue;
+            var city = world.GetCity(pair.Key);
+            if (city == null || city.OwnerFactionId != _turnManager.GetPlayerFactionId()) continue;
+            results.Add(new CommandResult { Success = true, IsPlayerRelated = true, IsAuthorityBlockedNotice = true,
+                AuthorityNoticeOfficerId = GetCityPrefect(world, city)?.Id ?? 0,
+                MessageZhHant = $"{GetCityName(city, GameLanguage.TraditionalChinese)}：{pair.Value.Zh}",
+                MessageEn = $"{GetCityName(city, GameLanguage.English)}: {pair.Value.En}" });
+        }
+        _lastAuthorityBlockByCity.Clear();
+        foreach (var pair in blocks) _lastAuthorityBlockByCity[pair.Key] = pair.Value.Code;
+
         world.InternalAffairsSchedules.RemoveAll(item =>
             item.State is InternalAffairsScheduleState.Terminated or
                 InternalAffairsScheduleState.Interrupted or
@@ -663,7 +705,7 @@ public partial class CommandResolver
         return results;
     }
 
-    private List<CommandResult> EnsureAuthorizedPrefectPlans(WorldState world)
+    private List<CommandResult> EnsureAuthorizedPrefectPlans(WorldState world, Dictionary<int, (string Code, string Zh, string En)> blocks)
     {
         var results = new List<CommandResult>();
         var playerFactionId = _turnManager?.GetPlayerFactionId() ?? -1;
@@ -692,6 +734,7 @@ public partial class CommandResolver
 
             if (prefect == null)
             {
+                if (isPlayerCity) blocks[city.Id] = ("prefect", "沒有太守，授權內政無法繼續。", "No prefect is appointed, so delegated work cannot continue.");
                 ClearCityAuthorizedPlan(city);
                 RemoveAuthorizedPlanSchedule(world, city);
                 continue;
@@ -715,6 +758,20 @@ public partial class CommandResolver
                 var plannedJob = ChooseAuthorizedPlanJob(world, city, prefect);
                 if (!plannedJob.HasValue)
                 {
+                    if (isPlayerCity)
+                    {
+                        if (city.DevelopmentDirection == CityDevelopmentDirection.Resources && !ResourceRules.HasExtractableResource(city) && !ResourceRules.HasSurveyableResource(world, city))
+                            blocks[city.Id] = ("resource_exhausted", "沒有可採集的資源點，也沒有可進行的勘探。", "No extractable deposit or available survey remains.");
+                        else if (city.DevelopmentDirection == CityDevelopmentDirection.Resources && ResourceRules.HasExtractableResource(city) && !CityDevelopmentDirectionRules.HasExtractionCapacity(city))
+                            blocks[city.Id] = ("storage_full", "優先採集資源的倉庫已滿，無法繼續採集。", "Storage for the preferred deposit is full, preventing further extraction.");
+                        else if (city.DevelopmentDirection is CityDevelopmentDirection.Workshop or CityDevelopmentDirection.Horses)
+                        {
+                            var project = CityDevelopmentDirectionRules.ChooseConstruction(world, city);
+                            var cost = ConstructionRules.GetResourceCost(project);
+                            blocks[city.Id] = ("no_materials", $"沒有可執行的工作，建設需要木材 {cost.Wood}、金屬 {cost.Metal}、石材 {cost.Stone}，結算時有 {city.Wood}／{city.Metal}／{city.Stone}。", $"No usable task is available. Construction needs wood {cost.Wood}, metal {cost.Metal}, stone {cost.Stone}; at resolution {city.Wood}/{city.Metal}/{city.Stone} were available.");
+                        }
+                        else blocks[city.Id] = ("no_work", "各項可安排工作已達上限，或缺少所需原料。", "Available work has reached its limit or lacks required materials.");
+                    }
                     continue;
                 }
 
@@ -738,6 +795,7 @@ public partial class CommandResolver
                 : GetRecommendedInternalAffairsGold(city.PrefectPlanJobType, city.PrefectPlanRemainingMonths);
             if (city.Gold < planGold)
             {
+                if (isPlayerCity) blocks[city.Id] = ("gold", $"結算時金錢不足，開始計劃需要 {planGold}，當時只有 {city.Gold}。", $"Insufficient gold at resolution to start the plan: {planGold} needed, {city.Gold} available.");
                 continue;
             }
 

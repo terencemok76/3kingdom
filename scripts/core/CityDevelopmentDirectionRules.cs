@@ -53,4 +53,18 @@ internal static class CityDevelopmentDirectionRules
         };
         return MarketRules.GetAvailableCapacity(city, product) > 0;
     }
+
+    internal static bool CanGatherMissingMaterials(CityData city, ConstructionProjectType project)
+    {
+        if (!HasExtractionCapacity(city) || project == ConstructionProjectType.None) return false;
+        var deposit = ResourceRules.GetPreferredDeposit(city);
+        var cost = ConstructionRules.GetResourceCost(project);
+        return deposit?.Type switch
+        {
+            StrategicResourceType.Wood => city.Wood < cost.Wood,
+            StrategicResourceType.Metal => city.Metal < cost.Metal,
+            StrategicResourceType.Stone => city.Stone < cost.Stone,
+            _ => false
+        };
+    }
 }
