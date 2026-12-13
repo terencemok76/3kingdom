@@ -687,6 +687,8 @@
 	"ui.stone":  { "zhHant": "石材", "en": "Stone" },
 	"ui.resource_deposits":  { "zhHant": "資源點", "en": "Deposits" },
 	"ui.storage_damaged": { "zhHant": "倉儲受損", "en": "Damaged storage" },
+	"ui.storage_repair_in_progress": { "zhHant": "已安排修復", "en": "Repair scheduled" },
+	"ui.storage_repair_paused": { "zhHant": "修復已暫停", "en": "Repair paused" },
 	"ui.repair": { "zhHant": "修復", "en": "Repair" },
 	"ui.rebuild": { "zhHant": "重建", "en": "Rebuild" },
 	"fmt.storage_action": { "zhHant": "{0}{1}（耐久 {2}%，1 個月）", "en": "{0} {1} ({2}%, 1 month)" },

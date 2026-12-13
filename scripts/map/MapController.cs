@@ -293,7 +293,9 @@ public partial class MapController : Node2D
             };
             cityNode.Bind(city, BuildCityLabel(city), BuildRulerFlagMark(city), GetCityFillColor(city));
             cityNode.SetCampaignOverlay(HasActiveCampaign(city));
+            cityNode.RepairBadgePressed += selected => SelectCity(selected.Id);
             _citiesLayer.AddChild(cityNode);
+            cityNode.SetRepairNotice(BuildRepairNotice(city));
             _cityNodes.Add((city, cityNode));
         }
 
@@ -327,6 +329,7 @@ public partial class MapController : Node2D
             entry.Node.SetRulerFlagMark(BuildRulerFlagMark(entry.City));
             entry.Node.SetFillColor(GetCityFillColor(entry.City));
             entry.Node.SetCampaignOverlay(HasActiveCampaign(entry.City));
+            entry.Node.SetRepairNotice(BuildRepairNotice(entry.City));
             entry.Node.QueueRedraw();
         }
 
@@ -334,6 +337,40 @@ public partial class MapController : Node2D
         {
             SelectCity(_selectedCityId);
         }
+    }
+
+    private string BuildRepairNotice(CityData city)
+    {
+        if (_world == null || _localization == null ||
+            city.OwnerFactionId != _world.Factions.FirstOrDefault(faction => faction.IsPlayer)?.Id)
+            return string.Empty;
+
+        var lines = new List<string>();
+        foreach (var project in StorageConditionRules.Facilities)
+        {
+            var health = StorageConditionRules.Health(city, project);
+            if (health >= 100) continue;
+            var key = project switch
+            {
+                ConstructionProjectType.Granary => "ui.granary",
+                ConstructionProjectType.HorseStable => "ui.horse_stable",
+                _ => "ui.resource_depot"
+            };
+            var schedule = _world.InternalAffairsSchedules.FirstOrDefault(item =>
+                item.CityId == city.Id && item.JobType == InternalAffairsJobType.Construction &&
+                item.ConstructionProjectType == project &&
+                item.State is InternalAffairsScheduleState.Active or InternalAffairsScheduleState.Paused);
+            var state = schedule?.State switch
+            {
+                InternalAffairsScheduleState.Active => _localization.T("ui.storage_repair_in_progress"),
+                InternalAffairsScheduleState.Paused => _localization.T("ui.storage_repair_paused"),
+                _ => _localization.T(health == 0 ? "ui.rebuild" : "ui.repair")
+            };
+            lines.Add($"{_localization.T(key)} {health}% · {state}");
+        }
+
+        return lines.Count == 0 ? string.Empty :
+            $"{_localization.T("ui.storage_damaged")}\n{string.Join("\n", lines)}";
     }
 
     public void PlayPendingCommandAnimation(PendingCommandData command, Action completed)

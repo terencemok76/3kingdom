@@ -58,6 +58,8 @@ public partial class CityNode : Node2D
     private CityLabelOverlay? _labelOverlay;
     private CitySelectionArrowOverlay? _selectionArrowOverlay;
     private CityEventIconOverlay? _eventIconOverlay;
+    private RepairBadge? _repairBadge;
+    public event System.Action<CityData>? RepairBadgePressed;
     private bool _hasEventOverlay;
     private bool _hasBattleAnimation;
     private string _eventTag = string.Empty;
@@ -97,6 +99,17 @@ public partial class CityNode : Node2D
 
     public override void _Ready()
     {
+        _repairBadge = new RepairBadge
+        {
+            Name = "RepairBadge",
+            Position = new Vector2(-39, -26),
+            Size = new Vector2(24, 24),
+            MouseFilter = Control.MouseFilterEnum.Pass,
+            ZIndex = 16,
+            Visible = false
+        };
+        _repairBadge.GuiInput += OnRepairBadgeInput;
+        AddChild(_repairBadge);
         _flagOverlay = new CityFlagOverlay(this)
         {
             Name = "CityFlagOverlay",
@@ -127,6 +140,35 @@ public partial class CityNode : Node2D
         };
         AddChild(_selectionArrowOverlay);
         RefreshLabelOverlay();
+    }
+
+    private void OnRepairBadgeInput(InputEvent input)
+    {
+        if (input is InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true } && _city != null)
+        {
+            RepairBadgePressed?.Invoke(_city);
+            _repairBadge?.AcceptEvent();
+        }
+    }
+
+    public void SetRepairNotice(string tooltip)
+    {
+        if (_repairBadge == null) return;
+        _repairBadge.Visible = !string.IsNullOrEmpty(tooltip);
+        _repairBadge.TooltipText = tooltip;
+        _repairBadge.QueueRedraw();
+    }
+
+    private sealed partial class RepairBadge : Control
+    {
+        public override void _Draw()
+        {
+            DrawCircle(new Vector2(12, 12), 11, new Color("38220f"));
+            DrawCircle(new Vector2(12, 12), 10, new Color("e1ad4d"), false, 2);
+            var ink = new Color("ffe8b5");
+            DrawLine(new Vector2(7, 18), new Vector2(15, 9), ink, 3);
+            DrawLine(new Vector2(11, 6), new Vector2(18, 12), ink, 4);
+        }
     }
 
     public void Bind(CityData city, string displayLabel, string rulerFlagMark, Color fillColor)
