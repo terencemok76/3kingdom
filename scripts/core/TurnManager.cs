@@ -14,6 +14,7 @@ public class MonthlyEconomyResult
     public List<(int CityId, int Amount)> PlayerCityGoldIncome { get; } = new();
     public List<(int CityId, int Amount)> PlayerCityFoodIncome { get; } = new();
     public List<MonthlyCityEconomyReport> PlayerCityEconomyReports { get; } = new();
+    public List<RepairAidDelivery> PlayerRepairAidDeliveries { get; } = new();
     public List<MonthlyCityEvent> AllCityEvents { get; } = new();
     public List<MonthlyCityEvent> PlayerCityEvents { get; } = new();
 }
@@ -245,6 +246,8 @@ public class TurnManager
         }
 
         var playerFactionId = GetPlayerFactionId();
+        result.PlayerRepairAidDeliveries.AddRange(World.PendingRepairAidDeliveries.Where(d => d.FactionId == playerFactionId));
+        World.PendingRepairAidDeliveries.Clear();
         var openingStocks = World.Cities.ToDictionary(
             city => city.Id,
             city => (Food: city.Food, Horses: city.Horses, Metal: city.Metal, Wood: city.Wood, Stone: city.Stone));

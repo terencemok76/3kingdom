@@ -56,9 +56,25 @@ public class WorldRepository
         }
 
         LoadOfficerData(world, path);
-        ApplyMapLocations(world);
+        if (FileAccess.FileExists(MapLocationsPath))
+            ApplyMapLocations(world, FileAccess.GetFileAsString(MapLocationsPath),
+                FileAccess.FileExists(MapRoadsPath) ? FileAccess.GetFileAsString(MapRoadsPath) : null,
+                message => GD.PushWarning(message));
         EnsureCityResourceDeposits(world);
         return world;
+    }
+
+    // Plain .NET simulations share the game's parsers and initialization without native Godot file APIs.
+    internal static WorldState LoadScenarioFiles(string scenario, string officers, string locations, string roads)
+    {
+        var world = JsonSerializer.Deserialize<WorldState>(File.ReadAllText(scenario), JsonOptions)
+            ?? throw new System.IO.InvalidDataException(scenario);
+        ApplyOfficerData(world, File.ReadAllText(officers), officers, Fail);
+        ApplyMapLocations(world, File.ReadAllText(locations), File.ReadAllText(roads), Fail);
+        EnsureCityResourceDeposits(world);
+        return world;
+
+        static void Fail(string message) => throw new System.IO.InvalidDataException(message);
     }
 
     public bool SaveGame(string path, WorldState world, string description = "", int slotIndex = 0, bool isCampaignBattleSave = false)
@@ -162,15 +178,8 @@ public class WorldRepository
         };
     }
 
-    private static void ApplyMapLocations(WorldState world)
+    private static void ApplyMapLocations(WorldState world, string json, string? roads, Action<string> warn)
     {
-        if (!FileAccess.FileExists(MapLocationsPath))
-        {
-            return;
-        }
-
-        using var file = FileAccess.Open(MapLocationsPath, FileAccess.ModeFlags.Read);
-        var json = file.GetAsText();
         var mapDoc = JsonSerializer.Deserialize<MapLocationDocument>(json, JsonOptions);
         if (mapDoc == null)
         {
@@ -237,26 +246,23 @@ public class WorldRepository
             }
         }
 
-        BuildDefinedConnections(cities);
+        BuildDefinedConnections(cities, roads, warn);
         world.Cities = cities;
         SetupInitialOwnershipAndOfficers(world);
     }
 
-    private static void BuildDefinedConnections(List<CityData> cities)
+    private static void BuildDefinedConnections(List<CityData> cities, string? json, Action<string> warn)
     {
         foreach (var city in cities)
         {
             city.ConnectedCityIds.Clear();
         }
 
-        if (!FileAccess.FileExists(MapRoadsPath))
+        if (json == null)
         {
-            GD.PushWarning($"Map roads file missing: {MapRoadsPath}");
+            warn($"Map roads file missing: {MapRoadsPath}");
             return;
         }
-
-        using var file = FileAccess.Open(MapRoadsPath, FileAccess.ModeFlags.Read);
-        var json = file.GetAsText();
 
         MapRoadDocument? roadDoc;
         try
@@ -265,13 +271,13 @@ public class WorldRepository
         }
         catch (JsonException ex)
         {
-            GD.PushWarning($"Map roads file could not be parsed: {MapRoadsPath} ({ex.Message})");
+            warn($"Map roads file could not be parsed: {MapRoadsPath} ({ex.Message})");
             return;
         }
 
         if (roadDoc?.Roads == null || roadDoc.Roads.Count == 0)
         {
-            GD.PushWarning($"Map roads file contains no road entries: {MapRoadsPath}");
+            warn($"Map roads file contains no road entries: {MapRoadsPath}");
             return;
         }
 
@@ -293,13 +299,13 @@ public class WorldRepository
 
             if (!cityByName.TryGetValue(node1, out var cityA))
             {
-                GD.PushWarning($"Map road references unknown city: {node1}");
+                warn($"Map road references unknown city: {node1}");
                 continue;
             }
 
             if (!cityByName.TryGetValue(node2, out var cityB))
             {
-                GD.PushWarning($"Map road references unknown city: {node2}");
+                warn($"Map road references unknown city: {node2}");
                 continue;
             }
 
@@ -457,11 +463,15 @@ public class WorldRepository
         }
 
         using var file = FileAccess.Open(officerDataPath, FileAccess.ModeFlags.Read);
-        var raw = file.GetAsText();
+        ApplyOfficerData(world, file.GetAsText(), officerDataPath, message => GD.PushWarning(message));
+    }
+
+    private static void ApplyOfficerData(WorldState world, string raw, string officerDataPath, Action<string> warn)
+    {
         var document = JsonSerializer.Deserialize<OfficerDatasetDocument>(raw, JsonOptions);
         if (document?.Characters == null || document.Characters.Count == 0)
         {
-            GD.PushWarning($"Officer dataset could not be parsed: {officerDataPath}");
+            warn($"Officer dataset could not be parsed: {officerDataPath}");
             return;
         }
 

@@ -246,13 +246,16 @@ internal sealed class PrefectAuthorizationDialogController : FloatingOverlayCont
         var prefect = GetCityPrefect(world, city);
         var message = prefect == null
             ? localization.T("ui.personnel_advice_prefect_missing")
-            : GetSelectedAuthorizationType() == PrefectAuthorizationType.Half
-                ? (localization.IsTraditionalChinese
-                    ? $"{localization.GetOfficerName(prefect)}將依所選方向安排內政，遇到缺糧或城防危機會優先處理。"
-                    : $"{localization.GetOfficerName(prefect)} will plan work around the selected direction, prioritizing food and defense emergencies.")
-                : localization.Format("fmt.personnel_advice_authorization", localization.GetOfficerName(prefect), GetAuthorizationDisplayName(GetSelectedAuthorizationType()), GetJobDisplayName(GetSelectedPlanJobType()), GetSelectedPlanDuration());
+            : localization.Format(AuthorizationAdviceKey(), localization.GetOfficerName(prefect));
         _context.ShowAdvisorMessage(advisor, role, message);
     }
+
+    private string AuthorizationAdviceKey() => GetSelectedAuthorizationType() switch
+    {
+        PrefectAuthorizationType.Full => "fmt.prefect_aid_full",
+        PrefectAuthorizationType.Half => "fmt.prefect_aid_half",
+        _ => "fmt.personnel_advice_authorization"
+    };
 
     private string BuildHalfAuthorizationAdvice(WorldState world, CityData city, OfficerData prefect, LocalizationService localization)
     {
@@ -369,6 +372,9 @@ internal sealed class PrefectAuthorizationDialogController : FloatingOverlayCont
 
         var currentMode = GetAuthorizationDisplayName(city.PrefectAuthorizationType);
         var selectedMode = GetAuthorizationDisplayName(GetSelectedAuthorizationType());
+        if (_authorizationOption != null)
+            _authorizationOption.TooltipText = prefect == null ? _context.Localization.T("ui.personnel_advice_prefect_missing")
+                : _context.Localization.Format(AuthorizationAdviceKey(), prefectName);
         var planText = city.PrefectPlanRemainingMonths > 0
             ? $"{GetJobDisplayName(city.PrefectPlanJobType)} / {city.PrefectPlanRemainingMonths}"
             : _context.Localization.T("ui.none");

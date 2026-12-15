@@ -3,6 +3,9 @@ using System.Linq;
 
 namespace ThreeKingdom.Data;
 
+public sealed record RepairAidDelivery(int FactionId, int SourceCityId, int TargetCityId,
+    ConstructionProjectType Project, bool Rebuild, int Wood, int Metal, int Stone, bool Construction = false);
+
 public class WorldState
 {
     public class PendingSuccessionData
@@ -157,6 +160,7 @@ public class WorldState
     public List<CityStartData> CityStarts { get; set; } = new();
     public List<FactionStartData> FactionStarts { get; set; } = new();
     public List<PendingCommandData> PendingCommands { get; set; } = new();
+    public List<RepairAidDelivery> PendingRepairAidDeliveries { get; set; } = new();
     public List<InternalAffairsScheduleData> InternalAffairsSchedules { get; set; } = new();
     public List<CityIntelData> CityIntelRecords { get; set; } = new();
     public List<OfficerIntelData> OfficerIntelRecords { get; set; } = new();

@@ -350,23 +350,7 @@ public partial class MapController : Node2D
         {
             var health = StorageConditionRules.Health(city, project);
             if (health >= 100) continue;
-            var key = project switch
-            {
-                ConstructionProjectType.Granary => "ui.granary",
-                ConstructionProjectType.HorseStable => "ui.horse_stable",
-                _ => "ui.resource_depot"
-            };
-            var schedule = _world.InternalAffairsSchedules.FirstOrDefault(item =>
-                item.CityId == city.Id && item.JobType == InternalAffairsJobType.Construction &&
-                item.ConstructionProjectType == project &&
-                item.State is InternalAffairsScheduleState.Active or InternalAffairsScheduleState.Paused);
-            var state = schedule?.State switch
-            {
-                InternalAffairsScheduleState.Active => _localization.T("ui.storage_repair_in_progress"),
-                InternalAffairsScheduleState.Paused => _localization.T("ui.storage_repair_paused"),
-                _ => _localization.T(health == 0 ? "ui.rebuild" : "ui.repair")
-            };
-            lines.Add($"{_localization.T(key)} {health}% · {state}");
+            lines.Add($"{_localization.StorageName(project)} {health}% · {_localization.StorageStatus(_world, city, project)}");
         }
 
         return lines.Count == 0 ? string.Empty :

@@ -236,6 +236,7 @@ public partial class CommandResolver
         UpsertPendingCommand(world, new PendingCommandData
         {
             Type = CommandType.Move,
+            RepairAidProject = request.RepairAidProject,
             ActorFactionId = request.ActorFactionId,
             SourceCityId = sourceCity.Id,
             TargetCityId = targetCity.Id,
@@ -898,6 +899,17 @@ public partial class CommandResolver
         targetCity.Metal += movableMetal;
         targetCity.Stone += movableStone;
         targetCity.AddSiegeEngineAllocation(movableSiegeEngines);
+
+        // Only settled, direct prefect shipments belong in the report. Use cargo after losses.
+        if (pendingCommand.RepairAidProject != ConstructionProjectType.None &&
+            pendingCommand.ActorFactionId == playerFactionId && sourceCity.OwnerFactionId == playerFactionId &&
+            (movableWood > 0 || movableMetal > 0 || movableStone > 0))
+        {
+            world.PendingRepairAidDeliveries.Add(new RepairAidDelivery(playerFactionId, sourceCity.Id,
+                targetCity.Id, pendingCommand.RepairAidProject,
+                StorageConditionRules.Health(targetCity, pendingCommand.RepairAidProject) == 0,
+                movableWood, movableMetal, movableStone, StorageConditionRules.Health(targetCity, pendingCommand.RepairAidProject) == 100));
+        }
 
         var result = LocalizedResult(
             true,

@@ -1,0 +1,98 @@
+using ThreeKingdom.Core;
+using ThreeKingdom.Data;
+
+namespace AiHarness;
+
+internal static partial class Program
+{
+    private static void RunScenarioEconomy()
+    {
+        var data = Directory.GetParent(GetLocalizationDirectoryPath())!.FullName;
+        var scenario = Path.Combine(data, "scenarios");
+        var world = WorldRepository.LoadScenarioFiles(Path.Combine(scenario, "story1_scenario.json"),
+            Path.Combine(data, "person", "officer_data.json"), Path.Combine(scenario, "map_locations.json"),
+            Path.Combine(scenario, "map_roads.json"));
+        foreach (var faction in world.Factions) faction.IsPlayer = false;
+        world.InteractiveBattlesEnabled = false;
+        var (turn, resolver, ai) = CreateServices(world);
+        Assert(world.Cities.Count == 47 && world.Factions.Count == 10 && world.Officers.Count > 0 &&
+            world.Cities.All(c => c.ConnectedCityIds.Count > 0), "Official scenario initialized",
+            $"{world.Cities.Count} cities, {world.Factions.Count} factions, {world.Officers.Count} officers");
+
+        var output = Directory.CreateDirectory(Path.Combine(data, "..", "tmpbuild", "phase5-economy"));
+        var path = Path.Combine(output.FullName, $"story1-{DateTime.UtcNow:yyyyMMdd-HHmmss-fff}.csv");
+        using var csv = new StreamWriter(path, false, new System.Text.UTF8Encoding(true));
+        csv.WriteLine("月序,年份,月份,城號,城市,勢力號,勢力,金錢,糧食,兵力,馬匹,木材,金屬,石材,農業,商業,防衛,防災,糧倉,馬廄,資源倉庫,馬場,工坊,弓坊,糧倉耐久,馬廄耐久,資源倉庫耐久,金錢淨變化,糧食淨變化,事件,工坊備料足夠,糧倉備料足夠,工坊進度,糧倉進度,在建設施,累計投降勢力數,出發運輸指令,出征指令");
+        var valid = true;
+        var attacks = 0;
+        var changes = 0;
+        var events = 0;
+        var foodBuys = 0;
+        var expandedBuys = 0;
+        var depleted = 0;
+        var workshop = ConstructionRules.GetResourceCost(ConstructionProjectType.SiegeWorkshop);
+        var granary = ConstructionRules.GetResourceCost(ConstructionProjectType.Granary);
+        var previous = world.Cities.ToDictionary(c => c.Id, c => (c.Gold, c.Food, c.OwnerFactionId));
+        for (var step = 0; step <= 60; step++)
+        {
+            var moves = new HashSet<int>();
+            var offensives = new HashSet<int>();
+            if (step > 0)
+            {
+                foreach (var faction in world.Factions.ToList())
+                {
+                    ai.RunFactionAppointmentDecisions(faction.Id);
+                    foreach (var city in world.Cities.Where(c => c.OwnerFactionId == faction.Id).ToList())
+                    {
+                        var stock = MarketRules.GetDisplayMerchantStock(city, MarketProductType.Food);
+                        var food = city.Food;
+                        var gold = city.Gold;
+                        var price = MarketRules.GetDisplayBuyUnitPrice(city, MarketProductType.Food);
+                        ai.RunSingleCityDecision(faction.Id, city.Id);
+                        var bought = stock - MarketRules.GetDisplayMerchantStock(city, MarketProductType.Food);
+                        if (bought <= 0) continue;
+                        foodBuys++;
+                        if (city.GranaryLevel > 0 && food >= 1250) expandedBuys++;
+                        if (gold - bought * price < 100 && food >= 500) depleted++;
+                    }
+                }
+                foreach (var order in world.PendingCommands)
+                {
+                    if (order.Type == CommandType.Attack) { attacks++; offensives.Add(order.SourceCityId); }
+                    if (order.Type == CommandType.Move && !order.IsTraveling) moves.Add(order.SourceCityId);
+                }
+                turn.ResolvePendingCommands(resolver);
+                turn.AdvanceMonth();
+                events += turn.ApplyMonthlyEconomy().AllCityEvents.Count;
+            }
+            var surrenders = world.Factions.Count(f => f.SurrenderedToFactionId > 0);
+            foreach (var c in world.Cities)
+            {
+                var start = previous[c.Id];
+                if (start.OwnerFactionId != c.OwnerFactionId) changes++;
+                var name = world.GetFaction(c.OwnerFactionId)?.NameZhHant ?? "無主";
+                csv.WriteLine(string.Join(",", step, world.Year, world.Month, c.Id, c.NameZhHant, c.OwnerFactionId, name,
+                    c.Gold, c.Food, c.Troops, c.Horses, c.Wood, c.Metal, c.Stone, c.Farm, c.Commercial, c.Defense, c.DisasterPrevention,
+                    c.GranaryLevel, c.HorseStableLevel, c.ResourceDepotLevel, c.HorsePastureLevel, c.SiegeWorkshopLevel, c.BowWorkshopLevel,
+                    c.GranaryHealth, c.HorseStableHealth, c.ResourceDepotHealth, c.Gold - start.Gold, c.Food - start.Food, c.CurrentMonthlyEventType,
+                    ConstructionRules.CanAffordResourceCost(c, workshop) ? 1 : 0, ConstructionRules.CanAffordResourceCost(c, granary) ? 1 : 0,
+                    c.SiegeWorkshopProgress, c.GranaryProgress,
+                    string.Join("+", world.InternalAffairsSchedules.Where(s => s.CityId == c.Id && s.State == InternalAffairsScheduleState.Active &&
+                        s.JobType == InternalAffairsJobType.Construction).Select(s => s.ConstructionProjectType)),
+                    surrenders, moves.Contains(c.Id) ? 1 : 0, offensives.Contains(c.Id) ? 1 : 0));
+                previous[c.Id] = (c.Gold, c.Food, c.OwnerFactionId);
+                valid &= c.Gold >= 0 && c.Troops >= 0 && Enum.GetValues<MarketProductType>().All(p =>
+                    MarketRules.GetAmount(c, p) >= 0 && (step == 0 || MarketRules.GetAmount(c, p) <= MarketRules.GetCapacity(c, p)));
+            }
+            if (step % 12 == 0)
+            {
+                var owned = world.Cities.Where(c => c.OwnerFactionId > 0).ToList();
+                Console.WriteLine($"M{step} cities={owned.Count} factions={owned.Select(c => c.OwnerFactionId).Distinct().Count()} gold={owned.Sum(c => c.Gold)} food={owned.Sum(c => c.Food)} gold<100={owned.Count(c => c.Gold < 100)} emptyFood={owned.Count(c => c.Food == 0)} workshops={owned.Count(c => c.SiegeWorkshopLevel > 0)}");
+            }
+        }
+        Console.WriteLine($"Food trades: buys={foodBuys} aboveBaseThreshold={expandedBuys} nonEmergencyBelow100={depleted}");
+        Assert(valid, "Monthly balances and storage limits", $"attacks={attacks} ownership changes={changes} events={events}");
+        Assert(world.Year == 189 && world.Month == 1 && world.ActiveBattleCampaigns.Count == 0,
+            "Five years completed without interactive battles", path);
+    }
+}

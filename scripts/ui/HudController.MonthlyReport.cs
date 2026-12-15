@@ -99,6 +99,23 @@ public partial class HudController
         var cities = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         cities.AddThemeConstantOverride("separation", 8);
         scroll.AddChild(cities);
+        var deliveries = result.PlayerRepairAidDeliveries
+            .Select(delivery => _localization.FormatRepairAidDelivery(world, delivery))
+            .Where(line => line.Length > 0).ToList();
+        if (deliveries.Count > 0)
+        {
+            var aidPanel = new PanelContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+            aidPanel.AddThemeStyleboxOverride("panel", CreateMonthlyReportCardStyle());
+            var rows = new VBoxContainer();
+            aidPanel.AddChild(rows);
+            var heading = new Label { Text = _localization.T("ui.monthly_repair_aid") };
+            heading.AddThemeFontSizeOverride("font_size", 18);
+            heading.AddThemeColorOverride("font_color", new Color(0.94f, 0.84f, 0.62f));
+            rows.AddChild(heading);
+            foreach (var line in deliveries)
+                rows.AddChild(new Label { Text = line, AutowrapMode = TextServer.AutowrapMode.WordSmart });
+            cities.AddChild(aidPanel);
+        }
         if (result.PlayerCityEconomyReports.Count == 0)
         {
             cities.AddChild(new Label { Text = _localization.T("ui.monthly_report_no_cities") });
@@ -110,7 +127,7 @@ public partial class HudController
                 var city = world.GetCity(report.CityId);
                 if (city != null)
                 {
-                    cities.AddChild(CreateMonthlyReportCityCard(city, report, result));
+                    cities.AddChild(CreateMonthlyReportCityCard(world, city, report, result));
                 }
             }
         }
@@ -158,7 +175,7 @@ public partial class HudController
         if (_monthlyEconomyReportDialog == null) ShowAuthorityBlockNotices();
     }
 
-    private Control CreateMonthlyReportCityCard(CityData city, MonthlyCityEconomyReport report, MonthlyEconomyResult monthlyResult)
+    private Control CreateMonthlyReportCityCard(WorldState world, CityData city, MonthlyCityEconomyReport report, MonthlyEconomyResult monthlyResult)
     {
         var card = new PanelContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         card.AddThemeStyleboxOverride("panel", CreateMonthlyReportCardStyle());
@@ -204,16 +221,15 @@ public partial class HudController
         });
         foreach (var project in StorageConditionRules.Facilities)
         {
-            if (StorageConditionRules.Health(city, project) == 100) continue;
-            var key = project switch
-            {
-                ConstructionProjectType.Granary => "ui.granary",
-                ConstructionProjectType.HorseStable => "ui.horse_stable",
-                _ => "ui.resource_depot"
-            };
+            var health = StorageConditionRules.Health(city, project);
+            if (health == 100) continue;
+            var cost = StorageConditionRules.Cost(city, project);
             content.AddChild(new Label
             {
-                Text = $"{_localization.T(key)} · {_localization.FormatFacilityTooltip(city, project)}",
+                Text = _localization.Format("fmt.storage_report_status", _localization.StorageName(project), health,
+                    _localization.StorageStatus(world, city, project), cost.Wood, cost.Metal, cost.Stone),
+                TooltipText = _localization.FormatFacilityTooltip(city, project),
+                MouseFilter = Control.MouseFilterEnum.Pass,
                 AutowrapMode = TextServer.AutowrapMode.WordSmart
             });
         }
@@ -256,8 +272,8 @@ public partial class HudController
         var cityName = _localization!.GetCityName(city);
         var advice = summary.Focus switch
         {
-            MonthlyAdvisorRetrospectiveFocus.StorageLoss => _localization.Format(
-                "fmt.monthly_advisor_storage_loss", cityName, BuildStorageLossList(report.StorageLoss)),
+            MonthlyAdvisorRetrospectiveFocus.StorageLoss => _localization.FormatStorageLossAdvice(
+                world, city, report.StorageLoss, BuildStorageLossList(report.StorageLoss)),
             MonthlyAdvisorRetrospectiveFocus.CityEvent => BuildMonthlyAdvisorEventAdvice(cityName, summary.CityId, result),
             MonthlyAdvisorRetrospectiveFocus.FoodPressure => _localization.Format(
                 "fmt.monthly_advisor_food_pressure", cityName, report.FoodUpkeep, FormatSignedNumber(report.FoodDelta)),

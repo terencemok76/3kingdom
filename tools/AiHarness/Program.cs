@@ -15,6 +15,18 @@ internal static partial class Program
 
     private static void Main(string[] args)
     {
+        if (args.Contains("--scenario-economy-only", StringComparer.OrdinalIgnoreCase))
+        {
+            RunScenarioEconomy();
+            PrintSummary();
+            return;
+        }
+        if (args.Contains("--repair-balance-only", StringComparer.OrdinalIgnoreCase))
+        {
+            RunRepairBalanceTest();
+            PrintSummary();
+            return;
+        }
         if (args.Contains("--free-officer-movement-only", StringComparer.OrdinalIgnoreCase))
         {
             RunFreeOfficerMovementTest();

@@ -182,6 +182,7 @@ public class AttackOfficerDeploymentData
 
 public class CommandRequest
 {
+    internal ConstructionProjectType RepairAidProject { get; set; }
     public CommandType Type { get; set; }
     public int ActorFactionId { get; set; }
     public int SourceCityId { get; set; }
@@ -216,6 +217,7 @@ public class CommandRequest
 
 public class PendingCommandData
 {
+    public ConstructionProjectType RepairAidProject { get; set; }
     public CommandType Type { get; set; }
     public int ActorFactionId { get; set; }
     public int SourceCityId { get; set; }

@@ -356,13 +356,13 @@ public partial class CommandResolver
         else if (authorizationType == PrefectAuthorizationType.Full && city.PrefectPlanRemainingMonths <= 0)
         {
             city.DevelopmentDirection = CityDevelopmentDirectionRules.Choose(world, city);
-            var plannedJob = ChooseAuthorizedPlanJob(world, city, prefect);
+            var plannedJob = FindRepairAid(world, city) == null ? ChooseAuthorizedPlanJob(world, city, prefect) : null;
             if (plannedJob.HasValue)
             {
                 city.PrefectPlanJobType = plannedJob.Value;
                 city.PrefectPlanConstructionProjectType = plannedJob.Value == InternalAffairsJobType.Construction
                     ? CityDevelopmentDirectionRules.ChooseConstruction(world, city) : ConstructionProjectType.None;
-                city.PrefectPlanTotalMonths = ChooseAuthorizedPlanDuration(city, plannedJob.Value, prefect);
+                city.PrefectPlanTotalMonths = ChooseAuthorizedPlanDuration(city, plannedJob.Value, prefect, city.PrefectPlanConstructionProjectType);
                 city.PrefectPlanRemainingMonths = city.PrefectPlanTotalMonths;
                 city.PrefectPlanInvestedGold = GetRecommendedInternalAffairsGold(plannedJob.Value, city.PrefectPlanTotalMonths);
                 city.PrefectPlanIsPlayerDirected = false;

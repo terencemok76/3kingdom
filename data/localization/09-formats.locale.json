@@ -124,6 +124,18 @@
         "zhHant": "{0}・{1}回顧：{2}",
         "en": "{0} · {1} review: {2}"
     },
+    "fmt.monthly_storage_restore": {
+        "zhHant": "{0}滿倉，損耗了 {1}。{2}耐久 {3}%，請先在「內政 → 建設」安排{4}，恢復容量。",
+        "en": "{0} lost {1} to full storage. {2} condition is at {3}%. Choose {4} under Internal Affairs → Construction to restore capacity."
+    },
+    "fmt.monthly_storage_paused": {
+        "zhHant": "{0}滿倉，損耗了 {1}。{2}耐久 {3}%，{4}。請查明停工原因，儘快復工。",
+        "en": "{0} lost {1} to full storage. {2} condition is at {3}%. {4}. Check the cause and resume work."
+    },
+    "fmt.monthly_storage_scheduled": {
+        "zhHant": "{0}滿倉，損耗了 {1}。{2}耐久 {3}%，{4}。完工前請先調走多餘物資。",
+        "en": "{0} lost {1} to full storage. {2} condition is at {3}%. {4}. Move surplus supplies out until work is complete."
+    },
     "fmt.monthly_advisor_storage_loss": {
         "zhHant": "{0}因滿倉損耗了 {1}；若下月仍會採集，先擴建對應倉庫，否則把採集人手轉往更缺的原料。",
         "en": "{0} lost {1} to full storage; expand the matching storage before gathering again, or redirect labor to scarcer materials."

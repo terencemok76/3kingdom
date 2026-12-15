@@ -303,6 +303,58 @@ public class LocalizationService
         return $"{FormatSiegeWorkshopEffects(level)}\n{Format("fmt.siege_workshop_next_effects", FormatSiegeWorkshopEffects(level + 1))}";
     }
 
+    internal string StorageName(ConstructionProjectType project) => T(project switch
+    {
+        ConstructionProjectType.Granary => "ui.granary",
+        ConstructionProjectType.HorseStable => "ui.horse_stable",
+        ConstructionProjectType.ResourceDepot => "ui.resource_depot",
+        ConstructionProjectType.HorsePasture => "construction_project.horse_pasture",
+        ConstructionProjectType.BowWorkshop => "construction_project.bow_workshop",
+        ConstructionProjectType.SiegeWorkshop => "construction_project.siege_workshop",
+        _ => "ui.none"
+    });
+
+    internal string FormatRepairAidDelivery(WorldState world, RepairAidDelivery delivery)
+    {
+        var source = world.GetCity(delivery.SourceCityId);
+        var target = world.GetCity(delivery.TargetCityId);
+        if (source == null || target == null) return string.Empty;
+        var cargo = new List<string>();
+        if (delivery.Wood > 0) cargo.Add($"{T("ui.wood")} {delivery.Wood}");
+        if (delivery.Metal > 0) cargo.Add($"{T("ui.metal")} {delivery.Metal}");
+        if (delivery.Stone > 0) cargo.Add($"{T("ui.stone")} {delivery.Stone}");
+        return Format("fmt.monthly_repair_aid", GetCityName(source), GetCityName(target),
+            StorageName(delivery.Project), T(delivery.Construction ? "ui.facility_aid_build" : delivery.Rebuild ? "ui.rebuild" : "ui.repair"),
+            string.Join(IsTraditionalChinese ? "、" : ", ", cargo));
+    }
+
+    internal string StorageStatus(WorldState world, CityData city, ConstructionProjectType project)
+    {
+        var ruined = StorageConditionRules.Health(city, project) == 0;
+        return T(StorageConditionRules.RepairState(world, city, project) switch
+        {
+            InternalAffairsScheduleState.Active => ruined ? "ui.storage_rebuild_in_progress" : "ui.storage_repair_in_progress",
+            InternalAffairsScheduleState.Paused => ruined ? "ui.storage_rebuild_paused" : "ui.storage_repair_paused",
+            _ => ruined ? "ui.rebuild" : "ui.repair"
+        });
+    }
+
+    internal string FormatStorageLossAdvice(WorldState world, CityData city, MarketStorageLoss loss, string items)
+    {
+        var project = StorageConditionRules.LossAdviceTarget(world, city, loss);
+        if (project == ConstructionProjectType.None)
+            return Format("fmt.monthly_advisor_storage_loss", GetCityName(city), items);
+
+        var key = StorageConditionRules.RepairState(world, city, project) switch
+        {
+            InternalAffairsScheduleState.Active => "fmt.monthly_storage_scheduled",
+            InternalAffairsScheduleState.Paused => "fmt.monthly_storage_paused",
+            _ => "fmt.monthly_storage_restore"
+        };
+        return Format(key, GetCityName(city), items, StorageName(project),
+            StorageConditionRules.Health(city, project), StorageStatus(world, city, project));
+    }
+
     public string FormatFacilityTooltip(CityData city, ConstructionProjectType projectType)
     {
         var health = StorageConditionRules.Health(city, projectType);

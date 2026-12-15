@@ -393,6 +393,16 @@ public partial class CommandResolver
             new object[] { GetCityName(city, GameLanguage.English), GetInternalAffairsJobName(schedule.JobType, GameLanguage.English) });
     }
 
+    private static int MonthlyConstructionPoints(WorldState world, OfficerData officer, InternalAffairsScheduleData schedule)
+    {
+        if (!IsConstructionProjectJob(schedule.JobType)) return 0;
+        var intelligence = GetEffectiveStat(world, officer, data => data.Intelligence, item => item.IntelligenceBonus, OfficerProgressionStat.Intelligence);
+        var politics = GetEffectiveStat(world, officer, data => data.Politics, item => item.PoliticsBonus, OfficerProgressionStat.Politics);
+        var leadership = GetEffectiveStat(world, officer, data => data.Leadership, item => item.LeadershipBonus, OfficerProgressionStat.Leadership);
+        return ConstructionRules.GetConstructionPoints(politics, intelligence, leadership, schedule.InvestedGold,
+            OfficerProgressionRules.GetInternalAffairsOutputBonus(officer, schedule.JobType));
+    }
+
     public List<CommandResult> ResolveInternalAffairsSchedules()
     {
         var results = new List<CommandResult>();
@@ -404,7 +414,8 @@ public partial class CommandResolver
         var world = _turnManager.World;
         var blocks = new Dictionary<int, (string Code, string Zh, string En)>();
         var blockedPlanKeys = new Dictionary<int, string>();
-        results.AddRange(EnsureAuthorizedPrefectPlans(world, blocks));
+        var aidRequests = new Dictionary<int, ConstructionProjectType>();
+        results.AddRange(EnsureAuthorizedPrefectPlans(world, blocks, aidRequests));
         results.AddRange(TryAutoResumeGoldPausedSchedules(world));
         foreach (var schedule in world.InternalAffairsSchedules.Where(item => item.State == InternalAffairsScheduleState.Active).ToList())
         {
@@ -474,14 +485,55 @@ public partial class CommandResolver
                 continue;
             }
 
-            if (StorageConditionRules.Health(city, schedule.ConstructionProjectType) < 100 &&
-                !ConstructionRules.CanAffordResourceCost(city, StorageConditionRules.Cost(city, schedule.ConstructionProjectType)))
-                monthlyGoldCost = 0;
+            var project = schedule.ConstructionProjectType;
+            var points = MonthlyConstructionPoints(world, officer, schedule);
+            var automatic = schedule.IsAuthorizedPlan && !city.PrefectPlanIsPlayerDirected;
+            var repairing = StorageConditionRules.Health(city, project) < 100;
+            var developing = automatic && schedule.JobType == InternalAffairsJobType.Construction &&
+                ConstructionRules.IsFacilityProject(project) && !repairing;
+            var previousProgress = IsConstructionProjectJob(schedule.JobType)
+                ? ConstructionRules.GetProjectProgress(city, project) : 0;
+            var requiredProgress = developing ? ConstructionRules.GetRequiredPointsForNextLevel(ConstructionRules.GetLevel(city, project)) : 0;
+            var finishing = developing && previousProgress + points >= requiredProgress;
+            if ((repairing || finishing) &&
+                !ConstructionRules.CanAffordResourceCost(city, StorageConditionRules.Cost(city, project)))
+            {
+                var reserve = repairing ? 0 : CityDevelopmentDirectionRules.DevelopmentReserve;
+                var reason = StorageConditionRules.PurchaseBlock(city, project, monthlyGoldCost, reserve);
+                var incoming = finishing && HasIncomingMaterials(world, city, project);
+                if (automatic && reason == null && !incoming && FindShipment(world, city, project, inboundOnly: true) == null)
+                {
+                    foreach (var (_, amount, mode) in StorageConditionRules.Shortfall(city, project))
+                    {
+                        if (amount == 0) continue;
+                        var trade = ExecuteMerchant(world, city, new CommandRequest { MerchantTradeMode = mode, FoodToSend = amount });
+                        trade.IsPlayerRelated = isPlayerRelated;
+                        results.Add(trade);
+                    }
+                }
+                if ((repairing || previousProgress >= requiredProgress) &&
+                    !ConstructionRules.CanAffordResourceCost(city, StorageConditionRules.Cost(city, project)))
+                {
+                    if (schedule.IsAuthorizedPlan)
+                    {
+                        if (automatic && !incoming) aidRequests[city.Id] = project;
+                        if (isPlayerRelated && !incoming)
+                        {
+                            var needed = StorageConditionRules.Cost(city, project);
+                            var operation = repairing ? "維修缺料" : "建設缺少原料";
+                            var operationEn = repairing ? "repair" : "construction";
+                            blocks[city.Id] = (reason?.Code ?? "materials",
+                                $"{GetConstructionProjectName(project, GameLanguage.TraditionalChinese)}{operation}。{reason?.Zh}需木材 {needed.Wood}、金屬 {needed.Metal}、石材 {needed.Stone}，現有 {city.Wood}／{city.Metal}／{city.Stone}。",
+                                $"{GetConstructionProjectName(project, GameLanguage.English)} {operationEn} lacks supplies. {reason?.En} Need wood {needed.Wood}, metal {needed.Metal}, stone {needed.Stone}. Available: {city.Wood}/{city.Metal}/{city.Stone}.");
+                        }
+                        continue;
+                    }
+                    monthlyGoldCost = 0;
+                }
+            }
             city.Gold -= monthlyGoldCost;
 
-            var previousProgress = IsConstructionProjectJob(schedule.JobType)
-                ? ConstructionRules.GetProjectProgress(city, schedule.ConstructionProjectType) : 0;
-            var gains = ApplyInternalAffairsJob(world, city, officer, schedule.JobType, schedule.ConstructionProjectType, schedule.InvestedGold, schedule.TotalMonths);
+            var gains = ApplyInternalAffairsJob(world, city, officer, schedule.JobType, project, schedule.InvestedGold, points);
             if (schedule.IsAuthorizedPlan && isPlayerRelated)
             {
                 if (IsConstructionProjectJob(schedule.JobType) && gains.ConstructionResult.WaitingForMaterials &&
@@ -499,7 +551,10 @@ public partial class CommandResolver
             }
             var completedAtMaximumLevel = IsConstructionProjectJob(schedule.JobType) &&
                                           ConstructionRules.IsAtMaximumLevel(city, schedule.ConstructionProjectType);
-            schedule.RemainingMonths = completedAtMaximumLevel || gains.ConstructionResult.Restored ? 0 : schedule.RemainingMonths - 1;
+            schedule.RemainingMonths = completedAtMaximumLevel || gains.ConstructionResult.Restored ||
+                (developing && gains.ConstructionResult.ValuesGained > 0) ? 0 : schedule.RemainingMonths - 1;
+            if (developing && gains.ConstructionResult.WaitingForMaterials)
+                schedule.RemainingMonths = Math.Max(1, schedule.RemainingMonths);
             if (schedule.IsAuthorizedPlan)
             {
                 city.PrefectPlanJobType = schedule.JobType;
@@ -630,6 +685,7 @@ public partial class CommandResolver
                     : ("officer", "金錢已足夠，但沒有可執行內政的武將，計劃仍在暫停。", "Gold is available, but no officer is available to resume the plan.");
             }
         }
+        DispatchRepairAid(world, aidRequests, blocks, results);
         foreach (var pair in blocks)
         {
             var city = world.GetCity(pair.Key);
@@ -720,7 +776,8 @@ public partial class CommandResolver
         return results;
     }
 
-    private List<CommandResult> EnsureAuthorizedPrefectPlans(WorldState world, Dictionary<int, (string Code, string Zh, string En)> blocks)
+    private List<CommandResult> EnsureAuthorizedPrefectPlans(WorldState world, Dictionary<int, (string Code, string Zh, string En)> blocks,
+        Dictionary<int, ConstructionProjectType> aidRequests)
     {
         var results = new List<CommandResult>();
         var playerFactionId = _turnManager?.GetPlayerFactionId() ?? -1;
@@ -770,6 +827,13 @@ public partial class CommandResolver
             {
                 if (effectiveAuthorizationType == PrefectAuthorizationType.Full)
                     city.DevelopmentDirection = CityDevelopmentDirectionRules.Choose(world, city);
+                var aid = FindRepairAid(world, city);
+                if (aid != null)
+                {
+                    aidRequests[city.Id] = aid.Facility;
+                    if (isPlayerCity) blocks[city.Id] = ("supply", "鄰城餘料不足，未能調集工程材料。", "Nearby cities lack surplus project materials.");
+                    continue;
+                }
                 var plannedJob = ChooseAuthorizedPlanJob(world, city, prefect);
                 if (!plannedJob.HasValue)
                 {
@@ -794,8 +858,8 @@ public partial class CommandResolver
                 city.PrefectPlanConstructionProjectType = IsConstructionProjectJob(plannedJob.Value)
                     ? CityDevelopmentDirectionRules.ChooseConstruction(world, city)
                     : ConstructionProjectType.None;
-                city.PrefectPlanInvestedGold = GetRecommendedInternalAffairsGold(plannedJob.Value, ChooseAuthorizedPlanDuration(city, plannedJob.Value, prefect));
-                city.PrefectPlanTotalMonths = ChooseAuthorizedPlanDuration(city, plannedJob.Value, prefect);
+                city.PrefectPlanTotalMonths = ChooseAuthorizedPlanDuration(city, plannedJob.Value, prefect, city.PrefectPlanConstructionProjectType);
+                city.PrefectPlanInvestedGold = GetRecommendedInternalAffairsGold(plannedJob.Value, city.PrefectPlanTotalMonths);
                 city.PrefectPlanRemainingMonths = city.PrefectPlanTotalMonths;
                 city.PrefectPlanIsPlayerDirected = false;
             }

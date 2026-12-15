@@ -667,13 +667,13 @@ public partial class CommandResolver
         if (city.PrefectAuthorizationType == PrefectAuthorizationType.Full)
         {
             city.DevelopmentDirection = CityDevelopmentDirectionRules.Choose(world, city);
-            var plannedJob = ChooseAuthorizedPlanJob(world, city, prefect);
+            var plannedJob = FindRepairAid(world, city) == null ? ChooseAuthorizedPlanJob(world, city, prefect) : null;
             if (plannedJob.HasValue)
             {
                 city.PrefectPlanJobType = plannedJob.Value;
                 city.PrefectPlanConstructionProjectType = plannedJob.Value == InternalAffairsJobType.Construction
                     ? CityDevelopmentDirectionRules.ChooseConstruction(world, city) : ConstructionProjectType.None;
-                city.PrefectPlanTotalMonths = ChooseAuthorizedPlanDuration(city, plannedJob.Value, prefect);
+                city.PrefectPlanTotalMonths = ChooseAuthorizedPlanDuration(city, plannedJob.Value, prefect, city.PrefectPlanConstructionProjectType);
                 city.PrefectPlanRemainingMonths = city.PrefectPlanTotalMonths;
                 city.PrefectPlanInvestedGold = GetRecommendedInternalAffairsGold(plannedJob.Value, city.PrefectPlanTotalMonths);
                 city.PrefectPlanIsPlayerDirected = false;
@@ -681,13 +681,7 @@ public partial class CommandResolver
             }
         }
 
-        if (city.PrefectAuthorizationType == PrefectAuthorizationType.Half)
-            ClearCityAuthorizedPlan(city);
-
-        if (city.PrefectAuthorizationType == PrefectAuthorizationType.None)
-        {
-            ClearCityAuthorizedPlan(city);
-        }
+        ClearCityAuthorizedPlan(city);
     }
 
     private static void ClearCityPrefectAuthorization(CityData city)
@@ -891,19 +885,17 @@ public partial class CommandResolver
         InternalAffairsJobType jobType,
         ConstructionProjectType constructionProjectType,
         int investedGold,
-        int totalMonths)
+        int constructionPoints)
     {
         var intelligence = GetEffectiveStat(world, officer, data => data.Intelligence, item => item.IntelligenceBonus, OfficerProgressionStat.Intelligence);
         var politics = GetEffectiveStat(world, officer, data => data.Politics, item => item.PoliticsBonus, OfficerProgressionStat.Politics);
         var charm = GetEffectiveStat(world, officer, data => data.Charm, item => item.CharmBonus, OfficerProgressionStat.Charm);
-        var leadership = GetEffectiveStat(world, officer, data => data.Leadership, item => item.LeadershipBonus, OfficerProgressionStat.Leadership);
         var officerBonus = Math.Max(0, (intelligence + politics + charm) / 90);
         var progressionBonus = OfficerProgressionRules.GetInternalAffairsOutputBonus(officer, jobType);
         var monthlyInvestment = investedGold;
         var goldBonus = 1 + Math.Min(4, Math.Max(0, (monthlyInvestment - 50) / 100));
         var primaryGain = 2 + officerBonus + progressionBonus + goldBonus;
         var secondaryGain = 1 + Math.Max(0, progressionBonus / 2);
-        var constructionPoints = ConstructionRules.GetConstructionPoints(politics, intelligence, leadership, monthlyInvestment, progressionBonus);
         if (jobType == InternalAffairsJobType.Manufacturing)
         {
             constructionPoints = ConstructionRules.ApplySiegeWorkshopManufacturingBonus(city, constructionPoints);

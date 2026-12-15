@@ -6,10 +6,24 @@ namespace ThreeKingdom.Core;
 // while normal scheduling, officer availability and costs still apply.
 internal static class CityDevelopmentDirectionRules
 {
+    internal const int DevelopmentReserve = 700;
+
     internal static CityDevelopmentDirection Choose(WorldState world, CityData city)
     {
         if (city.Food < 1800) return CityDevelopmentDirection.Agriculture;
-        if (city.Gold < 700) return CityDevelopmentDirection.Commerce;
+        if (city.Gold < DevelopmentReserve) return CityDevelopmentDirection.Commerce;
+        if (city.Defense < 25) return CityDevelopmentDirection.Fortress;
+        // Finish the first facility across short plans. Excess points carried
+        // into the next level do not justify another expansion by themselves.
+        if (city.GranaryLevel == 0 && city.GranaryProgress > 0)
+            return CityDevelopmentDirection.Agriculture;
+        if (city.SiegeWorkshopLevel == 0 && (city.SiegeWorkshopProgress > 0 ||
+            ResourceRules.GetPreferredDeposit(city)?.Type == StrategicResourceType.Metal))
+            return CityDevelopmentDirection.Workshop;
+        if (WantsStorage(city, MarketProductType.Food, ConstructionProjectType.Granary))
+            return CityDevelopmentDirection.Agriculture;
+        if (city.SiegeWorkshopLevel == 0 && CanBuild(city, ConstructionProjectType.SiegeWorkshop))
+            return CityDevelopmentDirection.Workshop;
         if (city.Defense < 55) return CityDevelopmentDirection.Fortress;
         if (ResourceRules.HasExtractableResource(city) && city.Wood + city.Metal + city.Stone < 300)
             return CityDevelopmentDirection.Resources;
@@ -20,8 +34,8 @@ internal static class CityDevelopmentDirectionRules
 
     internal static ConstructionProjectType ChooseConstruction(WorldState world, CityData city)
     {
-        var repair = StorageConditionRules.Priority(city);
-        if (repair != ConstructionProjectType.None) return repair;
+        var repair = StorageConditionRules.PlanRepair(world, city);
+        if (!repair.Gather && repair.Project != ConstructionProjectType.None) return repair.Project;
         var target = city.DevelopmentDirection switch
         {
             CityDevelopmentDirection.Agriculture => ConstructionProjectType.Granary,
@@ -41,7 +55,24 @@ internal static class CityDevelopmentDirectionRules
 
     internal static bool CanBuild(CityData city, ConstructionProjectType project) =>
         project != ConstructionProjectType.None && !ConstructionRules.IsAtMaximumLevel(city, project) &&
-        ConstructionRules.CanAffordResourceCost(city, StorageConditionRules.Cost(city, project));
+        (ConstructionRules.CanAffordResourceCost(city, StorageConditionRules.Cost(city, project)) ||
+         (ConstructionRules.IsFacilityProject(project) && StorageConditionRules.Health(city, project) == 100 &&
+          !CanGatherMissingMaterials(city, project) &&
+          StorageConditionRules.PurchaseBlock(city, project,
+              InternalAffairsPlanningRules.GetRecommendedInternalAffairsGold(InternalAffairsJobType.Construction, 1), DevelopmentReserve) == null));
+
+    internal static ConstructionProjectType StorageTarget(CityData city) => city.DevelopmentDirection switch
+    {
+        CityDevelopmentDirection.Agriculture when (city.GranaryLevel == 0 && city.GranaryProgress > 0) ||
+            WantsStorage(city, MarketProductType.Food, ConstructionProjectType.Granary) => ConstructionProjectType.Granary,
+        CityDevelopmentDirection.Resources when (city.ResourceDepotLevel == 0 && city.ResourceDepotProgress > 0) ||
+            WantsStorage(city, MarketProductType.Wood, ConstructionProjectType.ResourceDepot) ||
+            WantsStorage(city, MarketProductType.Metal, ConstructionProjectType.ResourceDepot) ||
+            WantsStorage(city, MarketProductType.Stone, ConstructionProjectType.ResourceDepot) => ConstructionProjectType.ResourceDepot,
+        CityDevelopmentDirection.Horses when WantsStorage(city, MarketProductType.Horse, ConstructionProjectType.HorseStable) =>
+            ConstructionProjectType.HorseStable,
+        _ => ConstructionProjectType.None
+    };
 
     internal static bool HasExtractionCapacity(CityData city)
     {

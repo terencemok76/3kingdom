@@ -22,7 +22,7 @@ internal static class InternalAffairsPlanningRules
         var activeConstructionProjects = new HashSet<ConstructionProjectType>(
             world.InternalAffairsSchedules
                 .Where(schedule =>
-                    schedule.State == InternalAffairsScheduleState.Active &&
+                    schedule.State is InternalAffairsScheduleState.Active or InternalAffairsScheduleState.Paused &&
                     schedule.CityId == city.Id &&
                     IsConstructionProjectJob(schedule.JobType))
                 .Select(schedule => schedule.ConstructionProjectType));
@@ -62,17 +62,14 @@ internal static class InternalAffairsPlanningRules
         };
 
         var direction = city.DevelopmentDirection;
-        var storageProject = direction switch
-        {
-            CityDevelopmentDirection.Agriculture when CityDevelopmentDirectionRules.WantsStorage(city, MarketProductType.Food, ConstructionProjectType.Granary) => ConstructionProjectType.Granary,
-            CityDevelopmentDirection.Resources when CityDevelopmentDirectionRules.WantsStorage(city, MarketProductType.Wood, ConstructionProjectType.ResourceDepot) || CityDevelopmentDirectionRules.WantsStorage(city, MarketProductType.Metal, ConstructionProjectType.ResourceDepot) || CityDevelopmentDirectionRules.WantsStorage(city, MarketProductType.Stone, ConstructionProjectType.ResourceDepot) => ConstructionProjectType.ResourceDepot,
-            CityDevelopmentDirection.Horses when CityDevelopmentDirectionRules.WantsStorage(city, MarketProductType.Horse, ConstructionProjectType.HorseStable) => ConstructionProjectType.HorseStable,
-            _ => ConstructionProjectType.None
-        };
+        var storageProject = CityDevelopmentDirectionRules.StorageTarget(city);
+        var repair = StorageConditionRules.PlanRepair(world, city);
         var preferred = direction switch
         {
-            _ when StorageConditionRules.Priority(city) != ConstructionProjectType.None => InternalAffairsJobType.Construction,
+            _ when repair.Gather => InternalAffairsJobType.Extraction,
+            _ when repair.Project != ConstructionProjectType.None => InternalAffairsJobType.Construction,
             _ when CityDevelopmentDirectionRules.CanBuild(city, storageProject) => InternalAffairsJobType.Construction,
+            _ when CityDevelopmentDirectionRules.CanGatherMissingMaterials(city, storageProject) => InternalAffairsJobType.Extraction,
             CityDevelopmentDirection.Agriculture when city.Farm < 100 => InternalAffairsJobType.Farm,
             CityDevelopmentDirection.Commerce when city.Commercial < 100 => InternalAffairsJobType.Commercial,
             CityDevelopmentDirection.Resources when CityDevelopmentDirectionRules.HasExtractionCapacity(city) => InternalAffairsJobType.Extraction,
@@ -114,10 +111,12 @@ internal static class InternalAffairsPlanningRules
     private static bool IsUsefulConstruction(WorldState world, CityData city, HashSet<ConstructionProjectType> activeProjects)
     {
         var project = CityDevelopmentDirectionRules.ChooseConstruction(world, city);
-        return !activeProjects.Contains(project) && CityDevelopmentDirectionRules.CanBuild(city, project);
+        return !activeProjects.Contains(project) && CityDevelopmentDirectionRules.CanBuild(city, project) &&
+            ConstructionRules.CanAffordResourceCost(city, StorageConditionRules.Cost(city, project));
     }
 
-    internal static int ChooseAuthorizedPlanDuration(CityData city, InternalAffairsJobType jobType, OfficerData? prefect = null)
+    internal static int ChooseAuthorizedPlanDuration(CityData city, InternalAffairsJobType jobType, OfficerData? prefect = null,
+        ConstructionProjectType project = ConstructionProjectType.None)
     {
         var politics = prefect?.Politics ?? 50;
         var intelligence = prefect?.Intelligence ?? 50;
@@ -131,7 +130,7 @@ internal static class InternalAffairsPlanningRules
             InternalAffairsJobType.Commercial when city.Commercial < 45 => 4,
             InternalAffairsJobType.Defend when city.Defense < 50 => 4,
             InternalAffairsJobType.WaterControl when city.DisasterPrevention < 35 => 4,
-            InternalAffairsJobType.Construction when StorageConditionRules.Priority(city) != ConstructionProjectType.None => 1,
+            InternalAffairsJobType.Construction when StorageConditionRules.Health(city, project) < 100 => 1,
             InternalAffairsJobType.Construction when GetMissingFacilityCount(city) > 0 => 3,
             InternalAffairsJobType.Defend when leadership >= 75 => 3,
             InternalAffairsJobType.Commercial when politics >= 75 && ambition >= 60 => 3,
