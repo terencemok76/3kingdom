@@ -19,6 +19,9 @@ public class DiplomacyRelationData
     public int TrustFromBToA { get; set; } = 50;
     public int ThreatFromAToB { get; set; }
     public int ThreatFromBToA { get; set; }
+    // Absolute month (year * 12 + month - 1), directional like trust.
+    public int NextSurrenderFromAToB { get; set; }
+    public int NextSurrenderFromBToA { get; set; }
     public int LastUpdatedYear { get; set; }
     public int LastUpdatedMonth { get; set; }
 }

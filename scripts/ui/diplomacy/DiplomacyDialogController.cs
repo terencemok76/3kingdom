@@ -575,6 +575,11 @@ internal sealed class DiplomacyDialogController : FloatingOverlayController
         var targetFactionId = GetSelectedTargetFactionId();
         var targetFaction = _context.TurnManager.World.GetFaction(targetFactionId);
         var targetFactionName = targetFaction != null ? _context.Localization.GetFactionName(_context.TurnManager.World, targetFaction.Id) : "-";
+        if (actionType == DiplomacyActionType.Surrender && SurrenderBlock() is { } block)
+        {
+            _summaryLabel.Text = _context.GetLocalizedResultMessage(block);
+            return;
+        }
         var duration = Math.Max(1, (int)Math.Round(_durationSpinBox?.Value ?? 1));
         var gold = Math.Max(0, (int)Math.Round(_goldSpinBox?.Value ?? 0));
         var food = Math.Max(0, (int)Math.Round(_foodSpinBox?.Value ?? 0));
@@ -629,6 +634,14 @@ internal sealed class DiplomacyDialogController : FloatingOverlayController
             $"{_context.Localization.T("ui.threat_score")}: {threatScore}";
     }
 
+    private CommandResult? SurrenderBlock()
+    {
+        var target = GetSelectedTargetFactionId();
+        if (target <= 0 || _context.TurnManager?.World is not { } world || _context.SelectedCity is not { } city)
+            return null;
+        return _context.CommandResolver?.GetSurrenderScheduleBlock(world, city.OwnerFactionId, target);
+    }
+
     private void UpdateConfirmButtonState()
     {
         if (_confirmButton == null)
@@ -655,7 +668,8 @@ internal sealed class DiplomacyDialogController : FloatingOverlayController
             DiplomacyActionType.Demand => (_goldSpinBox?.Value ?? 0) > 0 || (_foodSpinBox?.Value ?? 0) > 0 || (_horseSpinBox?.Value ?? 0) > 0,
             _ => true
         };
-        _confirmButton.Disabled = !hasOfficer || !hasTarget || !hasRequiredResource;
+        _confirmButton.Disabled = !hasOfficer || !hasTarget || !hasRequiredResource ||
+            (actionType == DiplomacyActionType.Surrender && SurrenderBlock() != null);
     }
 
     private void UpdateInputState()

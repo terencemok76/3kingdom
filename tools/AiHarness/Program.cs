@@ -15,6 +15,12 @@ internal static partial class Program
 
     private static void Main(string[] args)
     {
+        if (args.Contains("--surrender-balance-only", StringComparer.OrdinalIgnoreCase))
+        {
+            RunSurrenderBalanceTests();
+            PrintSummary();
+            return;
+        }
         if (args.Contains("--scenario-economy-only", StringComparer.OrdinalIgnoreCase))
         {
             RunScenarioEconomy();
@@ -339,6 +345,7 @@ internal static partial class Program
         RunSpyAssassinationResolutionTest();
         RunSpyAssassinationDesignatedTargetTest();
         RunSpySowDiscordTest();
+        RunSurrenderBalanceTests();
         RunSpyAssassinationPlayerSuccessionPendingTest();
         RunSpyAssassinationFactionCollapseTest();
         RunAttackResolutionTest();

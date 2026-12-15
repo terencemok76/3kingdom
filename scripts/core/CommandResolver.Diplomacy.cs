@@ -13,6 +13,7 @@ public partial class CommandResolver
     private const int SurrenderHighAmbitionTroopRatioPercent = 30;
     private const int SurrenderHighAmbitionMinimumThreatScore = 90;
     private const int SurrenderedOfficerStartingLoyalty = 60;
+    private const int SurrenderRetryMonths = 3;
     private enum SurrenderEligibilityFailure
     {
         None,
@@ -20,6 +21,8 @@ public partial class CommandResolver
         CityCount,
         ActiveCampaign,
         ActiveAlliance,
+        RetryLater,
+        Frontier,
         TroopRatio,
         Threat,
         HighAmbitionCityCount,
@@ -76,13 +79,9 @@ public partial class CommandResolver
             return LocalizedResult(false, "cmd.diplomacy.break_pact_not_active", GetFactionArgs(targetFaction, GameLanguage.TraditionalChinese), GetFactionArgs(targetFaction, GameLanguage.English));
         }
 
-        var forceSurrenderSuccess = IsDebugSurrenderForceApplicable(world, request.ActorFactionId, targetFaction.Id);
         if (request.DiplomacyActionType == DiplomacyActionType.Surrender &&
-            !forceSurrenderSuccess &&
-            !IsSurrenderEligible(world, request.ActorFactionId, targetFaction.Id))
-        {
-            return GetSurrenderUnavailableResult(world, request.ActorFactionId, targetFaction.Id);
-        }
+            GetSurrenderScheduleBlock(world, request.ActorFactionId, targetFaction.Id) is { } block)
+            return block;
 
         var duration = request.DiplomacyActionType is DiplomacyActionType.Gift or DiplomacyActionType.Demand or DiplomacyActionType.BreakPact or DiplomacyActionType.Surrender
             ? 1
@@ -367,23 +366,26 @@ public partial class CommandResolver
                 : CalculateDiplomacySuccessChance(world, sourceCity, officer, targetFaction, relation, pendingCommand.DiplomacyActionType);
             if (_random.Next(100) >= surrenderChance)
             {
+                var retry = world.Year * 12 + world.Month - 1 + SurrenderRetryMonths;
+                if (relation.FactionAId == pendingCommand.ActorFactionId) relation.NextSurrenderFromAToB = retry;
+                else relation.NextSurrenderFromBToA = retry;
                 relation.RelationScore = Math.Clamp(relation.RelationScore - 12, -100, 100);
                 DiplomacyScoreRules.AdjustTrust(relation, targetFaction.Id, -8);
                 OfficerProgressionRules.AwardDiplomacyExperience(officer, GetDiplomacyExperienceReward(pendingCommand.DiplomacyActionType, success: false));
                 return LocalizedResult(
                     false,
-                    "cmd.diplomacy.failed",
+                    "cmd.diplomacy.surrender_refused",
                     new object[]
                     {
                         GetOfficerDisplayName(officer, GameLanguage.TraditionalChinese),
                         GetDiplomacyActionName(pendingCommand.DiplomacyActionType, GameLanguage.TraditionalChinese),
-                        GetFactionName(targetFaction, GameLanguage.TraditionalChinese)
+                        GetFactionName(targetFaction, GameLanguage.TraditionalChinese), retry / 12, retry % 12 + 1
                     },
                     new object[]
                     {
                         GetOfficerDisplayName(officer, GameLanguage.English),
                         GetDiplomacyActionName(pendingCommand.DiplomacyActionType, GameLanguage.English),
-                        GetFactionName(targetFaction, GameLanguage.English)
+                        GetFactionName(targetFaction, GameLanguage.English), retry / 12, retry % 12 + 1
                     });
             }
 
@@ -502,7 +504,8 @@ public partial class CommandResolver
         var extraPressure = actionType switch
         {
             DiplomacyActionType.Demand => pressureBonus / 120,
-            DiplomacyActionType.Surrender => pressureBonus / 80,
+            DiplomacyActionType.Surrender => Math.Clamp(
+                (FrontierTroops(world, sourceCity.OwnerFactionId, targetFaction.Id) - GetFactionTroopTotal(world, targetFaction.Id)) / 120, 0, 15),
             _ => 0
         };
         var trustBonus = actionType switch
@@ -529,6 +532,26 @@ public partial class CommandResolver
             .Where(city => city.OwnerFactionId == factionId)
             .Sum(city => city.Troops);
     }
+
+    internal CommandResult? GetSurrenderScheduleBlock(WorldState world, int actor, int target)
+    {
+        if (HasPendingSurrender(world, actor, target))
+            return LocalizedResult(false, "cmd.diplomacy.surrender_pending");
+        if (IsDebugSurrenderForceApplicable(world, actor, target) || IsSurrenderEligible(world, actor, target))
+            return null;
+        return GetSurrenderUnavailableResult(world, actor, target);
+    }
+
+    internal static bool HasPendingSurrender(WorldState world, int actor, int target) =>
+        world.PendingCommands.Any(c => c.Type == CommandType.Diplomacy && c.DiplomacyActionType == DiplomacyActionType.Surrender &&
+            c.ActorFactionId == actor && c.TargetFactionId == target);
+
+    private static int FrontierTroops(WorldState world, int actor, int target) =>
+        world.Cities.Where(c => c.OwnerFactionId == actor &&
+            c.ConnectedCityIds.Any(id => world.GetCity(id)?.OwnerFactionId == target)).Sum(c => c.Troops);
+
+    private static int NextSurrenderMonth(DiplomacyRelationData? relation, int actor) =>
+        relation == null ? 0 : relation.FactionAId == actor ? relation.NextSurrenderFromAToB : relation.NextSurrenderFromBToA;
 
     internal static bool IsSurrenderEligible(
         WorldState world,
@@ -583,6 +606,9 @@ public partial class CommandResolver
             return SurrenderEligibilityFailure.ActiveAlliance;
         }
 
+        var relation = world.GetDiplomacyRelation(actorFactionId, targetFactionId);
+        if (NextSurrenderMonth(relation, actorFactionId) > world.Year * 12 + world.Month - 1)
+            return SurrenderEligibilityFailure.RetryLater;
         var actorTroops = GetFactionTroopTotal(world, actorFactionId);
         var targetTroops = GetFactionTroopTotal(world, targetFactionId);
         if (actorTroops <= 0 || targetTroops * 100 > actorTroops * maximumTroopRatioPercent)
@@ -590,7 +616,8 @@ public partial class CommandResolver
             return SurrenderEligibilityFailure.TroopRatio;
         }
 
-        var relation = world.GetDiplomacyRelation(actorFactionId, targetFactionId);
+        if (FrontierTroops(world, actorFactionId, targetFactionId) <= targetTroops)
+            return SurrenderEligibilityFailure.Frontier;
         var threatScore = DiplomacyScoreRules.CalculateThreatScore(world, targetFactionId, actorFactionId, relation);
         if (threatScore < minimumThreatScore)
         {
@@ -627,8 +654,12 @@ public partial class CommandResolver
         var threatScore = DiplomacyScoreRules.CalculateThreatScore(world, targetFactionId, actorFactionId, relation);
         var hasMilitaryIntel = HasSurrenderMilitaryIntel(world, actorFactionId, targetFactionId);
         var failure = GetSurrenderEligibilityFailure(world, actorFactionId, targetFactionId);
+        var retry = NextSurrenderMonth(relation, actorFactionId);
         return failure switch
         {
+            SurrenderEligibilityFailure.RetryLater => LocalizedResult(false, "cmd.diplomacy.surrender_retry",
+                new object[] { retry / 12, retry % 12 + 1 }, new object[] { retry / 12, retry % 12 + 1 }),
+            SurrenderEligibilityFailure.Frontier => LocalizedResult(false, "cmd.diplomacy.surrender_frontier"),
             SurrenderEligibilityFailure.CityCount => LocalizedResult(false, "cmd.diplomacy.surrender_city_count", new object[] { targetCityCount }, new object[] { targetCityCount }),
             SurrenderEligibilityFailure.ActiveCampaign => LocalizedResult(false, "cmd.diplomacy.surrender_active_campaign"),
             SurrenderEligibilityFailure.ActiveAlliance => LocalizedResult(false, "cmd.diplomacy.surrender_active_alliance"),

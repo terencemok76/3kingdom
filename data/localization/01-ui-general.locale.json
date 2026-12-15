@@ -1203,8 +1203,8 @@
 										 "en":  "{0} immediately ends the pact with {1}, lowers relations by 18, and returns them to neutral. Use it only when preparing hostile action."
 									 },
 		"fmt.diplomacy_advice_surrender":  {
-										 "zhHant":  "「{0}」目標為「{1}」，本月派使、月底結算，並非多月條約。對方君主野心 {2}、目前關係 {3}；仍須符合兵力、城市數、威脅感與同盟限制，野心極高者只有瀕臨滅亡時才可能投降。",
-										 "en":  "{0} targets {1}; the envoy is sent this month and resolves at month end, not as a multi-month treaty. Its ruler has Ambition {2} and relation is {3}; military, city-count, threat, and alliance requirements still apply, while highly ambitious rulers surrender only near collapse."
+										 "zhHant":  "向「{1}」{0}，我方接壤城市的駐軍須多於對方全國駐軍。對方君主野心 {2}，雙方關係 {3}。仍須符合城數、兵力比例、威脅感、戰役及同盟限制。月底若遭拒，三個月後才可再試。",
+										 "en":  "{0} against {1} requires more troops on your shared frontier than in all their cities. Ruler ambition is {2} and relations are {3}. City count, troop ratio, threat, campaign and alliance limits apply. After a refusal, wait three months."
 									 },
 		"fmt.diplomacy_advice_chance":  {
 										 "zhHant":  "「{0}」目標為「{1}」，條約期 {2} 月；目前關係 {3}，依使者能力、對方君主、民心與兵力態勢估計成功機率約 {4}%。{5}",

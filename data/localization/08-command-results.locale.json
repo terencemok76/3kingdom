@@ -715,6 +715,22 @@
         "zhHant": "勸降未提出：目標勢力目前正參與戰役。",
         "en": "Surrender not proposed: the target faction is currently in a campaign."
     },
+    "cmd.diplomacy.surrender_pending": {
+        "zhHant": "本月已向該勢力派出勸降使者。",
+        "en": "A surrender envoy has already been sent to this faction this month."
+    },
+    "cmd.diplomacy.surrender_frontier": {
+        "zhHant": "勸降需要兩國接壤，且我方接壤城市的駐軍總數須高於對方全國駐軍。",
+        "en": "You need a shared border and more troops in your bordering cities than the target has in all its cities."
+    },
+    "cmd.diplomacy.surrender_retry": {
+        "zhHant": "該勢力近期拒絕勸降，最快可於 {0} 年 {1} 月再派使者。",
+        "en": "This faction recently refused surrender. Try again in year {0}, month {1}."
+    },
+    "cmd.diplomacy.surrender_refused": {
+        "zhHant": "「{0}」出使「{2}」{1}遭拒，最快可於 {3} 年 {4} 月再試。",
+        "en": "{2} refused the surrender proposal from {0}. Try again in year {3}, month {4}."
+    },
     "cmd.diplomacy.surrender_active_alliance": {
         "zhHant": "勸降未提出：目標勢力目前有有效同盟。",
         "en": "Surrender not proposed: the target faction has an active alliance."

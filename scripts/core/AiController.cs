@@ -1322,6 +1322,7 @@ public class AiController
         var surrenderTargetFactionId = world.Factions
                 .Where(targetFaction => targetFaction.Id != factionId && !targetFaction.IsPlayer)
                 .Select(targetFaction => targetFaction.Id)
+                .Where(targetFactionId => !CommandResolver.HasPendingSurrender(world, factionId, targetFactionId))
                 .Where(targetFactionId => CommandResolver.IsSurrenderEligible(
                     world,
                     factionId,
