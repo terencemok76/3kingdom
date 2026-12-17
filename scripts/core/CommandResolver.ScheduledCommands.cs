@@ -1452,7 +1452,7 @@ public partial class CommandResolver
         // applies equally to player and AI cities, including paused schedules.
         StorageConditionRules.OnCapture(targetCity);
         world.InternalAffairsSchedules.RemoveAll(schedule => schedule.CityId == targetCity.Id);
-        targetCity.OwnerFactionId = sourceCity.OwnerFactionId;
+        targetCity.Capture(sourceCity.OwnerFactionId, world.Year, world.Month);
         ClearCityPrefectAuthorization(targetCity);
         var aiCapturedOfficerResultsAfterVictory = new List<CommandResult>();
         var capturedDefenderOfficerIds = CaptureBattleLoserOfficers(

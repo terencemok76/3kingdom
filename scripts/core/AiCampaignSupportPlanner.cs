@@ -41,6 +41,7 @@ public static class AiCampaignSupportPlanner
             .OrderByDescending(officer => officer!.Intelligence + officer.Charm).ThenBy(officer => officer!.Id).FirstOrDefault();
         if (envoy == null) return null;
 
+        var balance = new BalanceOfPower(world);
         var candidate = world.Cities.Where(city => city.OwnerFactionId > 0 && city.OwnerFactionId != factionId && city.OwnerFactionId != enemyId &&
                 world.GetFaction(city.OwnerFactionId) != null &&
                 !world.ActiveBattleCampaigns.Any(other => other.Id != campaign.Id && other.Stage != CampaignStage.Resolved &&
@@ -74,6 +75,8 @@ public static class AiCampaignSupportPlanner
                            (foodNeed > 0 && (item.IsPlayer ? item.City.Food > 0 : BattleCampaignService.GetAiAidFoodSurplus(item.City) > 0)) ||
                            (goldNeed > 0 && item.City.Gold >= (item.IsPlayer ? 1 : 3)))
             .OrderByDescending(item => troopNeed > 0 && item.CanSendTroops)
+            .ThenByDescending(item => item.Relation is { Status: DiplomacyStatusType.Alliance, RemainingMonths: > 0 } &&
+                balance.Threatens(enemyId, factionId) && balance.Threatens(enemyId, item.City.OwnerFactionId))
             .ThenByDescending(item => item.Relation?.RelationScore ?? 0)
             .ThenBy(item => item.Links).ThenBy(item => item.City.Id).FirstOrDefault();
         if (candidate == null) return null;

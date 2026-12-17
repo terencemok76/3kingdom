@@ -160,8 +160,19 @@ internal static class AiConstructionRules
             return default;
         }
 
+        var plan = faction?.Preparation;
+        if (plan != null && world.GetCity(plan.SourceCityId) is { } staging &&
+            world.CanFactionViewCity(productionCity.OwnerFactionId, plan.TargetCityId) &&
+            world.GetCity(plan.TargetCityId) is { Defense: >= 70 } && staging.RamCount == 0 &&
+            !world.PendingCommands.Any(c => c.ActorFactionId == productionCity.OwnerFactionId &&
+                c.Type == CommandType.Move && c.TargetCityId == staging.Id && c.SiegeEngineAllocation.Ram > 0) &&
+            ChooseBestSiegeEquipmentProductionCity(world, staging, productionCity.OwnerFactionId,
+                ConstructionProjectType.Ram)?.Id == productionCity.Id)
+            return new AiSiegeEquipmentPlan(staging.Id, ConstructionProjectType.Ram);
+
         var chancellor = GetChancellor(world, faction);
         var candidates = productionCity.ConnectedCityIds
+            .Where(id => id != plan?.SourceCityId)
             .Select(world.GetCity)
             .Where(target => target != null && target.OwnerFactionId == productionCity.OwnerFactionId && IsFrontlineCity(world, target))
             .Cast<CityData>()

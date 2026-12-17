@@ -266,6 +266,14 @@ internal static partial class Program
             return;
         }
 
+        if (args.Contains("--staffing-only", StringComparer.OrdinalIgnoreCase))
+        {
+            RunStaffingTests();
+            RunAiCentralAppointmentAssignmentTest();
+            PrintSummary();
+            return;
+        }
+
         if (args.Contains("--caravan-road-only", StringComparer.OrdinalIgnoreCase))
         {
             RunCaravanRoadRiskTest();
@@ -313,6 +321,23 @@ internal static partial class Program
             return;
         }
 
+        if (args.Contains("--preparation-only", StringComparer.OrdinalIgnoreCase))
+        {
+            RunPreparationTests();
+            PrintSummary();
+            return;
+        }
+
+        if (args.Contains("--expansion-only", StringComparer.OrdinalIgnoreCase))
+        {
+            RunExpansionTests();
+            RunAttackSchedulingTest();
+            RunAttackSuccessFlowTest();
+            RunBattleCampaignCityCaptureSettlementTest();
+            PrintSummary();
+            return;
+        }
+
         if (args.Contains("--resource-attack-only", StringComparer.OrdinalIgnoreCase))
         {
             RunAiKnownResourceAttackPriorityTest();
@@ -328,6 +353,8 @@ internal static partial class Program
         RunBattleAiStrategyScoringTest();
         RunBattlePeriodSupplyTest();
         RunBattleEnvironmentForecastTest();
+        RunPreparationTests();
+        RunExpansionTests();
         RunAttackSchedulingTest();
         RunAiKnownResourceAttackPriorityTest();
         RunAiSiegeEquipmentAttackTest();
@@ -347,6 +374,7 @@ internal static partial class Program
         RunMoveTroopAllocationTest();
         RunCaravanRoadRiskTest();
         RunAiCaravanAmbushAutoResolutionTest();
+        RunStaffingTests();
         RunAiReliefTests();
         RunAiMultiCityLogisticsTest();
         RunTestCityOwnerSwitchTest();

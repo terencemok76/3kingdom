@@ -426,6 +426,19 @@ internal static partial class Program
             return (world, campaign);
         }
 
+        var (sharedWorld, sharedCampaign) = Setup(true);
+        sharedWorld.Cities.Add(TestHelpers.City(5, "Third attacker city", 1, 100, 1000, 1000, [], [1]));
+        sharedWorld.Cities.Add(TestHelpers.City(6, "Border ally", 4, 1500, 4000, 4000, [401], [1, 2]));
+        sharedWorld.GetCity(1)!.ConnectedCityIds.Add(6);
+        sharedWorld.GetCity(2)!.ConnectedCityIds.Add(6);
+        sharedWorld.Officers.Add(TestHelpers.Officer(401, "Ally officer", 6));
+        sharedWorld.Factions.Add(TestHelpers.Faction(4, "Ally", false, 401, [401]));
+        sharedWorld.DiplomacyRelations.Add(new DiplomacyRelationData { FactionAId = 2, FactionBId = 4,
+            Status = DiplomacyStatusType.Alliance, RemainingMonths = 5, RelationScore = 60 });
+        var request = AiCampaignSupportPlanner.TryRequestSupport(sharedWorld, sharedCampaign, CampaignBattleSide.Defender);
+        Assert(request?.InvitedFactionId == 4 && request.RequestedTroops > 0,
+            "Prefer a capable ally facing the same attacker", $"invited={request?.InvitedFactionId}");
+
         var (troopWorld, troopCampaign) = Setup(true);
         troopCampaign.DefenderFood = 10000; troopCampaign.DefenderGold = 10000;
         var troopRequest = AiCampaignSupportPlanner.TryRequestSupport(troopWorld, troopCampaign, CampaignBattleSide.Defender);
@@ -2321,6 +2334,7 @@ internal static partial class Program
         Assert(
             campaign.Stage == CampaignStage.Resolved &&
             target.OwnerFactionId == 1 &&
+            target.LastConquerorFactionId == 1 && target.LastConquestMonth == world.Year * 12 + world.Month &&
             !world.InternalAffairsSchedules.Any(schedule => schedule.CityId == target.Id) &&
             capturedIds.OrderBy(id => id).SequenceEqual(new[] { 201, 202 }) &&
             queuedCaptiveIds.SetEquals(capturedIds) &&
@@ -2615,7 +2629,7 @@ internal static partial class Program
     {
         var world = TestHelpers.World();
         var poorTarget = TestHelpers.City(1, "PoorTarget", 1, 1000, 1000, 1200, Array.Empty<int>(), new[] { 2 });
-        var aiSource = TestHelpers.City(2, "AiSource", 2, 1000, 1000, 1400, new[] { 201 }, new[] { 1, 3 });
+        var aiSource = TestHelpers.City(2, "AiSource", 2, 1000, 1000, 3000, new[] { 201 }, new[] { 1, 3 });
         var richTarget = TestHelpers.City(3, "MetalTarget", 1, 1000, 1000, 1200, Array.Empty<int>(), new[] { 2 });
         richTarget.ResourceDeposits.Add(new CityResourceDepositData
         {
@@ -2645,8 +2659,8 @@ internal static partial class Program
         var world = TestHelpers.World();
         var target = TestHelpers.City(1, "FortifiedTarget", 1, 1000, 1000, 1300, new[] { 101 }, new[] { 2 });
         target.Defense = 85;
-        var source = TestHelpers.City(2, "AiSiegeSource", 2, 1000, 1000, 1600, new[] { 201 }, new[] { 1 });
-        source.InfantryTroops = 1500;
+        var source = TestHelpers.City(2, "AiSiegeSource", 2, 1000, 1000, 3400, new[] { 201, 202 }, new[] { 1 });
+        source.InfantryTroops = 3300;
         source.SiegeTroops = 100;
         source.RamCount = 1;
         source.SupplyCartCount = 1;
@@ -2656,8 +2670,9 @@ internal static partial class Program
         defender.Intelligence = 20;
         world.Officers.Add(defender);
         world.Officers.Add(TestHelpers.Officer(201, "A1", source.Id));
+        world.Officers.Add(TestHelpers.Officer(202, "Infantry", source.Id));
         world.Factions.Add(TestHelpers.Faction(1, "Player", true, 101, new[] { 101 }));
-        world.Factions.Add(TestHelpers.Faction(2, "AI", false, 201, new[] { 201 }));
+        world.Factions.Add(TestHelpers.Faction(2, "AI", false, 201, new[] { 201, 202 }));
         world.UpsertCityIntel(2, target.Id, 4);
 
         var services = CreateServices(world);
@@ -3022,7 +3037,8 @@ internal static partial class Program
         Assert(scheduled.Success, "Attack success scheduling", $"success={scheduled.Success}");
         Assert(resolvedResults.Count == 1, "Attack success resolve count", $"count={resolvedResults.Count}");
         var result = resolvedResults.FirstOrDefault() ?? new CommandResult();
-        Assert(targetCity.OwnerFactionId == 1, "Attack success captures city", $"owner={targetCity.OwnerFactionId}");
+        Assert(targetCity.OwnerFactionId == 1 && targetCity.LastConquerorFactionId == 1 &&
+            targetCity.LastConquestMonth == world.Year * 12 + world.Month, "Attack success captures city", $"owner={targetCity.OwnerFactionId}");
         Assert(targetCity.OfficerIds.Contains(101) && targetCity.OfficerIds.Contains(102), "Attack success moves officers into captured city", $"officers={string.Join(',', targetCity.OfficerIds)}");
         Assert(targetCity.Gold >= 600 && targetCity.Food >= 600, "Attack success carries supplies into captured city", $"gold={targetCity.Gold}, food={targetCity.Food}");
         Assert(targetCity.Troops > 0 && targetCity.InfantryTroops > 0, "Attack success leaves garrison allocation", $"troops={targetCity.Troops}, infantry={targetCity.InfantryTroops}, spearman={targetCity.SpearmanTroops}");

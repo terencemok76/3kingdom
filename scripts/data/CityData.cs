@@ -41,6 +41,14 @@ public class CityData
     public string NameEn { get; set; } = string.Empty;
     public string NameZhHant { get; set; } = string.Empty;
     public int OwnerFactionId { get; set; }
+    public int LastConquerorFactionId { get; set; }
+    public int LastConquestMonth { get; set; } = -1;
+
+    internal void Capture(int factionId, int year, int month)
+    {
+        OwnerFactionId = LastConquerorFactionId = factionId;
+        LastConquestMonth = year * 12 + month;
+    }
     // Used only before a city discovers its first strategic resource point.
     // It prevents repeated empty-ground surveys from becoming an infinite roll.
     public int UndiscoveredResourceSurveyAttempts { get; set; }

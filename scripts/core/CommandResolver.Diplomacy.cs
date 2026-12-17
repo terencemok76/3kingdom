@@ -495,7 +495,7 @@ public partial class CommandResolver
         var rankBonus = OfficerProgressionRules.GetDiplomacySuccessBonus(officer);
         var baseChance = actionType switch
         {
-            DiplomacyActionType.Alliance => 42,
+            DiplomacyActionType.Alliance => 42 + new BalanceOfPower(world).AllianceIncentive(sourceCity.OwnerFactionId, targetFaction.Id).Bonus,
             DiplomacyActionType.Truce => 58,
             DiplomacyActionType.Demand => 34,
             DiplomacyActionType.Surrender => 18,

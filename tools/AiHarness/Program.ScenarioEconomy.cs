@@ -40,6 +40,8 @@ internal static partial class Program
         var recruitmentGold = 0;
         var grainGold = 0;
         var giftGold = 0;
+        var preparations = 0;
+        var preparedAttacks = 0;
         var workshop = ConstructionRules.GetResourceCost(ConstructionProjectType.SiegeWorkshop);
         var granary = ConstructionRules.GetResourceCost(ConstructionProjectType.Granary);
         var previous = world.Cities.ToDictionary(c => c.Id, c => (c.Gold, c.Food, c.OwnerFactionId));
@@ -51,7 +53,10 @@ internal static partial class Program
             {
                 foreach (var faction in world.Factions.ToList())
                 {
+                    var previousPlan = faction.Preparation;
                     ai.RunFactionAppointmentDecisions(faction.Id);
+                    var plan = faction.Preparation;
+                    if (plan != null && previousPlan == null) preparations++;
                     foreach (var city in world.Cities.Where(c => c.OwnerFactionId == faction.Id).ToList())
                     {
                         var stock = MarketRules.GetDisplayMerchantStock(city, MarketProductType.Food);
@@ -59,6 +64,9 @@ internal static partial class Program
                         var gold = city.Gold;
                         var price = MarketRules.GetDisplayBuyUnitPrice(city, MarketProductType.Food);
                         ai.RunSingleCityDecision(faction.Id, city.Id);
+                        if (plan?.SourceCityId == city.Id && world.PendingCommands.Any(c => c.Type == CommandType.Attack &&
+                            c.ActorFactionId == faction.Id && c.SourceCityId == city.Id && c.TargetCityId == plan.TargetCityId))
+                            preparedAttacks++;
                         var bought = stock - MarketRules.GetDisplayMerchantStock(city, MarketProductType.Food);
                         if (bought <= 0) continue;
                         if (step <= 12) grainGold += bought * price;
@@ -110,6 +118,7 @@ internal static partial class Program
         Console.WriteLine($"Year1 recruit={recruitmentGold} grain={grainGold} gift={giftGold}");
         Console.WriteLine($"Pacts: allianceMonths={allianceMonths} truceMonths={truceMonths}");
         Console.WriteLine($"Food trades: buys={foodBuys} aboveBaseThreshold={expandedBuys} nonEmergencyBelow100={depleted}");
+        Console.WriteLine($"Prep starts={preparations} attacks={preparedAttacks}");
         Assert(valid, "Monthly balances and storage limits", $"attacks={attacks} ownership changes={changes} events={events}");
         Assert(world.Year == 189 && world.Month == 1 && world.ActiveBattleCampaigns.Count == 0,
             "Five years completed without interactive battles", path);

@@ -834,9 +834,11 @@ internal sealed class DiplomacyDialogController : FloatingOverlayController
         var targetRuler = world.GetOfficer(targetFaction.RulerOfficerId);
         var envoyScore = envoy == null ? 50 : (envoy.Charm + envoy.Politics + envoy.Intelligence) / 3;
         var rulerScore = targetRuler == null ? 50 : (targetRuler.Charm + targetRuler.Politics) / 2;
+        var incentive = actionType == DiplomacyActionType.Alliance
+            ? new BalanceOfPower(world).AllianceIncentive(city.OwnerFactionId, targetFaction.Id) : default;
         var baseChance = actionType switch
         {
-            DiplomacyActionType.Alliance => 42,
+            DiplomacyActionType.Alliance => 42 + incentive.Bonus,
             DiplomacyActionType.Truce => 58,
             DiplomacyActionType.Demand => 34,
             _ => 50
@@ -853,7 +855,9 @@ internal sealed class DiplomacyDialogController : FloatingOverlayController
             : chance >= 45
                 ? localization.T("ui.diplomacy_advice_cautious")
                 : localization.T("ui.diplomacy_advice_unfavorable");
-        return localization.Format("fmt.diplomacy_advice_chance", actionName, targetName, duration, relationScore, chance, assessment);
+        var advice = localization.Format("fmt.diplomacy_advice_chance", actionName, targetName, duration, relationScore, chance, assessment);
+        return incentive.Bonus == 0 ? advice : advice + "\n" + localization.Format("fmt.diplomacy_common_threat",
+            localization.GetFactionName(world, incentive.Threat), incentive.Bonus);
     }
 
     private static int GetFactionTroopTotal(WorldState world, int factionId)

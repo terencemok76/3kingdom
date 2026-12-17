@@ -5,8 +5,18 @@ namespace ThreeKingdom.Data;
 public enum DomesticPolicy { Auto, Balanced, Expansion, Prosperity, Recovery, Defense }
 public enum ForeignPolicy { Auto, Neutral, Assertive, Peaceful }
 
+public sealed class AiPreparationData
+{
+    public int SourceCityId { get; set; }
+    public int TargetCityId { get; set; }
+    public int TargetOwnerId { get; set; }
+    public int StartMonth { get; set; }
+}
+
 public class FactionData
 {
+    public AiPreparationData? Preparation { get; set; }
+    public int NextPreparationMonth { get; set; }
     public DomesticPolicy DomesticPolicy { get; set; }
     public ForeignPolicy ForeignPolicy { get; set; }
     public int Id { get; set; }

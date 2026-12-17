@@ -392,6 +392,14 @@
                                                 "zhHant":  "AI 外交決策：{0}／{1} 對 {2} 提出「{3}」。原因：{4}",
                                                 "en":  "AI diplomacy decision: {0}/{1} proposes {3} to {2}. Reason: {4}"
                                             },
+    "fmt.ai_preparation": {
+        "zhHant": "AI 備戰「{0}」→「{1}」，兵力 {2:N0}／{3:N0}，糧食 {4:N0}／{5:N0}。",
+        "en": "AI preparing {0} → {1}. Troops {2:N0}/{3:N0}, food {4:N0}/{5:N0}."
+    },
+    "fmt.ai_expansion_summary": {
+        "zhHant": " 方針「{0}」，出征後留守 {1:N0} 人，已投入戰線 {2}／{3}。",
+        "en": " {0} policy leaves {1:N0} troops at home. Committed fronts {2}/{3}."
+    },
     "fmt.ai_attack_decision_reason":  {
                                             "zhHant":  "AI 攻擊決策：{0}／{1} 對「{2}」出征，派遣 {3:N0} 兵。原因：{4}",
                                             "en":  "AI attack decision: {0}/{1} attacks \"{2}\" with {3:N0} troops. Reason: {4}"
@@ -428,6 +436,10 @@
                                                 "zhHant":  "本城金 {0:N0} ≥ {1:N0}；關係值 {2} ≤ {3}；勢力兵力優勢 {4:N0}（索貢門檻 +{5:N0}）；索取金 {6:N0}。",
                                                 "en":  "City gold {0:N0} meets {1:N0}; relation {2} is at most {3}; faction troop advantage {4:N0} meets demand threshold +{5:N0}; demand {6:N0} gold."
                                             },
+    "fmt.diplomacy_common_threat": {
+        "zhHant": "兩國同受「{0}」威脅，結盟成功率加成 {1} 個百分點（已計入估算）。",
+        "en": "Both factions face {0}. The estimate includes a {1} percentage point alliance bonus."
+    },
     "fmt.ai_shared_threat": {
         "zhHant": "兩國同與「{0}」接壤。對方有 {1} 城，我方有 {2} 城，提議結盟 {3} 個月。",
         "en": "Both factions border {0}, which holds {1} cities against our {2}. Propose a {3}-month alliance."

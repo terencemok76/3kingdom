@@ -286,7 +286,7 @@ internal static class CampaignSettlementService
             // no internal-affairs schedule may survive the change of faction.
             StorageConditionRules.OnCapture(targetCity);
             world.InternalAffairsSchedules.RemoveAll(schedule => schedule.CityId == targetCity.Id);
-            targetCity.OwnerFactionId = campaign.AttackerFactionId;
+            targetCity.Capture(campaign.AttackerFactionId, world.Year, world.Month);
             foreach (var officerId in targetCity.OfficerIds.ToList())
             {
                 if (world.GetOfficer(officerId) is { } officer)

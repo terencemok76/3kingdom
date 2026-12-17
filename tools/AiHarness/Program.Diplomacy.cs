@@ -35,6 +35,7 @@ internal static partial class Program
 
     private static void RunDefensivePactTests()
     {
+        RunBalanceOfPowerTests();
         foreach (var scenario in new[] { "shared", "aligned", "hostile", "protected", "no envoy" })
         {
             var world = TestHelpers.World(month: 2);

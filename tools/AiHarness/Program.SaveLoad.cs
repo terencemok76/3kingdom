@@ -193,12 +193,18 @@ internal static partial class Program
         var repository = new WorldRepository(refreshOfficerReferenceDataOnLoad: false);
         var savePath = Path.Combine(Path.GetTempPath(), "3kingdom_save_load_test.json");
         world.Factions[0].DomesticPolicy = DomesticPolicy.Recovery;
+        world.Factions[0].Preparation = new AiPreparationData { SourceCityId = 1, TargetCityId = 2, TargetOwnerId = 2, StartMonth = 2492 };
         world.Factions[0].ForeignPolicy = ForeignPolicy.Assertive;
+        sourceCity.Capture(1, 207, 8);
         var saved = repository.SaveGame(savePath, world, "Regression Save", 3);
         var loadedDocument = repository.LoadSaveDocument(savePath);
         var loaded = repository.LoadSavedGame(savePath);
 
         var loadedCity = loaded?.GetCity(1);
+        Assert(loaded?.GetFaction(1)?.Preparation is { SourceCityId: 1, TargetCityId: 2, TargetOwnerId: 2, StartMonth: 2492 },
+            "Preparation survives save and load", savePath);
+        Assert(loadedCity is { LastConquerorFactionId: 1 } && loadedCity.LastConquestMonth == 207 * 12 + 8,
+            "Conquest date survives save and load", savePath);
         Assert(loaded?.GetFaction(1) is { DomesticPolicy: DomesticPolicy.Recovery, ForeignPolicy: ForeignPolicy.Assertive },
             "Faction policy survives save and load", savePath);
         var loadedPending = loaded?.PendingCommands.SingleOrDefault();
