@@ -11,6 +11,18 @@ namespace ThreeKingdom.Core;
 
 public partial class CommandResolver
 {
+    public CommandResult ExecuteSetFactionPolicy(int actorFactionId, int cityId, DomesticPolicy domestic, ForeignPolicy foreign)
+    {
+        if (_turnManager?.World is not { } world) return LocalizedResult(false, "cmd.world_not_initialized");
+        var faction = world.GetFaction(actorFactionId);
+        if (faction == null || actorFactionId <= 0 || world.GetCity(cityId)?.OwnerFactionId != actorFactionId)
+            return LocalizedResult(false, "cmd.city_not_controlled");
+        if (!Enum.IsDefined(domestic) || !Enum.IsDefined(foreign)) return LocalizedResult(false, "policy.invalid");
+        faction.DomesticPolicy = domestic;
+        faction.ForeignPolicy = foreign;
+        return LocalizedResult(true, "policy.saved");
+    }
+
     public CommandResult ExecutePersonnelBonus(int actorFactionId, int cityId, int officerId, int goldAmount, int foodAmount, int itemId = 0)
     {
         if (_turnManager?.World == null)
@@ -362,7 +374,7 @@ public partial class CommandResolver
                 city.PrefectPlanJobType = plannedJob.Value;
                 city.PrefectPlanConstructionProjectType = plannedJob.Value == InternalAffairsJobType.Construction
                     ? CityDevelopmentDirectionRules.ChooseConstruction(world, city) : ConstructionProjectType.None;
-                city.PrefectPlanTotalMonths = ChooseAuthorizedPlanDuration(city, plannedJob.Value, prefect, city.PrefectPlanConstructionProjectType);
+                city.PrefectPlanTotalMonths = CityBudget.PrefectMonths(world, city, plannedJob.Value, prefect, city.PrefectPlanConstructionProjectType);
                 city.PrefectPlanRemainingMonths = city.PrefectPlanTotalMonths;
                 city.PrefectPlanInvestedGold = GetRecommendedInternalAffairsGold(plannedJob.Value, city.PrefectPlanTotalMonths);
                 city.PrefectPlanIsPlayerDirected = false;

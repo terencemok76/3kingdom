@@ -428,6 +428,14 @@
                                                 "zhHant":  "本城金 {0:N0} ≥ {1:N0}；關係值 {2} ≤ {3}；勢力兵力優勢 {4:N0}（索貢門檻 +{5:N0}）；索取金 {6:N0}。",
                                                 "en":  "City gold {0:N0} meets {1:N0}; relation {2} is at most {3}; faction troop advantage {4:N0} meets demand threshold +{5:N0}; demand {6:N0} gold."
                                             },
+    "fmt.ai_shared_threat": {
+        "zhHant": "兩國同與「{0}」接壤。對方有 {1} 城，我方有 {2} 城，提議結盟 {3} 個月。",
+        "en": "Both factions border {0}, which holds {1} cities against our {2}. Propose a {3}-month alliance."
+    },
+    "fmt.ai_defensive_truce": {
+        "zhHant": "鄰國「{0}」有 {1} 城，我方有 {2} 城，暫無合適盟友，提議停戰 {3} 個月。",
+        "en": "{0} holds {1} cities against our {2}. With no suitable ally, propose a {3}-month truce."
+    },
     "fmt.ai_debug_diplomacy_reason_alliance":  {
                                                   "zhHant":  "關係值 {0} ≥ 同盟門檻 {1:N0}，且目前無有效協議；提議 {2} 個月同盟。",
                                                   "en":  "Relation {0} meets alliance threshold {1:N0}, with no active pact; propose a {2}-month alliance."

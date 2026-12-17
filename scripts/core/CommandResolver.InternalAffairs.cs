@@ -858,7 +858,9 @@ public partial class CommandResolver
                 city.PrefectPlanConstructionProjectType = IsConstructionProjectJob(plannedJob.Value)
                     ? CityDevelopmentDirectionRules.ChooseConstruction(world, city)
                     : ConstructionProjectType.None;
-                city.PrefectPlanTotalMonths = ChooseAuthorizedPlanDuration(city, plannedJob.Value, prefect, city.PrefectPlanConstructionProjectType);
+                city.PrefectPlanTotalMonths = effectiveAuthorizationType == PrefectAuthorizationType.Full
+                    ? CityBudget.PrefectMonths(world, city, plannedJob.Value, prefect, city.PrefectPlanConstructionProjectType)
+                    : ChooseAuthorizedPlanDuration(city, plannedJob.Value, prefect, city.PrefectPlanConstructionProjectType);
                 city.PrefectPlanInvestedGold = GetRecommendedInternalAffairsGold(plannedJob.Value, city.PrefectPlanTotalMonths);
                 city.PrefectPlanRemainingMonths = city.PrefectPlanTotalMonths;
                 city.PrefectPlanIsPlayerDirected = false;

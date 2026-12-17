@@ -795,7 +795,16 @@ internal sealed class DiplomacyDialogController : FloatingOverlayController
         var food = Math.Max(0, (int)Math.Round(_foodSpinBox?.Value ?? 0));
         var horses = Math.Max(0, (int)Math.Round(_horseSpinBox?.Value ?? 0));
 
-        return actionType switch
+        var policy = FactionPolicyRules.Resolve(world, city.OwnerFactionId);
+        var stance = localization.T($"policy.{policy.Foreign}");
+        var guidance = actionType switch
+        {
+            DiplomacyActionType.Alliance => localization.Format("policy.alliance", stance, policy.AllianceRelation, relationScore),
+            DiplomacyActionType.Truce => localization.Format("policy.truce", stance, policy.TruceGap),
+            DiplomacyActionType.Demand => localization.Format("policy.demand", stance, policy.DemandAdvantage),
+            _ => string.Empty
+        };
+        var advice = actionType switch
         {
             DiplomacyActionType.Gift => localization.Format("fmt.diplomacy_advice_gift", actionName, targetName, gold, food, horses),
             DiplomacyActionType.BreakPact => localization.Format("fmt.diplomacy_advice_break_pact", actionName, targetName),
@@ -807,6 +816,7 @@ internal sealed class DiplomacyDialogController : FloatingOverlayController
                 relationScore),
             _ => BuildDiplomacyChanceAdvice(world, city, targetFaction, relationScore, actionType, actionName, targetName, duration, localization)
         };
+        return guidance.Length == 0 ? advice : $"{guidance}\n{advice}";
     }
 
     private string BuildDiplomacyChanceAdvice(

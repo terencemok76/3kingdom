@@ -22,6 +22,20 @@ internal static class CityDevelopmentDirectionRules
             return CityDevelopmentDirection.Workshop;
         if (WantsStorage(city, MarketProductType.Food, ConstructionProjectType.Granary))
             return CityDevelopmentDirection.Agriculture;
+        switch (FactionPolicyRules.Resolve(world, city.OwnerFactionId).Domestic)
+        {
+            case DomesticPolicy.Prosperity when city.Commercial < 85:
+                return CityDevelopmentDirection.Commerce;
+            case DomesticPolicy.Recovery when city.Farm < 85:
+                return CityDevelopmentDirection.Agriculture;
+            case DomesticPolicy.Defense when city.Defense < 85 && city.Stone >= 2:
+                return CityDevelopmentDirection.Fortress;
+            case DomesticPolicy.Expansion when city.Horses > 0 && city.HorsePastureLevel == 0 &&
+                CanBuild(city, ConstructionProjectType.HorsePasture):
+                return CityDevelopmentDirection.Horses;
+            case DomesticPolicy.Expansion when city.SiegeWorkshopLevel == 0:
+                return CityDevelopmentDirection.Workshop;
+        }
         if (city.SiegeWorkshopLevel == 0 && CanBuild(city, ConstructionProjectType.SiegeWorkshop))
             return CityDevelopmentDirection.Workshop;
         if (city.Defense < 55) return CityDevelopmentDirection.Fortress;

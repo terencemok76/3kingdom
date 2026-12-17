@@ -366,6 +366,9 @@ internal sealed class MoveDialogController : FloatingOverlayController
             _context.Localization.T(riskKey),
             risk.EncounterChancePercent,
             CaravanRoadRiskRules.MinimumEscortTroops);
+        var policy = FactionPolicyRules.Resolve(_context.TurnManager.World, _context.SelectedCity.OwnerFactionId);
+        _roadRiskLabel.Text += "\n" + _context.Localization.Format("policy.reserves",
+            _context.Localization.T($"policy.{policy.Domestic}"), policy.GoldReserve, policy.FoodReserve, policy.Garrison);
         _roadRiskLabel.Visible = true;
     }
 

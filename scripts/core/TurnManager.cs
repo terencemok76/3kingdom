@@ -80,6 +80,7 @@ public class OfficerEscapeEvent
 public class TurnManager
 {
     private const int MonthlyUpkeepDivisor = 40;
+    internal static int MonthlyTroopUpkeep(int troops) => troops / MonthlyUpkeepDivisor;
     private const double BaseHorseBirthRate = 0.10;
     private const double BaseDisasterChance = 0.08;
     private const double BaseBumperHarvestChance = 0.05;
@@ -301,7 +302,7 @@ public class TurnManager
                 }
             }
 
-            var upkeep = city.Troops / MonthlyUpkeepDivisor;
+            var upkeep = MonthlyTroopUpkeep(city.Troops);
             monthlyFoodUpkeep[city.Id] = upkeep;
             city.Food -= upkeep;
 

@@ -381,9 +381,15 @@ internal sealed class PrefectAuthorizationDialogController : FloatingOverlayCont
         var currentPlanSourceText = city.PrefectPlanRemainingMonths > 0
             ? GetPlanSourceDisplayName(city.PrefectPlanIsPlayerDirected)
             : _context.Localization.T("ui.none");
-        var pendingDirectionText = GetSelectedAuthorizationType() == PrefectAuthorizationType.Half && _directionOption != null
-            ? GetDirectionName((CityDevelopmentDirection)_directionOption.GetSelectedMetadata().AsInt32())
-            : _context.Localization.T("ui.none");
+        var pendingDirectionText = GetSelectedAuthorizationType() switch
+        {
+            PrefectAuthorizationType.Half when _directionOption != null =>
+                GetDirectionName((CityDevelopmentDirection)_directionOption.GetSelectedMetadata().AsInt32()),
+            PrefectAuthorizationType.Full => _context.Localization.Format("policy.next",
+                _context.Localization.T($"policy.{FactionPolicyRules.Resolve(world, city.OwnerFactionId).Domestic}"),
+                GetDirectionName(CityDevelopmentDirectionRules.Choose(world, city))),
+            _ => _context.Localization.T("ui.none")
+        };
 
         _summaryLabel.Text =
             $"{_context.Localization.T("ui.prefect_authorization_prefect")}: {prefectName}\n" +

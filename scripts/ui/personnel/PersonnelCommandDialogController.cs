@@ -1,4 +1,6 @@
 using Godot;
+using ThreeKingdom.Core;
+using ThreeKingdom.Data;
 
 namespace ThreeKingdom.UI;
 
@@ -15,9 +17,14 @@ internal sealed class PersonnelCommandDialogController : FloatingOverlayControll
     private readonly System.Action _showPrisonerManagementDialog;
 
     private OptionButton? _commandOption;
+    private VBoxContainer _policyPanel = null!;
+    private OptionButton _domestic = null!;
+    private OptionButton _foreign = null!;
+    private const string PolicyCommand = "command.personnel.faction_policy";
     private Button? _confirmButton;
     private bool _signalsConnected;
-    protected override Vector2 MinimumOverlaySize => new(440.0f, 150.0f);
+    protected override Vector2 MinimumOverlaySize => _policyPanel?.Visible == true ? new(520, 420) : new(440, 150);
+    protected override bool AutoFitOverlayHeight => true;
 
     public PersonnelCommandDialogController(
         PersonnelUiContext context,
@@ -57,7 +64,8 @@ internal sealed class PersonnelCommandDialogController : FloatingOverlayControll
         }
 
         RefreshText();
-        PopulateOptions();
+        _commandOption?.Select(0);
+        UpdatePolicyPanel();
         ShowOverlay();
     }
 
@@ -77,11 +85,18 @@ internal sealed class PersonnelCommandDialogController : FloatingOverlayControll
         }
 
         RefreshCommandOptionTexts();
+        UpdatePolicyPanel();
     }
 
     protected override void OnOverlayContentReady(VBoxContainer root)
     {
-        _commandOption = root.GetNodeOrNull<OptionButton>("CommandOption");
+        _commandOption = root.GetNode<OptionButton>("CommandOption");
+        _policyPanel = root.GetNode<VBoxContainer>("Policy");
+        _domestic = _policyPanel.GetNode<OptionButton>("Domestic");
+        _foreign = _policyPanel.GetNode<OptionButton>("Foreign");
+        _commandOption.ItemSelected += _ => UpdatePolicyPanel();
+        _domestic.ItemSelected += _ => PreviewPolicy();
+        _foreign.ItemSelected += _ => PreviewPolicy();
         _confirmButton = root.GetNodeOrNull<Button>("ConfirmRow/ConfirmButton");
         if (_confirmButton != null)
         {
@@ -106,6 +121,7 @@ internal sealed class PersonnelCommandDialogController : FloatingOverlayControll
         AddOption("command.personnel.assign_title");
         AddOption("command.personnel.change_ruler");
         AddOption("command.personnel.prefect_authorization");
+        AddOption(PolicyCommand);
         AddOption("command.personnel.fire_officer");
         AddOption("command.personnel.request_item");
         AddOption("command.personnel.hire_officer");
@@ -152,6 +168,43 @@ internal sealed class PersonnelCommandDialogController : FloatingOverlayControll
         }
     }
 
+    private void UpdatePolicyPanel()
+    {
+        var turn = _context.TurnManager;
+        var loc = _context.Localization;
+        if (_commandOption == null || loc == null || _confirmButton == null) return;
+        var selected = _commandOption.Selected >= 0 && _commandOption.GetSelectedMetadata().AsString() == PolicyCommand;
+        _policyPanel.Visible = selected;
+        _confirmButton.Text = loc.T(selected ? "policy.apply" : "ui.confirm_personnel");
+        var faction = turn?.World?.GetFaction(turn.GetPlayerFactionId());
+        _confirmButton.Disabled = selected && (faction == null || _context.SelectedCity?.OwnerFactionId != faction.Id);
+        if (selected && faction != null)
+        {
+            _policyPanel.GetNode<Label>("DomesticLabel").Text = loc.T("policy.domestic");
+            _policyPanel.GetNode<Label>("ForeignLabel").Text = loc.T("policy.foreign");
+            _domestic.Clear();
+            _foreign.Clear();
+            foreach (var item in System.Enum.GetValues<DomesticPolicy>()) _domestic.AddItem(loc.T($"policy.{item}"), (int)item);
+            foreach (var item in System.Enum.GetValues<ForeignPolicy>()) _foreign.AddItem(loc.T($"policy.{item}"), (int)item);
+            _domestic.Select(_domestic.GetItemIndex((int)faction.DomesticPolicy));
+            _foreign.Select(_foreign.GetItemIndex((int)faction.ForeignPolicy));
+            PreviewPolicy();
+        }
+        UpdateOverlayLayoutNow();
+    }
+
+    private void PreviewPolicy()
+    {
+        var turn = _context.TurnManager;
+        if (turn?.World == null || _context.Localization is not { } loc) return;
+        var policy = FactionPolicyRules.Resolve(turn.World, turn.GetPlayerFactionId(),
+            (DomesticPolicy)_domestic.GetSelectedId(), (ForeignPolicy)_foreign.GetSelectedId());
+        _policyPanel.GetNode<Label>("Preview").Text = loc.Format("policy.preview",
+            loc.T($"policy.{policy.Domestic}"), loc.T($"policy.{policy.Foreign}"), loc.T($"policy.focus.{policy.Domestic}"),
+            policy.GoldReserve, policy.FoodReserve, policy.Garrison, policy.AllianceRelation, policy.TruceGap, policy.DemandAdvantage);
+        Callable.From(UpdateOverlayLayoutNow).CallDeferred();
+    }
+
     private void OnConfirmPressed()
     {
         if (_context.Localization == null || _commandOption == null)
@@ -169,6 +222,14 @@ internal sealed class PersonnelCommandDialogController : FloatingOverlayControll
     {
         switch (commandKey)
         {
+            case PolicyCommand:
+                if (_context.TurnManager is not { } turn || _context.CommandResolver is not { } resolver ||
+                    _context.SelectedCity is not { } city || _context.Localization is not { } loc) return;
+                var result = resolver.ExecuteSetFactionPolicy(turn.GetPlayerFactionId(), city.Id,
+                    (DomesticPolicy)_domestic.GetSelectedId(), (ForeignPolicy)_foreign.GetSelectedId());
+                _context.AddLog(loc.IsTraditionalChinese ? result.MessageZhHant : result.MessageEn, isPlayerRelated: true);
+                if (result.Success) Hide();
+                return;
             case "command.personnel.give_bonus":
                 _showBonusDialog();
                 return;

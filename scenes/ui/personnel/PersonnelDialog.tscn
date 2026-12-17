@@ -145,6 +145,27 @@ text = "Command"
 layout_mode = 2
 size_flags_horizontal = 3
 
+[node name="Policy" type="VBoxContainer" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot"]
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="DomesticLabel" type="Label" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot/Policy"]
+layout_mode = 2
+
+[node name="Domestic" type="OptionButton" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot/Policy"]
+layout_mode = 2
+
+[node name="ForeignLabel" type="Label" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot/Policy"]
+layout_mode = 2
+
+[node name="Foreign" type="OptionButton" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot/Policy"]
+layout_mode = 2
+
+[node name="Preview" type="Label" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot/Policy"]
+layout_mode = 2
+autowrap_mode = 2
+
 [node name="ConfirmRow" type="HBoxContainer" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot"]
 layout_mode = 2
 alignment = 1

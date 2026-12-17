@@ -191,6 +191,74 @@ internal static partial class Program
             $"scheduled={scheduled.Success}, override={pending.DefenderBattlePlanOverride}, stage={campaign.Stage}");
     }
 
+    private static void RunAiReliefTests()
+    {
+        foreach (var troops in new[] { 1998, 1999 })
+        {
+            var border = TestHelpers.World();
+            border.Cities.Add(TestHelpers.City(1, "Border", 1, 2000, 5000, troops, [101], [2]));
+            border.Cities.Add(TestHelpers.City(2, "Neighbor", 2, 1000, 1000, 300, [201], [1]));
+            border.Officers.Add(TestHelpers.Officer(101, "Ruler", 1));
+            border.Officers.Add(TestHelpers.Officer(201, "Neighbor", 2));
+            border.Factions.Add(TestHelpers.Faction(1, "AI", false, 101, [101]));
+            border.Factions.Add(TestHelpers.Faction(2, "Neighbor", false, 201, [201]));
+            border.UpsertCityIntel(1, 2, 2);
+            CreateServices(border).Ai.RunSingleCityDecision(1, 1);
+            var attack = border.PendingCommands.SingleOrDefault(c => c.Type == CommandType.Attack);
+            Assert(troops == 1998 ? attack == null : attack?.TroopsToSend == 999,
+                "Expansion leaves minimum garrison", $"troops={troops}, sent={attack?.TroopsToSend}");
+        }
+
+        var world = TestHelpers.World();
+        var source = TestHelpers.City(1, "Depot", 1, 150, 600, 1100, [], [2]);
+        var target = TestHelpers.City(2, "Outpost", 1, 0, 0, 0, [], [1]);
+        source.Wood = 900;
+        target.Wood = 460;
+        source.Horses = 51;
+        target.Horses = 50;
+        world.Cities.AddRange([source, target]);
+        world.Factions.Add(TestHelpers.Faction(1, "AI", false, 0, []));
+        var services = CreateServices(world);
+        services.Ai.RunSingleCityDecision(1, 1);
+        var move = world.PendingCommands.Single(c => c.Type == CommandType.Move);
+        Assert(move.TroopsToSend == 100 && move.GoldToSend == 50 && move.FoodToSend == 100,
+            "Depot retains minimum stocks", $"{move.TroopsToSend}/{move.GoldToSend}/{move.FoodToSend}");
+        Assert(move.WoodToSend == 40 && move.HorsesToSend == 0, "Storage limit and tiny gap",
+            $"wood={move.WoodToSend}, horses={move.HorsesToSend}");
+
+        world = TestHelpers.World();
+        world.Cities.Add(TestHelpers.City(1, "Depot", 1, 500, 1000, 1800, [], [2, 3]));
+        world.Cities.Add(TestHelpers.City(2, "Border", 1, 500, 1000, 1200, [], [1, 4]));
+        world.Cities.Add(TestHelpers.City(3, "Outpost", 1, 500, 1000, 200, [], [1]));
+        world.Cities.Add(TestHelpers.City(4, "Enemy", 2, 500, 1000, 1200, [], [2]));
+        world.Factions.Add(TestHelpers.Faction(1, "AI", false, 0, []));
+        world.Factions.Add(TestHelpers.Faction(2, "Enemy", false, 0, []));
+        services = CreateServices(world);
+        services.Ai.RunSingleCityDecision(1, 1);
+        move = world.PendingCommands.Single(c => c.Type == CommandType.Move);
+        Assert(move.TargetCityId == 3 && move.TroopsToSend == 800, "Fill deficient garrison before routine border delivery",
+            $"target={move.TargetCityId}, troops={move.TroopsToSend}");
+
+        world = TestHelpers.World();
+        world.Cities.Add(TestHelpers.City(1, "Capital", 1, 900, 1000, 2200, [101, 102, 103], [2]));
+        world.Cities.Add(TestHelpers.City(2, "Vacant", 1, 500, 1000, 2200, [], [1, 3]));
+        world.Cities.Add(TestHelpers.City(3, "Second", 1, 700, 1000, 2200, [104, 105], [2]));
+        world.Factions.Add(TestHelpers.Faction(1, "AI", false, 101, [101, 102, 103, 104, 105]));
+        foreach (var city in world.Cities)
+            foreach (var id in city.OfficerIds)
+                world.Officers.Add(TestHelpers.Officer(id, $"Officer{id}", city.Id));
+        OfficerAppointmentRules.AddAppointment(world.GetOfficer(102)!, OfficerAppointmentRules.Governor);
+        services = CreateServices(world);
+        services.Ai.RunSingleCityDecision(1, 1);
+        services.Ai.RunSingleCityDecision(1, 3);
+        var orders = world.PendingCommands.Where(c => c.Type == CommandType.Move && c.TargetCityId == 2).ToList();
+        Assert(orders.Count == 1 && orders[0].GoldToSend == 200 && orders[0].OfficerIds.SequenceEqual(new[] { 103 }),
+            "One relief officer and half the gold gap, no duplicate delivery", $"orders={orders.Count}");
+        services.Resolver.ResolvePendingCommand(orders.First());
+        Assert(world.GetCity(2)!.OfficerIds.Contains(103) && !world.GetCity(1)!.OfficerIds.Contains(103) &&
+            world.GetOfficer(103)!.CityId == 2, "Relief officer arrives through normal move", $"city={world.GetOfficer(103)!.CityId}");
+    }
+
     private static void RunAiMultiCityLogisticsTest()
     {
         var world = TestHelpers.World();
@@ -236,10 +304,74 @@ internal static partial class Program
             $"switched={switched}, owner={city.OwnerFactionId}, previous={previousFactionId}, next={nextFactionId}, schedules={world.InternalAffairsSchedules.Count}");
     }
 
+    private static void RunCityBudgetTests()
+    {
+        var world = TestHelpers.World(month: 3);
+        var city = TestHelpers.City(1, "Budget", 1, 800, 1400, 1500, [101], []);
+        world.Cities.Add(city);
+        world.Officers.Add(TestHelpers.Officer(101, "Ruler", 1));
+        world.Factions.Add(TestHelpers.Faction(1, "AI", false, 101, [101]));
+        CityBudget Budget(DomesticPolicy style) => CityBudget.Calculate(world, city, FactionPolicyRules.Resolve(world, 1, style));
+        Assert(Budget(DomesticPolicy.Prosperity).DiscretionaryGold == 320, "March reserves one month", "800 - 400 - 80");
+        world.Month = 4;
+        Assert(Budget(DomesticPolicy.Prosperity).DiscretionaryGold == 0 &&
+            Budget(DomesticPolicy.Expansion).DiscretionaryGold == 220, "April budgets through next tax", "12 months");
+        world.Month = 1;
+        Assert(Budget(DomesticPolicy.Expansion).RecruitCount(city) == 200 &&
+            Budget(DomesticPolicy.Prosperity).RecruitCount(city) == 133 &&
+            Budget(DomesticPolicy.Defense).RecruitCount(city) == 0, "Policy changes affordable recruits", "same starting stock");
+        world.PendingCommands.Add(new PendingCommandData { Type = CommandType.Move, ActorFactionId = 1, SourceCityId = 1,
+            GoldToSend = 200, FoodToSend = 300 });
+        world.InternalAffairsSchedules.Add(new InternalAffairsScheduleData { CityId = 1, IsAuthorizedPlan = true,
+            State = InternalAffairsScheduleState.Active, InvestedGold = 100, TotalMonths = 5, RemainingMonths = 5 });
+        city.PrefectPlanRemainingMonths = 5;
+        city.PrefectPlanInvestedGold = 100;
+        Assert(Budget(DomesticPolicy.Balanced) is { FreeGold: 300, FreeFood: 1100, DiscretionaryGold: 200 },
+            "Outstanding work counted once until April", Budget(DomesticPolicy.Balanced).ToString());
+        world.PendingCommands[0].IsTraveling = true;
+        Assert(Budget(DomesticPolicy.Balanced).FreeGold == 500, "Dispatched cargo already deducted", "no second deduction");
+        world.PendingCommands.Clear();
+        world.InternalAffairsSchedules.Clear();
+        city.PrefectPlanRemainingMonths = 0;
+        city.Food = 500;
+        Assert(Budget(DomesticPolicy.Balanced).RecruitCount(city) == 0, "Normal recruitment preserves grain", "500 food");
+        city.InfantryTroops = 950;
+        Assert(Budget(DomesticPolicy.Balanced).RecruitCount(city) == 50, "Emergency reserve covers only shortfall", "950 + 50");
+        city.InfantryTroops = 1500;
+        // Isolate the merchant from work assignments between the two decisions.
+        city.OfficerIds.Clear();
+        var services = CreateServices(world);
+        city.HasMerchant = true;
+        city.MarketInitialized = true;
+        MarketRules.SetMerchantStock(city, MarketProductType.Food, 4000);
+        city.Gold = 700;
+        world.Factions[0].DomesticPolicy = DomesticPolicy.Balanced;
+        services.Ai.RunSingleCityDecision(1, 1);
+        Assert(city.Gold == 700 && city.Food == 500, "Routine purchase protects reserves", $"gold={city.Gold}");
+        city.Food = 400;
+        services.Ai.RunSingleCityDecision(1, 1);
+        Assert(city.Gold == 0 && city.Food == 500, "Emergency food may draw on reserves", $"gold={city.Gold}");
+
+        foreach (var player in new[] { true, false })
+        {
+            var local = TestHelpers.World();
+            var town = TestHelpers.City(1, "Prefect", 1, 480, 2400, 1500, [101, 102], []);
+            local.Cities.Add(town);
+            local.Factions.Add(TestHelpers.Faction(1, "Local", player, 101, town.OfficerIds));
+            local.Factions[0].DomesticPolicy = DomesticPolicy.Prosperity;
+            local.Officers.Add(TestHelpers.Officer(101, "Lord", 1));
+            local.Officers.Add(TestHelpers.Officer(102, "Governor", 1));
+            OfficerAppointmentRules.AddAppointment(local.GetOfficer(102)!, OfficerAppointmentRules.Governor);
+            var result = CreateServices(local).Resolver.ExecuteAuthorizePrefect(1, 1, PrefectAuthorizationType.Full);
+            Assert(result.Success && town.PrefectPlanTotalMonths == 1 && town.PrefectPlanInvestedGold == 70,
+                $"Short prefect plan player={player}", $"months={town.PrefectPlanTotalMonths}");
+        }
+    }
+
     private static void RunCoreActionsTest()
     {
         var world = TestHelpers.World();
-        world.Cities.Add(TestHelpers.City(2, "CoreCity", 2, 500, 500, 1500, new[] { 201, 202, 203 }, Array.Empty<int>()));
+        world.Cities.Add(TestHelpers.City(2, "CoreCity", 2, 600, 1500, 1500, new[] { 201, 202, 203 }, Array.Empty<int>()));
         world.Officers.Add(TestHelpers.Officer(201, "A1", 2, 70, 80, 75, 70));
         world.Officers.Add(TestHelpers.Officer(202, "A2", 2, 65, 88, 60, 68));
         world.Officers.Add(TestHelpers.Officer(203, "A3", 2, 60, 70, 85, 72));
@@ -258,8 +390,8 @@ internal static partial class Program
         Assert(searchPending == 1, "AI search scheduling", $"pending={searchPending}");
         Assert(city.LastSearchYear == world.Year && city.LastSearchMonth == world.Month, "AI search marked used", $"lastSearch={city.LastSearchYear}/{city.LastSearchMonth}");
         // Search resolves at month end, and internal affairs does not consume resources immediately.
-        var expectedGold = 500 - RecruitRules.GetRecruitGoldCost(TroopType.Infantry, 200);
-        var expectedFood = 500 - RecruitRules.GetRecruitFoodCost(TroopType.Infantry, 200);
+        var expectedGold = 600 - RecruitRules.GetRecruitGoldCost(TroopType.Infantry, 200);
+        var expectedFood = 1500 - RecruitRules.GetRecruitFoodCost(TroopType.Infantry, 200);
         Assert(city.Gold == expectedGold && city.Food == expectedFood, "AI core action immediate costs", $"gold={city.Gold}/{expectedGold}, food={city.Food}/{expectedFood}");
     }
 

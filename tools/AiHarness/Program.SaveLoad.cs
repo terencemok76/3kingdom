@@ -192,11 +192,15 @@ internal static partial class Program
         // is covered by the live-game load path.
         var repository = new WorldRepository(refreshOfficerReferenceDataOnLoad: false);
         var savePath = Path.Combine(Path.GetTempPath(), "3kingdom_save_load_test.json");
+        world.Factions[0].DomesticPolicy = DomesticPolicy.Recovery;
+        world.Factions[0].ForeignPolicy = ForeignPolicy.Assertive;
         var saved = repository.SaveGame(savePath, world, "Regression Save", 3);
         var loadedDocument = repository.LoadSaveDocument(savePath);
         var loaded = repository.LoadSavedGame(savePath);
 
         var loadedCity = loaded?.GetCity(1);
+        Assert(loaded?.GetFaction(1) is { DomesticPolicy: DomesticPolicy.Recovery, ForeignPolicy: ForeignPolicy.Assertive },
+            "Faction policy survives save and load", savePath);
         var loadedPending = loaded?.PendingCommands.SingleOrDefault();
         var loadedRelation = loaded?.GetDiplomacyRelation(1, 2);
         var loadedContribution = loaded?.BattleReports.SingleOrDefault()?.ParticipantContributions.SingleOrDefault();

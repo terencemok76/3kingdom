@@ -15,6 +15,21 @@ internal static partial class Program
 
     private static void Main(string[] args)
     {
+        if (args.Contains("--defensive-pacts-only", StringComparer.OrdinalIgnoreCase))
+        {
+            RunAiAttackTreatyTest();
+            RunDefensivePactTests();
+            RunAiDefensiveDiplomacyTruceTest();
+            RunAiDiplomacyGiftTest();
+            RunAiDiplomacyAllianceTest();
+            RunAiDiplomacyDemandTest();
+            RunAiDiplomacyBreakPactTest();
+            RunDiplomacyGiftScheduleTest();
+            RunDiplomacyDemandScheduleTest();
+            RunDiplomacyBreakPactResolutionTest();
+            PrintSummary();
+            return;
+        }
         if (args.Contains("--surrender-balance-only", StringComparer.OrdinalIgnoreCase))
         {
             RunSurrenderBalanceTests();
@@ -48,6 +63,9 @@ internal static partial class Program
         }
         if (args.Contains("--internal-affairs-planning-only", StringComparer.OrdinalIgnoreCase))
         {
+            RunCityBudgetTests();
+            RunCoreActionsTest();
+            RunFactionPolicyTests();
             RunPrefectDirectionTest();
             RunPrefectBlockedNoticeTest();
             RunStorageConditionTest();
@@ -252,6 +270,8 @@ internal static partial class Program
         {
             RunCaravanRoadRiskTest();
             RunAiCaravanAmbushAutoResolutionTest();
+            RunMoveSchedulingTest();
+            RunAiReliefTests();
             RunAiMultiCityLogisticsTest();
             RunTestCityOwnerSwitchTest();
             RunLongRouteCaravanTest();
@@ -327,11 +347,15 @@ internal static partial class Program
         RunMoveTroopAllocationTest();
         RunCaravanRoadRiskTest();
         RunAiCaravanAmbushAutoResolutionTest();
+        RunAiReliefTests();
         RunAiMultiCityLogisticsTest();
         RunTestCityOwnerSwitchTest();
         RunLongRouteCaravanTest();
         RunLongRouteInterruptionTest();
         RunCoreActionsTest();
+        RunCityBudgetTests();
+        RunFactionPolicyTests();
+        RunDefensivePactTests();
         RunAiDefensiveDiplomacyTruceTest();
         RunAiSpyReconPriorityTest();
         RunAiSpyAssassinationTargetSelectionTest();

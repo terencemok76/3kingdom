@@ -15,6 +15,11 @@ internal static partial class Program
         foreach (var faction in world.Factions) faction.IsPlayer = false;
         world.InteractiveBattlesEnabled = false;
         var (turn, resolver, ai) = CreateServices(world);
+        foreach (var faction in world.Factions)
+        {
+            var policy = FactionPolicyRules.Resolve(world, faction.Id);
+            Console.WriteLine($"Policy {faction.Id} {world.GetOfficer(faction.RulerOfficerId)?.Name} {policy.Domestic}/{policy.Foreign}");
+        }
         Assert(world.Cities.Count == 47 && world.Factions.Count == 10 && world.Officers.Count > 0 &&
             world.Cities.All(c => c.ConnectedCityIds.Count > 0), "Official scenario initialized",
             $"{world.Cities.Count} cities, {world.Factions.Count} factions, {world.Officers.Count} officers");
@@ -22,14 +27,19 @@ internal static partial class Program
         var output = Directory.CreateDirectory(Path.Combine(data, "..", "tmpbuild", "phase5-economy"));
         var path = Path.Combine(output.FullName, $"story1-{DateTime.UtcNow:yyyyMMdd-HHmmss-fff}.csv");
         using var csv = new StreamWriter(path, false, new System.Text.UTF8Encoding(true));
-        csv.WriteLine("月序,年份,月份,城號,城市,勢力號,勢力,金錢,糧食,兵力,馬匹,木材,金屬,石材,農業,商業,防衛,防災,糧倉,馬廄,資源倉庫,馬場,工坊,弓坊,糧倉耐久,馬廄耐久,資源倉庫耐久,金錢淨變化,糧食淨變化,事件,工坊備料足夠,糧倉備料足夠,工坊進度,糧倉進度,在建設施,累計投降勢力數,出發運輸指令,出征指令");
+        csv.WriteLine("月序,年份,月份,城號,城市,勢力號,勢力,金錢,糧食,兵力,馬匹,木材,金屬,石材,農業,商業,防衛,防災,糧倉,馬廄,資源倉庫,馬場,工坊,弓坊,糧倉耐久,馬廄耐久,資源倉庫耐久,金錢淨變化,糧食淨變化,事件,工坊備料足夠,糧倉備料足夠,工坊進度,糧倉進度,在建設施,累計投降勢力數,出發運輸指令,出征指令,駐城武將數");
         var valid = true;
         var attacks = 0;
+        var allianceMonths = 0;
+        var truceMonths = 0;
         var changes = 0;
         var events = 0;
         var foodBuys = 0;
         var expandedBuys = 0;
         var depleted = 0;
+        var recruitmentGold = 0;
+        var grainGold = 0;
+        var giftGold = 0;
         var workshop = ConstructionRules.GetResourceCost(ConstructionProjectType.SiegeWorkshop);
         var granary = ConstructionRules.GetResourceCost(ConstructionProjectType.Granary);
         var previous = world.Cities.ToDictionary(c => c.Id, c => (c.Gold, c.Food, c.OwnerFactionId));
@@ -51,6 +61,7 @@ internal static partial class Program
                         ai.RunSingleCityDecision(faction.Id, city.Id);
                         var bought = stock - MarketRules.GetDisplayMerchantStock(city, MarketProductType.Food);
                         if (bought <= 0) continue;
+                        if (step <= 12) grainGold += bought * price;
                         foodBuys++;
                         if (city.GranaryLevel > 0 && food >= 1250) expandedBuys++;
                         if (gold - bought * price < 100 && food >= 500) depleted++;
@@ -58,12 +69,18 @@ internal static partial class Program
                 }
                 foreach (var order in world.PendingCommands)
                 {
+                    if (step <= 12 && order.Type == CommandType.Recruit)
+                        recruitmentGold += RecruitRules.GetRecruitGoldCost(order.RecruitTroopType, order.TroopsToSend);
+                    if (step <= 12 && order.Type == CommandType.Diplomacy && order.DiplomacyActionType == DiplomacyActionType.Gift)
+                        giftGold += order.GoldToSend;
                     if (order.Type == CommandType.Attack) { attacks++; offensives.Add(order.SourceCityId); }
                     if (order.Type == CommandType.Move && !order.IsTraveling) moves.Add(order.SourceCityId);
                 }
                 turn.ResolvePendingCommands(resolver);
                 turn.AdvanceMonth();
                 events += turn.ApplyMonthlyEconomy().AllCityEvents.Count;
+                allianceMonths += world.DiplomacyRelations.Count(r => r.Status == DiplomacyStatusType.Alliance && r.RemainingMonths > 0);
+                truceMonths += world.DiplomacyRelations.Count(r => r.Status == DiplomacyStatusType.Truce && r.RemainingMonths > 0);
             }
             var surrenders = world.Factions.Count(f => f.SurrenderedToFactionId > 0);
             foreach (var c in world.Cities)
@@ -79,7 +96,7 @@ internal static partial class Program
                     c.SiegeWorkshopProgress, c.GranaryProgress,
                     string.Join("+", world.InternalAffairsSchedules.Where(s => s.CityId == c.Id && s.State == InternalAffairsScheduleState.Active &&
                         s.JobType == InternalAffairsJobType.Construction).Select(s => s.ConstructionProjectType)),
-                    surrenders, moves.Contains(c.Id) ? 1 : 0, offensives.Contains(c.Id) ? 1 : 0));
+                    surrenders, moves.Contains(c.Id) ? 1 : 0, offensives.Contains(c.Id) ? 1 : 0, c.OfficerIds.Count));
                 previous[c.Id] = (c.Gold, c.Food, c.OwnerFactionId);
                 valid &= c.Gold >= 0 && c.Troops >= 0 && Enum.GetValues<MarketProductType>().All(p =>
                     MarketRules.GetAmount(c, p) >= 0 && (step == 0 || MarketRules.GetAmount(c, p) <= MarketRules.GetCapacity(c, p)));
@@ -90,6 +107,8 @@ internal static partial class Program
                 Console.WriteLine($"M{step} cities={owned.Count} factions={owned.Select(c => c.OwnerFactionId).Distinct().Count()} gold={owned.Sum(c => c.Gold)} food={owned.Sum(c => c.Food)} gold<100={owned.Count(c => c.Gold < 100)} emptyFood={owned.Count(c => c.Food == 0)} workshops={owned.Count(c => c.SiegeWorkshopLevel > 0)}");
             }
         }
+        Console.WriteLine($"Year1 recruit={recruitmentGold} grain={grainGold} gift={giftGold}");
+        Console.WriteLine($"Pacts: allianceMonths={allianceMonths} truceMonths={truceMonths}");
         Console.WriteLine($"Food trades: buys={foodBuys} aboveBaseThreshold={expandedBuys} nonEmergencyBelow100={depleted}");
         Assert(valid, "Monthly balances and storage limits", $"attacks={attacks} ownership changes={changes} events={events}");
         Assert(world.Year == 189 && world.Month == 1 && world.ActiveBattleCampaigns.Count == 0,

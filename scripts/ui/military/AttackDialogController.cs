@@ -599,6 +599,14 @@ internal sealed partial class AttackDialogController : FloatingOverlayController
             FormatSiegeEngineSummaryPart(SiegeEngineType.Ladder, siegeEngineAllocation.Ladder, dialogCity.LadderCount)
         });
         _deploymentSummaryLabel.Text = _context.Localization.Format("fmt.attack_deployment_summary", summary, allocation.Total + support.TotalEngineerCount);
+        if (_dialogMode == DialogMode.Attack && _context.TurnManager?.World is { } world)
+        {
+            var policy = FactionPolicyRules.Resolve(world, dialogCity.OwnerFactionId);
+            var remaining = dialogCity.Troops - allocation.Total - support.TotalEngineerCount;
+            if (remaining < policy.Garrison)
+                _deploymentSummaryLabel.Text += "\n" + _context.Localization.Format("policy.garrison",
+                    _context.Localization.T($"policy.{policy.Domestic}"), policy.Garrison, remaining);
+        }
         var requiredEngineers = BattleSupportRules.GetRequiredEngineerCount(support);
         if (requiredEngineers > 0)
         {

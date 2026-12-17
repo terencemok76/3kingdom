@@ -2,8 +2,13 @@ using System.Collections.Generic;
 
 namespace ThreeKingdom.Data;
 
+public enum DomesticPolicy { Auto, Balanced, Expansion, Prosperity, Recovery, Defense }
+public enum ForeignPolicy { Auto, Neutral, Assertive, Peaceful }
+
 public class FactionData
 {
+    public DomesticPolicy DomesticPolicy { get; set; }
+    public ForeignPolicy ForeignPolicy { get; set; }
     public int Id { get; set; }
     public string NameEn { get; set; } = string.Empty;
     public string NameZhHant { get; set; } = string.Empty;

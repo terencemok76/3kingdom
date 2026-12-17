@@ -8,6 +8,10 @@ internal static class RecruitRules
     private const int CostScale = 5;
     private const int PopulationPerRecruit = 20;
 
+    internal static int AffordableInfantry(int gold, int food) => Math.Min(
+        gold * CostScale / GetGoldCostNumerator(TroopType.Infantry),
+        food * CostScale / GetFoodCostNumerator(TroopType.Infantry));
+
     internal static int GetRecruitGoldCost(TroopType troopType, int troopCount)
     {
         return DivideRoundUp(Math.Max(0, troopCount) * GetGoldCostNumerator(troopType), CostScale);

@@ -17,13 +17,10 @@ public class AiController
     private const int MinimumBlindAttackTroopThreshold = 2600;
     private const int MaximumBlindAttackTroopThreshold = 3400;
     private const int BlindSpyTroopThreshold = 1800;
-    private const int DiplomacyThreatTroopGap = 500;
     private const int DiplomacyGiftGoldThreshold = 500;
     private const int DiplomacyGiftAmount = 200;
-    private const int DiplomacyAllianceRelationThreshold = 30;
     private const int DiplomacyDemandGoldThreshold = 300;
     private const int DiplomacyDemandAmount = 200;
-    private const int DiplomacyDemandTroopAdvantage = 1000;
     private const int DiplomacyDemandMaxRelationScore = 15;
     private const int DiplomacySurrenderMaximumCityCount = 3;
     private const int DiplomacySurrenderTroopRatioPercent = 60;
@@ -283,13 +280,17 @@ public class AiController
 
         var availableOfficerIds = GetAvailableOfficerIds(world, city);
 
+        var policy = FactionPolicyRules.Resolve(world, factionId);
         CommandResult? militaryResult = null;
         militaryResult = TryDispatchCampaignReinforcement(world, city, factionId, availableOfficerIds);
+        var diplomacyResult = militaryResult == null
+            ? TrySeekDefensivePact(world, city, factionId, availableOfficerIds) : null;
         var enemyTargetIds = city.ConnectedCityIds
             .Select(world.GetCity)
             .Where(target => target != null && target.OwnerFactionId != factionId)
             .Cast<CityData>()
-            .Where(target => !HasActiveDiplomacyBlock(world, factionId, target.OwnerFactionId))
+            .Where(target => !HasActiveDiplomacyBlock(world, factionId, target.OwnerFactionId) &&
+                !HasOutgoingPact(world, factionId, target.OwnerFactionId))
             .OrderByDescending(target => world.CanFactionViewCity(factionId, target.Id)
                 ? GetKnownResourceAttackBonus(world, factionId, target)
                 : 0)
@@ -331,7 +332,8 @@ public class AiController
             var shouldAttack = canInspectTarget
                 ? city.Troops > target.Troops + attackTroopAdvantageThreshold
                 : city.Troops >= blindAttackTroopThreshold;
-            if (shouldAttack)
+            // Ordinary offensives dispatch half the city. Rebuild the garrison before expanding again.
+            if (shouldAttack && city.Troops - city.Troops / 2 >= policy.Garrison)
             {
                 var deployments = CreateAiAttackDeployments(world, city, availableOfficerIds, city.Troops / 2, siegeEngines);
                 if (deployments.Count == 0)
@@ -386,16 +388,15 @@ public class AiController
 
         if (militaryResult == null && !siegeEquipmentPlan.IsValid)
         {
-            militaryResult = TryIssueFriendlyLogisticsMove(world, city, factionId);
+            militaryResult = TryIssueFriendlyLogisticsMove(world, city, factionId, availableOfficerIds, policy);
         }
 
-        CommandResult? diplomacyResult = null;
-        if (militaryResult == null && !siegeEquipmentPlan.IsValid)
+        if (diplomacyResult == null && militaryResult == null && !siegeEquipmentPlan.IsValid)
         {
-            diplomacyResult = TryIssueDiplomacyCommand(world, city, factionId, availableOfficerIds, defensiveOnly: true);
+            diplomacyResult = TryIssueDiplomacyCommand(world, city, factionId, availableOfficerIds, policy, defensiveOnly: true);
         }
 
-        var merchantResult = TryIssueMarketTrade(city, factionId);
+        var merchantResult = TryIssueMarketTrade(city, factionId, policy);
         var hireResult = TryIssueOfficerHire(world, city, factionId, availableOfficerIds);
 
         CommandResult? spyResult = null;
@@ -406,7 +407,7 @@ public class AiController
 
         if (militaryResult == null && spyResult == null && !siegeEquipmentPlan.IsValid)
         {
-            diplomacyResult ??= TryIssueDiplomacyCommand(world, city, factionId, availableOfficerIds, defensiveOnly: false);
+            diplomacyResult ??= TryIssueDiplomacyCommand(world, city, factionId, availableOfficerIds, policy, defensiveOnly: false);
         }
 
         var coreResults = new System.Collections.Generic.List<CommandResult>();
@@ -418,12 +419,12 @@ public class AiController
         var recruitOfficerId = GetBestOfficerId(world, city, availableOfficerIds, officer => officer.Charm + officer.Leadership);
         var internalAffairsOfficerId = GetBestOfficerId(world, city, availableOfficerIds, officer => officer.Intelligence + officer.Politics + officer.Charm);
         var searchOfficerId = GetBestOfficerId(world, city, availableOfficerIds, officer => officer.Intelligence + officer.Charm);
-        if (city.Troops < 2200 &&
+        if (city.Troops < policy.RecruitmentTarget(city) &&
             recruitOfficerId > 0 &&
             !(city.LastRecruitYear == world.Year && city.LastRecruitMonth == world.Month))
         {
             var recruitTroopType = TroopType.Infantry;
-            var recruitCount = Math.Min(200, RecruitRules.GetMaxRecruitableCount(city, recruitTroopType));
+            var recruitCount = CityBudget.Calculate(world, city, policy).RecruitCount(city);
             if (recruitCount > 0)
             {
             coreResults.Add(_commandResolver.Execute(new CommandRequest
@@ -449,8 +450,11 @@ public class AiController
         }
 
         var cityDevelopmentPlan = AiConstructionRules.ChooseCityDevelopmentPlan(world, city, world.GetFaction(factionId));
-        var internalAffairsJob = ChooseInternalAffairsJob(world, city, cityDevelopmentPlan, siegeEquipmentPlan);
-        if (internalAffairsJob.HasValue && internalAffairsOfficerId > 0)
+        var internalAffairsJob = ChooseInternalAffairsJob(world, city, policy, cityDevelopmentPlan, siegeEquipmentPlan);
+        var developmentFunds = CityBudget.Calculate(world, city, policy).FreeGold - policy.GoldReserve;
+        var monthlyCost = internalAffairsJob.HasValue ?
+            InternalAffairsPlanningRules.GetRecommendedInternalAffairsGold(internalAffairsJob.Value, 1) : 0;
+        if (internalAffairsJob.HasValue && internalAffairsOfficerId > 0 && developmentFunds >= monthlyCost)
         {
             var constructionProjectType = internalAffairsJob.Value switch
             {
@@ -463,7 +467,8 @@ public class AiController
                 cityId,
                 internalAffairsOfficerId,
                 internalAffairsJob.Value,
-                ShouldUseSingleMonthEquipmentMaterialJob(city, internalAffairsJob.Value, siegeEquipmentPlan) ? 1 : 3,
+                ShouldUseSingleMonthEquipmentMaterialJob(city, internalAffairsJob.Value, siegeEquipmentPlan) ? 1 :
+                    Math.Min(3, developmentFunds / monthlyCost),
                 constructionProjectType));
             availableOfficerIds.Remove(internalAffairsOfficerId);
             if (searchOfficerId == internalAffairsOfficerId)
@@ -568,17 +573,16 @@ public class AiController
 
     private CommandResult? TryIssueOfficerHire(WorldState world, CityData city, int factionId, List<int> availableOfficerIds)
     {
-        var outgoingGold = world.PendingCommands.Where(command => command.Type == CommandType.Move && command.SourceCityId == city.Id && !command.IsTraveling)
-            .Sum(command => Math.Max(0, command.GoldToSend));
-        var availableGold = Math.Max(0, city.Gold - outgoingGold);
-        if (_commandResolver == null || availableOfficerIds.Count == 0 || availableGold < AiHireBaseGold + AiHireGoldReserve ||
+        var budget = CityBudget.Calculate(world, city, FactionPolicyRules.Resolve(world, factionId));
+        var hireBudget = Math.Min(budget.FreeGold - AiHireGoldReserve, budget.DiscretionaryGold);
+        if (_commandResolver == null || availableOfficerIds.Count == 0 || hireBudget < AiHireBaseGold ||
             world.PendingCommands.Any(command => command.Type == CommandType.HireOfficer && command.SourceCityId == city.Id))
             return null;
 
         var eligibleCities = city.ConnectedCityIds.Append(city.Id).ToHashSet();
         var reservedTargets = world.PendingCommands.Where(command => command.Type == CommandType.HireOfficer && command.ActorFactionId == factionId)
             .Select(command => command.TargetOfficerId).ToHashSet();
-        var maximumGift = Math.Min(AiHireMaximumGift, availableGold - AiHireBaseGold - AiHireGoldReserve);
+        var maximumGift = Math.Min(AiHireMaximumGift, hireBudget - AiHireBaseGold);
         var candidates = new List<(OfficerData Officer, bool IsFree, int Gift)>();
         foreach (var officer in world.Officers)
         {
@@ -620,7 +624,7 @@ public class AiController
         return result;
     }
 
-    private CommandResult? TryIssueFriendlyLogisticsMove(WorldState world, CityData sourceCity, int factionId)
+    private CommandResult? TryIssueFriendlyLogisticsMove(WorldState world, CityData sourceCity, int factionId, List<int> available, FactionPolicy policy)
     {
         if (_commandResolver == null || world.PendingCommands.Any(command =>
                 command.Type == CommandType.Move && command.ActorFactionId == factionId &&
@@ -629,43 +633,72 @@ public class AiController
             return null;
         }
 
+        var faction = world.GetFaction(factionId);
+        if (faction == null) return null;
+        var reliefOfficer = available.Count < 2 ? null : available.Select(world.GetOfficer).OfType<OfficerData>()
+            .Where(o => o.CityId == sourceCity.Id && faction.OfficerIds.Contains(o.Id) && o.CaptiveFactionId <= 0 &&
+                o.Id != faction.RulerOfficerId && o.Id != faction.ChancellorOfficerId && o.Id != faction.ChiefStrategistOfficerId &&
+                !OfficerAppointmentRules.HasAppointment(o, OfficerAppointmentRules.Governor) &&
+                (o.DeathYear <= 0 || world.Year <= o.DeathYear))
+            .OrderByDescending(ScoreCityPrefectCandidate).ThenBy(o => o.Id).FirstOrDefault();
+        var incoming = world.PendingCommands.Where(c => c.Type == CommandType.Move && c.ActorFactionId == factionId)
+            .ToLookup(c => c.TargetCityId);
+        bool NeedsOfficer(CityData target) => reliefOfficer != null && target.OfficerIds.Count == 0 &&
+            !incoming[target.Id].Any(c => c.OfficerIds.Count > 0);
+        bool NeedsGarrison(CityData target) => sourceCity.Troops >= policy.Garrison + 100 &&
+            target.Troops + incoming[target.Id].Sum(c => c.TroopsToSend) < policy.Garrison;
         var targets = CaravanRouteRules.FindReachableFriendlyCityIds(world, sourceCity.Id, factionId)
             .Select(world.GetCity)
             .Where(target => target != null)
             .Cast<CityData>()
-            .OrderByDescending(target => AiConstructionRules.IsFrontlineCity(world, target))
+            .OrderByDescending(NeedsGarrison)
+            .ThenByDescending(NeedsOfficer)
+            .ThenByDescending(target => AiConstructionRules.IsFrontlineCity(world, target))
+            .ThenByDescending(target => target.Food < policy.FoodReserve || target.Gold < policy.GoldReserve)
             .ThenBy(target => target.Troops)
             .ThenBy(target => target.Food)
             .ThenBy(target => target.Gold)
             .ThenBy(target => target.Id);
 
+        var sourceGold = CityBudget.Calculate(world, sourceCity, policy).FreeGold;
         foreach (var targetCity in targets)
         {
-            var request = BuildFriendlyLogisticsRequest(sourceCity, targetCity, factionId);
+            var request = BuildFriendlyLogisticsRequest(sourceCity, targetCity, factionId,
+                policy, sourceGold, incoming[targetCity.Id], NeedsOfficer(targetCity) ? reliefOfficer : null);
             if (request != null)
             {
-                return _commandResolver.Execute(request);
+                var result = _commandResolver.Execute(request);
+                if (result.Success && request.OfficerIds.Count > 0) available.Remove(request.OfficerIds[0]);
+                return result;
             }
         }
 
         return null;
     }
 
-    private static CommandRequest? BuildFriendlyLogisticsRequest(CityData sourceCity, CityData targetCity, int factionId)
+    private static CommandRequest? BuildFriendlyLogisticsRequest(CityData sourceCity, CityData targetCity, int factionId,
+        FactionPolicy policy, int sourceGold, IEnumerable<PendingCommandData> incoming, OfficerData? reliefOfficer)
     {
-        var movableTroops = Math.Max(0, sourceCity.Troops - BattleCampaignService.MinimumCityGarrison);
-        var troopsToSend = sourceCity.Troops > targetCity.Troops && movableTroops > 0
-            ? Math.Max(1, movableTroops / 2)
-            : 0;
-        var goldToSend = sourceCity.Gold > targetCity.Gold ? sourceCity.Gold / 3 : 0;
-        var foodToSend = sourceCity.Food > targetCity.Food ? sourceCity.Food / 3 : 0;
-        var horsesToSend = sourceCity.Horses > targetCity.Horses ? sourceCity.Horses / 3 : 0;
-        var woodToSend = sourceCity.Wood > targetCity.Wood ? sourceCity.Wood / 3 : 0;
-        var metalToSend = sourceCity.Metal > targetCity.Metal ? sourceCity.Metal / 3 : 0;
-        var stoneToSend = sourceCity.Stone > targetCity.Stone ? sourceCity.Stone / 3 : 0;
+        // Include shipments already on the road. Sending at most half the gap prevents reversing it.
+        static int Balance(int stock, int expected, int reserve, int minimum, int capacity = int.MaxValue)
+        {
+            var amount = Math.Min(Math.Min(stock - reserve, capacity - expected), (stock - expected) / 2);
+            return amount >= minimum ? amount : 0;
+        }
+        int Cargo(MarketProductType type, int enRoute) =>
+            Balance(MarketRules.GetAmount(sourceCity, type), MarketRules.GetAmount(targetCity, type) + enRoute,
+                type == MarketProductType.Food ? policy.FoodReserve : 0, MarketRules.GetTradeLotSize(type), MarketRules.GetCapacity(targetCity, type));
+        var troopsToSend = Balance(sourceCity.Troops, targetCity.Troops + incoming.Sum(c => c.TroopsToSend),
+            policy.Garrison, 100);
+        var goldToSend = Balance(sourceGold, targetCity.Gold + incoming.Sum(c => c.GoldToSend), policy.GoldReserve, 50);
+        var foodToSend = Cargo(MarketProductType.Food, incoming.Sum(c => c.FoodToSend));
+        var horsesToSend = Cargo(MarketProductType.Horse, incoming.Sum(c => c.HorsesToSend));
+        var woodToSend = Cargo(MarketProductType.Wood, incoming.Sum(c => c.WoodToSend));
+        var metalToSend = Cargo(MarketProductType.Metal, incoming.Sum(c => c.MetalToSend));
+        var stoneToSend = Cargo(MarketProductType.Stone, incoming.Sum(c => c.StoneToSend));
 
         if (troopsToSend <= 0 && goldToSend <= 0 && foodToSend <= 0 && horsesToSend <= 0 &&
-            woodToSend <= 0 && metalToSend <= 0 && stoneToSend <= 0)
+            woodToSend <= 0 && metalToSend <= 0 && stoneToSend <= 0 && reliefOfficer == null)
         {
             return null;
         }
@@ -676,6 +709,7 @@ public class AiController
             ActorFactionId = factionId,
             SourceCityId = sourceCity.Id,
             TargetCityId = targetCity.Id,
+            OfficerIds = reliefOfficer == null ? [] : [reliefOfficer.Id],
             TroopsToSend = troopsToSend,
             GoldToSend = goldToSend,
             FoodToSend = foodToSend,
@@ -686,7 +720,7 @@ public class AiController
         };
     }
 
-    private CommandResult? TryIssueMarketTrade(CityData city, int factionId)
+    private CommandResult? TryIssueMarketTrade(CityData city, int factionId, FactionPolicy policy)
     {
         var world = _turnManager?.World;
         if (_commandResolver == null || world == null ||
@@ -705,10 +739,12 @@ public class AiController
         var lotSize = MarketRules.GetTradeLotSize(product);
         var amount = MarketRules.GetAmount(city, product);
         var capacity = MarketRules.GetCapacity(city, product);
-        if (amount < capacity / 4 &&
+        var budget = CityBudget.Calculate(world, city, policy);
+        var buyLimit = Math.Max(1250, policy.FoodReserve);
+        if (budget.FreeFood < buyLimit &&
             MarketRules.GetMerchantStock(city, product) >= lotSize &&
             MarketRules.GetAvailableCapacity(city, product) >= lotSize &&
-            city.Gold >= MarketRules.GetBuyUnitPrice(city, product) * lotSize)
+            (budget.FreeFood < 500 ? budget.FreeGold : budget.DiscretionaryGold) >= MarketRules.GetBuyUnitPrice(city, product) * lotSize)
         {
             return _commandResolver.Execute(new CommandRequest
             {
@@ -720,7 +756,7 @@ public class AiController
             });
         }
 
-        if (amount > capacity * 3 / 4)
+        if (amount > capacity * 3 / 4 && budget.RecruitmentFood >= lotSize)
         {
             return _commandResolver.Execute(new CommandRequest
             {
@@ -1003,6 +1039,7 @@ public class AiController
     private static InternalAffairsJobType? ChooseInternalAffairsJob(
         WorldState world,
         CityData city,
+        FactionPolicy policy,
         AiCityDevelopmentPlan developmentPlan = AiCityDevelopmentPlan.None,
         AiSiegeEquipmentPlan siegeEquipmentPlan = default)
     {
@@ -1016,11 +1053,13 @@ public class AiController
         var canExtractForEquipment = awaitingEquipmentMaterials && ResourceRules.HasExtractableResource(city);
         var canSurveyForEquipment = awaitingEquipmentMaterials && !canExtractForEquipment && ResourceRules.HasSurveyableResource(world, city);
 
+        var focus = policy.Domestic == DomesticPolicy.Balanced ? CityDevelopmentDirection.Balanced :
+            CityDevelopmentDirectionRules.Choose(world, city);
         var candidates = new (InternalAffairsJobType JobType, int Score)[]
         {
-            (InternalAffairsJobType.Farm, city.Farm),
-            (InternalAffairsJobType.Commercial, city.Commercial),
-            (InternalAffairsJobType.Defend, city.Defense),
+            (InternalAffairsJobType.Farm, city.Farm - (focus == CityDevelopmentDirection.Agriculture && city.Farm < 100 ? 20 : 0)),
+            (InternalAffairsJobType.Commercial, city.Commercial - (focus == CityDevelopmentDirection.Commerce && city.Commercial < 100 ? 20 : 0)),
+            (InternalAffairsJobType.Defend, city.Defense - (focus == CityDevelopmentDirection.Fortress && city.Stone >= 2 && city.Defense < 100 ? 20 : 0)),
             (InternalAffairsJobType.WaterControl, city.DisasterPrevention),
             (InternalAffairsJobType.Construction, city.Commercial + city.Defense - (developmentPlan == AiCityDevelopmentPlan.None ? 0 : 30)),
             (InternalAffairsJobType.Manufacturing, siegeEquipmentPlan.IsValid && !AiConstructionRules.HasReadySiegeEquipment(city, siegeEquipmentPlan.ProjectType) && !awaitingEquipmentMaterials ? -40 : int.MaxValue),
@@ -1198,11 +1237,65 @@ public class AiController
                (officer.DefendRank + officer.DisasterPreventionRank + officer.ConstructionRank) * 10;
     }
 
+    private static bool HasOutgoingPact(WorldState world, int actor, int target) =>
+        world.PendingCommands.Any(c => c.Type == CommandType.Diplomacy && c.ActorFactionId == actor &&
+            c.TargetFactionId == target && c.DiplomacyActionType is DiplomacyActionType.Alliance or DiplomacyActionType.Truce);
+
+    // Use ownership and roads to identify a common threat without inspecting unscouted garrisons.
+    private CommandResult? TrySeekDefensivePact(WorldState world, CityData city, int actor, List<int> available)
+    {
+        if (_commandResolver == null || city.OwnerFactionId != actor || available.Count == 0) return null;
+        var envoy = GetBestDiplomacyOfficerId(world, city, actor, available);
+        if (envoy <= 0) return null;
+        var owned = world.Cities.Where(c => c.OwnerFactionId == actor).ToList();
+        if (owned.Count is < 1 or > 3 || world.PendingCommands.Any(c => c.ActorFactionId == actor &&
+            c.Type == CommandType.Diplomacy && c.DiplomacyActionType is DiplomacyActionType.Alliance or DiplomacyActionType.Truce))
+            return null;
+
+        var sizes = world.Cities.Where(c => c.OwnerFactionId > 0).GroupBy(c => c.OwnerFactionId)
+            .ToDictionary(g => g.Key, g => g.Count());
+        bool AlreadyTargeted(int id) => world.PendingCommands.Any(c => c.ActorFactionId == actor &&
+            ((c.Type == CommandType.Attack && world.GetCity(c.TargetCityId)?.OwnerFactionId == id) ||
+             (c.Type == CommandType.Diplomacy && c.TargetFactionId == id)));
+        var threat = owned.SelectMany(c => c.ConnectedCityIds).Select(id => world.GetCity(id)?.OwnerFactionId ?? 0)
+            .Distinct().Where(id => id > 0 && id != actor && sizes[id] >= Math.Max(3, owned.Count * 2) &&
+                !HasActiveDiplomacyBlock(world, actor, id) && !AlreadyTargeted(id))
+            .OrderByDescending(id => sizes[id]).ThenBy(id => id).FirstOrDefault();
+        if (threat == 0) return null;
+
+        var partner = world.Cities.Where(c => c.OwnerFactionId == threat).SelectMany(c => c.ConnectedCityIds)
+            .Select(id => world.GetCity(id)?.OwnerFactionId ?? 0).Distinct()
+            .Where(id => id > 0 && id != actor && id != threat && sizes[id] < sizes[threat] &&
+                !HasActiveDiplomacyBlock(world, actor, id) && !HasActiveDiplomacyBlock(world, threat, id) &&
+                !AlreadyTargeted(id))
+            .Select(id => new { Id = id, Relation = world.GetDiplomacyRelation(actor, id) })
+            .Where(p => (p.Relation?.RelationScore ?? 0) >= 0 && DiplomacyScoreRules.GetTrustScore(p.Relation, actor, p.Id) >= 45)
+            .OrderByDescending(p => p.Relation?.RelationScore ?? 0).ThenByDescending(p => sizes[p.Id])
+            .ThenBy(p => p.Id).FirstOrDefault();
+        var target = partner?.Id ?? threat;
+        var action = partner == null ? DiplomacyActionType.Truce : DiplomacyActionType.Alliance;
+        var duration = partner == null ? 3 : 4;
+        var result = _commandResolver.Execute(new CommandRequest
+        {
+            Type = CommandType.Diplomacy, ActorFactionId = actor, SourceCityId = city.Id, TargetFactionId = target,
+            DiplomacyActionType = action, DurationMonths = duration, OfficerIds = [envoy]
+        });
+        if (result.Success)
+        {
+            available.Remove(envoy);
+            SetDiplomacyDecisionDebug(world, city, actor, target, action,
+                partner == null ? "fmt.ai_defensive_truce" : "fmt.ai_shared_threat",
+                _localization?.GetFactionName(world, threat) ?? threat.ToString(), sizes[threat], owned.Count, duration);
+        }
+        return result;
+    }
+
     private CommandResult? TryIssueDiplomacyCommand(
         WorldState world,
         CityData city,
         int factionId,
         System.Collections.Generic.List<int> availableOfficerIds,
+        FactionPolicy policy,
         bool defensiveOnly)
     {
         if (_commandResolver == null || availableOfficerIds.Count == 0)
@@ -1218,12 +1311,13 @@ public class AiController
 
         var threatenedNeighbor = city.ConnectedCityIds
             .Select(world.GetCity)
-            .Where(target => target != null && target.OwnerFactionId != factionId)
+            .Where(target => target != null && target.OwnerFactionId > 0 && target.OwnerFactionId != factionId &&
+                !HasOutgoingPact(world, factionId, target.OwnerFactionId))
             .Cast<CityData>()
             .Where(target => !HasActiveDiplomacyBlock(world, factionId, target.OwnerFactionId))
             .OrderByDescending(target => target.Troops - city.Troops)
             .FirstOrDefault(target =>
-                target.Troops >= city.Troops + DiplomacyThreatTroopGap ||
+                target.Troops >= city.Troops + policy.TruceGap ||
                 DiplomacyScoreRules.CalculateThreatScore(
                     world,
                     factionId,
@@ -1243,7 +1337,7 @@ public class AiController
                 threatenedNeighbor.Troops,
                 city.Troops,
                 threatenedNeighbor.Troops - city.Troops,
-                DiplomacyThreatTroopGap,
+                policy.TruceGap,
                 3);
             var truceResult = _commandResolver.Execute(new CommandRequest
             {
@@ -1322,7 +1416,8 @@ public class AiController
         var surrenderTargetFactionId = world.Factions
                 .Where(targetFaction => targetFaction.Id != factionId && !targetFaction.IsPlayer)
                 .Select(targetFaction => targetFaction.Id)
-                .Where(targetFactionId => !CommandResolver.HasPendingSurrender(world, factionId, targetFactionId))
+                .Where(targetFactionId => !CommandResolver.HasPendingSurrender(world, factionId, targetFactionId) &&
+                    !HasOutgoingPact(world, factionId, targetFactionId))
                 .Where(targetFactionId => CommandResolver.IsSurrenderEligible(
                     world,
                     factionId,
@@ -1363,10 +1458,11 @@ public class AiController
                     Troops = GetFactionTroopTotal(world, faction.Id)
                 })
                 .Where(item =>
+                    !HasOutgoingPact(world, factionId, item.FactionId) &&
                     (item.Relation == null || item.Relation.RemainingMonths <= 0) &&
                     (item.Relation?.RelationScore ?? 0) <= DiplomacyDemandMaxRelationScore &&
                     DiplomacyScoreRules.CalculateThreatScore(world, item.FactionId, factionId, item.Relation) >= 55 &&
-                    GetFactionTroopTotal(world, factionId) >= item.Troops + DiplomacyDemandTroopAdvantage)
+                    GetFactionTroopTotal(world, factionId) >= item.Troops + policy.DemandAdvantage)
                 .OrderBy(item => item.Relation?.RelationScore ?? 0)
                 .ThenBy(item => item.Troops)
                 .Select(item => item.FactionId)
@@ -1388,7 +1484,7 @@ public class AiController
                     relation?.RelationScore ?? 0,
                     DiplomacyDemandMaxRelationScore,
                     ownTroops - targetTroops,
-                    DiplomacyDemandTroopAdvantage,
+                    policy.DemandAdvantage,
                     Math.Min(DiplomacyDemandAmount, city.Gold));
                 var demandResult = _commandResolver.Execute(new CommandRequest
                 {
@@ -1412,7 +1508,7 @@ public class AiController
 
         var allianceTargetFactionId = world.DiplomacyRelations
             .Where(relation =>
-                relation.RelationScore >= DiplomacyAllianceRelationThreshold &&
+                relation.RelationScore >= policy.AllianceRelation &&
                 DiplomacyScoreRules.GetTrustScore(relation, factionId, relation.FactionAId == factionId ? relation.FactionBId : relation.FactionAId) >= 55 &&
                 relation.RemainingMonths <= 0 &&
                 relation.Status == DiplomacyStatusType.Neutral &&
@@ -1422,6 +1518,7 @@ public class AiController
                 targetFactionId > 0 &&
                 targetFactionId != factionId &&
                 !HasActiveDiplomacyBlock(world, factionId, targetFactionId) &&
+                !HasOutgoingPact(world, factionId, targetFactionId) &&
                 world.GetFaction(targetFactionId) != null &&
                 world.Cities.Any(targetCity => targetCity.OwnerFactionId == targetFactionId));
         if (allianceTargetFactionId > 0)
@@ -1435,7 +1532,7 @@ public class AiController
                 DiplomacyActionType.Alliance,
                 "fmt.ai_debug_diplomacy_reason_alliance",
                 relation?.RelationScore ?? 0,
-                DiplomacyAllianceRelationThreshold,
+                policy.AllianceRelation,
                 4);
             var allianceResult = _commandResolver.Execute(new CommandRequest
             {
@@ -1456,7 +1553,7 @@ public class AiController
             return allianceResult;
         }
 
-        if (city.Gold < DiplomacyGiftGoldThreshold)
+        if (city.Gold < DiplomacyGiftGoldThreshold || CityBudget.Calculate(world, city, policy).DiscretionaryGold < DiplomacyGiftAmount)
         {
             return null;
         }
@@ -1902,10 +1999,12 @@ public class AiController
         if (covertTarget.Officer != null && city.Gold >= 300)
         {
             var affinity = world.GetOfficerAffection(factionId, covertTarget.Officer.Id)?.Score ?? 0;
-            var covertResult = affinity >= 40
+            var cost = affinity >= 40 ? 300 : CommandResolver.OfficerGiftCost;
+            var covertResult = CityBudget.Calculate(world, city, FactionPolicyRules.Resolve(world, factionId)).DiscretionaryGold < cost
+                ? null : affinity >= 40
                 ? _commandResolver.Execute(new CommandRequest { Type = CommandType.Spy, ActorFactionId = factionId, SourceCityId = city.Id, TargetCityId = covertTarget.City.Id, TargetOfficerId = covertTarget.Officer.Id, SpyActionType = SpyActionType.RecruitCovertOfficer, OfficerIds = new System.Collections.Generic.List<int> { spyOfficerId } })
                 : _commandResolver.ScheduleOfficerContact(factionId, city.Id, covertTarget.Officer.Id, spyOfficerId, true);
-            if (covertResult.Success)
+            if (covertResult?.Success == true)
             {
                 availableOfficerIds.Remove(spyOfficerId);
                 return covertResult;

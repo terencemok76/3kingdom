@@ -33,6 +33,57 @@ internal static partial class Program
         }
     }
 
+    private static void RunDefensivePactTests()
+    {
+        foreach (var scenario in new[] { "shared", "aligned", "hostile", "protected", "no envoy" })
+        {
+            var world = TestHelpers.World(month: 2);
+            int[] rear = scenario == "no envoy" ? [] : [102];
+            world.Cities.Add(TestHelpers.City(1, "Rear", 1, 900, 900, 1400, rear, [2]));
+            world.Cities.Add(TestHelpers.City(2, "Border", 1, 2000, 5000, 9000, [101], [1, 3]));
+            world.Cities.Add(TestHelpers.City(3, "Threat", 2, 900, 900, 2000, [201], [2, 4, 5, 6, 7]));
+            for (var id = 4; id <= 6; id++)
+                world.Cities.Add(TestHelpers.City(id, "Interior", 2, 900, 900, 1000, [], [3]));
+            world.Cities.Add(TestHelpers.City(7, "Partner", 3, 900, 900, 1000, [301], [3]));
+            foreach (var city in world.Cities)
+                foreach (var id in city.OfficerIds)
+                    world.Officers.Add(TestHelpers.Officer(id, $"Officer{id}", city.Id, charm: 90));
+            world.Factions.Add(TestHelpers.Faction(1, "Small", false, 101, rear.Append(101).ToArray()));
+            world.Factions.Add(TestHelpers.Faction(2, "Large", false, 201, [201]));
+            world.Factions.Add(TestHelpers.Faction(3, "Third", false, 301, [301]));
+            if (scenario is "aligned" or "protected")
+                world.DiplomacyRelations.Add(new DiplomacyRelationData { FactionAId = scenario == "aligned" ? 2 : 1,
+                    FactionBId = scenario == "aligned" ? 3 : 2, Status = DiplomacyStatusType.Alliance, RemainingMonths = 4 });
+            if (scenario == "hostile")
+                world.DiplomacyRelations.Add(new DiplomacyRelationData { FactionAId = 1, FactionBId = 3, RelationScore = -20 });
+
+            var services = CreateServices(world);
+            services.Ai.RunSingleCityDecision(1, 1);
+            var proposals = world.PendingCommands.Where(c => c.Type == CommandType.Diplomacy &&
+                c.DiplomacyActionType is DiplomacyActionType.Alliance or DiplomacyActionType.Truce).ToList();
+            var alliance = scenario == "shared";
+            Assert(scenario is "protected" or "no envoy" ? proposals.Count == 0 :
+                proposals.Count == 1 && proposals[0].OfficerIds.SequenceEqual(new[] { 102 }) &&
+                proposals[0].TargetFactionId == (alliance ? 3 : 2) && proposals[0].DurationMonths == (alliance ? 4 : 3) &&
+                proposals[0].DiplomacyActionType == (alliance ? DiplomacyActionType.Alliance : DiplomacyActionType.Truce) &&
+                (world.GetDiplomacyRelation(1, proposals[0].TargetFactionId)?.RemainingMonths ?? 0) == 0,
+                $"Rear city diplomacy {scenario}", string.Join(",", proposals.Select(c => $"{c.DiplomacyActionType}/{c.TargetFactionId}/{c.DurationMonths}")));
+            if (scenario is not ("aligned" or "no envoy")) continue;
+            services.Ai.RunSingleCityDecision(1, 2);
+            if (scenario == "no envoy")
+            {
+                // The ruler can lead an attack but cannot serve as an envoy.
+                Assert(world.PendingCommands.Any(c => c.SourceCityId == 2 && c.Type == CommandType.Attack && c.TargetCityId == 3),
+                    "Border can attack without a pending truce", scenario);
+                continue;
+            }
+            Assert(!world.PendingCommands.Any(c => c.SourceCityId == 2 &&
+                ((c.Type == CommandType.Attack && c.TargetCityId == 3) ||
+                 (c.Type == CommandType.Diplomacy && c.TargetFactionId == 2))),
+                "Border respects pending truce", scenario);
+        }
+    }
+
     private static void RunAiDefensiveDiplomacyTruceTest()
     {
         var world = TestHelpers.World();
@@ -58,7 +109,8 @@ internal static partial class Program
     private static void RunAiDiplomacyGiftTest()
     {
         var world = TestHelpers.World();
-        world.Cities.Add(TestHelpers.City(1, "AiRichCity", 1, 800, 800, 900, new[] { 101, 102 }, Array.Empty<int>()));
+        // Keep food in the no-trade range regardless of monthly merchant availability.
+        world.Cities.Add(TestHelpers.City(1, "AiRichCity", 1, 800, 2000, 900, new[] { 101, 102 }, Array.Empty<int>()));
         world.Cities.Add(TestHelpers.City(2, "OtherCity", 2, 1000, 1000, 1100, new[] { 201 }, Array.Empty<int>()));
         world.Officers.Add(TestHelpers.Officer(101, "AiRuler", 1, charm: 80, intelligence: 70));
         world.Officers.Add(TestHelpers.Officer(102, "Diplomat", 1, charm: 95, intelligence: 82));
@@ -94,6 +146,7 @@ internal static partial class Program
             FactionBId = 2,
             Status = DiplomacyStatusType.Neutral,
             RemainingMonths = 0,
+            TrustFromAToB = 55,
             RelationScore = 36
         });
         var services = CreateServices(world);
@@ -111,7 +164,8 @@ internal static partial class Program
     private static void RunAiDiplomacyDemandTest()
     {
         var world = TestHelpers.World();
-        world.Cities.Add(TestHelpers.City(1, "AiCity", 1, 700, 700, 2600, new[] { 101, 102 }, Array.Empty<int>()));
+        // With no border, a 6,400 troop lead gives threat 55, below the surrender threshold.
+        world.Cities.Add(TestHelpers.City(1, "AiCity", 1, 700, 2000, 7200, new[] { 101, 102 }, Array.Empty<int>()));
         world.Cities.Add(TestHelpers.City(2, "WeakTargetCity", 2, 900, 900, 800, new[] { 201 }, Array.Empty<int>()));
         world.Officers.Add(TestHelpers.Officer(101, "AiRuler", 1, charm: 80, intelligence: 70));
         world.Officers.Add(TestHelpers.Officer(102, "Diplomat", 1, charm: 95, intelligence: 84));
@@ -147,6 +201,7 @@ internal static partial class Program
             FactionBId = 2,
             Status = DiplomacyStatusType.Alliance,
             RemainingMonths = 4,
+            TrustFromAToB = 35,
             RelationScore = 0
         });
         var services = CreateServices(world);

@@ -32,6 +32,7 @@ internal sealed class RecruitTroopDialogController : FloatingOverlayController
     private bool _signalsConnected;
     private bool _isUpdatingTroopCount;
     protected override Vector2 MinimumOverlaySize => new(420.0f, 310.0f);
+    protected override bool AutoFitOverlayHeight => true;
 
     public RecruitTroopDialogController(MilitaryUiContext context)
         : base(context, "res://scenes/ui/military/RecruitTroopDialog.tscn")
@@ -437,6 +438,15 @@ internal sealed class RecruitTroopDialogController : FloatingOverlayController
             _costSummaryLabel.Text = troopType == TroopType.Cavalry
                 ? localization.Format("ui.recruit_cost_summary_with_horse_value", goldCost, foodCost, horseCost)
                 : localization.Format("ui.recruit_cost_summary_value", goldCost, foodCost);
+            if (city != null && _context.TurnManager?.World is { } world && city.OwnerFactionId == _context.TurnManager.GetPlayerFactionId())
+            {
+                var policy = FactionPolicyRules.Resolve(world, city.OwnerFactionId);
+                var budget = CityBudget.Calculate(world, city, policy);
+                var key = goldCost > budget.DiscretionaryGold || foodCost > budget.RecruitmentFood
+                    ? "policy.recruit_over" : "policy.recruit_budget";
+                _costSummaryLabel.Text += "\n" + localization.Format(key, localization.T($"policy.{policy.Domestic}"),
+                    budget.DiscretionaryGold, budget.RecruitmentFood);
+            }
         }
 
         if (_confirmButton != null)
