@@ -109,6 +109,18 @@ internal static partial class Program
             PrintSummary();
             return;
         }
+        if (args.Contains("--historical-roster-only", StringComparer.OrdinalIgnoreCase))
+        {
+            RunHistoricalRosterTests();
+            PrintSummary();
+            return;
+        }
+        if (args.Contains("--talent-only", StringComparer.OrdinalIgnoreCase))
+        {
+            RunTalentTests();
+            PrintSummary();
+            return;
+        }
         if (args.Contains("--ai-officer-hire-only", StringComparer.OrdinalIgnoreCase))
         {
             RunAiOfficerHireTest();
@@ -374,6 +386,8 @@ internal static partial class Program
         RunMoveTroopAllocationTest();
         RunCaravanRoadRiskTest();
         RunAiCaravanAmbushAutoResolutionTest();
+        RunHistoricalRosterTests();
+        RunTalentTests();
         RunStaffingTests();
         RunAiReliefTests();
         RunAiMultiCityLogisticsTest();

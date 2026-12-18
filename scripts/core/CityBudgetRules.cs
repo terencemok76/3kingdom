@@ -24,6 +24,11 @@ internal readonly record struct CityBudget(int FreeGold, int FreeFood, int Discr
             }
             if (order.Type == CommandType.Spy && order.SpyActionType == SpyActionType.RecruitCovertOfficer)
                 gold -= 300;
+            if (order.Type == CommandType.HireOfficer)
+            {
+                gold -= CommandResolver.HireOfficerGoldCost + order.GoldToSend;
+                food -= order.FoodToSend;
+            }
         }
         var committed = 0;
         var scheduled = false;

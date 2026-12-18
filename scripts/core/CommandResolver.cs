@@ -14,7 +14,7 @@ public partial class CommandResolver
     private const int MerchantGoldPerHorseTrade = 20;
     private const int PersonnelBonusGoldPerLoyalty = 100;
     private const int PersonnelBonusFoodPerLoyalty = 500;
-    private const int HireOfficerGoldCost = 200;
+    internal const int HireOfficerGoldCost = 200;
     private const int HireOfficerMaxLoyalty = 70;
     private const int HireOfficerDefaultLoyalty = 60;
     private const double CapturedOfficerRecruitBaseChance = 0.30;

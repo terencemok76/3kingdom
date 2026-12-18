@@ -48,7 +48,9 @@ public partial class AiController
             .Where(t => t.OwnerFactionId != actor && !HasActiveDiplomacyBlock(world, actor, t.OwnerFactionId)).ToList();
         // Leave the prefect, or another officer, when the field force can still be assembled.
         var officers = available.OrderBy(id => world.GetOfficer(id) is { } officer &&
-            OfficerAppointmentRules.HasAppointment(officer, OfficerAppointmentRules.Governor)).ToList();
+            OfficerAppointmentRules.HasAppointment(officer, OfficerAppointmentRules.Governor))
+            .ThenByDescending(id => world.GetOfficer(id) is { } o
+                ? o.Leadership * 2 + o.Combat + o.Strength + o.MilitaryRank * 4 : 0).ToList();
         var caution = ExpansionCaution(policy, budget);
         var preparation = world.GetFaction(actor)?.Preparation;
         ExpansionPlan? best = null;

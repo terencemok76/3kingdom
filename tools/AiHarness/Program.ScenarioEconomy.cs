@@ -30,6 +30,13 @@ internal static partial class Program
         csv.WriteLine("月序,年份,月份,城號,城市,勢力號,勢力,金錢,糧食,兵力,馬匹,木材,金屬,石材,農業,商業,防衛,防災,糧倉,馬廄,資源倉庫,馬場,工坊,弓坊,糧倉耐久,馬廄耐久,資源倉庫耐久,金錢淨變化,糧食淨變化,事件,工坊備料足夠,糧倉備料足夠,工坊進度,糧倉進度,在建設施,累計投降勢力數,出發運輸指令,出征指令,駐城武將數");
         var valid = true;
         var attacks = 0;
+        var searches = 0;
+        var hires = 0;
+        var joined = 0;
+        static int CivilSkill(OfficerData o) => new[] { o.FarmRank, o.CommercialRank, o.DefendRank,
+            o.DisasterPreventionRank, o.ConstructionRank }.Max();
+        var initialCivil = world.Officers.ToDictionary(o => o.Id, CivilSkill);
+        var initialStrategy = world.Officers.ToDictionary(o => o.Id, o => o.StrategistRank);
         var allianceMonths = 0;
         var truceMonths = 0;
         var changes = 0;
@@ -84,7 +91,11 @@ internal static partial class Program
                     if (order.Type == CommandType.Attack) { attacks++; offensives.Add(order.SourceCityId); }
                     if (order.Type == CommandType.Move && !order.IsTraveling) moves.Add(order.SourceCityId);
                 }
+                var offers = world.PendingCommands.Where(c => c.Type == CommandType.HireOfficer).ToList();
+                hires += offers.Count;
+                searches += world.PendingCommands.Count(c => c.Type == CommandType.Search);
                 turn.ResolvePendingCommands(resolver);
+                joined += offers.Count(c => world.GetFaction(c.ActorFactionId)?.OfficerIds.Contains(c.TargetOfficerId) == true);
                 turn.AdvanceMonth();
                 events += turn.ApplyMonthlyEconomy().AllCityEvents.Count;
                 allianceMonths += world.DiplomacyRelations.Count(r => r.Status == DiplomacyStatusType.Alliance && r.RemainingMonths > 0);
@@ -115,6 +126,9 @@ internal static partial class Program
                 Console.WriteLine($"M{step} cities={owned.Count} factions={owned.Select(c => c.OwnerFactionId).Distinct().Count()} gold={owned.Sum(c => c.Gold)} food={owned.Sum(c => c.Food)} gold<100={owned.Count(c => c.Gold < 100)} emptyFood={owned.Count(c => c.Food == 0)} workshops={owned.Count(c => c.SiegeWorkshopLevel > 0)}");
             }
         }
+        var civil = world.Officers.Count(o => initialCivil.GetValueOrDefault(o.Id) < 2 && CivilSkill(o) >= 2);
+        var strategy = world.Officers.Count(o => initialStrategy.GetValueOrDefault(o.Id) < 2 && o.StrategistRank >= 2);
+        Console.WriteLine($"Talent offers={hires} joined={joined} searches={searches} civil={civil} strategy={strategy}");
         Console.WriteLine($"Year1 recruit={recruitmentGold} grain={grainGold} gift={giftGold}");
         Console.WriteLine($"Pacts: allianceMonths={allianceMonths} truceMonths={truceMonths}");
         Console.WriteLine($"Food trades: buys={foodBuys} aboveBaseThreshold={expandedBuys} nonEmergencyBelow100={depleted}");

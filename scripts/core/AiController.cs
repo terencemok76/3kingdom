@@ -39,7 +39,7 @@ public partial class AiController
     private const int AiRulerChangeMinimumCandidateLoyalty = 70;
     private const int AiRulerChangeMinimumScoreMargin = 30;
     private const int AiRulerChangeCooldownMonths = 6;
-    private const int AiHireBaseGold = 200;
+    private const int AiHireBaseGold = CommandResolver.HireOfficerGoldCost;
     private const int AiHireGoldReserve = 600;
     private const int AiHireMaximumGift = 400;
 
@@ -357,8 +357,6 @@ public partial class AiController
             coreResults.Add(merchantResult);
         }
         var recruitOfficerId = GetBestOfficerId(world, city, availableOfficerIds, officer => officer.Charm + officer.Leadership);
-        var internalAffairsOfficerId = GetBestOfficerId(world, city, availableOfficerIds, officer => officer.Intelligence + officer.Politics + officer.Charm);
-        var searchOfficerId = GetBestOfficerId(world, city, availableOfficerIds, officer => officer.Intelligence + officer.Charm);
         var recruitTarget = policy.RecruitmentTarget(city);
         if (city.ConnectedCityIds.Any(id => balance.Threatens(world.GetCity(id)?.OwnerFactionId ?? 0, factionId)))
             recruitTarget += 400;
@@ -379,32 +377,33 @@ public partial class AiController
                 recruitCount = Math.Min(recruitCount, recruitTarget - city.Troops);
             if (recruitCount > 0)
             {
-            coreResults.Add(_commandResolver.Execute(new CommandRequest
-            {
-                Type = CommandType.Recruit,
-                ActorFactionId = factionId,
-                SourceCityId = cityId,
-                TroopsToSend = recruitCount,
-                RecruitTroopType = recruitTroopType,
-                OfficerIds = new System.Collections.Generic.List<int> { recruitOfficerId }
-            }));
-            availableOfficerIds.Remove(recruitOfficerId);
-            if (internalAffairsOfficerId == recruitOfficerId)
-            {
-                internalAffairsOfficerId = GetBestOfficerId(world, city, availableOfficerIds, officer => officer.Intelligence + officer.Politics + officer.Charm);
-            }
-
-            if (searchOfficerId == recruitOfficerId)
-            {
-                searchOfficerId = GetBestOfficerId(world, city, availableOfficerIds, officer => officer.Intelligence + officer.Charm);
-            }
+                coreResults.Add(_commandResolver.Execute(new CommandRequest
+                {
+                    Type = CommandType.Recruit,
+                    ActorFactionId = factionId,
+                    SourceCityId = cityId,
+                    TroopsToSend = recruitCount,
+                    RecruitTroopType = recruitTroopType,
+                    OfficerIds = new System.Collections.Generic.List<int> { recruitOfficerId }
+                }));
+                availableOfficerIds.Remove(recruitOfficerId);
             }
         }
 
         var cityDevelopmentPlan = AiConstructionRules.ChooseCityDevelopmentPlan(world, city, world.GetFaction(factionId));
         var internalAffairsJob = consolidating
-            ? InternalAffairsPlanningRules.ChooseAuthorizedPlanJob(world, city, world.GetOfficer(internalAffairsOfficerId))
+            ? InternalAffairsPlanningRules.ChooseAuthorizedPlanJob(world, city, city.OfficerIds.Select(world.GetOfficer)
+                .FirstOrDefault(o => o != null && OfficerAppointmentRules.HasAppointment(o, OfficerAppointmentRules.Governor)))
             : ChooseInternalAffairsJob(world, city, policy, cityDevelopmentPlan, siegeEquipmentPlan);
+        var urgent = staging || consolidating || siegeEquipmentPlan.IsValid || city.Troops < policy.Garrison ||
+            city.Food < policy.FoodReserve || city.Defense < 25 || StorageConditionRules.Priority(city) != ConstructionProjectType.None;
+        var shortStaff = !urgent && faction != null && availableOfficerIds.Count == 1 && hireResult == null &&
+            TalentNeeds.Assess(world, faction).ShortStaff;
+        var untilSearch = (3 - (world.Month + city.Id) % 3) % 3;
+        var seekTalent = shortStaff && untilSearch == 0 &&
+            !(city.LastSearchYear == world.Year && city.LastSearchMonth == world.Month);
+        var internalAffairsOfficerId = !seekTalent && internalAffairsJob.HasValue
+            ? DevelopmentCandidate(world, city, availableOfficerIds, internalAffairsJob.Value, urgent) : -1;
         var developmentFunds = CityBudget.Calculate(world, city, policy).FreeGold - policy.GoldReserve;
         var monthlyCost = internalAffairsJob.HasValue ?
             InternalAffairsPlanningRules.GetRecommendedInternalAffairsGold(internalAffairsJob.Value, 1) : 0;
@@ -423,15 +422,12 @@ public partial class AiController
                 internalAffairsOfficerId,
                 internalAffairsJob.Value,
                 consolidating || staging || ShouldUseSingleMonthEquipmentMaterialJob(city, internalAffairsJob.Value, siegeEquipmentPlan) ? 1 :
-                    Math.Min(3, developmentFunds / monthlyCost),
+                    Math.Min(shortStaff && untilSearch > 0 ? untilSearch : 3, developmentFunds / monthlyCost),
                 constructionProjectType));
             availableOfficerIds.Remove(internalAffairsOfficerId);
-            if (searchOfficerId == internalAffairsOfficerId)
-            {
-                searchOfficerId = GetBestOfficerId(world, city, availableOfficerIds, officer => officer.Intelligence + officer.Charm);
-            }
         }
 
+        var searchOfficerId = SearchCandidate(world, city, availableOfficerIds);
         if (searchOfficerId > 0 &&
             !(city.LastSearchYear == world.Year && city.LastSearchMonth == world.Month))
         {
@@ -567,8 +563,10 @@ public partial class AiController
             if (requiredGift <= maximumGift) candidates.Add((officer, isFree, requiredGift));
         }
 
+        if (candidates.Count == 0 || world.GetFaction(factionId) is not { } faction) return null;
+        var needs = TalentNeeds.Assess(world, faction);
         var chosen = candidates.OrderByDescending(candidate => candidate.IsFree)
-            .ThenByDescending(candidate => candidate.Officer.Leadership + candidate.Officer.Intelligence + candidate.Officer.Politics + candidate.Officer.Strength + candidate.Officer.Combat)
+            .ThenByDescending(candidate => needs.HireScore(candidate.Officer))
             .ThenBy(candidate => candidate.Gift).ThenBy(candidate => candidate.Officer.Id).FirstOrDefault();
         if (chosen.Officer == null) return null;
         var currentlyAvailable = GetAvailableOfficerIds(world, city).Where(availableOfficerIds.Contains).ToList();
