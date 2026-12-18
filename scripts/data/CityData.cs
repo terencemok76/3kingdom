@@ -32,8 +32,13 @@ public class CityResourceDepositData
     public bool IsDiscoveredBySurvey { get; set; }
 }
 
+public record CityStartingBonus(int Farm, int Commercial, int Defense);
+
 public class CityData
 {
+    public CityStartingBonus? StartingBonus { get; set; }
+    public bool Raided { get; set; }
+    public List<ThreeKingdom.Core.MarketTrade> PendingMarketTrades { get; set; } = new();
     private int _troops;
 
     public int Id { get; set; }

@@ -105,7 +105,7 @@ public static class ResourceRules
             ? int.MaxValue
             : GetSurveyPriority(city);
 
-    public static ExtractionResult ApplyExtraction(CityData city, int workBonus)
+    public static ExtractionResult ApplyExtraction(CityData city, int workBonus, int outputPercent = 100)
     {
         var deposit = GetPreferredDeposit(city);
         if (deposit == null)
@@ -113,7 +113,7 @@ public static class ResourceRules
             return default;
         }
 
-        var amount = Math.Min(deposit.RemainingReserve, Math.Max(1, deposit.MonthlyYield + workBonus));
+        var amount = Math.Min(deposit.RemainingReserve, Math.Max(1, (deposit.MonthlyYield + workBonus) * outputPercent / 100));
         deposit.RemainingReserve -= amount;
         switch (deposit.Type)
         {

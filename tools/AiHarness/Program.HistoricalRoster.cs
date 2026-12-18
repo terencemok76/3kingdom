@@ -33,6 +33,17 @@ internal static partial class Program
             OfficerRelationshipRules.HasFamilyRelationship(world.GetOfficer(54), world.GetOfficer(372)),
             "New family links resolve in both directions", "Zhuge Jin and Zhuge Ke, Ling Tong and Ling Cao");
         var assigned = world.Factions.SelectMany(f => f.OfficerIds).ToList();
+        Assert(world.Cities.Count == 47 && world.Cities.Select(c => c.StartingBonus).Distinct().Count() == 47 &&
+            world.Cities.All(c => c.StartingBonus is { } b && b.Farm + b.Commercial + b.Defense == 12 &&
+                c.Farm == 60 + b.Farm && c.Commercial == 60 + b.Commercial && c.Defense == 55 + b.Defense),
+            "Every city receives its distinct starting bonus once", $"cities={world.Cities.Count}");
+        var rebels = world.Cities.Where(c => c.OwnerFactionId == 4).ToList();
+        Assert(rebels.Select(c => c.Id).Order().SequenceEqual(new[] { 5, 15, 16 }) &&
+            rebels.Sum(c => c.Troops) == 3500 && rebels.Sum(c => c.Gold) == 1500 &&
+            rebels.Sum(c => c.Food) == 3400 && rebels.Sum(c => c.OfficerIds.Count) == 17 &&
+            rebels.SelectMany(c => c.OfficerIds).Order().SequenceEqual(world.GetFaction(4)!.OfficerIds.Order()) &&
+            new[] { 6, 7, 8, 11, 12 }.All(id => world.GetCity(id)?.OwnerFactionId == 0),
+            "Yellow Turban starting positions and reserves", $"cities={rebels.Count}");
         Assert(assigned.Count == 65 && assigned.All(id => id <= 212) &&
             world.Cities.SelectMany(c => c.OfficerIds).Order().SequenceEqual(assigned.Order()),
             "Original starting appointments retained", $"assigned={assigned.Count}");
@@ -48,6 +59,9 @@ internal static partial class Program
         Assert(xuShu.NameZhHant == "徐庶" && tooYoung && FreeOfficerMovement.IsFreeOfficer(world, xuShu),
             "New officer enters free pool at age 14", "Xu Shu in 187");
         world.Year = startYear;
+        var capital = world.GetCity(1)!;
+        capital.Raided = true;
+        capital.PendingMarketTrades.Add(new(1, MarketProductType.Food, false, 100, 700));
         var repo = new WorldRepository(refreshOfficerReferenceDataOnLoad: false);
         var save = Path.Combine(Path.GetTempPath(), $"roster-{Guid.NewGuid():N}.json");
         try
@@ -56,6 +70,9 @@ internal static partial class Program
             {
                 roster.RemoveAll(o => o.Id > size);
                 var loaded = repo.SaveGame(save, world, "Roster", 1) ? repo.LoadSavedGame(save) : null;
+                Assert(loaded?.GetCity(1) is { Raided: true } restored && restored.StartingBonus == capital.StartingBonus &&
+                    restored.Farm == capital.Farm && restored.PendingMarketTrades.SequenceEqual(capital.PendingMarketTrades),
+                    "Save retains trade, raid and starting values without reapplying bonuses", $"size={size}");
                 Assert(loaded?.Officers.Count == size && loaded.GetOfficer(212)?.NameZhHant == "曹豹" &&
                     loaded.GetOfficer(size)?.NameZhHant == lastName && loaded.GetOfficer(size + 1) == null,
                     "Save preserves campaign roster", $"size={size}");

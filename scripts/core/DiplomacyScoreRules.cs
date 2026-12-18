@@ -61,8 +61,13 @@ public static class DiplomacyScoreRules
         }
     }
 
-    public static int CalculateThreatScore(WorldState world, int observerFactionId, int otherFactionId, DiplomacyRelationData? relation = null)
+    // A blind estimate uses the public base garrison, never the target's actual strength.
+    internal static int EstimateTroops(WorldState world, int viewer, CityData city) =>
+        world.CanFactionViewCity(viewer, city.Id) ? city.Troops : 1400;
+
+    public static int CalculateThreatScore(WorldState world, int observerFactionId, int otherFactionId, DiplomacyRelationData? relation = null, int? viewer = null)
     {
+        int Troops(CityData city) => viewer.HasValue ? EstimateTroops(world, viewer.Value, city) : city.Troops;
         var observerCities = world.Cities.Where(city => city.OwnerFactionId == observerFactionId).ToList();
         var otherCities = world.Cities.Where(city => city.OwnerFactionId == otherFactionId).ToList();
         if (observerCities.Count == 0 || otherCities.Count == 0)
@@ -70,8 +75,8 @@ public static class DiplomacyScoreRules
             return 0;
         }
 
-        var observerTroops = observerCities.Sum(city => Math.Max(0, city.Troops));
-        var otherTroops = otherCities.Sum(city => Math.Max(0, city.Troops));
+        var observerTroops = observerCities.Sum(city => Math.Max(0, Troops(city)));
+        var otherTroops = otherCities.Sum(city => Math.Max(0, Troops(city)));
         var borderLinks = 0;
         var frontierPressure = 0;
         foreach (var city in observerCities)
@@ -85,7 +90,7 @@ public static class DiplomacyScoreRules
                 }
 
                 borderLinks += 1;
-                frontierPressure += Math.Max(0, neighbor.Troops - city.Troops) / 120;
+                frontierPressure += Math.Max(0, Troops(neighbor) - Troops(city)) / 120;
             }
         }
 

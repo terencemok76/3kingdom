@@ -84,8 +84,7 @@ internal static class AiConstructionRules
             return ConstructionProjectType.BowWorkshop;
         }
 
-        var adjacentEnemies = GetAdjacentEnemyCities(world, city);
-        var highestEnemyDefense = adjacentEnemies.Count == 0 ? 0 : adjacentEnemies.Max(enemy => enemy.Defense);
+        var highestEnemyDefense = HighestKnownDefense(world, city);
         if (highestEnemyDefense >= 70 && city.RamCount < 2)
         {
             return ConstructionProjectType.Ram;
@@ -259,8 +258,7 @@ internal static class AiConstructionRules
 
     private static ConstructionProjectType ChooseNeededSiegeEquipment(WorldState world, CityData target)
     {
-        var adjacentEnemies = GetAdjacentEnemyCities(world, target);
-        var highestEnemyDefense = adjacentEnemies.Count == 0 ? 0 : adjacentEnemies.Max(enemy => enemy.Defense);
+        var highestEnemyDefense = HighestKnownDefense(world, target);
         if (highestEnemyDefense >= 70 && target.RamCount < 2)
         {
             return ConstructionProjectType.Ram;
@@ -322,7 +320,7 @@ internal static class AiConstructionRules
         OfficerData? chancellor,
         OfficerData? sourceGovernor)
     {
-        var highestEnemyDefense = GetAdjacentEnemyCities(world, target).Select(enemy => enemy.Defense).DefaultIfEmpty().Max();
+        var highestEnemyDefense = HighestKnownDefense(world, target);
         // Intelligence determines the quality of the target assessment; politics
         // from the chancellor and local governor changes how willing the AI is to
         // commit a safe city's workshop to the plan.
@@ -376,6 +374,10 @@ internal static class AiConstructionRules
     {
         return GetAdjacentEnemyCities(world, city).Count > 0;
     }
+
+    private static int HighestKnownDefense(WorldState world, CityData city) =>
+        GetAdjacentEnemyCities(world, city).Where(enemy => world.CanFactionViewCity(city.OwnerFactionId, enemy.Id))
+            .Select(enemy => enemy.Defense).DefaultIfEmpty().Max();
 
     private static System.Collections.Generic.List<CityData> GetAdjacentEnemyCities(WorldState world, CityData city)
     {

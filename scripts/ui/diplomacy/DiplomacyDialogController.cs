@@ -616,7 +616,7 @@ internal sealed class DiplomacyDialogController : FloatingOverlayController
         var remainingMonths = status == DiplomacyStatusType.Neutral ? "-" : (relation?.RemainingMonths ?? 0).ToString();
         var relationScore = relation?.RelationScore ?? 0;
         var trustScore = DiplomacyScoreRules.GetTrustScore(relation, targetFactionId, _context.SelectedCity.OwnerFactionId);
-        var threatScore = DiplomacyScoreRules.CalculateThreatScore(_context.TurnManager.World, _context.SelectedCity.OwnerFactionId, targetFactionId, relation);
+        var threatScore = DiplomacyScoreRules.CalculateThreatScore(_context.TurnManager.World, _context.SelectedCity.OwnerFactionId, targetFactionId, relation, _context.SelectedCity.OwnerFactionId);
         var attitudeKey = threatScore >= 65
             ? "ui.diplomacy_attitude_wary"
             : relationScore <= -30
@@ -844,7 +844,7 @@ internal sealed class DiplomacyDialogController : FloatingOverlayController
             _ => 50
         };
         var pressureBonus = actionType == DiplomacyActionType.Demand
-            ? (GetFactionTroopTotal(world, city.OwnerFactionId) - GetFactionTroopTotal(world, targetFaction.Id)) / 120
+            ? (GetFactionTroopTotal(world, city.OwnerFactionId, city.OwnerFactionId) - GetFactionTroopTotal(world, targetFaction.Id, city.OwnerFactionId)) / 120
             : 0;
         var chance = Math.Clamp(
             baseChance + (envoyScore - rulerScore) / 4 + relationScore / 4 + Math.Max(0, city.Loyalty - 70) / 10 + pressureBonus,
@@ -860,9 +860,9 @@ internal sealed class DiplomacyDialogController : FloatingOverlayController
             localization.GetFactionName(world, incentive.Threat), incentive.Bonus);
     }
 
-    private static int GetFactionTroopTotal(WorldState world, int factionId)
+    private static int GetFactionTroopTotal(WorldState world, int factionId, int viewer)
     {
-        return world.Cities.Where(candidate => candidate.OwnerFactionId == factionId).Sum(candidate => candidate.Troops);
+        return world.Cities.Where(candidate => candidate.OwnerFactionId == factionId).Sum(candidate => DiplomacyScoreRules.EstimateTroops(world, viewer, candidate));
     }
 
     private void OnConfirmPressed()

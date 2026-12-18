@@ -211,6 +211,28 @@ public partial class HudController
         };
         reasons.AddThemeColorOverride("font_color", new Color(0.76f, 0.76f, 0.7f));
         content.AddChild(reasons);
+        void Detail(string text) => content.AddChild(new Label
+        {
+            Text = text, AutowrapMode = TextServer.AutowrapMode.WordSmart
+        });
+        string Product(MarketProductType type) => _localization.T("ui.monthly_report_" + type.ToString().ToLowerInvariant());
+        if (report.Disruption.Percent < 100)
+            Detail(_localization.Format(report.Disruption.Besieged ? "fmt.report_siege" : "fmt.report_raid", report.Disruption.Percent));
+        foreach (var trade in report.Trades)
+            Detail(_localization.Format(trade.Sold ? "fmt.report_sale" : "fmt.report_purchase",
+                Product(trade.Product), trade.Quantity, trade.Gold / trade.Quantity, trade.Gold));
+        if (report.Quotes.Count == 0)
+            Detail(_localization.T("ui.report_no_market"));
+        else
+        {
+            string Prices(bool sale)
+            {
+                string Price(int price) => price <= 0 ? "—" : (sale ? MarketRules.SellPrice(price) : price).ToString();
+                return string.Join(" · ", report.Quotes.Select(q => $"{Product(q.Product)} {Price(q.Previous)}→{Price(q.Current)}"));
+            }
+            Detail(_localization.Format("fmt.report_quotes", Prices(false)));
+            Detail(_localization.Format("fmt.report_sell_quotes", Prices(true)));
+        }
         content.AddChild(new Label
         {
             Text = _localization.Format(

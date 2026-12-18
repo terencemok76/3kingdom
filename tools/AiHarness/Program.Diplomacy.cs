@@ -88,6 +88,7 @@ internal static partial class Program
     private static void RunAiDefensiveDiplomacyTruceTest()
     {
         var world = TestHelpers.World();
+        world.UpsertCityIntel(1, 2, 3);
         world.Cities.Add(TestHelpers.City(1, "AiBorderCity", 1, 900, 900, 1400, new[] { 101, 102 }, new[] { 2 }));
         world.Cities.Add(TestHelpers.City(2, "ThreatCity", 2, 1000, 1000, 2300, new[] { 201 }, new[] { 1 }));
         world.Officers.Add(TestHelpers.Officer(101, "AiRuler", 1, charm: 80, intelligence: 72));
@@ -165,6 +166,7 @@ internal static partial class Program
     private static void RunAiDiplomacyDemandTest()
     {
         var world = TestHelpers.World();
+        world.UpsertCityIntel(1, 2, 3);
         // With no border, a 6,400 troop lead gives threat 55, below the surrender threshold.
         world.Cities.Add(TestHelpers.City(1, "AiCity", 1, 700, 2000, 7200, new[] { 101, 102 }, Array.Empty<int>()));
         world.Cities.Add(TestHelpers.City(2, "WeakTargetCity", 2, 900, 900, 800, new[] { 201 }, Array.Empty<int>()));

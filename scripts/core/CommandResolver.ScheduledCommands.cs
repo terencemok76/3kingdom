@@ -509,6 +509,7 @@ public partial class CommandResolver
             MarketRules.SetAmount(city, product, MarketRules.GetAmount(city, product) - amount);
             MarketRules.SetMerchantStock(city, product, MarketRules.GetMerchantStock(city, product) + amount);
             city.Gold += goldAmount;
+            city.PendingMarketTrades.Add(new(city.OwnerFactionId, product, true, amount, goldAmount));
             return LocalizedResult(
                 true,
                 "cmd.merchant.sell_product_success",
@@ -527,6 +528,7 @@ public partial class CommandResolver
         }
 
         city.Gold -= goldAmount;
+        city.PendingMarketTrades.Add(new(city.OwnerFactionId, product, false, amount, goldAmount));
         MarketRules.SetMerchantStock(city, product, MarketRules.GetMerchantStock(city, product) - amount);
         MarketRules.SetAmount(city, product, MarketRules.GetAmount(city, product) + amount);
         return LocalizedResult(
@@ -850,6 +852,7 @@ public partial class CommandResolver
         }
         if (caravanAmbush.EncounteredBandits)
         {
+            if (caravanAmbush.CargoLossPercent > 0 && cargoValue > 0) targetCity.Raided = true;
             movableTroopAllocation = CaravanRoadRiskRules.ApplyTroopLoss(movableTroopAllocation, caravanAmbush.TroopLossPercent);
             movableTroops = movableTroopAllocation.Total;
             movableGold = CaravanRoadRiskRules.ApplyLoss(movableGold, caravanAmbush.CargoLossPercent);
@@ -985,6 +988,7 @@ public partial class CommandResolver
         pendingCommand.ForceCaravanAmbushForDebug = false;
         if (ambush.EncounteredBandits)
         {
+            if (ambush.CargoLossPercent > 0 && cargoValue > 0) nextCity.Raided = true;
             pendingCommand.TroopAllocation = CaravanRoadRiskRules.ApplyTroopLoss(pendingCommand.TroopAllocation, ambush.TroopLossPercent);
             pendingCommand.TroopsToSend = pendingCommand.TroopAllocation.Total;
             pendingCommand.GoldToSend = CaravanRoadRiskRules.ApplyLoss(pendingCommand.GoldToSend, ambush.CargoLossPercent);

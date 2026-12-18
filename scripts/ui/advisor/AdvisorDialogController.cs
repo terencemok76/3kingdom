@@ -535,6 +535,7 @@ internal sealed class AdvisorDialogController : FloatingOverlayController
                     .Where(target => target != null && target.OwnerFactionId > 0 && target.OwnerFactionId != factionId)
                     .Cast<CityData>())
                 .Cast<CityData>()
+                .Where(target => world.CanFactionViewCity(factionId, target.Id))
                 .OrderByDescending(target => target.Troops)
                 .FirstOrDefault();
 

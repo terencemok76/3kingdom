@@ -566,6 +566,8 @@ internal static partial class Program
         safeWorld.Cities.Add(TestHelpers.City(6, "Safe support", 3, 1500, 4000, 4000, new[] { 302 }, new[] { 2 }));
         safeWorld.Officers.Add(TestHelpers.Officer(302, "Safe officer", 6));
         safeWorld.GetFaction(3)!.OfficerIds.Add(302);
+        safeWorld.UpsertCityIntel(2, 4, 3);
+        safeWorld.UpsertCityIntel(2, 6, 3);
         var safeRequest = AiCampaignSupportPlanner.TryRequestSupport(safeWorld, safeCampaign, CampaignBattleSide.Defender);
         Assert(safeRequest?.RequestedSourceCityId == 6 && safeRequest.SupportType == BattleInvitationSupportType.Troops,
             "AI support source safety", "requests troops from the viable allied city instead of a city without spare food");
@@ -1931,6 +1933,7 @@ internal static partial class Program
             world.DiplomacyRelations.Add(new DiplomacyRelationData { FactionAId = 1, FactionBId = 3, RelationScore = 62 });
             var campaign = BattleCampaignService.CreateCampaign(world, CreateBattleCampaignAttack(), DefenderBattlePlan.CityDefense);
             var defender = world.GetCity(2)!; defender.InfantryTroops = 5000; defender.SyncLegacyTroops();
+            world.UpsertCityIntel(3, 2, 3);
             var invitation = BattleCampaignService.CreateInvitation(campaign, 1, 3, CampaignBattleSide.Attacker,
                 BattleInvitationSupportType.Resources, 0, 0, 100, 0, 4);
             return BattleCampaignService.ResolveAiInvitation(world, campaign, invitation);
@@ -1955,6 +1958,7 @@ internal static partial class Program
             world.DiplomacyRelations.Add(new DiplomacyRelationData { FactionAId = 1, FactionBId = 3, RelationScore = 50 });
             var campaign = BattleCampaignService.CreateCampaign(world, CreateBattleCampaignAttack(), DefenderBattlePlan.CityDefense);
             var defender = world.GetCity(2)!; defender.InfantryTroops = 1000; defender.SyncLegacyTroops();
+            world.UpsertCityIntel(3, 2, 3);
             var invitation = BattleCampaignService.CreateInvitation(campaign, 1, 3, CampaignBattleSide.Attacker,
                 BattleInvitationSupportType.Resources, 0, 0, 100, 0, 4);
             return BattleCampaignService.ResolveAiInvitation(world, campaign, invitation);
@@ -1973,6 +1977,7 @@ internal static partial class Program
             world.DiplomacyRelations.Add(new DiplomacyRelationData { FactionAId = 1, FactionBId = 3, RelationScore = 44, TrustFromBToA = trust });
             var campaign = BattleCampaignService.CreateCampaign(world, CreateBattleCampaignAttack(), DefenderBattlePlan.CityDefense);
             var defender = world.GetCity(2)!; defender.InfantryTroops = 1000; defender.SyncLegacyTroops();
+            world.UpsertCityIntel(3, 2, 3);
             var invitation = BattleCampaignService.CreateInvitation(campaign, 1, 3, CampaignBattleSide.Attacker,
                 BattleInvitationSupportType.Resources, 0, 0, 100, 0, 4, promisedGold);
             return BattleCampaignService.ResolveAiInvitation(world, campaign, invitation);
@@ -1983,7 +1988,7 @@ internal static partial class Program
 
     private static void RunAiInvitationOpponentThreatTest()
     {
-        bool Respond(int attackerTroops, int defenderTroops)
+        bool Respond(int attackerTroops, int defenderTroops, bool visible = true)
         {
             var world = CreateBattleCampaignWorld();
             world.Cities.Add(TestHelpers.City(4, "Support", 3, 1000, 1000, 1000, new[] { 301 }, new[] { 2 }));
@@ -1993,11 +1998,13 @@ internal static partial class Program
             var campaign = BattleCampaignService.CreateCampaign(world, CreateBattleCampaignAttack(), DefenderBattlePlan.CityDefense);
             var attacker = world.GetCity(1)!; attacker.InfantryTroops = attackerTroops; attacker.SyncLegacyTroops();
             var defender = world.GetCity(2)!; defender.InfantryTroops = defenderTroops; defender.SyncLegacyTroops();
+            if (visible) world.UpsertCityIntel(3, 2, 3);
             var invitation = BattleCampaignService.CreateInvitation(campaign, 1, 3, CampaignBattleSide.Attacker,
                 BattleInvitationSupportType.Resources, 0, 0, 100, 0, 4);
             return BattleCampaignService.ResolveAiInvitation(world, campaign, invitation);
         }
 
+        Assert(Respond(1000, 1000, false) == Respond(1000, 100000, false), "Hidden opponent strength does not affect invitations", "unscouted garrison");
         Assert(Respond(1000, 1000) && Respond(100000, 1000) && !Respond(1000, 100000),
             "AI invitation opponent threat", "attacker-side support considers the defender, not the requesting attacker");
     }
@@ -2010,6 +2017,7 @@ internal static partial class Program
             var city = TestHelpers.City(4, "Ally", 3, 1500, food, 4000, new[] { 301 }, new[] { 2, 5 });
             world.Cities.Add(city);
             world.Cities.Add(TestHelpers.City(5, "Threat", 4, 1000, 1000, enemyTroops, Array.Empty<int>(), new[] { 4 }));
+            world.UpsertCityIntel(3, 5, 3);
             world.Officers.Add(TestHelpers.Officer(301, "AllyOfficer", 4));
             world.Factions.Add(TestHelpers.Faction(3, "Ally", false, 301, new[] { 301 }));
             world.Factions.Add(TestHelpers.Faction(4, "Threat", false, 0, Array.Empty<int>()));

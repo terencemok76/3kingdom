@@ -550,7 +550,10 @@ public partial class HudController : CanvasLayer
                 populationLoyaltyRow,
                 farmCommercialRow,
                 new CityStatRowDefinition(_localization.T("ui.defense"), Number(city?.Defense ?? 0), _localization.T("ui.disaster_prevention"), Number(city?.DisasterPrevention ?? 0)),
-                new CityStatRowDefinition(_localization.T("ui.city_character"), city == null ? "-" : canViewCity ? BuildCityCharacter(city) : UnknownInfoText, string.Empty, string.Empty, _localization.T("ui.city_character_tooltip"), string.Empty)
+                new CityStatRowDefinition(_localization.T("ui.city_character"), city == null ? "-" : canViewCity ? BuildCityCharacter(city) : UnknownInfoText,
+                    _localization.T("ui.city_start"), city == null ? "-" : !canViewCity ? UnknownInfoText :
+                    city.StartingBonus is { } bonus ? _localization.Format("fmt.city_start", bonus.Farm, bonus.Commercial, bonus.Defense) : "-",
+                    _localization.T("ui.city_character_tooltip"), _localization.T("ui.city_start_hint"))
             ],
             _ =>
             [

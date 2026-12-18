@@ -438,6 +438,7 @@ internal static class CampaignSettlementService
         }
 
         var delivered = outcome == CaravanEscortOutcome.Delivered;
+        if (outcome == CaravanEscortOutcome.Plundered) targetCity.Raided = true;
         var returnCity = delivered ? targetCity : sourceCity;
         ReleaseDefeatedCaravanOfficers(world, campaign, sourceCity);
         foreach (var team in campaign.Teams.Where(team =>

@@ -59,7 +59,7 @@ public static class AiPlayerCampaignSupportRules
         var target = world.GetCity(attack.TargetCityId);
         if (target == null) return false;
         var foodForThreeDays = ((long)attack.TroopsToSend * 5 + 99) / 100 * 3;
-        if (attack.TroopsToSend > target.Troops && attack.FoodToSend >= foodForThreeDays) return false;
+        if (attack.TroopsToSend > DiplomacyScoreRules.EstimateTroops(world, attack.ActorFactionId, target) && attack.FoodToSend >= foodForThreeDays) return false;
         var request = CreatePrebattleRequest(world, attack, CampaignBattleSide.Attacker);
         if (request == null) return false;
         attack.PlayerSupportRequest = request;
@@ -147,7 +147,7 @@ public static class AiPlayerCampaignSupportRules
             var allied = relation is { Status: DiplomacyStatusType.Alliance, RemainingMonths: > 0 };
             if (!allied && (relation?.RelationScore ?? 0) < 45) continue;
             var ownTroops = Math.Max(0, side == CampaignBattleSide.Attacker ? attack.TroopsToSend : target.Troops);
-            var enemyTroops = Math.Max(0, side == CampaignBattleSide.Attacker ? target.Troops : attack.TroopsToSend);
+            var enemyTroops = Math.Max(0, side == CampaignBattleSide.Attacker ? DiplomacyScoreRules.EstimateTroops(world, factionId, target) : attack.TroopsToSend);
             if (ownTroops <= 0) continue;
             var ownFood = Math.Max(0, side == CampaignBattleSide.Attacker ? attack.FoodToSend : target.Food);
             var ownGold = Math.Max(0, side == CampaignBattleSide.Attacker ? attack.GoldToSend : target.Gold);
@@ -170,7 +170,7 @@ public static class AiPlayerCampaignSupportRules
                 .OrderByDescending(officer => officer!.Intelligence + officer.Charm).ThenBy(officer => officer!.Id).FirstOrDefault();
             if (envoy == null || !world.Cities.Any(city => city.OwnerFactionId == player.Id &&
                     BattleCampaignService.GetFriendlyRouteLinks(world, city.Id, target.Id, player.Id) > 0 &&
-                    ((troops > 0 && city.Troops > BattleCampaignService.MinimumCityGarrison && city.OfficerIds.Count > 0) ||
+                    (!world.CanFactionViewCity(factionId, city.Id) || (troops > 0 && city.Troops > BattleCampaignService.MinimumCityGarrison && city.OfficerIds.Count > 0) ||
                      (food > 0 && city.Food > 0) || (gold > 0 && city.Gold > 0)))) continue;
             envoy.LastAssignedYear = world.Year; envoy.LastAssignedMonth = world.Month; envoy.LastAssignedCommand = CommandType.Diplomacy;
             return new PlayerCampaignSupportRequestData { Side = side, InviterFactionId = factionId, EnvoyOfficerId = envoy.Id,

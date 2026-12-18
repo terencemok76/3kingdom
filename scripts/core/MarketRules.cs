@@ -17,8 +17,10 @@ public readonly record struct MarketStorageLoss(int Food, int Horse, int Metal, 
     public bool HasLoss => Food > 0 || Horse > 0 || Metal > 0 || Wood > 0 || Stone > 0;
 }
 
-// Shared rule surface for player UI and AI decisions. No caller gets a
-// different price, capacity, or merchant-stock exception.
+public sealed record MarketTrade(int FactionId, MarketProductType Product, bool Sold, int Quantity, int Gold);
+public sealed record MarketQuote(MarketProductType Product, int Previous, int Current);
+
+// Player and AI use the same prices, capacity and merchant stock.
 public static class MarketRules
 {
     private const int BaseFoodStorageCapacity = 5000;
@@ -98,14 +100,18 @@ public static class MarketRules
         }
     }
 
-    public static void RefreshMonthlyMarket(CityData city)
+    public static void RefreshMonthlyMarket(CityData city, int supplyPercent = 100)
     {
         if (!city.HasMerchant)
         {
             return;
         }
 
-        EnsureMarketInitialized(city);
+        if (!city.MarketInitialized)
+        {
+            EnsureMarketInitialized(city, supplyPercent);
+            return;
+        }
         foreach (var product in Enum.GetValues<MarketProductType>())
         {
             SetPreviousBuyPrice(city, product, GetLastBuyPrice(city, product));
@@ -113,7 +119,8 @@ public static class MarketRules
         foreach (var product in Enum.GetValues<MarketProductType>())
         {
             var baseStock = GetBaseMerchantStock(city, product);
-            SetMerchantStock(city, product, Math.Max(GetMerchantStock(city, product), baseStock));
+            var stock = GetMerchantStock(city, product);
+            SetMerchantStock(city, product, stock + Math.Max(0, baseStock - stock) * supplyPercent / 100);
         }
 
         foreach (var product in Enum.GetValues<MarketProductType>())
@@ -122,7 +129,7 @@ public static class MarketRules
         }
     }
 
-    public static void EnsureMarketInitialized(CityData city)
+    public static void EnsureMarketInitialized(CityData city, int supplyPercent = 100)
     {
         if (!city.HasMerchant || city.MarketInitialized)
         {
@@ -132,7 +139,7 @@ public static class MarketRules
         foreach (var product in Enum.GetValues<MarketProductType>())
         {
             var baseStock = GetBaseMerchantStock(city, product);
-            SetMerchantStock(city, product, baseStock);
+            SetMerchantStock(city, product, baseStock * supplyPercent / 100);
         }
 
         city.MarketInitialized = true;
@@ -163,8 +170,9 @@ public static class MarketRules
         return Math.Max(1, basePrice * (100 + shortagePercent) / 100);
     }
 
-    public static int GetSellUnitPrice(CityData city, MarketProductType product) => Math.Max(1, GetBuyUnitPrice(city, product) * 80 / 100);
-    public static int GetDisplaySellUnitPrice(CityData city, MarketProductType product) => Math.Max(1, GetDisplayBuyUnitPrice(city, product) * 80 / 100);
+    internal static int SellPrice(int buyPrice) => Math.Max(1, buyPrice * 80 / 100);
+    public static int GetSellUnitPrice(CityData city, MarketProductType product) => SellPrice(GetBuyUnitPrice(city, product));
+    public static int GetDisplaySellUnitPrice(CityData city, MarketProductType product) => SellPrice(GetDisplayBuyUnitPrice(city, product));
     public static int GetAvailableCapacity(CityData city, MarketProductType product) => Math.Max(0, GetCapacity(city, product) - GetAmount(city, product));
 
     // Capacity applies after monthly production, upkeep, and city events. This

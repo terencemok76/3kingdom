@@ -519,6 +519,7 @@ internal static partial class Program
         world.Officers.AddRange(new[] { workshopGovernor, chancellor });
         playerFaction.OfficerIds.AddRange(new[] { workshopGovernor.Id, chancellor.Id });
         playerFaction.ChancellorOfficerId = chancellor.Id;
+        world.UpsertCityIntel(1, enemyFrontierCity.Id, 3);
         var equipmentPlan = AiConstructionRules.ChooseSiegeEquipmentPlan(world, productionCity, playerFaction);
         var logisticsServices = CreateServices(world);
         var manufacturingResult = logisticsServices.Ai.RunSingleCityDecision(playerFaction.Id, productionCity.Id);
@@ -563,6 +564,7 @@ internal static partial class Program
         var coordinatedEnemy = TestHelpers.City(18, "CoordinatedEnemy", 2, 1000, 1000, 500, Array.Empty<int>(), new[] { 17 });
         coordinatedEnemy.Defense = 85;
         world.Cities.AddRange(new[] { poorWorkshop, richWorkshop, coordinatedFrontline, coordinatedEnemy });
+        world.UpsertCityIntel(1, coordinatedEnemy.Id, 3);
         var poorWorkshopPlan = AiConstructionRules.ChooseSiegeEquipmentPlan(world, poorWorkshop, playerFaction);
         var richWorkshopPlan = AiConstructionRules.ChooseSiegeEquipmentPlan(world, richWorkshop, playerFaction);
         var coordinatedProduction = !poorWorkshopPlan.IsValid && richWorkshopPlan.IsValid &&
@@ -683,7 +685,7 @@ internal static partial class Program
         var world = TestHelpers.World();
         world.Cities.Add(city);
         world.Factions.Add(TestHelpers.Faction(1, "Player", true, 0, Array.Empty<int>()));
-        var resolver = CreateServices(world).Resolver;
+        var (turn, resolver, _) = CreateServices(world);
         var buy = resolver.Execute(new CommandRequest
         {
             Type = CommandType.Merchant,
@@ -706,6 +708,63 @@ internal static partial class Program
             buy.Success && sell.Success && city.Food == 1000 && city.Gold > 0,
             "Monthly market snapshot and buy/sell use the shared market rules",
             $"previous/current={city.PreviousFoodBuyPrice}/{refreshedPrice}, buy={buy.Success}, sell={sell.Success}, food={city.Food}, gold={city.Gold}");
+
+        var failed = resolver.Execute(new CommandRequest
+        {
+            Type = CommandType.Merchant, ActorFactionId = 1, SourceCityId = city.Id,
+            FoodToSend = 5000, MerchantTradeMode = MerchantTradeMode.BuyFood
+        });
+        Assert(!failed.Success && city.PendingMarketTrades.Count == 2, "Failed purchase has no ledger entry", "over capacity");
+        var ledger = System.Text.Json.JsonSerializer.Deserialize<CityData>(
+            System.Text.Json.JsonSerializer.Serialize(city))!;
+        Assert(ledger.PendingMarketTrades.Count == 2 &&
+            ledger.PendingMarketTrades[0] is { Sold: false, Quantity: 100 } &&
+            ledger.PendingMarketTrades[1] is { Sold: true, Quantity: 100 } &&
+            ledger.PendingMarketTrades[1].Gold - ledger.PendingMarketTrades[0].Gold == city.Gold - 2000,
+            "Buy and sale survive serialization and reconcile gold", $"gold={city.Gold}");
+        var fullStock = city.MerchantFoodStock;
+        city.MerchantFoodStock = 100;
+        world.Month = 4;
+        var campaign = new ActiveBattleCampaignData { TargetCityId = city.Id, Stage = CampaignStage.SiegePreparation };
+        world.ActiveBattleCampaigns.Add(campaign);
+        var income = (int)((30 + city.Commercial * 2.0f) * (0.8f + city.Loyalty / 200.0f)) * 12;
+        city.ResourceDeposits.Clear();
+        var mine = new CityResourceDepositData { Type = StrategicResourceType.Metal, MonthlyYield = 30, RemainingReserve = 100 };
+        city.ResourceDeposits.Add(mine);
+        var extraction = ResourceRules.ApplyExtraction(city, 2, CityDisruption.Get(world, city).Percent);
+        Assert(extraction.Amount == 16 && mine.RemainingReserve == 84,
+            "Siege reduces extraction without wasting deposits", $"output={extraction.Amount}");
+        var result = turn.ApplyMonthlyEconomy();
+        var report = result.PlayerCityEconomyReports.Single();
+        Assert(report.Trades.Count == 2 && report.Quotes.Count == 5 &&
+            report.Quotes.Single(q => q.Product == MarketProductType.Food) is var quote &&
+            quote.Previous == refreshedPrice && quote.Current == MarketRules.GetBuyUnitPrice(city, MarketProductType.Food) &&
+            report.Disruption.Percent == 50 && city.MerchantFoodStock == 100 + (fullStock - 100) / 2 &&
+            result.AnnualGoldCollected == income / 2,
+            "Siege halves income and replenishment, retains stock and reports quotes", $"stock={city.MerchantFoodStock}");
+        campaign.Stage = CampaignStage.Resolved;
+        city.Raided = true;
+        city.MerchantFoodStock = 0;
+        world.Month = 5;
+        var raid = turn.ApplyMonthlyEconomy().PlayerCityEconomyReports.Single();
+        Assert(raid.Disruption.Percent == 75 && raid.Trades.Count == 0 && city.MerchantFoodStock == fullStock * 75 / 100,
+            "Raid reduces one replenishment and trades do not repeat", $"stock={city.MerchantFoodStock}");
+        var enemy = TestHelpers.City(2, "Enemy", 2, 500, 500, 100, Array.Empty<int>(), new[] { 1 });
+        world.Cities.Add(enemy);
+        city.ConnectedCityIds.Add(2);
+        city.HorsePastureLevel = city.SiegeWorkshopLevel = city.BowWorkshopLevel = 3;
+        city.Food = city.Metal = city.Wood = city.Horses = city.Stone = 0;
+        enemy.Defense = 10;
+        int Threat() => DiplomacyScoreRules.CalculateThreatScore(world, 1, 2, viewer: 1);
+        var blind = Threat();
+        var project = AiConstructionRules.ChooseConstructionProjectType(world, city);
+        enemy.Defense = 99;
+        enemy.InfantryTroops = 9000;
+        Assert(blind == Threat() && project == AiConstructionRules.ChooseConstructionProjectType(world, city),
+            "Hidden defenses and troops cannot affect military or diplomatic planning", $"project={project}");
+        world.UpsertCityIntel(1, 2, 2);
+        Assert(Threat() > blind && AiConstructionRules.ChooseConstructionProjectType(world, city) == ConstructionProjectType.Ram,
+            "Reconnaissance reveals the threat and need for a ram", $"threat={Threat()}");
     }
 
     private static void RunMonthlyAdvisorRetrospectiveTest()

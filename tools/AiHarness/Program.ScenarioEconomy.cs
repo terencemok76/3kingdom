@@ -25,7 +25,7 @@ internal static partial class Program
             $"{world.Cities.Count} cities, {world.Factions.Count} factions, {world.Officers.Count} officers");
 
         var output = Directory.CreateDirectory(Path.Combine(data, "..", "tmpbuild", "phase5-economy"));
-        var path = Path.Combine(output.FullName, $"story1-{DateTime.UtcNow:yyyyMMdd-HHmmss-fff}.csv");
+        var path = Path.Combine(output.FullName, $"story1-{DateTime.UtcNow:yyyyMMdd-HHmmss-fff}-{Environment.ProcessId}.csv");
         using var csv = new StreamWriter(path, false, new System.Text.UTF8Encoding(true));
         csv.WriteLine("月序,年份,月份,城號,城市,勢力號,勢力,金錢,糧食,兵力,馬匹,木材,金屬,石材,農業,商業,防衛,防災,糧倉,馬廄,資源倉庫,馬場,工坊,弓坊,糧倉耐久,馬廄耐久,資源倉庫耐久,金錢淨變化,糧食淨變化,事件,工坊備料足夠,糧倉備料足夠,工坊進度,糧倉進度,在建設施,累計投降勢力數,出發運輸指令,出征指令,駐城武將數");
         var valid = true;
@@ -123,6 +123,8 @@ internal static partial class Program
             if (step % 12 == 0)
             {
                 var owned = world.Cities.Where(c => c.OwnerFactionId > 0).ToList();
+                var holdings = owned.GroupBy(c => c.OwnerFactionId).OrderByDescending(g => g.Count()).ThenBy(g => g.Key);
+                Console.WriteLine($"M{step} cities by faction: {string.Join(", ", holdings.Select(g => $"{g.Key}={g.Count()}"))}");
                 Console.WriteLine($"M{step} cities={owned.Count} factions={owned.Select(c => c.OwnerFactionId).Distinct().Count()} gold={owned.Sum(c => c.Gold)} food={owned.Sum(c => c.Food)} gold<100={owned.Count(c => c.Gold < 100)} emptyFood={owned.Count(c => c.Food == 0)} workshops={owned.Count(c => c.SiegeWorkshopLevel > 0)}");
             }
         }

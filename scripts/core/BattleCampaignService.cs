@@ -75,7 +75,7 @@ public static class BattleCampaignService
             .Where(neighbor => neighbor != null && neighbor.OwnerFactionId > 0 && neighbor.OwnerFactionId != city.OwnerFactionId)
             .Where(neighbor => world.GetDiplomacyRelation(city.OwnerFactionId, neighbor!.OwnerFactionId) is not
                 { RemainingMonths: > 0, Status: DiplomacyStatusType.Alliance or DiplomacyStatusType.Truce })
-            .Select(neighbor => Math.Max(0, neighbor!.Troops)).DefaultIfEmpty(0).Max();
+            .Select(neighbor => Math.Max(0, DiplomacyScoreRules.EstimateTroops(world, city.OwnerFactionId, neighbor!))).DefaultIfEmpty(0).Max();
         return (int)Math.Min(int.MaxValue, Math.Max((long)MinimumCityGarrison, ((long)strongest + 1) / 2));
     }
 
@@ -202,7 +202,7 @@ public static class BattleCampaignService
             !HasPrewarSource(world, request)) return false;
         var trust = DiplomacyScoreRules.GetTrustScore(relation, request.AllyFactionId, request.InviterFactionId);
         var enemyRelation = world.GetDiplomacyRelation(request.AllyFactionId, target.OwnerFactionId);
-        var threat = DiplomacyScoreRules.CalculateThreatScore(world, request.AllyFactionId, target.OwnerFactionId, enemyRelation);
+        var threat = DiplomacyScoreRules.CalculateThreatScore(world, request.AllyFactionId, target.OwnerFactionId, enemyRelation, request.AllyFactionId);
         var safeTroops = world.Cities.Where(c => c.OwnerFactionId == request.AllyFactionId && (request.SourceCityId <= 0 || c.Id == request.SourceCityId))
             .Where(c => FindFriendlyRouteLinks(world, c.Id, request.TargetCityId, request.AllyFactionId) > 0)
             .Select(c => Math.Max(0, c.Troops - MinimumCityGarrison)).DefaultIfEmpty(0).Max();
@@ -599,7 +599,7 @@ public static class BattleCampaignService
         var trustScore = DiplomacyScoreRules.GetTrustScore(relation, invitation.InvitedFactionId, invitation.InviterFactionId);
         var opposingFactionId = invitation.Side == CampaignBattleSide.Attacker ? campaign.DefenderFactionId : campaign.AttackerFactionId;
         var opposingRelation = world.GetDiplomacyRelation(invitation.InvitedFactionId, opposingFactionId);
-        var threatScore = DiplomacyScoreRules.CalculateThreatScore(world, invitation.InvitedFactionId, opposingFactionId, opposingRelation);
+        var threatScore = DiplomacyScoreRules.CalculateThreatScore(world, invitation.InvitedFactionId, opposingFactionId, opposingRelation, invitation.InvitedFactionId);
         var envoy = world.GetOfficer(invitation.EnvoyOfficerId);
         var envoyBonus = envoy == null ? 0 : Math.Min(20, (envoy.Intelligence + envoy.Charm) / 10);
         var safeTroops = source.City == null ? 0 : Math.Max(0, source.City.Troops - GetAiAidGarrison(world, source.City));

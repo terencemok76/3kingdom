@@ -19,8 +19,20 @@ public class MonthlyEconomyResult
     public List<MonthlyCityEvent> PlayerCityEvents { get; } = new();
 }
 
+public readonly record struct CityDisruption(bool Besieged, bool Raided)
+{
+    public int Percent => Besieged ? 50 : Raided ? 75 : 100;
+
+    public static CityDisruption Get(WorldState world, CityData city) => new(
+        world.ActiveBattleCampaigns.Any(c => !c.IsCaravanEscortBattle && c.TargetCityId == city.Id &&
+            c.Stage is CampaignStage.SiegePreparation or CampaignStage.CityBattle), city.Raided);
+}
+
 public class MonthlyCityEconomyReport
 {
+    public CityDisruption Disruption { get; init; }
+    public List<MarketTrade> Trades { get; init; } = new();
+    public List<MarketQuote> Quotes { get; init; } = new();
     public int CityId { get; set; }
     public int FoodDelta { get; set; }
     public int HorseDelta { get; set; }
@@ -249,6 +261,7 @@ public class TurnManager
         var playerFactionId = GetPlayerFactionId();
         result.PlayerRepairAidDeliveries.AddRange(World.PendingRepairAidDeliveries.Where(d => d.FactionId == playerFactionId));
         World.PendingRepairAidDeliveries.Clear();
+        var disruptions = World.Cities.ToDictionary(c => c.Id, c => CityDisruption.Get(World, c));
         var openingStocks = World.Cities.ToDictionary(
             city => city.Id,
             city => (Food: city.Food, Horses: city.Horses, Metal: city.Metal, Wood: city.Wood, Stone: city.Stone));
@@ -262,13 +275,15 @@ public class TurnManager
             city.CurrentMonthlyEventYear = 0;
             city.CurrentMonthlyEventMonth = 0;
 
+            var percent = disruptions[city.Id].Percent;
+            city.Raided = false;
             var loyaltyFactor = 0.8f + city.Loyalty / 200.0f;
             var goldIncome = (int)((30 + city.Commercial * 2.0f) * loyaltyFactor);
             var foodIncome = (int)((40 + city.Farm * 3.0f) * loyaltyFactor);
 
             if (World.Month == 1)
             {
-                var horseBirths = CalculateHorseBirths(city);
+                var horseBirths = CalculateHorseBirths(city) * percent / 100;
                 if (horseBirths > 0)
                 {
                     city.Horses += horseBirths;
@@ -282,7 +297,7 @@ public class TurnManager
             // Seasonal income is paid when the game enters April/August, not after those months end.
             if (World.Month == 4)
             {
-                var annualGold = goldIncome * 12;
+                var annualGold = goldIncome * 12 * percent / 100;
                 city.Gold += annualGold;
                 result.AnnualGoldCollected += annualGold;
                 if (city.OwnerFactionId == playerFactionId)
@@ -293,7 +308,7 @@ public class TurnManager
 
             if (World.Month == 8)
             {
-                var annualFood = foodIncome * 12;
+                var annualFood = foodIncome * 12 * percent / 100;
                 city.Food += annualFood;
                 result.AnnualFoodCollected += annualFood;
                 if (city.OwnerFactionId == playerFactionId)
@@ -335,7 +350,10 @@ public class TurnManager
         RefreshMerchantAvailability();
         foreach (var city in World.Cities)
         {
-            MarketRules.RefreshMonthlyMarket(city);
+            var disruption = disruptions[city.Id];
+            var trades = city.PendingMarketTrades;
+            if (trades.Count > 0) city.PendingMarketTrades = new();
+            MarketRules.RefreshMonthlyMarket(city, disruption.Percent);
             if (city.OwnerFactionId != playerFactionId || !openingStocks.TryGetValue(city.Id, out var opening))
             {
                 continue;
@@ -344,6 +362,11 @@ public class TurnManager
             result.PlayerCityEconomyReports.Add(new MonthlyCityEconomyReport
             {
                 CityId = city.Id,
+                Disruption = disruption,
+                Trades = trades.Where(t => t.FactionId == playerFactionId).ToList(),
+                Quotes = city.HasMerchant ? Enum.GetValues<MarketProductType>().Select(product =>
+                    new MarketQuote(product, MarketRules.GetPreviousBuyPrice(city, product),
+                        MarketRules.GetBuyUnitPrice(city, product))).ToList() : new(),
                 FoodDelta = city.Food - opening.Food,
                 HorseDelta = city.Horses - opening.Horses,
                 MetalDelta = city.Metal - opening.Metal,
@@ -744,6 +767,8 @@ public class TurnManager
         ApplyCityTroopEventLoss(city, cityEvent.TroopDelta);
         StorageConditionRules.OnEvent(city, cityEvent.EventType, severityMultiplier);
 
+        // Events follow production. Bandit damage affects the next production cycle.
+        if (cityEvent.EventType == MonthlyCityEventType.Bandit) city.Raided = true;
         city.CurrentMonthlyEventType = cityEvent.EventType.ToString();
         city.CurrentMonthlyEventYear = World.Year;
         city.CurrentMonthlyEventMonth = World.Month;

@@ -231,9 +231,10 @@ public class WorldRepository
                 Troops = 1400,
                 HasBowWorkshop = false,
                 HasSiegeWorkshop = false,
-                Farm = 60,
-                Commercial = 60,
-                Defense = 55,
+                StartingBonus = entry.StartingBonus,
+                Farm = 60 + (entry.StartingBonus?.Farm ?? 0),
+                Commercial = 60 + (entry.StartingBonus?.Commercial ?? 0),
+                Defense = 55 + (entry.StartingBonus?.Defense ?? 0),
                 Loyalty = 70,
                 MapX = entry.X + borderOffsetX,
                 MapY = entry.Y + borderOffsetY
@@ -896,6 +897,7 @@ public class WorldRepository
 
     private sealed class MapLocationEntry
     {
+        public CityStartingBonus? StartingBonus { get; set; }
         public int Id { get; set; }
         public string Name { get; set; } = string.Empty;
         public string NameEn { get; set; } = string.Empty;

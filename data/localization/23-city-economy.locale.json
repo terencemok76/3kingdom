@@ -1,0 +1,12 @@
+{
+    "ui.city_start": {"zhHant":"開局特色","en":"Starting bonus"},
+    "fmt.city_start": {"zhHant":"農+{0} 商+{1} 防+{2}","en":"F+{0} C+{1} D+{2}"},
+    "ui.city_start_hint": {"zhHant":"開局已計入農業、商業與防衛。易主及讀檔不會重複增加。","en":"F = farming, C = commerce, D = defense. Included at game start. No additional bonus on capture or load."},
+    "fmt.report_siege": {"zhHant":"圍城中，產出與商人補貨降至 {0}%。","en":"Under siege. Output and merchant deliveries fall to {0}%."},
+    "fmt.report_raid": {"zhHant":"劫掠影響，產出與商人補貨降至 {0}%。","en":"Raids reduce output and merchant deliveries to {0}%."},
+    "fmt.report_sale": {"zhHant":"賣出 {0} {1} × 單價 {2}，收入 {3} 金","en":"Sold {1} {0} × {2} each, received {3} gold"},
+    "fmt.report_purchase": {"zhHant":"買入 {0} {1} × 單價 {2}，支出 {3} 金","en":"Bought {1} {0} × {2} each, paid {3} gold"},
+    "fmt.report_quotes": {"zhHant":"買入單價（上次報價 → 本月）  {0}","en":"Buy prices (last quote → current)  {0}"},
+    "fmt.report_sell_quotes": {"zhHant":"賣出單價（上次報價 → 本月）  {0}","en":"Sell prices (last quote → current)  {0}"},
+    "ui.report_no_market": {"zhHant":"本月無商人，暫無新報價。","en":"No merchant this month. No new quotes."}
+}

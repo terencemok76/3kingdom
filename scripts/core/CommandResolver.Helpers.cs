@@ -933,7 +933,7 @@ public partial class CommandResolver
         }
         else if (jobType == InternalAffairsJobType.Extraction)
         {
-            gains.ResourceOutput = ResourceRules.ApplyExtraction(city, primaryGain);
+            gains.ResourceOutput = ResourceRules.ApplyExtraction(city, primaryGain, CityDisruption.Get(world, city).Percent);
         }
         else if (jobType == InternalAffairsJobType.Survey)
         {

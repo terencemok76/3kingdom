@@ -821,7 +821,7 @@ public partial class AiController
                 RouteLinks = BattleCampaignService.GetFriendlyRouteLinks(world, sourceCity.Id, item.Campaign.TargetCityId, factionId)
             })
             .Where(item => item.RouteLinks > 0)
-            .OrderByDescending(item => GetCampaignReinforcementUrgency(world, item.Campaign, item.Side) - item.RouteLinks * 8)
+            .OrderByDescending(item => GetCampaignReinforcementUrgency(world, factionId, item.Campaign, item.Side) - item.RouteLinks * 8)
             .ThenBy(item => item.RouteLinks)
             .ToList();
         foreach (var candidate in candidates)
@@ -863,7 +863,7 @@ public partial class AiController
         return null;
     }
 
-    private static int GetCampaignReinforcementUrgency(WorldState world, ActiveBattleCampaignData campaign, CampaignBattleSide side)
+    private static int GetCampaignReinforcementUrgency(WorldState world, int viewer, ActiveBattleCampaignData campaign, CampaignBattleSide side)
     {
         var friendlyTroops = campaign.Teams.Where(team => team.Side == side).Sum(team => Math.Max(0, team.ActiveTroops));
         var enemyTroops = campaign.Teams.Where(team => team.Side != side).Sum(team => Math.Max(0, team.ActiveTroops));
@@ -875,7 +875,7 @@ public partial class AiController
             .ToList();
         var intelligence = officers.Count == 0 ? 50 : officers.Average(officer => officer!.Intelligence);
         var combat = officers.Count == 0 ? 50 : officers.Average(officer => officer!.Combat);
-        var cityDefense = world.GetCity(campaign.TargetCityId)?.Defense ?? 0;
+        var cityDefense = world.CanFactionViewCity(viewer, campaign.TargetCityId) ? world.GetCity(campaign.TargetCityId)?.Defense ?? 0 : 55;
         // Intelligence weighs food, ETA and city-risk awareness. Combat expresses
         // the willingness to commit against an adverse troop gap.
         return (enemyTroops - friendlyTroops) / 100 +
@@ -1224,8 +1224,7 @@ public partial class AiController
                 !HasOutgoingPact(world, factionId, target.OwnerFactionId))
             .Cast<CityData>()
             .Where(target => !HasActiveDiplomacyBlock(world, factionId, target.OwnerFactionId))
-            .Where(target => world.GetFaction(factionId)?.Preparation?.TargetCityId != target.Id ||
-                world.CanFactionViewCity(factionId, target.Id))
+            .Where(target => world.CanFactionViewCity(factionId, target.Id))
             .OrderByDescending(target => target.Troops - city.Troops)
             .FirstOrDefault(target =>
                 target.Troops >= city.Troops + policy.TruceGap ||
@@ -1233,7 +1232,7 @@ public partial class AiController
                     world,
                     factionId,
                     target.OwnerFactionId,
-                    world.GetDiplomacyRelation(factionId, target.OwnerFactionId)) >= 60);
+                    world.GetDiplomacyRelation(factionId, target.OwnerFactionId), factionId) >= 60);
         if (threatenedNeighbor != null)
         {
             SetDiplomacyDecisionDebug(
@@ -1287,12 +1286,12 @@ public partial class AiController
                 targetFactionId != factionId &&
                 world.GetFaction(targetFactionId) != null &&
                 world.Cities.Any(targetCity => targetCity.OwnerFactionId == targetFactionId) &&
-                GetFactionTroopTotal(world, factionId) >= GetFactionTroopTotal(world, targetFactionId) + DiplomacyBreakPactTroopAdvantage);
+                GetFactionTroopTotal(world, factionId, factionId) >= GetFactionTroopTotal(world, factionId, targetFactionId) + DiplomacyBreakPactTroopAdvantage);
         if (breakPactTargetFactionId > 0)
         {
             var relation = world.GetDiplomacyRelation(factionId, breakPactTargetFactionId);
-            var ownTroops = GetFactionTroopTotal(world, factionId);
-            var targetTroops = GetFactionTroopTotal(world, breakPactTargetFactionId);
+            var ownTroops = GetFactionTroopTotal(world, factionId, factionId);
+            var targetTroops = GetFactionTroopTotal(world, factionId, breakPactTargetFactionId);
             SetDiplomacyDecisionDebug(
                 world,
                 city,
@@ -1329,6 +1328,8 @@ public partial class AiController
                 .Select(targetFaction => targetFaction.Id)
                 .Where(targetFactionId => !CommandResolver.HasPendingSurrender(world, factionId, targetFactionId) &&
                     !HasOutgoingPact(world, factionId, targetFactionId))
+                .Where(targetFactionId => world.Cities.Where(c => c.OwnerFactionId == targetFactionId)
+                    .All(c => world.CanFactionViewCity(factionId, c.Id)))
                 .Where(targetFactionId => CommandResolver.IsSurrenderEligible(
                     world,
                     factionId,
@@ -1336,7 +1337,7 @@ public partial class AiController
                     DiplomacySurrenderMaximumCityCount,
                     DiplomacySurrenderTroopRatioPercent,
                     DiplomacySurrenderMinimumThreatScore))
-                .OrderBy(targetFactionId => GetFactionTroopTotal(world, targetFactionId))
+                .OrderBy(targetFactionId => GetFactionTroopTotal(world, factionId, targetFactionId))
                 .FirstOrDefault();
         if (surrenderTargetFactionId > 0)
         {
@@ -1366,14 +1367,14 @@ public partial class AiController
                 {
                     FactionId = faction.Id,
                     Relation = world.GetDiplomacyRelation(factionId, faction.Id),
-                    Troops = GetFactionTroopTotal(world, faction.Id)
+                    Troops = GetFactionTroopTotal(world, factionId, faction.Id)
                 })
                 .Where(item =>
                     !HasOutgoingPact(world, factionId, item.FactionId) &&
                     (item.Relation == null || item.Relation.RemainingMonths <= 0) &&
                     (item.Relation?.RelationScore ?? 0) <= DiplomacyDemandMaxRelationScore &&
-                    DiplomacyScoreRules.CalculateThreatScore(world, item.FactionId, factionId, item.Relation) >= 55 &&
-                    GetFactionTroopTotal(world, factionId) >= item.Troops + policy.DemandAdvantage)
+                    DiplomacyScoreRules.CalculateThreatScore(world, item.FactionId, factionId, item.Relation, factionId) >= 55 &&
+                    GetFactionTroopTotal(world, factionId, factionId) >= item.Troops + policy.DemandAdvantage)
                 .OrderBy(item => item.Relation?.RelationScore ?? 0)
                 .ThenBy(item => item.Troops)
                 .Select(item => item.FactionId)
@@ -1381,8 +1382,8 @@ public partial class AiController
             if (demandTargetFactionId > 0)
             {
                 var relation = world.GetDiplomacyRelation(factionId, demandTargetFactionId);
-                var ownTroops = GetFactionTroopTotal(world, factionId);
-                var targetTroops = GetFactionTroopTotal(world, demandTargetFactionId);
+                var ownTroops = GetFactionTroopTotal(world, factionId, factionId);
+                var targetTroops = GetFactionTroopTotal(world, factionId, demandTargetFactionId);
                 SetDiplomacyDecisionDebug(
                     world,
                     city,
@@ -2098,10 +2099,10 @@ public partial class AiController
                relation.RemainingMonths > 0;
     }
 
-    private static int GetFactionTroopTotal(WorldState world, int factionId)
+    private static int GetFactionTroopTotal(WorldState world, int viewer, int factionId)
     {
         return world.Cities
             .Where(city => city.OwnerFactionId == factionId)
-            .Sum(city => city.Troops);
+            .Sum(city => DiplomacyScoreRules.EstimateTroops(world, viewer, city));
     }
 }
