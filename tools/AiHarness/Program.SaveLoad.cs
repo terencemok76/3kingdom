@@ -80,8 +80,63 @@ internal static partial class Program
         }
     }
 
+    private static void RunMerchantSnapshotTest()
+    {
+        var world = TestHelpers.World(month: 2);
+        var home = TestHelpers.City(1, "Home", 1, 2000, 3000, 0, [], []);
+        var other = TestHelpers.City(2, "Other", 2, 2000, 3000, 0, [], []);
+        world.Cities.AddRange([home, other]);
+        world.Factions.Add(TestHelpers.Faction(1, "Home", true, 0, []));
+        world.Factions.Add(TestHelpers.Faction(2, "Other", false, 0, []));
+        var services = CreateServices(world);
+        Assert(home.HasMerchant && other.HasMerchantSnapshot,
+            "New game sets availability and guarantees one player merchant", "initialization");
+        var sale = services.Resolver.Execute(new CommandRequest { Type = CommandType.Merchant,
+            ActorFactionId = 1, SourceCityId = 1, MerchantTradeMode = MerchantTradeMode.SellFood, FoodToSend = 10 });
+        var remaining = MarketRules.GetRemainingPurchases(home, MarketProductType.Food);
+        var price = MarketRules.GetBuyUnitPrice(home, MarketProductType.Food);
+        // A mid-month change of ownership can leave the player without a merchant.
+        // Loading must not run the new-month guarantee or recalculate commerce bonuses.
+        home.OwnerFactionId = 2;
+        other.OwnerFactionId = 1;
+        other.HasMerchant = false;
+        home.CommerceBonusPercent = 13;
+        var path = Path.Combine(Path.GetTempPath(), $"3kingdom-merchant-{Guid.NewGuid():N}.json");
+        var repository = new WorldRepository(refreshOfficerReferenceDataOnLoad: false);
+        try
+        {
+            repository.SaveGame(path, world);
+            var loaded = repository.LoadSavedGame(path)!;
+            var (turn, resolver, _) = CreateServices(loaded);
+            turn.Initialize(loaded);
+            var market = loaded.GetCity(1)!;
+            var absent = loaded.GetCity(2)!;
+            var denied = resolver.Execute(new CommandRequest { Type = CommandType.Merchant,
+                ActorFactionId = 1, SourceCityId = 2, MerchantTradeMode = MerchantTradeMode.SellFood, FoodToSend = 1 });
+            Assert(!absent.HasMerchant && !denied.Success && market.HasMerchant && market.CommerceBonusPercent == 13,
+                "Repeated loading keeps both absent and present merchants", "saved month");
+            Assert(sale.Success && market.MerchantFoodStock == home.MerchantFoodStock &&
+                MarketRules.GetBuyUnitPrice(market, MarketProductType.Food) == price &&
+                MarketRules.GetRemainingPurchases(market, MarketProductType.Food) == remaining &&
+                market.PendingMarketTrades.Count == 1, "Loading preserves quotes, stock and spent quota", "market");
+            turn.ApplyMonthlyEconomy();
+            Assert(absent.HasMerchant && market.PendingMarketTrades.Count == 0 && market.CommerceBonusPercent == 0,
+                "The next settlement refreshes availability and commerce normally", "new month");
+        }
+        finally { if (File.Exists(path)) File.Delete(path); }
+
+        var legacy = System.Text.Json.JsonSerializer.Deserialize<CityData>("{}")!;
+        legacy.Id = 3;
+        legacy.OwnerFactionId = 1;
+        world.Cities.Add(legacy);
+        services.Turn.Initialize(world);
+        Assert(legacy.HasMerchant && !other.HasMerchant && home.CommerceBonusPercent == 13,
+            "Missing legacy availability is filled without overwriting saved cities", "legacy");
+    }
+
     private static void RunSaveLoadRoundTripTest()
     {
+        RunMerchantSnapshotTest();
         var world = TestHelpers.World(year: 207, month: 9);
         world.RandomSeed = 321;
         world.ViewAllInformationEnabled = true;

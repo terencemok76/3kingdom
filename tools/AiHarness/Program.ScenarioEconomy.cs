@@ -52,6 +52,14 @@ internal static partial class Program
         var changes = 0;
         var events = 0;
         var foodBuys = 0;
+        var marketsStarted = new HashSet<int>();
+        var marketsBuilt = new HashSet<int>();
+        var marketMonths = 0;
+        var marketRevenue = 0;
+        var marketSpending = 0;
+        var marketTrades = 0;
+        var tradesByProduct = new Dictionary<MarketProductType, int>();
+        var partsDispatched = 0;
         var expandedBuys = 0;
         var depleted = 0;
         var recruitmentGold = 0;
@@ -99,12 +107,30 @@ internal static partial class Program
                     if (step <= 12 && order.Type == CommandType.Diplomacy && order.DiplomacyActionType == DiplomacyActionType.Gift)
                         giftGold += order.GoldToSend;
                     if (order.Type == CommandType.Attack) { attacks++; offensives.Add(order.SourceCityId); }
-                    if (order.Type == CommandType.Move && !order.IsTraveling) moves.Add(order.SourceCityId);
+                    if (order.Type == CommandType.Move && !order.IsTraveling)
+                    {
+                        moves.Add(order.SourceCityId);
+                        partsDispatched += order.PartsToSend;
+                    }
                 }
                 var offers = world.PendingCommands.Where(c => c.Type == CommandType.HireOfficer).ToList();
                 hires += offers.Count;
                 searches += world.PendingCommands.Count(c => c.Type == CommandType.Search);
+                foreach (var job in world.InternalAffairsSchedules.Where(s => s.ConstructionProjectType == ConstructionProjectType.Market))
+                    marketsStarted.Add(job.CityId);
+                foreach (var city in world.Cities.Where(c => c.OwnerFactionId > 0))
+                {
+                    foreach (var trade in city.PendingMarketTrades)
+                        tradesByProduct[trade.Product] = tradesByProduct.GetValueOrDefault(trade.Product) + 1;
+                    if (city.MarketLevel == 0 || !city.HasMerchant) continue;
+                    marketMonths++;
+                    marketTrades += city.PendingMarketTrades.Count;
+                    foreach (var trade in city.PendingMarketTrades)
+                        if (trade.Sold) marketRevenue += trade.Gold;
+                        else marketSpending += trade.Gold;
+                }
                 turn.ResolvePendingCommands(resolver);
+                foreach (var city in world.Cities.Where(c => c.MarketLevel > 0)) marketsBuilt.Add(city.Id);
                 joined += offers.Count(c => world.GetFaction(c.ActorFactionId)?.OfficerIds.Contains(c.TargetOfficerId) == true);
                 turn.AdvanceMonth();
                 events += turn.ApplyMonthlyEconomy().AllCityEvents.Count;
@@ -145,6 +171,8 @@ internal static partial class Program
         Console.WriteLine($"Year1 recruit={recruitmentGold} grain={grainGold} gift={giftGold}");
         Console.WriteLine($"Pacts: allianceMonths={allianceMonths} truceMonths={truceMonths}");
         Console.WriteLine($"Food trades: buys={foodBuys} aboveBaseThreshold={expandedBuys} nonEmergencyBelow100={depleted}");
+        Console.WriteLine($"AI markets started={marketsStarted.Count} built={marketsBuilt.Count} merchantMonths={marketMonths} trades={marketTrades} revenue={marketRevenue} spending={marketSpending}");
+        Console.WriteLine($"AI decisions partsDispatched={partsDispatched} trades={string.Join(",", tradesByProduct.OrderBy(t => t.Key).Select(t => $"{t.Key}={t.Value}"))}");
         Console.WriteLine($"Prep starts={preparations} attacks={preparedAttacks}");
         Assert(valid, "Monthly balances and storage limits", $"attacks={attacks} ownership changes={changes} events={events}");
         Assert(world.Year == 189 && world.Month == 1 && world.ActiveBattleCampaigns.Count == 0,

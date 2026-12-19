@@ -36,6 +36,33 @@ public class CityResourceDepositData
 
 public record CityStartingBonus(int Farm, int Commercial, int Defense);
 
+// The opening stocks and completed work travel with a mid-month save. Other
+// changes (including movements and recruitment) are reflected in closing stocks.
+public sealed class CityEconomyMonth
+{
+    public int FactionId { get; init; }
+    public int Gold { get; init; }
+    public int Food { get; init; }
+    public int Horses { get; init; }
+    public int Wood { get; init; }
+    public int Metal { get; init; }
+    public int Stone { get; init; }
+    public int Parts { get; init; }
+    public int GoldSpent { get; set; }
+    public int WoodProduced { get; set; }
+    public int MetalProduced { get; set; }
+    public int StoneProduced { get; set; }
+    public int WoodUsed { get; set; }
+    public int MetalUsed { get; set; }
+    public int StoneUsed { get; set; }
+
+    internal static CityEconomyMonth Open(CityData city) => new()
+    {
+        FactionId = city.OwnerFactionId, Gold = city.Gold, Food = city.Food, Horses = city.Horses,
+        Wood = city.Wood, Metal = city.Metal, Stone = city.Stone, Parts = city.Parts
+    };
+}
+
 public class CityData
 {
     public Dictionary<int, RoadTerrain> RoadTerrains { get; set; } = new();
@@ -48,7 +75,25 @@ public class CityData
     public string Name { get; set; } = string.Empty;
     public string NameEn { get; set; } = string.Empty;
     public string NameZhHant { get; set; } = string.Empty;
-    public int OwnerFactionId { get; set; }
+    private int _ownerFactionId;
+    public int OwnerFactionId
+    {
+        get => _ownerFactionId;
+        set
+        {
+            if (_ownerFactionId == value) return;
+            _ownerFactionId = value;
+            if (EconomyMonth != null && EconomyMonth.FactionId != value)
+            {
+                EconomyMonth = CityEconomyMonth.Open(this);
+                PartsProducedThisMonth = PartsUsedThisMonth = 0;
+            }
+        }
+    }
+
+    public CityEconomyMonth? EconomyMonth { get; set; }
+    internal CityEconomyMonth CurrentEconomyMonth => EconomyMonth ??= CityEconomyMonth.Open(this);
+
     public int LastConquerorFactionId { get; set; }
     public int LastConquestMonth { get; set; } = -1;
 
@@ -83,9 +128,18 @@ public class CityData
     public int MerchantStoneStock { get; set; }
     public int MerchantPartsStock { get; set; }
     public Dictionary<ThreeKingdom.Core.MarketProductType, string> MarketPriceReasons { get; set; } = new();
+    public Dictionary<ThreeKingdom.Core.MarketProductType, ThreeKingdom.Core.MarketPriceFactors> MarketPriceFactors { get; set; } = new();
     public int CommerceBonusPercent { get; set; }
+    public Dictionary<ThreeKingdom.Core.MarketProductType, int> MerchantPurchaseLimits { get; set; } = new();
     public bool MarketInitialized { get; set; }
-    public bool HasMerchant { get; set; }
+    // A missing field (new scenario or legacy save) differs from a saved absence.
+    private bool? _hasMerchant;
+    internal bool HasMerchantSnapshot => _hasMerchant.HasValue;
+    public bool HasMerchant
+    {
+        get => _hasMerchant ?? false;
+        set => _hasMerchant = value;
+    }
     // A strategic-map snapshot of the city event resolved in the current month.
     // Store the enum name to keep save data independent from the rule namespace.
     public string CurrentMonthlyEventType { get; set; } = string.Empty;
@@ -106,6 +160,8 @@ public class CityData
     public int Population { get; set; }
     public int BowWorkshopLevel { get; set; }
     public int BowWorkshopProgress { get; set; }
+    public int MarketLevel { get; set; }
+    public int MarketProgress { get; set; }
     public int SiegeWorkshopLevel { get; set; }
     public int SiegeWorkshopProgress { get; set; }
     public int HorsePastureLevel { get; set; }

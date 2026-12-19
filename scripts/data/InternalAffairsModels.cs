@@ -33,7 +33,8 @@ public enum ConstructionProjectType
     ResourceDepot = 8,
     Granary = 9,
     HorseStable = 10,
-    Parts = 11
+    Parts = 11,
+    Market = 12
 }
 
 public enum InternalAffairsScheduleState
@@ -53,6 +54,8 @@ public class InternalAffairsScheduleData
     public bool IsAuthorizedPlan { get; set; }
     public InternalAffairsJobType JobType { get; set; }
     public ConstructionProjectType ConstructionProjectType { get; set; } = ConstructionProjectType.None;
+    // Zero preserves duration-only orders, including schedules in older saves.
+    public int RemainingPartsToProduce { get; set; }
     public int InvestedGold { get; set; }
     public int RemainingMonths { get; set; }
     public int TotalMonths { get; set; }

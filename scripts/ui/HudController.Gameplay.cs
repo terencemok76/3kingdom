@@ -160,7 +160,8 @@ public partial class HudController : CanvasLayer
         {
             var factionName = _localization.GetFactionName(world, factionId);
             var appointmentMessage = GetLocalizedResultMessage(appointmentResult);
-            AddLog(_localization.FormatAiCityAction(factionName, "-", appointmentMessage), appointmentResult.IsRulerChange);
+            AddLog(_localization.FormatAiCityAction(factionName, "-", appointmentMessage), appointmentResult.IsRulerChange,
+                godModeOnly: appointmentResult.IsLogisticsOrder && factionId != _turnManager.GetPlayerFactionId());
             if (appointmentResult.IsRulerChange)
             {
                 QueueFactionOutcome(_localization.T("ui.ruler_changed_title"), $"{_localization.T("ui.ruler_changed_manual_reason_ai")}\n\n{appointmentMessage}");
@@ -194,6 +195,9 @@ public partial class HudController : CanvasLayer
             var publicResult = _aiController.LastPublicDecisionResult;
             if (publicResult != null)
                 AddLog(_localization.FormatAiCityAction(factionName, cityName, GetLocalizedResultMessage(publicResult)));
+            if (_aiController.LastLogisticsDecisionResult is { } shipment)
+                AddLog(_localization.FormatAiCityAction(factionName, cityName, GetLocalizedResultMessage(shipment)),
+                    godModeOnly: factionId != _turnManager.GetPlayerFactionId());
             if (_aiController.LastSpyDecisionResult is { } secretResult)
             {
                 var secretCommand = world.PendingCommands.LastOrDefault(command => command.ActorFactionId == factionId && command.SourceCityId == cityId &&
@@ -238,6 +242,12 @@ public partial class HudController : CanvasLayer
         }
 
         var command = _pendingFactionMovementAnimations.Dequeue();
+        if (command.Type == CommandType.Move && (_turnManager?.World is not { } world ||
+            !CaravanRouteRules.CanInspectLogistics(world, _turnManager.GetPlayerFactionId(), command.ActorFactionId)))
+        {
+            Callable.From(PlayNextFactionMovementAnimation).CallDeferred();
+            return;
+        }
         if (_mapController == null)
         {
             PlayNextFactionMovementAnimation();

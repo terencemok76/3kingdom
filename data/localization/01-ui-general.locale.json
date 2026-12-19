@@ -889,8 +889,8 @@
 					"en":  "Road risk: {0} ({1}% bandit ambush); an escort of {2}+ enters the road field battle."
 				},
 	"fmt.road_route_preview":  {
-									"zhHant":  "路線需 {0} 個月；首段道路風險：{1}（盜賊伏擊 {2}%）；護衛至少 {3} 人可進入道路野戰。",
-									"en":  "Route takes {0} month(s); first-leg risk: {1} ({2}% bandit ambush); an escort of {3}+ enters the road field battle."
+									"zhHant":  "全程 {0} 個月，護衛至少 {1} 人可迎戰。各段遇襲率於出發時重算。",
+									"en":  "Travel time {0} month(s). Escorts of {1}+ can fight. Risk is recalculated at the start of each leg."
 								},
 	"fmt.move_equipment_city_available":  {
 					"zhHant":  "{0}（城內：{1}）",

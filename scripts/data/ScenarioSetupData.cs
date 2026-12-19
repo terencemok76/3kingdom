@@ -15,6 +15,11 @@ public class CityStartData
     public int Gold { get; set; }
     public int Food { get; set; }
     public int Horses { get; set; }
+    public int Wood { get; set; }
+    public int Metal { get; set; }
+    public int Stone { get; set; }
+    public int Parts { get; set; }
+    public int PartsProgress { get; set; }
     public int Population { get; set; }
     public int Troops { get; set; }
     public int InfantryTroops { get; set; }
@@ -25,6 +30,8 @@ public class CityStartData
     public int SiegeTroops { get; set; }
     public int BowWorkshopLevel { get; set; }
     public int BowWorkshopProgress { get; set; }
+    public int MarketLevel { get; set; }
+    public int MarketProgress { get; set; }
     public int SiegeWorkshopLevel { get; set; }
     public int SiegeWorkshopProgress { get; set; }
     public int HorsePastureLevel { get; set; }

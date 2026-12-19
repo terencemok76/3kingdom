@@ -47,7 +47,8 @@ public partial class HudController
         {
             var isPlayerRelated = pendingResults[index].IsPlayerRelated ??
                 (index < activeSchedules.Count && IsPlayerRelatedInternalAffairsSchedule(activeSchedules[index], playerFactionId));
-            AddLog(GetLocalizedResultMessage(pendingResults[index]), isPlayerRelated);
+            AddLog(GetLocalizedResultMessage(pendingResults[index]), isPlayerRelated,
+                godModeOnly: pendingResults[index].IsLogisticsOrder && !isPlayerRelated);
             CheckFactionEliminations();
         }
 
@@ -128,7 +129,8 @@ public partial class HudController
                     }
                 }
             }
-            else AddLog(GetLocalizedResultMessage(result), isPlayerRelated);
+            else AddLog(GetLocalizedResultMessage(result), isPlayerRelated,
+                godModeOnly: pendingCommand.Type == CommandType.Move && pendingCommand.ActorFactionId != playerFactionId);
             if (result.ActiveBattleCampaignId > 0)
             {
                 _turnManager.World.IsBattleResolutionPhase = true;
@@ -614,15 +616,9 @@ public partial class HudController
             }
 
             AddLog(_localization.Format(
-                "log.phase5_monthly_report_line",
-                _localization.GetCityName(city),
-                FormatSignedNumber(report.FoodDelta), report.FoodAmount, report.FoodCapacity,
-                FormatSignedNumber(report.HorseDelta), report.HorseAmount, report.HorseCapacity,
-                FormatSignedNumber(report.MetalDelta), report.MetalAmount, report.MetalCapacity,
-                report.MetalProduced,
-                FormatSignedNumber(report.WoodDelta), report.WoodAmount, report.WoodCapacity,
-                FormatSignedNumber(report.StoneDelta), report.StoneAmount, report.StoneCapacity),
-                isPlayerRelated: true);
+                "log.phase5_monthly_report_line", _localization.GetCityName(city),
+                BuildMonthlyStockLine(report), BuildMonthlyBalances(city, report),
+                BuildMonthlyReportReasons(report, economyResult)), isPlayerRelated: true);
             if (report.StorageLoss.HasLoss)
             {
                 AddLog(_localization.Format(

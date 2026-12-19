@@ -230,6 +230,7 @@ public class LocalizationService
             $"{T("ui.horse_pasture")}: {FormatFacilityProgress(city, ConstructionProjectType.HorsePasture)}\n" +
             $"{T("ui.horse_stable")}: {FormatFacilityProgress(city, ConstructionProjectType.HorseStable)}\n" +
             $"{T("ui.granary")}: {FormatFacilityProgress(city, ConstructionProjectType.Granary)}\n" +
+            $"{T("construction_project.market")}: {FormatFacilityProgress(city, ConstructionProjectType.Market)}\n" +
             $"{T("ui.resource_depot")}: {FormatFacilityProgress(city, ConstructionProjectType.ResourceDepot)}\n" +
             $"{T("siege_engine.ram")}: {city.RamCount}\n" +
             $"{T("siege_engine.catapult")}: {city.CatapultCount}\n" +
@@ -263,6 +264,7 @@ public class LocalizationService
             $"{T("ui.horse_pasture")}: {Format("fmt.facility_level_progress", 0, 0, ConstructionRules.GetRequiredPointsForNextLevel(0))}\n" +
             $"{T("ui.horse_stable")}: {Format("fmt.facility_level_progress", 0, 0, ConstructionRules.GetRequiredPointsForNextLevel(0))}\n" +
             $"{T("ui.granary")}: {Format("fmt.facility_level_progress", 0, 0, ConstructionRules.GetRequiredPointsForNextLevel(0))}\n" +
+            $"{T("construction_project.market")}: {Format("fmt.facility_level_progress", 0, 0, ConstructionRules.GetRequiredPointsForNextLevel(0))}\n" +
             $"{T("ui.resource_depot")}: {Format("fmt.facility_level_progress", 0, 0, ConstructionRules.GetRequiredPointsForNextLevel(0))}\n" +
             $"{T("siege_engine.ram")}: 0\n" +
             $"{T("siege_engine.catapult")}: 0\n" +
@@ -316,6 +318,7 @@ public class LocalizationService
         ConstructionProjectType.ResourceDepot => "ui.resource_depot",
         ConstructionProjectType.HorsePasture => "construction_project.horse_pasture",
         ConstructionProjectType.BowWorkshop => "construction_project.bow_workshop",
+        ConstructionProjectType.Market => "construction_project.market",
         ConstructionProjectType.SiegeWorkshop => "construction_project.siege_workshop",
         _ => "ui.none"
     });
@@ -377,6 +380,7 @@ public class LocalizationService
             return T(projectType switch
             {
                 ConstructionProjectType.BowWorkshop => "ui.bow_workshop_unbuilt_tooltip",
+                ConstructionProjectType.Market => "ui.market_facility_effect",
                 ConstructionProjectType.HorsePasture => "ui.horse_pasture_unbuilt_tooltip",
                 ConstructionProjectType.HorseStable => "ui.horse_stable_unbuilt_tooltip",
                 ConstructionProjectType.Granary => "ui.granary_unbuilt_tooltip",
@@ -388,6 +392,7 @@ public class LocalizationService
         return projectType switch
         {
             ConstructionProjectType.BowWorkshop => $"{Format("fmt.bow_workshop_effects", level)}\n{T("ui.facility_max_level")}",
+            ConstructionProjectType.Market => $"{T("ui.market_facility_effect")}\n{T("ui.facility_max_level")}",
             ConstructionProjectType.HorsePasture => ConstructionRules.IsAtMaximumLevel(city, projectType)
                 ? $"{Format("fmt.horse_pasture_current_effect", level, level * 5)}\n{T("ui.facility_max_level")}"
                 : Format("fmt.horse_pasture_effects", level, level * 5, level + 1, (level + 1) * 5),
@@ -524,6 +529,27 @@ public class LocalizationService
 
     internal string GetLegacyCityName(string nameEn) =>
         _textTable.TryGetValue($"city.legacy.{nameEn}", out var entry) ? entry.ZhHant : nameEn;
+
+    public string FormatRoadPreview(WorldState world, IReadOnlyList<int> route, int factionId)
+    {
+        if (route.Count < 2 || factionId <= 0 || world.GetCity(route[0]) is not { } from ||
+            from.OwnerFactionId != factionId) return string.Empty;
+        var lines = new List<string>
+        {
+            Format("fmt.road_route_preview", route.Count - 1, CaravanRoadRiskRules.MinimumEscortTroops)
+        };
+        for (var i = 1; i < route.Count; i++)
+        {
+            if (world.GetCity(route[i]) is not { } to || to.OwnerFactionId != from.OwnerFactionId ||
+                !from.ConnectedCityIds.Contains(to.Id)) return string.Empty;
+            var risk = CaravanRoadRiskRules.Assess(world, from, to);
+            var conditions = Format("fmt.road_conditions", T($"ui.road_risk_{risk.Level.ToString().ToLowerInvariant()}"),
+                T($"road.{risk.Terrain}"), risk.BorderThreats);
+            lines.Add(Format("fmt.road_leg", GetCityName(from), GetCityName(to), conditions, risk.EncounterChancePercent));
+            from = to;
+        }
+        return string.Join("\n", lines);
+    }
 
     public string GetCityName(CityData city)
     {

@@ -41,7 +41,9 @@ public partial class CommandResolver
             var aid = FindShipment(world, city, project);
             if (aid != null) return aid;
         }
-        var target = city.DevelopmentDirection is CityDevelopmentDirection.Workshop or CityDevelopmentDirection.Horses
+        var target = city.DevelopmentDirection == CityDevelopmentDirection.Commerce && city.MarketProgress > 0
+            ? Project.Market
+            : city.DevelopmentDirection is CityDevelopmentDirection.Workshop or CityDevelopmentDirection.Horses
             ? CityDevelopmentDirectionRules.ChooseConstruction(world, city)
             : CityDevelopmentDirectionRules.StorageTarget(city);
         if (!ConstructionRules.IsFacilityProject(target) || ConstructionRules.IsAtMaximumLevel(city, target) ||

@@ -12,6 +12,8 @@ internal sealed class InternalAffairsDialogController : FloatingOverlayControlle
     private OptionButton? _jobOption;
     private SpinBox? _durationSpinBox;
     private SpinBox? _goldSpinBox;
+    private SpinBox? _partsLimit;
+    private int _formCityId = -1;
     private HBoxContainer? _constructionProjectRow;
     private OptionButton? _constructionProjectOption;
     private Label? _selectedOfficerLabel;
@@ -70,6 +72,7 @@ internal sealed class InternalAffairsDialogController : FloatingOverlayControlle
         SetLabelText("JobRow/JobLabel", _context.Localization.T("ui.internal_affairs_job"));
         SetLabelText("DurationRow/DurationLabel", _context.Localization.T("ui.internal_affairs_duration"));
         SetLabelText("GoldRow/GoldLabel", _context.Localization.T("ui.internal_affairs_gold"));
+        SetLabelText("PartsLimitRow/PartsLimitLabel", _context.Localization.T("ui.parts_batch_limit"));
         RefreshConstructionProjectLabel();
         SetLabelText("OfficerListLabel", _context.Localization.T("ui.internal_affairs_officer"));
         SetLabelText("ScheduleListLabel", _context.Localization.T("ui.internal_affairs_active_schedules"));
@@ -104,6 +107,7 @@ internal sealed class InternalAffairsDialogController : FloatingOverlayControlle
 
         RefreshJobOptionText();
         RefreshConstructionProjectOptionText();
+        RefreshConstructionProjectVisibility();
         RefreshScheduleList();
         UpdateSelectedOfficerSummary();
     }
@@ -116,7 +120,7 @@ internal sealed class InternalAffairsDialogController : FloatingOverlayControlle
         }
 
         RefreshText();
-        Populate();
+        Populate(keepSelection: _context.SelectedCity?.Id == _formCityId);
         SetWarning(string.Empty);
     }
 
@@ -125,6 +129,8 @@ internal sealed class InternalAffairsDialogController : FloatingOverlayControlle
         _jobOption = root.GetNodeOrNull<OptionButton>("JobRow/JobOption");
         _durationSpinBox = root.GetNodeOrNull<SpinBox>("DurationRow/DurationSpinBox");
         _goldSpinBox = root.GetNodeOrNull<SpinBox>("GoldRow/GoldSpinBox");
+        _partsLimit = root.GetNodeOrNull<SpinBox>("PartsLimitRow/PartsLimitSpinBox");
+        if (_partsLimit != null) _partsLimit.MaxValue = ConstructionRules.GetMaximumLevel(ConstructionProjectType.Parts);
         _constructionProjectRow = root.GetNodeOrNull<HBoxContainer>("ConstructionProjectRow");
         _constructionProjectOption = root.GetNodeOrNull<OptionButton>("ConstructionProjectRow/ConstructionProjectOption");
         _selectedOfficerLabel = root.GetNodeOrNull<Label>("OfficerSelectorRow/SelectedOfficerLabel");
@@ -154,7 +160,11 @@ internal sealed class InternalAffairsDialogController : FloatingOverlayControlle
                 _jobOption.ItemSelected += OnJobSelectionChanged;
             }
             if (_constructionProjectOption != null)
-                _constructionProjectOption.ItemSelected += _ => RefreshConstructionProjectVisibility();
+                _constructionProjectOption.ItemSelected += _ =>
+                {
+                    RefreshConstructionProjectVisibility();
+                    Callable.From(UpdateOverlayLayoutNow).CallDeferred();
+                };
             if (_durationSpinBox != null)
             {
                 _durationSpinBox.ValueChanged += OnDurationValueChanged;
@@ -230,15 +240,21 @@ internal sealed class InternalAffairsDialogController : FloatingOverlayControlle
         }
     }
 
-    private void Populate()
+    private void Populate(bool keepSelection = false)
     {
         if (_context.SelectedCity == null || _context.TurnManager?.World == null)
         {
             return;
         }
 
-        PopulateJobOptions();
-        PopulateConstructionProjectOptions();
+        _formCityId = _context.SelectedCity.Id;
+        // RefreshText already restored the selected job and project by metadata.
+        if (!keepSelection)
+        {
+            if (_partsLimit != null) _partsLimit.Value = 0;
+            PopulateJobOptions();
+            PopulateConstructionProjectOptions();
+        }
 
         var availableOfficerIds = _context.GetAvailableCityOfficerIds();
         if (!availableOfficerIds.Contains(_selectedOfficerId))
@@ -345,6 +361,7 @@ internal sealed class InternalAffairsDialogController : FloatingOverlayControlle
             AddConstructionProjectOption(ConstructionProjectType.ResourceDepot);
             AddConstructionProjectOption(ConstructionProjectType.Granary);
             AddConstructionProjectOption(ConstructionProjectType.HorseStable);
+            AddConstructionProjectOption(ConstructionProjectType.Market);
         }
         else if (jobType == InternalAffairsJobType.Manufacturing && city?.SiegeWorkshopLevel > 0)
         {
@@ -438,6 +455,9 @@ internal sealed class InternalAffairsDialogController : FloatingOverlayControlle
                 ConstructionRules.GetRequiredPointsForNextValue(projectType, city.Parts));
         else if (resourceCost.Parts > 0)
             optionText += " " + _context.Localization?.Format("fmt.parts_used", resourceCost.Parts);
+        if (city != null && _context.Localization != null &&
+            ConstructionRules.PartsNeededForAssembly(city, projectType) is > 0 and var needed)
+            optionText += " " + _context.Localization.Format("fmt.parts_preprocess", needed);
         _constructionProjectOption.AddItem(optionText);
         _constructionProjectOption.SetItemMetadata(_constructionProjectOption.ItemCount - 1, (int)projectType);
     }
@@ -630,7 +650,8 @@ internal sealed class InternalAffairsDialogController : FloatingOverlayControlle
             GetSelectedJobType(),
             months,
             GetSelectedConstructionProjectType(),
-            investedGold);
+            investedGold,
+            partsLimit: (int)(_partsLimit?.Value ?? 0));
         _context.AddLog(_context.GetLocalizedResultMessage(result), isPlayerRelated: true);
         if (result.Success)
         {
@@ -736,6 +757,7 @@ internal sealed class InternalAffairsDialogController : FloatingOverlayControlle
     {
         CommitSpinBoxEdit(_durationSpinBox);
         CommitSpinBoxEdit(_goldSpinBox);
+        CommitSpinBoxEdit(_partsLimit);
     }
 
     private static void CommitSpinBoxEdit(SpinBox? spinBox)
@@ -976,6 +998,7 @@ internal sealed class InternalAffairsDialogController : FloatingOverlayControlle
         return projectType switch
         {
             ConstructionProjectType.BowWorkshop => _context.Localization.T("construction_project.bow_workshop"),
+            ConstructionProjectType.Market => _context.Localization.T("construction_project.market"),
             ConstructionProjectType.SiegeWorkshop => _context.Localization.T("construction_project.siege_workshop"),
             ConstructionProjectType.HorsePasture => _context.Localization.T("construction_project.horse_pasture"),
             ConstructionProjectType.ResourceDepot => _context.Localization.T("construction_project.resource_depot"),
@@ -1001,6 +1024,8 @@ internal sealed class InternalAffairsDialogController : FloatingOverlayControlle
         var health = StorageConditionRules.Health(city, schedule.ConstructionProjectType);
         if (health < 100 && _context.Localization is { } localization)
             jobName = localization.T(health == 0 ? "ui.rebuild" : "ui.repair");
+        if (schedule.RemainingPartsToProduce > 0)
+            jobName += " " + _context.Localization?.Format("fmt.parts_batch_remaining", schedule.RemainingPartsToProduce);
         return $"{jobName} ({GetConstructionProjectName(schedule.ConstructionProjectType)} {GetConstructionProjectProgressText(city, schedule.ConstructionProjectType)})";
     }
 
@@ -1117,6 +1142,9 @@ internal sealed class InternalAffairsDialogController : FloatingOverlayControlle
         }
 
         _constructionProjectRow.Visible = GetSelectedJobType() is InternalAffairsJobType.Construction or InternalAffairsJobType.Manufacturing;
+        if (_partsLimit?.GetParent() is Control partsRow)
+            partsRow.Visible = GetSelectedJobType() == InternalAffairsJobType.Manufacturing &&
+                GetSelectedConstructionProjectType() == ConstructionProjectType.Parts;
         RefreshConstructionProjectLabel();
         if (_durationSpinBox != null)
         {

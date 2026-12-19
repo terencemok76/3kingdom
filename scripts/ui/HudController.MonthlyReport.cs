@@ -196,13 +196,8 @@ public partial class HudController
         content.AddChild(cityLabel);
         content.AddChild(new Label
         {
-            Text = _localization.Format(
-                "fmt.monthly_report_stock_line",
-                FormatSignedNumber(report.FoodDelta), report.FoodAmount, report.FoodCapacity,
-                FormatSignedNumber(report.HorseDelta), report.HorseAmount, report.HorseCapacity,
-                FormatSignedNumber(report.WoodDelta), report.WoodAmount, report.WoodCapacity,
-                FormatSignedNumber(report.MetalDelta), report.MetalAmount, report.MetalCapacity,
-                FormatSignedNumber(report.StoneDelta), report.StoneAmount, report.StoneCapacity)
+            AutowrapMode = TextServer.AutowrapMode.WordSmart,
+            Text = BuildMonthlyStockLine(report)
         });
         var reasons = new Label
         {
@@ -216,14 +211,12 @@ public partial class HudController
             Text = text, AutowrapMode = TextServer.AutowrapMode.WordSmart
         });
         string Product(MarketProductType type) => _localization.T("ui.monthly_report_" + type.ToString().ToLowerInvariant());
-        if (report.PartsProduced + report.PartsUsed + report.PartsAmount > 0)
-            Detail(_localization.Format("fmt.parts_report", report.PartsProduced, report.PartsUsed,
-                report.PartsAmount, MarketRules.GetCapacity(city, MarketProductType.Parts)));
+        Detail(BuildMonthlyBalances(city, report));
+        if (report.FoodShortage > 0)
+            Detail(_localization.Format("fmt.garrison_shortage", report.FoodShortage));
         if (report.Commerce.Total > 0)
             Detail(_localization.Format("fmt.commerce_bonus", report.Commerce.Total, report.Commerce.Governor,
                 report.Commerce.Specialist, report.Commerce.Treaties));
-        if (monthlyResult.PlayerCityGoldIncome.Find(entry => entry.CityId == report.CityId).Amount is > 0 and var tax)
-            Detail(_localization.Format("fmt.commerce_income", tax));
         if (report.Disruption.Percent < 100)
             Detail(_localization.Format(report.Disruption.Besieged ? "fmt.report_siege" : "fmt.report_raid", report.Disruption.Percent));
         foreach (var trade in report.Trades)
@@ -236,7 +229,9 @@ public partial class HudController
             string Prices(bool sale)
             {
                 string Price(int price) => price <= 0 ? "—" : (sale ? MarketRules.SellPrice(price) : price).ToString();
-                return string.Join(" · ", report.Quotes.Select(q => $"{Product(q.Product)} {Price(q.Previous)}→{Price(q.Current)}"));
+                return string.Join(" · ", report.Quotes.Select(q =>
+                    $"{Product(q.Product)} {Price(q.Previous)}→{Price(q.Current)}" +
+                    (sale ? string.Empty : $" ({_localization.T(q.ReasonKey)})")));
             }
             Detail(_localization.Format("fmt.report_quotes", Prices(false)));
             Detail(_localization.Format("fmt.report_sell_quotes", Prices(true)));
@@ -369,104 +364,72 @@ public partial class HudController
     private static int GetLargestRawMaterialGain(MonthlyCityEconomyReport report) =>
         System.Math.Max(report.WoodDelta, System.Math.Max(report.MetalDelta, report.StoneDelta));
 
+    private string BuildMonthlyStockLine(MonthlyCityEconomyReport report) =>
+        _localization!.Format(
+            "fmt.monthly_report_stock_line",
+            FormatSignedNumber(report.FoodDelta), report.FoodAmount, report.FoodCapacity,
+            FormatSignedNumber(report.HorseDelta), report.HorseAmount, report.HorseCapacity,
+            FormatSignedNumber(report.WoodDelta), report.WoodAmount, report.WoodCapacity,
+            FormatSignedNumber(report.MetalDelta), report.MetalAmount, report.MetalCapacity,
+            FormatSignedNumber(report.StoneDelta), report.StoneAmount, report.StoneCapacity);
+
+    private string BuildMonthlyBalances(CityData city, MonthlyCityEconomyReport report) =>
+        _localization!.Format("fmt.monthly_balances", FormatSignedNumber(report.GoldDelta), report.GoldAmount,
+            FormatSignedNumber(report.PartsDelta), report.PartsAmount, MarketRules.GetCapacity(city, MarketProductType.Parts));
+
     private string BuildMonthlyReportReasons(MonthlyCityEconomyReport report, MonthlyEconomyResult monthlyResult)
     {
-        var groups = new List<string>
-        {
-            BuildMonthlyResourceReason(
-                "ui.monthly_report_food",
-                report.FoodDelta,
-                BuildFoodMonthlyReasons(report, monthlyResult)),
-            BuildMonthlyResourceReason(
-                "ui.monthly_report_horse",
-                report.HorseDelta,
-                BuildHorseMonthlyReasons(report, monthlyResult)),
-            BuildMonthlyResourceReason(
-                "ui.monthly_report_wood",
-                report.WoodDelta,
-                BuildStorageLossReason(report.StorageLoss.Wood)),
-            BuildMonthlyResourceReason(
-                "ui.monthly_report_metal",
-                report.MetalDelta,
-                BuildStorageLossReason(report.StorageLoss.Metal)),
-            BuildMonthlyResourceReason(
-                "ui.monthly_report_stone",
-                report.StoneDelta,
-                BuildStorageLossReason(report.StorageLoss.Stone))
-        };
-
-        return _localization!.Format("fmt.monthly_report_reasons", string.Join("｜", groups));
-    }
-
-    private string BuildFoodMonthlyReasons(MonthlyCityEconomyReport report, MonthlyEconomyResult monthlyResult)
-    {
-        var reasons = new List<string>();
+        var locale = _localization!;
+        var groups = new List<string>();
+        var loss = report.StorageLoss;
+        var events = monthlyResult.PlayerCityEvents.Where(e => e.CityId == report.CityId).ToList();
+        var tax = monthlyResult.PlayerCityGoldIncome.Find(entry => entry.CityId == report.CityId).Amount;
         var harvest = monthlyResult.PlayerCityFoodIncome.Find(entry => entry.CityId == report.CityId).Amount;
-        if (harvest > 0)
-        {
-            reasons.Add(_localization!.Format("fmt.monthly_report_harvest", FormatSignedNumber(harvest)));
-        }
-
-        if (report.FoodUpkeep > 0)
-        {
-            reasons.Add(_localization!.Format("fmt.monthly_report_upkeep", FormatSignedNumber(-report.FoodUpkeep)));
-        }
-
-        AddMonthlyFoodEventReasons(reasons, report.CityId, monthlyResult);
-        AddStorageLossReason(reasons, report.StorageLoss.Food);
-        return string.Join("、", reasons);
-    }
-
-    private string BuildHorseMonthlyReasons(MonthlyCityEconomyReport report, MonthlyEconomyResult monthlyResult)
-    {
-        var reasons = new List<string>();
         var births = monthlyResult.PlayerCityHorseBirths.Find(entry => entry.CityId == report.CityId).Amount;
-        if (births > 0)
-        {
-            reasons.Add(_localization!.Format("fmt.monthly_report_horse_birth", FormatSignedNumber(births)));
-        }
 
-        AddStorageLossReason(reasons, report.StorageLoss.Horse);
-        return string.Join("、", reasons);
-    }
-
-    private void AddMonthlyFoodEventReasons(List<string> reasons, int cityId, MonthlyEconomyResult monthlyResult)
-    {
-        foreach (var cityEvent in monthlyResult.PlayerCityEvents)
+        // The stock delta already includes trades. Show their contribution without
+        // applying them again, and leave unclassified movements explicit.
+        void Explain(MarketProductType? product, int delta, int produced, int used, int lost,
+            string source = "fmt.report_extracted", string expense = "fmt.report_materials_used")
         {
-            if (cityEvent.CityId == cityId && cityEvent.FoodDelta != 0)
+            var reasons = new List<string>();
+            var remaining = delta;
+            void Record(string key, int amount)
             {
-                reasons.Add(_localization!.Format(
-                    "fmt.monthly_report_event",
-                    GetEventDisplayName(cityEvent.EventType),
-                    FormatSignedNumber(cityEvent.FoodDelta)));
+                if (amount == 0) return;
+                reasons.Add(locale.Format(key, FormatSignedNumber(amount)));
+                remaining -= amount;
             }
-        }
-    }
 
-    private string BuildStorageLossReason(int loss) => loss > 0
-        ? _localization!.Format("fmt.monthly_report_storage_loss", FormatSignedNumber(-loss))
-        : string.Empty;
-
-    private void AddStorageLossReason(List<string> reasons, int loss)
-    {
-        var reason = BuildStorageLossReason(loss);
-        if (!string.IsNullOrEmpty(reason))
-        {
-            reasons.Add(reason);
-        }
-    }
-
-    private string BuildMonthlyResourceReason(string resourceKey, int delta, string reasons)
-    {
-        if (string.IsNullOrEmpty(reasons))
-        {
-            reasons = delta == 0
-                ? _localization!.T("ui.monthly_report_no_change")
-                : _localization!.Format("fmt.monthly_report_net_change", FormatSignedNumber(delta));
+            Record(source, produced);
+            Record(expense, -used);
+            Record("fmt.report_trade_net", report.TradeDelta(product));
+            foreach (var item in events)
+            {
+                var change = product == null ? item.GoldDelta : product == MarketProductType.Food ? item.FoodDelta : 0;
+                if (change == 0) continue;
+                reasons.Add(locale.Format("fmt.monthly_report_event", GetEventDisplayName(item.EventType), FormatSignedNumber(change)));
+                remaining -= change;
+            }
+            Record("fmt.monthly_report_storage_loss", -lost);
+            Record("fmt.report_other", remaining);
+            if (reasons.Count == 0) return;
+            var name = product == null ? "ui.gold" : "ui.monthly_report_" + product.Value.ToString().ToLowerInvariant();
+            groups.Add(locale.Format("fmt.monthly_report_resource_reason", locale.T(name),
+                string.Join(locale.IsTraditionalChinese ? "、" : ", ", reasons)));
         }
 
-        return _localization!.Format("fmt.monthly_report_resource_reason", _localization.T(resourceKey), reasons);
+        Explain(null, report.GoldDelta, tax, report.InternalAffairsGold, 0, "fmt.commerce_income", "fmt.report_work_gold");
+        Explain(MarketProductType.Food, report.FoodDelta, harvest, report.FoodUpkeep, loss.Food,
+            "fmt.monthly_report_harvest", "fmt.monthly_report_upkeep");
+        Explain(MarketProductType.Horse, report.HorseDelta, births, 0, loss.Horse, "fmt.monthly_report_horse_birth");
+        Explain(MarketProductType.Wood, report.WoodDelta, report.WoodProduced, report.WoodUsed, loss.Wood);
+        Explain(MarketProductType.Metal, report.MetalDelta, report.MetalProduced, report.MetalUsed, loss.Metal);
+        Explain(MarketProductType.Stone, report.StoneDelta, report.StoneProduced, report.StoneUsed, loss.Stone);
+        Explain(MarketProductType.Parts, report.PartsDelta, report.PartsProduced, report.PartsUsed, loss.Parts,
+            "fmt.report_processed", "fmt.report_assembled");
+        return locale.Format("fmt.monthly_report_reasons", groups.Count == 0
+            ? locale.T("ui.monthly_report_no_change") : string.Join(" | ", groups));
     }
 
     private string BuildStorageStatus(CityData city)

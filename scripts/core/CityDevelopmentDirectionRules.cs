@@ -14,6 +14,8 @@ internal static class CityDevelopmentDirectionRules
         if (city.Food < 1800) return CityDevelopmentDirection.Agriculture;
         if (city.Gold < DevelopmentReserve) return CityDevelopmentDirection.Commerce;
         if (city.Defense < 25) return CityDevelopmentDirection.Fortress;
+        if (city.MarketProgress > 0 && city.MarketLevel == 0)
+            return CityDevelopmentDirection.Commerce;
         // Finish the first facility across short plans. Excess points carried
         // into the next level do not justify another expansion by themselves.
         if (city.GranaryLevel == 0 && city.GranaryProgress > 0)
@@ -21,6 +23,8 @@ internal static class CityDevelopmentDirectionRules
         if (city.SiegeWorkshopLevel == 0 && (city.SiegeWorkshopProgress > 0 ||
             ResourceRules.GetPreferredDeposit(city)?.Type == StrategicResourceType.Metal))
             return CityDevelopmentDirection.Workshop;
+        if (AiConstructionRules.WantsMarket(world, city) && CanBuild(city, ConstructionProjectType.Market))
+            return CityDevelopmentDirection.Commerce;
         if (city.ConnectedCityIds.Count(id => world.GetCity(id)?.OwnerFactionId == city.OwnerFactionId) >= 2 &&
             LogisticsTarget(city) != ConstructionProjectType.None)
             return CityDevelopmentDirection.Logistics;
@@ -57,6 +61,7 @@ internal static class CityDevelopmentDirectionRules
         var target = city.DevelopmentDirection switch
         {
             CityDevelopmentDirection.Logistics => LogisticsTarget(city),
+            CityDevelopmentDirection.Commerce => ConstructionProjectType.Market,
             CityDevelopmentDirection.Agriculture => ConstructionProjectType.Granary,
             CityDevelopmentDirection.Resources => ConstructionProjectType.ResourceDepot,
             CityDevelopmentDirection.Horses => WantsStorage(city, MarketProductType.Horse, ConstructionProjectType.HorseStable) || city.HorseStableLevel < city.HorsePastureLevel

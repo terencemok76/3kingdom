@@ -23,6 +23,7 @@ public partial class HudController
     private sealed class LogisticsViewRow
     {
         public string Route { get; init; } = string.Empty;
+        public string RemainingRisk { get; init; } = string.Empty;
         public string CurrentCity { get; init; } = string.Empty;
         public int RemainingMonths { get; init; }
         public string Cargo { get; init; } = string.Empty;
@@ -552,9 +553,7 @@ public partial class HudController
             return new List<LogisticsViewRow>();
         }
 
-        var factionId = _selectedCity.OwnerFactionId;
-        return _turnManager.World.PendingCommands
-            .Where(command => command.Type == CommandType.Move && command.ActorFactionId == factionId)
+        return CaravanRouteRules.VisibleShipments(_turnManager.World, _turnManager.GetPlayerFactionId(), _selectedCity.OwnerFactionId)
             .OrderBy(command => command.TargetCityId)
             .ThenBy(command => command.SourceCityId)
             .Select(command => BuildLogisticsViewRow(command))
@@ -624,6 +623,8 @@ public partial class HudController
         return new LogisticsViewRow
         {
             Route = string.Join(" → ", routeNames),
+            RemainingRisk = _localization.FormatRoadPreview(_turnManager.World,
+                routeCityIds.Skip(currentRouteIndex).ToArray(), _turnManager.GetPlayerFactionId()),
             CurrentCity = _localization.GetCityName(currentCity),
             RemainingMonths = Math.Max(0, routeCityIds.Count - 1 - currentRouteIndex),
             Cargo = cargoParts.Count > 0 ? string.Join(_localization.T("cmd.move.transfer_separator"), cargoParts) : _localization.T("cmd.move.transfer_empty"),
@@ -635,6 +636,8 @@ public partial class HudController
     private static void PopulateLogisticsTableRow(TreeItem row, LogisticsViewRow shipment)
     {
         row.SetText(0, shipment.Route);
+        if (shipment.RemainingRisk.Length > 0)
+            row.SetTooltipText(0, $"{shipment.Route}\n{shipment.RemainingRisk}");
         row.SetText(1, shipment.CurrentCity);
         row.SetText(2, shipment.RemainingMonths.ToString());
         row.SetText(3, shipment.Cargo);

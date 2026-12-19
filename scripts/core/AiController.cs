@@ -53,6 +53,7 @@ public partial class AiController
     public int LastAttackDecisionTargetFactionId { get; private set; } = -1;
     public CommandResult? LastPublicDecisionResult { get; private set; }
     public CommandResult? LastSpyDecisionResult { get; private set; }
+    public CommandResult? LastLogisticsDecisionResult { get; private set; }
 
     public void Initialize(CommandResolver commandResolver, TurnManager turnManager, LocalizationService localization)
     {
@@ -271,6 +272,7 @@ public partial class AiController
         LastAttackDecisionTargetFactionId = -1;
         LastPublicDecisionResult = null;
         LastSpyDecisionResult = null;
+        LastLogisticsDecisionResult = null;
 
         if (_commandResolver == null || _turnManager?.World == null)
         {
@@ -335,7 +337,10 @@ public partial class AiController
             diplomacyResult = TryIssueDiplomacyCommand(world, city, factionId, availableOfficerIds, policy, defensiveOnly: true);
         }
 
-        var merchantResult = TryIssueMarketTrade(city, factionId, policy);
+        var plannedEquipment = siegeEquipmentPlan.IsValid && !AiConstructionRules.HasReadySiegeEquipment(city, siegeEquipmentPlan.ProjectType)
+            ? siegeEquipmentPlan.ProjectType : ConstructionProjectType.None;
+        var trade = AiTradeRules.Choose(world, city, factionId, policy, plannedEquipment);
+        var merchantResult = trade == null ? null : _commandResolver.Execute(trade);
         var hireResult = (staging || consolidating) && availableOfficerIds.Count <= 1 ? null :
             TryIssueOfficerHire(world, city, factionId, availableOfficerIds);
 
@@ -423,7 +428,9 @@ public partial class AiController
                 internalAffairsJob.Value,
                 constructionProjectType == ConstructionProjectType.Parts || consolidating || staging || ShouldUseSingleMonthEquipmentMaterialJob(city, internalAffairsJob.Value, siegeEquipmentPlan) ? 1 :
                     Math.Min(shortStaff && untilSearch > 0 ? untilSearch : 3, developmentFunds / monthlyCost),
-                constructionProjectType));
+                constructionProjectType,
+                partsLimit: constructionProjectType == ConstructionProjectType.Parts
+                    ? ConstructionRules.PartsNeededForAssembly(city, siegeEquipmentPlan.ProjectType) : 0));
             availableOfficerIds.Remove(internalAffairsOfficerId);
         }
 
@@ -462,7 +469,8 @@ public partial class AiController
 
         LastSpyDecisionResult = spyResult;
         var publicResults = coreResults.Where(result => !ReferenceEquals(result, spyResult)).ToList();
-        if (militaryResult != null) publicResults.Insert(0, militaryResult);
+        if (militaryResult?.IsLogisticsOrder == true) LastLogisticsDecisionResult = militaryResult;
+        else if (militaryResult != null) publicResults.Insert(0, militaryResult);
         LastPublicDecisionResult = publicResults.Count > 0 ? CombineResults(publicResults) : null;
 
         if (militaryResult == null)
@@ -596,32 +604,56 @@ public partial class AiController
             !incoming[target.Id].Any(c => c.OfficerIds.Count > 0);
         bool NeedsGarrison(CityData target) => sourceCity.Troops >= policy.Garrison + 100 &&
             target.Troops + incoming[target.Id].Sum(c => c.TroopsToSend) < policy.Garrison;
+        var localDemand = ProductionDemand.For(world, sourceCity);
+        var spareParts = sourceCity.Parts - localDemand.PartSlots;
+        int PartsFor(CityData target)
+        {
+            if (spareParts <= 0 || target.SiegeWorkshopLevel <= 0) return 0;
+            var cargo = incoming[target.Id];
+            var expected = target.Parts + cargo.Sum(c => c.PartsToSend);
+            var plan = AiConstructionRules.ChooseSiegeEquipmentPlan(world, target, faction);
+            var equipment = plan.IsValid && !AiConstructionRules.HasReadySiegeEquipment(target, plan.ProjectType)
+                ? plan.ProjectType : ConstructionProjectType.None;
+            var demand = ProductionDemand.For(world, target, equipment);
+            if (demand.PartSlots == 0) return 0;
+            // Account for raw materials riding on this same caravan as well.
+            int AfterDelivery(MarketProductType product, int enRoute) =>
+                MarketRules.GetAmount(target, product) + enRoute +
+                BalancedCargo(sourceCity, target, product, enRoute, localDemand.Required(product, sourceCity.Parts));
+            var need = demand.UsefulParts(
+                AfterDelivery(MarketProductType.Wood, cargo.Sum(c => c.WoodToSend)),
+                AfterDelivery(MarketProductType.Metal, cargo.Sum(c => c.MetalToSend)));
+            return Math.Clamp(Math.Min(need, MarketRules.GetCapacity(target, MarketProductType.Parts)) - expected, 0, spareParts);
+        }
         var targets = CaravanRouteRules.FindReachableFriendlyCityIds(world, sourceCity.Id, factionId)
             .Select(world.GetCity)
             .Where(target => target != null)
             .Cast<CityData>()
-            .OrderByDescending(NeedsGarrison)
-            .ThenByDescending(target => IsConsolidating(world, target, policy))
-            .ThenByDescending(NeedsOfficer)
-            .ThenByDescending(target => AiConstructionRules.IsFrontlineCity(world, target))
-            .ThenByDescending(target => target.Food < policy.FoodReserve || target.Gold < policy.GoldReserve)
-            .ThenBy(target => target.Troops)
-            .ThenBy(target => target.Food)
-            .ThenBy(target => target.Gold)
-            .ThenBy(target => target.Id);
+            .Select(city => (City: city, Parts: PartsFor(city)))
+            .OrderByDescending(t => NeedsGarrison(t.City))
+            .ThenByDescending(t => IsConsolidating(world, t.City, policy))
+            .ThenByDescending(t => NeedsOfficer(t.City))
+            .ThenByDescending(t => t.Parts)
+            .ThenByDescending(t => AiConstructionRules.IsFrontlineCity(world, t.City))
+            .ThenByDescending(t => t.City.Food < policy.FoodReserve || t.City.Gold < policy.GoldReserve)
+            .ThenBy(t => t.City.Troops)
+            .ThenBy(t => t.City.Food)
+            .ThenBy(t => t.City.Gold)
+            .ThenBy(t => t.City.Id).ToList();
 
         var sourceGold = CityBudget.Calculate(world, sourceCity, policy).FreeGold;
-        if (preparation is { } goal && !targets.Any(t => NeedsGarrison(t) || NeedsOfficer(t)))
+        if (preparation is { } goal && !targets.Any(t => NeedsGarrison(t.City) || NeedsOfficer(t.City)))
         {
             if (sourceCity.Id == goal.Base.Id) return null;
             var shipment = PreparationShipment(world, sourceCity, policy, goal);
             if (shipment != null) return _commandResolver.Execute(shipment);
         }
-        foreach (var targetCity in targets)
+        foreach (var (targetCity, parts) in targets)
         {
             if (preparation?.Base.Id == targetCity.Id && !NeedsGarrison(targetCity) && !NeedsOfficer(targetCity)) continue;
             var request = BuildFriendlyLogisticsRequest(sourceCity, targetCity, factionId,
-                policy, sourceGold, incoming[targetCity.Id], NeedsOfficer(targetCity) ? reliefOfficer : null);
+                policy, sourceGold, incoming[targetCity.Id], NeedsOfficer(targetCity) ? reliefOfficer : null,
+                localDemand, parts);
             if (request != null)
             {
                 var result = _commandResolver.Execute(request);
@@ -633,18 +665,24 @@ public partial class AiController
         return null;
     }
 
-    private static CommandRequest? BuildFriendlyLogisticsRequest(CityData sourceCity, CityData targetCity, int factionId,
-        FactionPolicy policy, int sourceGold, IEnumerable<PendingCommandData> incoming, OfficerData? reliefOfficer)
+    // Include shipments already on the road. Sending at most half the gap prevents reversing it.
+    private static int Balance(int stock, int expected, int reserve, int minimum, int capacity = int.MaxValue)
     {
-        // Include shipments already on the road. Sending at most half the gap prevents reversing it.
-        static int Balance(int stock, int expected, int reserve, int minimum, int capacity = int.MaxValue)
-        {
-            var amount = Math.Min(Math.Min(stock - reserve, capacity - expected), (stock - expected) / 2);
-            return amount >= minimum ? amount : 0;
-        }
+        var amount = Math.Min(Math.Min(stock - reserve, capacity - expected), (stock - expected) / 2);
+        return amount >= minimum ? amount : 0;
+    }
+
+    private static int BalancedCargo(CityData source, CityData target, MarketProductType product, int enRoute, int reserve) =>
+        Balance(MarketRules.GetAmount(source, product), MarketRules.GetAmount(target, product) + enRoute,
+            reserve, MarketRules.GetTradeLotSize(product), MarketRules.GetCapacity(target, product));
+
+    private static CommandRequest? BuildFriendlyLogisticsRequest(CityData sourceCity, CityData targetCity, int factionId,
+        FactionPolicy policy, int sourceGold, IEnumerable<PendingCommandData> incoming, OfficerData? reliefOfficer,
+        ProductionDemand localDemand, int partsToSend)
+    {
         int Cargo(MarketProductType type, int enRoute) =>
-            Balance(MarketRules.GetAmount(sourceCity, type), MarketRules.GetAmount(targetCity, type) + enRoute,
-                type == MarketProductType.Food ? policy.FoodReserve : 0, MarketRules.GetTradeLotSize(type), MarketRules.GetCapacity(targetCity, type));
+            BalancedCargo(sourceCity, targetCity, type, enRoute,
+                type == MarketProductType.Food ? policy.FoodReserve : localDemand.Required(type, sourceCity.Parts));
         var troopsToSend = Balance(sourceCity.Troops, targetCity.Troops + incoming.Sum(c => c.TroopsToSend),
             policy.Garrison, 100);
         var goldToSend = Balance(sourceGold, targetCity.Gold + incoming.Sum(c => c.GoldToSend), policy.GoldReserve, 50);
@@ -655,7 +693,7 @@ public partial class AiController
         var stoneToSend = Cargo(MarketProductType.Stone, incoming.Sum(c => c.StoneToSend));
 
         if (troopsToSend <= 0 && goldToSend <= 0 && foodToSend <= 0 && horsesToSend <= 0 &&
-            woodToSend <= 0 && metalToSend <= 0 && stoneToSend <= 0 && reliefOfficer == null)
+            woodToSend <= 0 && metalToSend <= 0 && stoneToSend <= 0 && partsToSend <= 0 && reliefOfficer == null)
         {
             return null;
         }
@@ -673,60 +711,11 @@ public partial class AiController
             HorsesToSend = horsesToSend,
             WoodToSend = woodToSend,
             MetalToSend = metalToSend,
-            StoneToSend = stoneToSend
+            StoneToSend = stoneToSend,
+            PartsToSend = partsToSend
         };
     }
 
-    private CommandResult? TryIssueMarketTrade(CityData city, int factionId, FactionPolicy policy)
-    {
-        var world = _turnManager?.World;
-        if (_commandResolver == null || world == null ||
-            !MarketRules.CanFactionViewMerchantInfo(world, factionId, city))
-        {
-            return null;
-        }
-
-        if (!city.HasMerchant)
-        {
-            return null;
-        }
-
-        MarketRules.EnsureMarketInitialized(city);
-        var product = MarketProductType.Food;
-        var lotSize = MarketRules.GetTradeLotSize(product);
-        var amount = MarketRules.GetAmount(city, product);
-        var capacity = MarketRules.GetCapacity(city, product);
-        var budget = CityBudget.Calculate(world, city, policy);
-        var buyLimit = Math.Max(1250, policy.FoodReserve);
-        if (budget.FreeFood < buyLimit &&
-            MarketRules.GetMerchantStock(city, product) >= lotSize &&
-            MarketRules.GetAvailableCapacity(city, product) >= lotSize &&
-            (budget.FreeFood < 500 ? budget.FreeGold : budget.DiscretionaryGold) >= MarketRules.GetBuyUnitPrice(city, product) * lotSize)
-        {
-            return _commandResolver.Execute(new CommandRequest
-            {
-                Type = CommandType.Merchant,
-                ActorFactionId = factionId,
-                SourceCityId = city.Id,
-                FoodToSend = lotSize,
-                MerchantTradeMode = MerchantTradeMode.BuyFood
-            });
-        }
-
-        if (amount > capacity * 3 / 4 && budget.RecruitmentFood >= lotSize)
-        {
-            return _commandResolver.Execute(new CommandRequest
-            {
-                Type = CommandType.Merchant,
-                ActorFactionId = factionId,
-                SourceCityId = city.Id,
-                FoodToSend = lotSize,
-                MerchantTradeMode = MerchantTradeMode.SellFood
-            });
-        }
-
-        return null;
-    }
 
     private CommandResult CombineResults(System.Collections.Generic.List<CommandResult> results)
     {
@@ -1014,6 +1003,13 @@ public partial class AiController
         var canExtractForEquipment = awaitingEquipmentMaterials && ResourceRules.HasExtractableResource(city);
         var canSurveyForEquipment = awaitingEquipmentMaterials && !canExtractForEquipment && ResourceRules.HasSurveyableResource(world, city);
 
+        // The generic construction score grows with commerce, otherwise prosperous
+        // towns can keep improving already mature stats instead of building a market.
+        var marketReady = !siegeEquipmentPlan.IsValid && city.Food >= policy.FoodReserve && city.Defense >= 25 &&
+            !activeJobs.Contains(InternalAffairsJobType.Construction) && AiConstructionRules.WantsMarket(world, city) &&
+            ConstructionRules.CanAffordResourceCost(city, ConstructionRules.GetResourceCost(ConstructionProjectType.Market)) &&
+            AiConstructionRules.ChooseConstructionProjectType(world, city, developmentPlan) == ConstructionProjectType.Market;
+
         var focus = policy.Domestic == DomesticPolicy.Balanced ? CityDevelopmentDirection.Balanced :
             CityDevelopmentDirectionRules.Choose(world, city);
         var candidates = new (InternalAffairsJobType JobType, int Score)[]
@@ -1022,7 +1018,7 @@ public partial class AiController
             (InternalAffairsJobType.Commercial, city.Commercial - (focus == CityDevelopmentDirection.Commerce && city.Commercial < 100 ? 20 : 0)),
             (InternalAffairsJobType.Defend, city.Defense - (focus == CityDevelopmentDirection.Fortress && city.Stone >= 2 && city.Defense < 100 ? 20 : 0)),
             (InternalAffairsJobType.WaterControl, city.DisasterPrevention),
-            (InternalAffairsJobType.Construction, city.Commercial + city.Defense - (developmentPlan == AiCityDevelopmentPlan.None ? 0 : 30)),
+            (InternalAffairsJobType.Construction, marketReady ? -10 : city.Commercial + city.Defense - (developmentPlan == AiCityDevelopmentPlan.None ? 0 : 30)),
             (InternalAffairsJobType.Manufacturing, siegeEquipmentPlan.IsValid && !AiConstructionRules.HasReadySiegeEquipment(city, siegeEquipmentPlan.ProjectType) && !awaitingEquipmentMaterials ? -40 : int.MaxValue),
             (InternalAffairsJobType.Extraction, canExtractForEquipment ? -60 : ResourceRules.GetExtractionPriority(city)),
             (InternalAffairsJobType.Survey, canSurveyForEquipment ? -50 : ResourceRules.GetSurveyPriority(world, city))

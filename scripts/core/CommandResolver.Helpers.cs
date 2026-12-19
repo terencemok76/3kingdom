@@ -885,7 +885,8 @@ public partial class CommandResolver
         InternalAffairsJobType jobType,
         ConstructionProjectType constructionProjectType,
         int investedGold,
-        int constructionPoints)
+        int constructionPoints,
+        int remainingParts)
     {
         var intelligence = GetEffectiveStat(world, officer, data => data.Intelligence, item => item.IntelligenceBonus, OfficerProgressionStat.Intelligence);
         var politics = GetEffectiveStat(world, officer, data => data.Politics, item => item.PoliticsBonus, OfficerProgressionStat.Politics);
@@ -900,7 +901,15 @@ public partial class CommandResolver
         {
             constructionPoints = ConstructionRules.ApplySiegeWorkshopManufacturingBonus(city, constructionPoints);
             if (constructionProjectType == ConstructionProjectType.Parts)
+            {
                 constructionPoints = constructionPoints * CityDisruption.Get(world, city).Percent / 100;
+                if (remainingParts > 0)
+                {
+                    var perPart = ConstructionRules.GetRequiredPointsForNextValue(constructionProjectType, city.Parts);
+                    var needed = remainingParts * perPart - city.PartsProgress;
+                    constructionPoints = Math.Min(constructionPoints, Math.Max(0, needed));
+                }
+            }
         }
 
         (int Farm, int Commercial, int Defense, int DisasterPrevention, int Loyalty, int ConstructionPoints, ConstructionRules.ConstructionProgressResult ConstructionResult, ResourceRules.ExtractionResult ResourceOutput, ResourceRules.SurveyResult SurveyOutput) gains = jobType switch
@@ -972,6 +981,7 @@ public partial class CommandResolver
         var key = projectType switch
         {
             ConstructionProjectType.BowWorkshop => "construction_project.bow_workshop",
+            ConstructionProjectType.Market => "construction_project.market",
             ConstructionProjectType.SiegeWorkshop => "construction_project.siege_workshop",
             ConstructionProjectType.HorsePasture => "construction_project.horse_pasture",
             ConstructionProjectType.ResourceDepot => "construction_project.resource_depot",

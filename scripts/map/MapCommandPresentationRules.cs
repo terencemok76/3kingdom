@@ -13,6 +13,7 @@ public static class MapCommandPresentationRules
                      command.Type is CommandType.Move or CommandType.Attack or CommandType.Spy or CommandType.Diplomacy or CommandType.HireOfficer or CommandType.ContactOfficer))
         {
             if (command.Type == CommandType.Spy && factionId != viewerFactionId) continue;
+            if (command.Type == CommandType.Move && !CaravanRouteRules.CanInspectLogistics(world, viewerFactionId, factionId)) continue;
             yield return command;
         }
 

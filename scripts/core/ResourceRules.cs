@@ -114,12 +114,13 @@ public static class ResourceRules
         }
 
         var amount = Math.Min(deposit.RemainingReserve, Math.Max(1, (deposit.MonthlyYield + workBonus) * outputPercent / 100));
+        var month = city.CurrentEconomyMonth;
         deposit.RemainingReserve -= amount;
         switch (deposit.Type)
         {
-            case StrategicResourceType.Wood: city.Wood += amount; break;
-            case StrategicResourceType.Metal: city.Metal += amount; break;
-            case StrategicResourceType.Stone: city.Stone += amount; break;
+            case StrategicResourceType.Wood: city.Wood += amount; month.WoodProduced += amount; break;
+            case StrategicResourceType.Metal: city.Metal += amount; month.MetalProduced += amount; break;
+            case StrategicResourceType.Stone: city.Stone += amount; month.StoneProduced += amount; break;
         }
 
         return new ExtractionResult(deposit.Type, amount);

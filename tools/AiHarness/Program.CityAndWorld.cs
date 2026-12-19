@@ -527,7 +527,8 @@ internal static partial class Program
         var machining = world.InternalAffairsSchedules.Any(s => s.CityId == productionCity.Id &&
             s.JobType == InternalAffairsJobType.Manufacturing && s.ConstructionProjectType == ConstructionProjectType.Parts);
         logisticsServices.Turn.ResolvePendingCommands(logisticsServices.Resolver);
-        Assert(machining && productionCity.Parts > 0 && productionCity.Parts + productionCity.Wood == 49,
+        Assert(machining && productionCity.Parts == 1 && productionCity.PartsProgress == 0 &&
+            productionCity.Wood == 48 && productionCity.Metal == 99,
             "AI processes materials to cover a small wood shortage", $"parts={productionCity.Parts}");
         logisticsServices.Turn.AdvanceMonth();
         var manufacturingResult = logisticsServices.Ai.RunSingleCityDecision(playerFaction.Id, productionCity.Id);
@@ -537,6 +538,10 @@ internal static partial class Program
             schedule.ConstructionProjectType == ConstructionProjectType.Ram);
         productionCity.RamCount = 1;
         var deliveryResult = logisticsServices.Ai.RunSingleCityDecision(playerFaction.Id, productionCity.Id);
+        var shipment = logisticsServices.Ai.LastLogisticsDecisionResult;
+        Assert(shipment is { Success: true, IsLogisticsOrder: true } && shipment.MessageEn.Length > 0 &&
+            logisticsServices.Ai.LastPublicDecisionResult?.MessageEn.Contains(shipment.MessageEn) != true,
+            "AI shipment details stay separate from public city decisions", "siege delivery");
         var deliveryScheduled = world.PendingCommands.Any(command =>
             command.Type == CommandType.Move && command.SourceCityId == productionCity.Id && command.TargetCityId == frontlineCity.Id &&
             command.SiegeEngineAllocation.Ram == 1 && command.WoodToSend == 0 && command.MetalToSend == 0 && command.StoneToSend == 0);
@@ -682,6 +687,7 @@ internal static partial class Program
     private static void RunProcessingTest()
     {
         const ConstructionProjectType parts = ConstructionProjectType.Parts;
+        RunPartsBatchTest();
         static int MonthlyOutput(bool siege, bool raid)
         {
             var state = TestHelpers.World(month: 2);
@@ -705,6 +711,9 @@ internal static partial class Program
         var world = TestHelpers.World(month: 2);
         var city = TestHelpers.City(1, "Works", 1, 2000, 1000, 0, [101], [2]);
         var depot = TestHelpers.City(2, "Depot", 1, 1000, 1000, 0, [], [1]);
+        // Isolate the parts transfer from random caravan losses.
+        city.Defense = depot.Defense = CaravanRoadRiskRules.DefenseSafetyThreshold;
+        city.Loyalty = depot.Loyalty = CaravanRoadRiskRules.LoyaltySafetyThreshold;
         world.Cities.AddRange([city, depot]);
         world.Officers.Add(TestHelpers.Officer(101, "Maker", 1, intelligence: 80, charm: 70));
         world.Factions.Add(TestHelpers.Faction(1, "Player", true, 101, [101]));
@@ -760,8 +769,124 @@ internal static partial class Program
             "Batch reverts to raw recipe after using last part", $"spent={carts.MaterialsSpent}");
     }
 
+    private static void RunPartsBatchTest()
+    {
+        const ConstructionProjectType parts = ConstructionProjectType.Parts;
+        const ConstructionProjectType ram = ConstructionProjectType.Ram;
+        var world = TestHelpers.World(month: 2);
+        var city = TestHelpers.City(1, "Works", 1, 2000, 1000, 0, [101], []);
+        city.SiegeWorkshopLevel = 1;
+        city.Wood = 45;
+        city.Metal = 28;
+        city.Parts = 2;
+        city.PartsProgress = 4;
+        world.Cities.Add(city);
+        world.Officers.Add(TestHelpers.Officer(101, "Maker", 1, intelligence: 80, charm: 70));
+        world.Factions.Add(TestHelpers.Faction(1, "Player", true, 101, [101]));
+        var services = CreateServices(world);
+        Assert(ConstructionRules.PartsNeededForAssembly(city, ram) == 1 &&
+            ConstructionRules.PartsNeededForAssembly(city, ConstructionProjectType.Catapult) == 0,
+            "Assembly estimate accounts for existing parts and missing stone", "ram");
+        var order = services.Resolver.ScheduleInternalAffairs(1, 1, 101, InternalAffairsJobType.Manufacturing,
+            6, parts, investedGold: 100, partsLimit: 1);
+        var saved = System.Text.Json.JsonSerializer.Serialize(world.InternalAffairsSchedules.Single());
+        world.InternalAffairsSchedules[0] = System.Text.Json.JsonSerializer.Deserialize<InternalAffairsScheduleData>(saved)!;
+        services.Resolver.ResolveInternalAffairsSchedules();
+        Assert(order.Success && world.InternalAffairsSchedules.Count == 0 && city.Gold == 1900 &&
+            city.Parts == 3 && city.Wood == 44 && city.Metal == 27 && city.PartsProgress == 0,
+            "A reloaded batch stops after one new part without extra months or banked points",
+            $"parts={city.Parts}, gold={city.Gold}");
+        var completed = ConstructionRules.ApplyProgress(city, ram, 100);
+        Assert(completed.ValuesGained == 1 && city.Wood + city.Metal + city.Parts == 0 &&
+            city.PartsProducedThisMonth == 1 && city.PartsUsedThisMonth == 3,
+            "One new part and two stocked parts finish a ram", "assembly");
+        var waiting = ConstructionRules.ApplyProgress(city, parts, 5);
+        city.Wood = city.Metal = 1;
+        var resumed = ConstructionRules.ApplyProgress(city, parts, 0);
+        Assert(waiting.WaitingForMaterials && resumed.ValuesGained == 1 && city.PartsProgress == 0 &&
+            ConstructionRules.ApplyProgress(city, parts, 0).ValuesGained == 0,
+            "Restocking completes banked progress exactly once", "parts");
+
+        services.Turn.AdvanceMonth();
+        city.Wood = city.Metal = 1;
+        var limited = services.Resolver.ScheduleInternalAffairs(1, 1, 101, InternalAffairsJobType.Manufacturing,
+            6, parts, investedGold: 100, partsLimit: 2);
+        services.Resolver.ResolveInternalAffairsSchedules();
+        Assert(limited.Success && world.InternalAffairsSchedules.SingleOrDefault()?.RemainingPartsToProduce == 1 &&
+            city.Parts == 2, "Only completed units reduce an order when materials run out", "parts");
+        services.Turn.AdvanceMonth();
+        city.Wood = city.Metal = 10;
+        city.Parts = 0;
+        services.Resolver.ResolveInternalAffairsSchedules();
+        Assert(city.Parts == 1 && city.Wood == 9 && city.Metal == 9 && city.PartsProgress == 0 &&
+            world.InternalAffairsSchedules.Count == 0, "Shipping inventory does not enlarge a batch", "parts");
+    }
+
+    private static void RunMonthlyLedgerTest()
+    {
+        var world = TestHelpers.World(month: 2);
+        var city = TestHelpers.City(1, "Ledger", 1, 10000, 5000, 0, [], []);
+        city.Commercial = 60;
+        city.Population = 100000;
+        city.Wood = city.Metal = city.Stone = 100;
+        city.SiegeWorkshopLevel = 1;
+        world.Cities.Add(city);
+        world.Factions.Add(TestHelpers.Faction(1, "Player", true, 0, []));
+        var (turn, resolver, _) = CreateServices(world);
+        city.HasMerchant = true;
+        MarketRules.EnsureMarketInitialized(city);
+        const MarketProductType food = MarketProductType.Food;
+        var limit = MarketRules.GetPurchaseLimit(city, food);
+        CommandResult Trade(MerchantTradeMode mode, int amount) => resolver.Execute(new CommandRequest
+        {
+            Type = CommandType.Merchant, ActorFactionId = 1, SourceCityId = 1,
+            FoodToSend = amount, MerchantTradeMode = mode
+        });
+        var first = Trade(MerchantTradeMode.SellFood, limit - 1);
+        var gold = city.Gold;
+        Assert(first.Success && !Trade(MerchantTradeMode.SellFood, 2).Success &&
+            city.Gold == gold && city.Food == 5001 - limit && city.PendingMarketTrades.Count == 1,
+            "Split sales cannot exceed the posted quota or partially debit stocks", $"limit={limit}");
+        Assert(Trade(MerchantTradeMode.BuyFood, 10).Success && Trade(MerchantTradeMode.SellFood, 1).Success &&
+            MarketRules.GetMaxSale(city, food) == 0 && MarketRules.GetMaxSale(city, MarketProductType.Wood) > 0,
+            "Buying back goods does not restore quota and other products stay available", "market");
+
+        city.ResourceDeposits.Clear();
+        city.ResourceDeposits.Add(new CityResourceDepositData
+            { Type = StrategicResourceType.Metal, MonthlyYield = 20, RemainingReserve = 100 });
+        ResourceRules.ApplyExtraction(city, 0);
+        ConstructionRules.ApplyProgress(city, ConstructionProjectType.Parts, 10);
+        ConstructionRules.ApplyProgress(city, ConstructionProjectType.SupplyCart, 100);
+        ConstructionRules.ApplyDefenseRepair(city, 1);
+        city = System.Text.Json.JsonSerializer.Deserialize<CityData>(System.Text.Json.JsonSerializer.Serialize(city))!;
+        world.Cities[0] = city;
+        Assert(MarketRules.GetRemainingPurchases(city, food) == 0 && !Trade(MerchantTradeMode.SellFood, 1).Success,
+            "Reload preserves exhausted merchant quota", "market");
+        var report = turn.ApplyMonthlyEconomy().PlayerCityEconomyReports.Single();
+        Assert(report.MetalProduced == 20 && report.MetalUsed == 5 && report.MetalDelta == 15 &&
+            report.WoodUsed == 13 && report.WoodDelta == -13 && report.StoneUsed == 4 && report.StoneDelta == -4 &&
+            report.PartsProduced == 2 && report.PartsUsed == 2 && report.PartsDelta == 0,
+            "Monthly ledger reconciles mining, processing, carts and repair after reload",
+            $"metal={report.MetalProduced}/{report.MetalUsed}, wood={report.WoodUsed}, stone={report.StoneUsed}");
+        Assert(report.FoodUpkeep == 0 && report.TradeDelta(food) == 10 - limit &&
+            report.FoodDelta == city.Food - 5000 && report.GoldDelta == city.Gold - 10000 &&
+            MarketRules.GetRemainingPurchases(city, food) == limit,
+            "Population does not draw official grain and settlement renews quota", $"food={report.FoodDelta}");
+        city.Food = 3;
+        city.InfantryTroops = 400;
+        var next = turn.ApplyMonthlyEconomy().PlayerCityEconomyReports.Single();
+        Assert(next.MetalProduced == 0 && next.MetalUsed == 0 && next.Trades.Count == 0 &&
+            next.FoodUpkeep == 3 && next.FoodShortage == 7,
+            "Fresh month counts only issued grain and separates shortage", $"issued={next.FoodUpkeep}");
+        ResourceRules.ApplyExtraction(city, 0);
+        city.OwnerFactionId = 2;
+        Assert(city.CurrentEconomyMonth.Metal == city.Metal && city.CurrentEconomyMonth.MetalProduced == 0,
+            "Ownership changes reset production history", "ledger");
+    }
+
     private static void RunMarketMonthlySnapshotAndTradeTest()
     {
+        RunMonthlyLedgerTest();
         var city = TestHelpers.City(1, "MarketCity", 1, 2000, 1000, 0, Array.Empty<int>(), Array.Empty<int>());
         city.HasMerchant = true;
         MarketRules.EnsureMarketInitialized(city, 5);
@@ -823,7 +948,8 @@ internal static partial class Program
             "Siege reduces extraction without wasting deposits", $"output={extraction.Amount}");
         var result = turn.ApplyMonthlyEconomy();
         var report = result.PlayerCityEconomyReports.Single();
-        Assert(report.Trades.Count == 2 && report.Quotes.Count == 6 &&
+        Assert(report.MetalProduced == 16 && report.MetalDelta == 16 &&
+            report.Trades.Count == 2 && report.Quotes.Count == 6 &&
             report.Quotes.Single(q => q.Product == MarketProductType.Food) is var quote &&
             quote.Previous == refreshedPrice && quote.Current == MarketRules.GetBuyUnitPrice(city, MarketProductType.Food) &&
             report.Disruption.Percent == 50 && city.MerchantFoodStock == 100 + (fullStock - 100) / 2 &&

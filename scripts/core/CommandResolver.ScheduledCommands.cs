@@ -262,6 +262,7 @@ public partial class CommandResolver
             "cmd.move.scheduled",
             new object[] { GetCityName(sourceCity, GameLanguage.TraditionalChinese), GetCityName(targetCity, GameLanguage.TraditionalChinese), BuildMoveTransferSummary(movableTroops, movableGold, movableFood, movableHorses, movableWood, movableMetal, movableStone, movableParts, movableSiegeEngines, GameLanguage.TraditionalChinese) },
             new object[] { GetCityName(sourceCity, GameLanguage.English), GetCityName(targetCity, GameLanguage.English), BuildMoveTransferSummary(movableTroops, movableGold, movableFood, movableHorses, movableWood, movableMetal, movableStone, movableParts, movableSiegeEngines, GameLanguage.English) });
+        scheduleResult.IsLogisticsOrder = true;
         if (routeCityIds.Count <= 2)
         {
             AppendMoveCaravanRisk(scheduleResult, CaravanRoadRiskRules.Assess(world, sourceCity, targetCity), cargoValue > 0);
@@ -509,6 +510,14 @@ public partial class CommandResolver
             if (MarketRules.GetAmount(city, product) < amount)
             {
                 return LocalizedResult(false, "cmd.merchant.not_enough_product", GetCityArgs(city, GameLanguage.TraditionalChinese), GetCityArgs(city, GameLanguage.English));
+            }
+
+            var remaining = MarketRules.GetRemainingPurchases(city, product);
+            if (amount > remaining)
+            {
+                return LocalizedResult(false, "cmd.merchant.purchase_limit",
+                    new object[] { GetMarketProductName(product, GameLanguage.TraditionalChinese), remaining },
+                    new object[] { GetMarketProductName(product, GameLanguage.English), remaining });
             }
 
             MarketRules.SetAmount(city, product, MarketRules.GetAmount(city, product) - amount);

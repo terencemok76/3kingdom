@@ -542,7 +542,10 @@ public partial class HudController : CanvasLayer
             [
                 new CityStatRowDefinition(_localization.T("ui.bow_workshop"), Facility(ConstructionProjectType.BowWorkshop), _localization.T("ui.siege_workshop"), Facility(ConstructionProjectType.SiegeWorkshop), FacilityTooltip(ConstructionProjectType.BowWorkshop), city != null && canViewCity ? _localization.FormatSiegeWorkshopTooltip(city) : string.Empty),
                 new CityStatRowDefinition(_localization.T("ui.horse_pasture"), Facility(ConstructionProjectType.HorsePasture), _localization.T("ui.horse_stable"), Facility(ConstructionProjectType.HorseStable), FacilityTooltip(ConstructionProjectType.HorsePasture), FacilityTooltip(ConstructionProjectType.HorseStable)),
-                new CityStatRowDefinition(_localization.T("ui.granary"), Facility(ConstructionProjectType.Granary), _localization.T("ui.resource_depot"), Facility(ConstructionProjectType.ResourceDepot), FacilityTooltip(ConstructionProjectType.Granary), FacilityTooltip(ConstructionProjectType.ResourceDepot))
+                new CityStatRowDefinition(_localization.T("ui.granary"), Facility(ConstructionProjectType.Granary), _localization.T("ui.resource_depot"), Facility(ConstructionProjectType.ResourceDepot), FacilityTooltip(ConstructionProjectType.Granary), FacilityTooltip(ConstructionProjectType.ResourceDepot)),
+                new CityStatRowDefinition(_localization.T("construction_project.market"), Facility(ConstructionProjectType.Market),
+                    _localization.T("ui.merchant_supply_bonus"), canViewCity && city != null ? $"+{MarketRules.FacilityBonus(city)}%" : UnknownInfoText,
+                    FacilityTooltip(ConstructionProjectType.Market), _localization.T("ui.market_facility_effect"))
             ],
             CityInfoDataTab.Domestic =>
             [

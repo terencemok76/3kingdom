@@ -84,8 +84,8 @@
         "en": "Monthly economy report (player cities):"
     },
     "log.phase5_monthly_report_line": {
-        "zhHant": "「{0}」｜糧 {1}（{2:N0}/{3:N0}）｜馬 {4}（{5:N0}/{6:N0}）｜鐵 {7}（{8:N0}/{9:N0}，產出 +{10:N0}）｜木 {11}（{12:N0}/{13:N0}）｜石 {14}（{15:N0}/{16:N0}）",
-        "en": "{0} | Food {1} ({2:N0}/{3:N0}) | Horse {4} ({5:N0}/{6:N0}) | Metal {7} ({8:N0}/{9:N0}, produced +{10:N0}) | Wood {11} ({12:N0}/{13:N0}) | Stone {14} ({15:N0}/{16:N0})"
+        "zhHant": "「{0}」｜{1}｜{2}｜{3}",
+        "en": "{0} | {1} | {2} | {3}"
     },
     "log.phase5_monthly_storage_loss": {
         "zhHant": "「{0}」倉儲超出容量，損耗：糧 {1:N0}、馬 {2:N0}、鐵 {3:N0}、木材 {4:N0}、石材 {5:N0}、機件 {6:N0}。",

@@ -571,6 +571,12 @@ public class WorldRepository
             city.Gold = cityStart.Gold;
             city.Food = cityStart.Food;
             city.Horses = cityStart.Horses;
+            city.Wood = Math.Max(0, cityStart.Wood);
+            city.Metal = Math.Max(0, cityStart.Metal);
+            city.Stone = Math.Max(0, cityStart.Stone);
+            city.Parts = Math.Clamp(cityStart.Parts, 0, MarketRules.GetCapacity(city, MarketProductType.Parts));
+            city.PartsProgress = ConstructionRules.IsAtMaximumLevel(city, ConstructionProjectType.Parts) ? 0 :
+                Math.Clamp(cityStart.PartsProgress, 0, ConstructionRules.GetRequiredPointsForNextValue(ConstructionProjectType.Parts, city.Parts));
             city.Population = cityStart.Population > 0 ? cityStart.Population : city.Population;
             city.Troops = cityStart.Troops;
             city.InfantryTroops = cityStart.InfantryTroops;
@@ -581,6 +587,8 @@ public class WorldRepository
             city.SiegeTroops = cityStart.SiegeTroops;
             city.BowWorkshopLevel = cityStart.BowWorkshopLevel;
             city.BowWorkshopProgress = cityStart.BowWorkshopProgress;
+            city.MarketLevel = Math.Clamp(cityStart.MarketLevel, 0, ConstructionRules.GetMaximumLevel(ConstructionProjectType.Market));
+            city.MarketProgress = city.MarketLevel > 0 ? 0 : Math.Max(0, cityStart.MarketProgress);
             city.SiegeWorkshopLevel = cityStart.SiegeWorkshopLevel;
             city.SiegeWorkshopProgress = cityStart.SiegeWorkshopProgress;
             city.HorsePastureLevel = cityStart.HorsePastureLevel;

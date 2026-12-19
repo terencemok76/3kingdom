@@ -301,6 +301,7 @@ public class DefenseReinforcementRequestData
 public class CommandResult
 {
     public bool Success { get; set; }
+    public bool IsLogisticsOrder { get; set; }
     // Transient notice for player-owned, automatically managed city plans.
     public bool IsAuthorityBlockedNotice { get; set; }
     public int AuthorityNoticeOfficerId { get; set; }

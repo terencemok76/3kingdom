@@ -44,7 +44,17 @@ public class MonthlyCityEconomyReport
     public int PartsAmount { get; init; }
     public int StoneDelta { get; set; }
     public int FoodUpkeep { get; set; }
-    public int MetalProduced { get; set; }
+    public int FoodShortage { get; init; }
+    public int GoldAmount { get; init; }
+    public int GoldDelta { get; init; }
+    public int PartsDelta { get; init; }
+    public int InternalAffairsGold { get; init; }
+    public int WoodProduced { get; init; }
+    public int MetalProduced { get; init; }
+    public int StoneProduced { get; init; }
+    public int WoodUsed { get; init; }
+    public int MetalUsed { get; init; }
+    public int StoneUsed { get; init; }
     public int FoodAmount { get; set; }
     public int HorseAmount { get; set; }
     public int MetalAmount { get; set; }
@@ -56,6 +66,10 @@ public class MonthlyCityEconomyReport
     public int WoodCapacity { get; set; }
     public int StoneCapacity { get; set; }
     public MarketStorageLoss StorageLoss { get; set; }
+
+    public int TradeDelta(MarketProductType? product) => product == null
+        ? Trades.Sum(t => t.Sold ? t.Gold : -t.Gold)
+        : Trades.Where(t => t.Product == product).Sum(t => t.Sold ? -t.Quantity : t.Quantity);
 }
 
 public enum MonthlyCityEventType
@@ -134,7 +148,11 @@ public class TurnManager
     {
         World = world;
         ActiveFactionId = GetPlayerFactionId();
-        RefreshMerchantAvailability();
+        foreach (var city in world.Cities)
+            city.EconomyMonth ??= CityEconomyMonth.Open(city);
+        // Both the start menu and the HUD bind the world. Neither binding is a month change.
+        if (world.Cities.Any(city => !city.HasMerchantSnapshot))
+            RefreshMerchantAvailability(missingOnly: true);
     }
 
     public int GetPlayerFactionId()
@@ -267,15 +285,12 @@ public class TurnManager
         World.PendingRepairAidDeliveries.Clear();
         var commerce = World.Cities.ToDictionary(c => c.Id, c => CommerceBonus.Calculate(World, c));
         var disruptions = World.Cities.ToDictionary(c => c.Id, c => CityDisruption.Get(World, c));
-        var openingStocks = World.Cities.ToDictionary(
-            city => city.Id,
-            city => (Food: city.Food, Horses: city.Horses, Metal: city.Metal, Wood: city.Wood, Stone: city.Stone));
-
-        var monthlyMetalProduction = new Dictionary<int, int>();
+        var foodShortages = new Dictionary<int, int>();
         var monthlyStorageLosses = new Dictionary<int, MarketStorageLoss>();
         var monthlyFoodUpkeep = new Dictionary<int, int>();
         foreach (var city in World.Cities)
         {
+            city.EconomyMonth ??= CityEconomyMonth.Open(city);
             city.CurrentMonthlyEventType = string.Empty;
             city.CurrentMonthlyEventYear = 0;
             city.CurrentMonthlyEventMonth = 0;
@@ -323,13 +338,14 @@ public class TurnManager
             }
 
             var upkeep = MonthlyTroopUpkeep(city.Troops);
-            monthlyFoodUpkeep[city.Id] = upkeep;
+            monthlyFoodUpkeep[city.Id] = Math.Min(upkeep, Math.Max(0, city.Food));
             city.Food -= upkeep;
 
             if (city.Food < 0)
             {
                 // Resolve shortage immediately here so later systems do not see negative food carry-over.
                 var shortage = -city.Food;
+                foodShortages[city.Id] = shortage;
                 var deserters = shortage * 2;
                 if (deserters > city.Troops)
                 {
@@ -347,7 +363,6 @@ public class TurnManager
             ApplyMonthlyCityEvent(city, playerFactionId, result);
             ResourceRules.RefreshMonthlyDeposits(city);
             monthlyStorageLosses[city.Id] = MarketRules.ApplyMonthlyStorageLoss(city);
-            monthlyMetalProduction[city.Id] = 0;
         }
 
         // Refresh market supply and prices after production, consumption, and city events.
@@ -362,7 +377,9 @@ public class TurnManager
             var trades = city.PendingMarketTrades;
             if (trades.Count > 0) city.PendingMarketTrades = new();
             MarketRules.RefreshMonthlyMarket(city, disruption.Percent);
-            if (city.OwnerFactionId != playerFactionId || !openingStocks.TryGetValue(city.Id, out var opening))
+            var opening = city.CurrentEconomyMonth;
+            city.EconomyMonth = CityEconomyMonth.Open(city);
+            if (city.OwnerFactionId != playerFactionId || opening.FactionId != playerFactionId)
             {
                 continue;
             }
@@ -375,14 +392,24 @@ public class TurnManager
                 Trades = trades.Where(t => t.FactionId == playerFactionId).ToList(),
                 Quotes = city.HasMerchant ? Enum.GetValues<MarketProductType>().Select(product =>
                     new MarketQuote(product, MarketRules.GetPreviousBuyPrice(city, product),
-                        MarketRules.GetBuyUnitPrice(city, product))).ToList() : new(),
+                        MarketRules.GetBuyUnitPrice(city, product), MarketRules.GetDisplayPriceReasonKey(city, product))).ToList() : new(),
                 FoodDelta = city.Food - opening.Food,
                 HorseDelta = city.Horses - opening.Horses,
                 MetalDelta = city.Metal - opening.Metal,
                 WoodDelta = city.Wood - opening.Wood,
                 StoneDelta = city.Stone - opening.Stone,
                 FoodUpkeep = monthlyFoodUpkeep.GetValueOrDefault(city.Id),
-                MetalProduced = monthlyMetalProduction.GetValueOrDefault(city.Id),
+                FoodShortage = foodShortages.GetValueOrDefault(city.Id),
+                GoldAmount = city.Gold,
+                GoldDelta = city.Gold - opening.Gold,
+                PartsDelta = city.Parts - opening.Parts,
+                InternalAffairsGold = opening.GoldSpent,
+                WoodProduced = opening.WoodProduced,
+                MetalProduced = opening.MetalProduced,
+                StoneProduced = opening.StoneProduced,
+                WoodUsed = opening.WoodUsed,
+                MetalUsed = opening.MetalUsed,
+                StoneUsed = opening.StoneUsed,
                 FoodAmount = city.Food,
                 HorseAmount = city.Horses,
                 MetalAmount = city.Metal,
@@ -467,15 +494,21 @@ public class TurnManager
         return events;
     }
 
-    private void RefreshMerchantAvailability(Dictionary<int, CommerceBonus>? commerce = null)
+    private void RefreshMerchantAvailability(Dictionary<int, CommerceBonus>? commerce = null, bool missingOnly = false)
     {
         if (World == null)
         {
             return;
         }
 
+        CityData? fallback = null;
         foreach (var city in World.Cities)
         {
+            if (missingOnly && city.HasMerchantSnapshot) continue;
+            if (city.OwnerFactionId == ActiveFactionId &&
+                (fallback == null || city.Commercial > fallback.Commercial ||
+                 (city.Commercial == fallback.Commercial && city.Id < fallback.Id)))
+                fallback = city;
             var bonus = commerce?[city.Id] ?? CommerceBonus.Calculate(World, city);
             city.CommerceBonusPercent = bonus.Total;
             var chance = Math.Clamp(25 + city.Commercial / 3 + bonus.Total, 25, 80);
@@ -488,15 +521,8 @@ public class TurnManager
             city.HasMerchant = random.Next(100) < chance;
         }
 
-        var playerCities = World.Cities
-            .Where(city => city.OwnerFactionId == ActiveFactionId)
-            .OrderByDescending(city => city.Commercial)
-            .ThenBy(city => city.Id)
-            .ToList();
-        if (playerCities.Count > 0 && !playerCities.Any(city => city.HasMerchant))
-        {
-            playerCities[0].HasMerchant = true;
-        }
+        if (fallback != null && !World.Cities.Any(city => city.OwnerFactionId == ActiveFactionId && city.HasMerchant))
+            fallback.HasMerchant = true;
     }
 
     private void AdvanceDiplomacyRelations()
@@ -772,8 +798,12 @@ public class TurnManager
             return;
         }
 
+        var goldBeforeEvent = city.Gold;
+        var foodBeforeEvent = city.Food;
         city.Gold = ClampCityStat(city.Gold + cityEvent.GoldDelta);
         city.Food = ClampCityStat(city.Food + cityEvent.FoodDelta);
+        cityEvent.GoldDelta = city.Gold - goldBeforeEvent;
+        cityEvent.FoodDelta = city.Food - foodBeforeEvent;
         city.Loyalty = ClampCityStat(city.Loyalty + cityEvent.LoyaltyDelta);
         city.Farm = ClampCityStat(city.Farm + cityEvent.FarmDelta);
         city.Defense = ClampCityStat(city.Defense + cityEvent.DefenseDelta);

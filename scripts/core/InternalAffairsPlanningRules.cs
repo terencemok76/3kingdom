@@ -73,6 +73,10 @@ internal static class InternalAffairsPlanningRules
             CityDevelopmentDirection.Logistics when city.Farm < 100 && (city.Food < 2000 || city.Farm <= city.Commercial) => InternalAffairsJobType.Farm,
             CityDevelopmentDirection.Logistics when city.Commercial < 100 => InternalAffairsJobType.Commercial,
             CityDevelopmentDirection.Agriculture when city.Farm < 100 => InternalAffairsJobType.Farm,
+            CityDevelopmentDirection.Commerce when (city.Commercial >= 60 || city.MarketProgress > 0) &&
+                CityDevelopmentDirectionRules.CanBuild(city, ConstructionProjectType.Market) => InternalAffairsJobType.Construction,
+            CityDevelopmentDirection.Commerce when city.MarketProgress > 0 &&
+                CityDevelopmentDirectionRules.CanGatherMissingMaterials(city, ConstructionProjectType.Market) => InternalAffairsJobType.Extraction,
             CityDevelopmentDirection.Commerce when city.Commercial < 100 => InternalAffairsJobType.Commercial,
             CityDevelopmentDirection.Resources when CityDevelopmentDirectionRules.HasExtractionCapacity(city) => InternalAffairsJobType.Extraction,
             CityDevelopmentDirection.Resources when ResourceRules.HasSurveyableResource(world, city) => InternalAffairsJobType.Survey,

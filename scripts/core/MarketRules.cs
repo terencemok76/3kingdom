@@ -19,7 +19,8 @@ public readonly record struct MarketStorageLoss(int Food, int Horse, int Metal, 
 }
 
 public sealed record MarketTrade(int FactionId, MarketProductType Product, bool Sold, int Quantity, int Gold);
-public sealed record MarketQuote(MarketProductType Product, int Previous, int Current);
+public sealed record MarketQuote(MarketProductType Product, int Previous, int Current, string ReasonKey);
+public sealed record MarketPriceFactors(int BasePrice, int Supply, int Reserves, int Demand, int Disruption, int BeforeLimit);
 
 // Player and AI use the same prices, capacity and merchant stock.
 public static class MarketRules
@@ -33,6 +34,17 @@ public static class MarketRules
     // Shared non-debug visibility for player and AI: own city or an active spy report.
     public static bool CanFactionViewMerchantInfo(WorldState world, int viewerFactionId, CityData city) =>
         world.CanFactionViewCity(viewerFactionId, city.Id);
+
+    internal static MerchantTradeMode TradeMode(MarketProductType product, bool selling) => product switch
+    {
+        MarketProductType.Food => selling ? MerchantTradeMode.SellFood : MerchantTradeMode.BuyFood,
+        MarketProductType.Horse => selling ? MerchantTradeMode.SellHorse : MerchantTradeMode.BuyHorse,
+        MarketProductType.Metal => selling ? MerchantTradeMode.SellMetal : MerchantTradeMode.BuyMetal,
+        MarketProductType.Wood => selling ? MerchantTradeMode.SellWood : MerchantTradeMode.BuyWood,
+        MarketProductType.Stone => selling ? MerchantTradeMode.SellStone : MerchantTradeMode.BuyStone,
+        MarketProductType.Parts => selling ? MerchantTradeMode.SellParts : MerchantTradeMode.BuyParts,
+        _ => throw new ArgumentOutOfRangeException(nameof(product))
+    };
 
     public static int GetTradeLotSize(MarketProductType product) => product switch
     {
@@ -142,8 +154,13 @@ public static class MarketRules
 
     public static void EnsureMarketInitialized(CityData city, int supplyPercent = 100)
     {
-        if (!city.HasMerchant || city.MarketInitialized)
+        if (!city.HasMerchant) return;
+        if (city.MarketInitialized)
         {
+            // Saves from before the cap still have this month's trade history.
+            if (city.MerchantPurchaseLimits.Count == 0)
+                foreach (var product in Enum.GetValues<MarketProductType>())
+                    city.MerchantPurchaseLimits[product] = PurchaseLimit(city, product, supplyPercent);
             return;
         }
 
@@ -163,10 +180,33 @@ public static class MarketRules
     private static int GetBaseMerchantStock(CityData city, MarketProductType product)
     {
         var supply = Math.Max(GetTradeLotSize(product), GetCapacity(city, product) / 4 + city.Commercial * GetTradeLotSize(product) / 2);
-        return supply * (100 + city.CommerceBonusPercent) / 100;
+        return supply * (100 + city.CommerceBonusPercent + FacilityBonus(city)) / 100;
     }
 
-    private static (int Price, string Reason) Quote(CityData city, MarketProductType product, int supplyPercent)
+    internal static int FacilityBonus(CityData city) => city.MarketLevel > 0 ? 20 : 0;
+
+    // Set once with the quote. Reselling goods to the city does not restore the allowance.
+    private static int PurchaseLimit(CityData city, MarketProductType product, int supplyPercent) =>
+        Math.Min(GetCapacity(city, product) * (100 + FacilityBonus(city)) / 200,
+            GetBaseMerchantStock(city, product)) * supplyPercent / 100;
+
+    public static int GetPurchaseLimit(CityData city, MarketProductType product) =>
+        !city.HasMerchant ? 0 : city.MerchantPurchaseLimits.TryGetValue(product, out var limit)
+            ? limit : PurchaseLimit(city, product, 100);
+
+    public static int GetRemainingPurchases(CityData city, MarketProductType product)
+    {
+        var remaining = GetPurchaseLimit(city, product);
+        foreach (var trade in city.PendingMarketTrades)
+            if (trade.Sold && trade.Product == product)
+                remaining = Math.Max(0, remaining - trade.Quantity);
+        return remaining;
+    }
+
+    public static int GetMaxSale(CityData city, MarketProductType product) =>
+        Math.Min(GetAmount(city, product), GetRemainingPurchases(city, product));
+
+    private static (int Price, string Reason, MarketPriceFactors Factors) Quote(CityData city, MarketProductType product, int supplyPercent)
     {
         var basePrice = product switch
         {
@@ -199,7 +239,7 @@ public static class MarketRules
             demand > 0 ? product == MarketProductType.Food ? "garrison" : "workshop" :
             reserves > 0 ? "low_reserves" : reserves < 0 ? "full_stores" :
             supply > 0 ? "low_supply" : supply < 0 ? "high_supply" : "balanced_supply";
-        return (price, "ui.market_price_reason." + reason);
+        return (price, "ui.market_price_reason." + reason, new(basePrice, supply, reserves, demand, disruption, raw));
     }
 
     // Hold each posted quote until the next restock. Splitting a trade cannot move its price.
@@ -208,6 +248,8 @@ public static class MarketRules
         var quote = Quote(city, product, supplyPercent);
         SetLastBuyPrice(city, product, quote.Price);
         city.MarketPriceReasons[product] = quote.Reason;
+        city.MarketPriceFactors[product] = quote.Factors;
+        city.MerchantPurchaseLimits[product] = PurchaseLimit(city, product, supplyPercent);
     }
 
     public static int GetBuyUnitPrice(CityData city, MarketProductType product) =>

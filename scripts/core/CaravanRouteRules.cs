@@ -10,6 +10,18 @@ namespace ThreeKingdom.Core;
 /// </summary>
 public static class CaravanRouteRules
 {
+    // City reconnaissance does not grant access to a faction's movement orders.
+    internal static bool CanInspectLogistics(WorldState world, int viewerFactionId, int ownerFactionId) =>
+        ownerFactionId > 0 && (viewerFactionId == ownerFactionId || world.ViewAllInformationEnabled);
+
+    internal static IEnumerable<PendingCommandData> VisibleShipments(WorldState world, int viewerFactionId, int ownerFactionId)
+    {
+        if (!CanInspectLogistics(world, viewerFactionId, ownerFactionId)) yield break;
+        foreach (var command in world.PendingCommands)
+            if (command.Type == CommandType.Move && command.ActorFactionId == ownerFactionId)
+                yield return command;
+    }
+
     public static List<int> FindFriendlyRoute(WorldState world, int sourceCityId, int targetCityId, int factionId)
     {
         if (sourceCityId == targetCityId || world.GetCity(sourceCityId)?.OwnerFactionId != factionId || world.GetCity(targetCityId)?.OwnerFactionId != factionId)

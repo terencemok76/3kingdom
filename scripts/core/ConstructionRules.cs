@@ -52,6 +52,7 @@ internal static class ConstructionRules
         projectType switch
         {
             ConstructionProjectType.BowWorkshop => MaximumBowWorkshopLevel,
+            ConstructionProjectType.Market => 1,
             ConstructionProjectType.SiegeWorkshop => MaximumSiegeWorkshopLevel,
             ConstructionProjectType.HorsePasture => MaximumHorsePastureLevel,
             ConstructionProjectType.Granary or ConstructionProjectType.HorseStable or ConstructionProjectType.ResourceDepot => MaximumStorageFacilityLevel,
@@ -71,6 +72,7 @@ internal static class ConstructionRules
         return projectType switch
         {
             ConstructionProjectType.BowWorkshop => new StrategicResourceCost(35, 15, 0),
+            ConstructionProjectType.Market => new StrategicResourceCost(40, 0, 20),
             ConstructionProjectType.SiegeWorkshop => new StrategicResourceCost(60, 45, 35),
             ConstructionProjectType.HorsePasture => new StrategicResourceCost(45, 0, 25),
             ConstructionProjectType.ResourceDepot => new StrategicResourceCost(50, 25, 35),
@@ -94,6 +96,17 @@ internal static class ConstructionRules
         return new(cost.Wood - 2 * parts, cost.Metal - parts, cost.Stone, parts);
     }
 
+    // A part costs one wood to make and replaces two in the final assembly.
+    // Work from the discounted recipe so existing parts are counted only once.
+    internal static int PartsNeededForAssembly(CityData city, ConstructionProjectType equipment)
+    {
+        if (!IsSiegeEngineProject(equipment) || city.SiegeWorkshopLevel <= 0) return 0;
+        var cost = GetProductionCost(city, equipment);
+        var gap = cost.Wood - city.Wood;
+        return gap > 0 && gap <= Math.Min(cost.Wood / 2, cost.Metal) &&
+            city.Metal >= cost.Metal && city.Stone >= cost.Stone ? gap : 0;
+    }
+
     internal static bool CanAffordResourceCost(CityData city, StrategicResourceCost cost) =>
         city.Wood >= cost.Wood && city.Metal >= cost.Metal && city.Stone >= cost.Stone && city.Parts >= cost.Parts;
 
@@ -104,6 +117,10 @@ internal static class ConstructionRules
             return false;
         }
 
+        var month = city.CurrentEconomyMonth;
+        month.WoodUsed += cost.Wood;
+        month.MetalUsed += cost.Metal;
+        month.StoneUsed += cost.Stone;
         city.Wood -= cost.Wood;
         city.Metal -= cost.Metal;
         city.Stone -= cost.Stone;
@@ -115,7 +132,7 @@ internal static class ConstructionRules
     {
         var requestedWithWorkshopBonus = Math.Max(0, requestedDefenseGain) + GetSiegeWorkshopDefenseRepairBonus(city);
         var affordableDefenseGain = Math.Min(requestedWithWorkshopBonus, city.Stone / DefenseStoneCostPerPoint);
-        city.Stone -= affordableDefenseGain * DefenseStoneCostPerPoint;
+        TrySpendResourceCost(city, new(0, 0, GetDefenseStoneCost(affordableDefenseGain)));
         return affordableDefenseGain;
     }
 
@@ -127,8 +144,7 @@ internal static class ConstructionRules
         var affordableGain = Math.Min(
             requestedWithWorkshopBonus,
             Math.Min(city.Wood / DisasterPreventionWoodCostPerPoint, city.Stone / DisasterPreventionStoneCostPerPoint));
-        city.Wood -= affordableGain * DisasterPreventionWoodCostPerPoint;
-        city.Stone -= affordableGain * DisasterPreventionStoneCostPerPoint;
+        TrySpendResourceCost(city, GetDisasterPreventionResourceCost(affordableGain));
         return affordableGain;
     }
 
@@ -171,7 +187,9 @@ internal static class ConstructionRules
 
     internal static bool IsFacilityProject(ConstructionProjectType projectType)
     {
-        return projectType is ConstructionProjectType.BowWorkshop or ConstructionProjectType.SiegeWorkshop or ConstructionProjectType.HorsePasture or ConstructionProjectType.ResourceDepot or ConstructionProjectType.Granary or ConstructionProjectType.HorseStable;
+        return projectType is ConstructionProjectType.BowWorkshop or ConstructionProjectType.SiegeWorkshop
+            or ConstructionProjectType.HorsePasture or ConstructionProjectType.ResourceDepot
+            or ConstructionProjectType.Granary or ConstructionProjectType.HorseStable or ConstructionProjectType.Market;
     }
 
     internal static bool IsSiegeEngineProject(ConstructionProjectType projectType)
@@ -202,8 +220,11 @@ internal static class ConstructionRules
             return new(0, currentValue, currentProgress, GetRequiredPointsForNextLevel(currentValue),
                 restored ? cost : StrategicResourceCost.None, !restored, restored);
         }
+        // A fully progressed part waiting for materials needs no additional points.
+        var readyPart = projectType == ConstructionProjectType.Parts && progressPoints == 0 &&
+            currentProgress >= GetRequiredPointsForNextValue(projectType, currentValue);
         if ((projectType == ConstructionProjectType.Parts && city.SiegeWorkshopLevel <= 0) ||
-            progressPoints <= 0 || projectType == ConstructionProjectType.None || IsAtMaximumLevel(projectType, currentValue))
+            (progressPoints <= 0 && !readyPart) || projectType == ConstructionProjectType.None || IsAtMaximumLevel(projectType, currentValue))
         {
             return new ConstructionProgressResult(0, currentValue, currentProgress, GetRequiredPointsForNextValue(projectType, currentValue), StrategicResourceCost.None, false);
         }
@@ -256,6 +277,7 @@ internal static class ConstructionRules
         return projectType switch
         {
             ConstructionProjectType.BowWorkshop => city.BowWorkshopLevel,
+            ConstructionProjectType.Market => city.MarketLevel,
             ConstructionProjectType.SiegeWorkshop => city.SiegeWorkshopLevel,
             ConstructionProjectType.HorsePasture => city.HorsePastureLevel,
             ConstructionProjectType.ResourceDepot => city.ResourceDepotLevel,
@@ -270,6 +292,7 @@ internal static class ConstructionRules
         return projectType switch
         {
             ConstructionProjectType.BowWorkshop => city.BowWorkshopProgress,
+            ConstructionProjectType.Market => city.MarketProgress,
             ConstructionProjectType.SiegeWorkshop => city.SiegeWorkshopProgress,
             ConstructionProjectType.HorsePasture => city.HorsePastureProgress,
             ConstructionProjectType.ResourceDepot => city.ResourceDepotProgress,
@@ -316,6 +339,9 @@ internal static class ConstructionRules
             case ConstructionProjectType.BowWorkshop:
                 city.BowWorkshopLevel = value;
                 break;
+            case ConstructionProjectType.Market:
+                city.MarketLevel = value;
+                break;
             case ConstructionProjectType.SiegeWorkshop:
                 city.SiegeWorkshopLevel = value;
                 break;
@@ -355,6 +381,9 @@ internal static class ConstructionRules
         {
             case ConstructionProjectType.BowWorkshop:
                 city.BowWorkshopProgress = value;
+                break;
+            case ConstructionProjectType.Market:
+                city.MarketProgress = value;
                 break;
             case ConstructionProjectType.SiegeWorkshop:
                 city.SiegeWorkshopProgress = value;

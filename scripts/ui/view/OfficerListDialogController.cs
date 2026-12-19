@@ -76,7 +76,7 @@ internal sealed class OfficerListDialogController : FloatingOverlayController
     {
         _context.RefreshDialogsText();
         RefreshChrome();
-        if (_showAppointments && IsOpen()) PopulateDialog();
+        if (IsOpen() && (_showAppointments || _context.IsOfficerListShowingLogistics())) PopulateDialog();
     }
 
     public void ShowMainDialog()
@@ -112,6 +112,12 @@ internal sealed class OfficerListDialogController : FloatingOverlayController
             return;
         }
 
+        if (_context.IsOfficerListInViewMode() && _context.IsOfficerListShowingLogistics() &&
+            !CaravanRouteRules.CanInspectLogistics(_context.World, _context.PlayerFactionId, _context.SelectedCity.OwnerFactionId))
+        {
+            _context.SetOfficerListContentToCityOfficers();
+            RefreshChrome();
+        }
         var root = _context.PrepareOfficerListTableRoot();
         if (root == null)
         {
@@ -510,7 +516,9 @@ internal sealed class OfficerListDialogController : FloatingOverlayController
 
     private void OnViewLogisticsPressed()
     {
-        if (!_context.IsOfficerListInViewMode())
+        if (!_context.IsOfficerListInViewMode() || _context.World is not { } world ||
+            _context.SelectedCity is not { } city ||
+            !CaravanRouteRules.CanInspectLogistics(world, _context.PlayerFactionId, city.OwnerFactionId))
         {
             return;
         }
@@ -728,8 +736,9 @@ internal sealed class OfficerListDialogController : FloatingOverlayController
         itemButton.Disabled = !canInspectFaction || _context.IsOfficerListShowingItems();
         diplomacyButton.Disabled = !canInspectFaction || _context.IsOfficerListShowingDiplomacyRelations();
         citiesButton.Disabled = _context.IsOfficerListShowingCityContent();
-        logisticsButton.Visible = canInspectFaction;
-        logisticsButton.Disabled = !canInspectFaction || _context.IsOfficerListShowingLogistics();
+        var canInspectLogistics = hasFaction && CaravanRouteRules.CanInspectLogistics(world, _context.PlayerFactionId, selectedCity.OwnerFactionId);
+        logisticsButton.Visible = canInspectLogistics;
+        logisticsButton.Disabled = !canInspectLogistics || _context.IsOfficerListShowingLogistics();
         cityFilter.Visible = _context.IsOfficerListShowingCityContent();
         sortOption.Visible = false;
     }

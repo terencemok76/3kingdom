@@ -16,7 +16,8 @@ public partial class CommandResolver
         InternalAffairsJobType jobType,
         int months,
         ConstructionProjectType constructionProjectType = ConstructionProjectType.None,
-        int investedGold = 0)
+        int investedGold = 0,
+        int partsLimit = 0)
     {
         if (_turnManager?.World == null)
         {
@@ -150,6 +151,8 @@ public partial class CommandResolver
             IsAuthorizedPlan = false,
             JobType = jobType,
             ConstructionProjectType = constructionProjectType,
+            RemainingPartsToProduce = constructionProjectType == ConstructionProjectType.Parts
+                ? Math.Clamp(partsLimit, 0, ConstructionRules.GetMaximumLevel(ConstructionProjectType.Parts)) : 0,
             InvestedGold = investedGold,
             RemainingMonths = Math.Min(months, 24),
             TotalMonths = Math.Min(months, 24),
@@ -541,9 +544,17 @@ public partial class CommandResolver
                     monthlyGoldCost = 0;
                 }
             }
+            city.CurrentEconomyMonth.GoldSpent += monthlyGoldCost;
             city.Gold -= monthlyGoldCost;
 
-            var gains = ApplyInternalAffairsJob(world, city, officer, schedule.JobType, project, schedule.InvestedGold, points);
+            var gains = ApplyInternalAffairsJob(world, city, officer, schedule.JobType, project, schedule.InvestedGold,
+                points, schedule.RemainingPartsToProduce);
+            var finishedBatch = false;
+            if (project == ConstructionProjectType.Parts && schedule.RemainingPartsToProduce > 0)
+            {
+                schedule.RemainingPartsToProduce -= gains.ConstructionResult.ValuesGained;
+                finishedBatch = schedule.RemainingPartsToProduce == 0;
+            }
             if (schedule.IsAuthorizedPlan && isPlayerRelated)
             {
                 if (IsConstructionProjectJob(schedule.JobType) && gains.ConstructionResult.WaitingForMaterials &&
@@ -561,7 +572,7 @@ public partial class CommandResolver
             }
             var completedAtMaximumLevel = IsConstructionProjectJob(schedule.JobType) &&
                                           ConstructionRules.IsAtMaximumLevel(city, schedule.ConstructionProjectType);
-            schedule.RemainingMonths = completedAtMaximumLevel || gains.ConstructionResult.Restored ||
+            schedule.RemainingMonths = finishedBatch || completedAtMaximumLevel || gains.ConstructionResult.Restored ||
                 (developing && gains.ConstructionResult.ValuesGained > 0) ? 0 : schedule.RemainingMonths - 1;
             if (developing && gains.ConstructionResult.WaitingForMaterials)
                 schedule.RemainingMonths = Math.Max(1, schedule.RemainingMonths);

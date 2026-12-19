@@ -271,7 +271,7 @@ internal sealed class MerchantDialogController : FloatingOverlayController
             return;
         }
 
-        var selectedTradeMode = GetSelectedTradeMode();
+        var selectedTradeMode = IsSelling(GetSelectedTradeMode()) ? MerchantTradeMode.SellFood : MerchantTradeMode.BuyFood;
         _tradeModeOption.Clear();
         AddTradeOption("ui.buy", MerchantTradeMode.BuyFood);
         AddTradeOption("ui.sell", MerchantTradeMode.SellFood);
@@ -348,6 +348,13 @@ internal sealed class MerchantDialogController : FloatingOverlayController
         }
 
         var root = _marketTable.CreateItem();
+        var commercePreview = string.Empty;
+        if (CanTradeAt(city) && _context.TurnManager?.World is { } world)
+        {
+            var bonus = CommerceBonus.Calculate(world, city);
+            commercePreview = _context.Localization.Format("fmt.merchant_supply_preview", bonus.Governor,
+                bonus.Specialist, bonus.Treaties, MarketRules.FacilityBonus(city));
+        }
         foreach (var product in Enum.GetValues<MarketProductType>())
         {
             var row = _marketTable.CreateItem(root);
@@ -360,6 +367,17 @@ internal sealed class MerchantDialogController : FloatingOverlayController
             row.SetText(3, previous > 0 ? previous.ToString() : "-");
             row.SetText(4, previous <= 0 ? "-" : current == previous ? "0" : current > previous ? $"↑{current - previous}" : $"↓{previous - current}");
             row.SetText(5, _context.Localization.T(MarketRules.GetDisplayPriceReasonKey(city, product)));
+            if (commercePreview.Length > 0)
+            {
+                row.SetTooltipText(0, commercePreview);
+                if (city.MarketPriceFactors.TryGetValue(product, out var factors))
+                {
+                    var breakdown = _context.Localization.Format("fmt.market_price_factors", factors.BasePrice,
+                        factors.Supply, factors.Reserves, factors.Demand, factors.Disruption, factors.BeforeLimit, current);
+                    row.SetTooltipText(1, breakdown);
+                    row.SetTooltipText(5, breakdown);
+                }
+            }
             row.SetTextAlignment(0, HorizontalAlignment.Left);
             row.SetTextAlignment(1, HorizontalAlignment.Right);
             row.SetTextAlignment(2, HorizontalAlignment.Right);
@@ -420,7 +438,7 @@ internal sealed class MerchantDialogController : FloatingOverlayController
         var product = GetProduct(tradeMode);
         var isSelling = IsSelling(tradeMode);
         var maxAmount = isSelling
-            ? MarketRules.GetAmount(city, product)
+            ? MarketRules.GetMaxSale(city, product)
             : Math.Min(MarketRules.GetMerchantStock(city, product), Math.Min(MarketRules.GetAvailableCapacity(city, product), city.Gold / MarketRules.GetBuyUnitPrice(city, product)));
 
         _amountSpinBox.MinValue = 0;
@@ -455,6 +473,10 @@ internal sealed class MerchantDialogController : FloatingOverlayController
             MarketRules.GetCapacity(city, product),
             MarketRules.GetDisplayMerchantStock(city, product),
             goldAmount);
+        if (isSelling && CanTradeAt(city))
+            _summaryLabel.Text += "\n" + _context.Localization.Format("fmt.merchant_purchase_limit",
+                _context.Localization.GetProductName(product), MarketRules.GetRemainingPurchases(city, product),
+                MarketRules.GetPurchaseLimit(city, product));
         UpdateConfirmAvailability();
     }
 
@@ -479,7 +501,7 @@ internal sealed class MerchantDialogController : FloatingOverlayController
         var isValid = amount > 0;
         if (isSelling)
         {
-            isValid &= amount <= MarketRules.GetAmount(city, product);
+            isValid &= amount <= MarketRules.GetMaxSale(city, product);
         }
         else
         {
@@ -521,32 +543,12 @@ internal sealed class MerchantDialogController : FloatingOverlayController
         var metadata = _tradeModeOption.GetItemMetadata(_tradeModeOption.Selected);
         var isSelling = metadata.VariantType == Variant.Type.Int &&
                         (MerchantTradeMode)metadata.AsInt32() == MerchantTradeMode.SellFood;
-        return isSelling ? GetSellMode(_selectedProduct) : GetBuyMode(_selectedProduct);
+        return MarketRules.TradeMode(_selectedProduct, isSelling);
     }
 
     private static bool IsSelling(MerchantTradeMode tradeMode) => tradeMode is MerchantTradeMode.SellFood or MerchantTradeMode.SellHorse or MerchantTradeMode.SellMetal or MerchantTradeMode.SellWood or MerchantTradeMode.SellStone or MerchantTradeMode.SellParts;
 
     private MarketProductType GetProduct(MerchantTradeMode tradeMode) => _selectedProduct;
-
-    private static MerchantTradeMode GetBuyMode(MarketProductType product) => product switch
-    {
-        MarketProductType.Horse => MerchantTradeMode.BuyHorse,
-        MarketProductType.Metal => MerchantTradeMode.BuyMetal,
-        MarketProductType.Wood => MerchantTradeMode.BuyWood,
-        MarketProductType.Stone => MerchantTradeMode.BuyStone,
-        MarketProductType.Parts => MerchantTradeMode.BuyParts,
-        _ => MerchantTradeMode.BuyFood
-    };
-
-    private static MerchantTradeMode GetSellMode(MarketProductType product) => product switch
-    {
-        MarketProductType.Horse => MerchantTradeMode.SellHorse,
-        MarketProductType.Metal => MerchantTradeMode.SellMetal,
-        MarketProductType.Wood => MerchantTradeMode.SellWood,
-        MarketProductType.Stone => MerchantTradeMode.SellStone,
-        MarketProductType.Parts => MerchantTradeMode.SellParts,
-        _ => MerchantTradeMode.SellFood
-    };
 
     private void SetLabelText(string nodeName, string text)
     {

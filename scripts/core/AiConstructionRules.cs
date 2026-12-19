@@ -33,6 +33,8 @@ internal static class AiConstructionRules
     {
         var repair = StorageConditionRules.Priority(city);
         if (repair != ConstructionProjectType.None) return repair;
+        if (city.MarketProgress > 0 && CityDevelopmentDirectionRules.CanBuild(city, ConstructionProjectType.Market))
+            return ConstructionProjectType.Market;
         var plannedProject = ChoosePlannedConstructionProject(city, plan);
         if (plannedProject != ConstructionProjectType.None)
         {
@@ -52,6 +54,11 @@ internal static class AiConstructionRules
         if (ShouldExpandResourceDepot(city))
         {
             return ConstructionProjectType.ResourceDepot;
+        }
+
+        if (WantsMarket(world, city) && CityDevelopmentDirectionRules.CanBuild(city, ConstructionProjectType.Market))
+        {
+            return ConstructionProjectType.Market;
         }
 
         if (city.BowWorkshopLevel <= 0)
@@ -304,15 +311,9 @@ internal static class AiConstructionRules
         return ConstructionRules.CanAffordResourceCost(city, ConstructionRules.GetProductionCost(city, step));
     }
 
-    internal static ConstructionProjectType ManufacturingStep(CityData city, ConstructionProjectType equipment)
-    {
-        var cost = ConstructionRules.GetProductionCost(city, equipment);
-        // Each additional part saves one net wood. Process only if this can close the gap.
-        var shortage = cost.Wood - city.Wood;
-        return city.SiegeWorkshopLevel > 0 && shortage > 0 && shortage <= cost.Wood / 2 &&
-               shortage <= cost.Metal && city.Metal >= cost.Metal && city.Stone >= cost.Stone
+    internal static ConstructionProjectType ManufacturingStep(CityData city, ConstructionProjectType equipment) =>
+        ConstructionRules.PartsNeededForAssembly(city, equipment) > 0
             ? ConstructionProjectType.Parts : equipment;
-    }
 
     private static int ScoreSiegeEquipmentProductionCity(
         WorldState world,
@@ -344,6 +345,10 @@ internal static class AiConstructionRules
                (chancellor?.Politics ?? 40) / 3 + (sourceGovernor?.Politics ?? 40) / 4 -
                System.Math.Max(0, target.Defense - 70) / 2;
     }
+
+    internal static bool WantsMarket(WorldState world, CityData city) =>
+        city.MarketLevel == 0 && (city.MarketProgress > 0 ||
+            (city.Commercial >= 60 && !IsFrontlineCity(world, city)));
 
     private static bool CanUpgrade(CityData city, ConstructionProjectType projectType) =>
         !ConstructionRules.IsAtMaximumLevel(city, projectType) &&

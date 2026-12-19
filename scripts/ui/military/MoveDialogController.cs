@@ -355,28 +355,8 @@ internal sealed class MoveDialogController : FloatingOverlayController
             return;
         }
 
-        var firstRouteCity = _context.TurnManager.World.GetCity(route[1]);
-        if (firstRouteCity == null)
-        {
-            _roadRiskLabel.Visible = false;
-            return;
-        }
-
-        var risk = CaravanRoadRiskRules.Assess(_context.TurnManager.World, _context.SelectedCity, firstRouteCity);
-        var riskKey = risk.Level switch
-        {
-            CaravanRoadRiskLevel.Safe => "ui.road_risk_safe",
-            CaravanRoadRiskLevel.Low => "ui.road_risk_low",
-            CaravanRoadRiskLevel.Medium => "ui.road_risk_medium",
-            _ => "ui.road_risk_high"
-        };
-        _roadRiskLabel.Text = _context.Localization.Format(
-            "fmt.road_route_preview",
-            route.Count - 1,
-            _context.Localization.Format("fmt.road_conditions", _context.Localization.T(riskKey),
-                _context.Localization.T($"road.{risk.Terrain}"), risk.BorderThreats),
-            risk.EncounterChancePercent,
-            CaravanRoadRiskRules.MinimumEscortTroops);
+        _roadRiskLabel.Text = _context.Localization.FormatRoadPreview(_context.TurnManager.World, route,
+            _context.TurnManager.GetPlayerFactionId());
         var policy = FactionPolicyRules.Resolve(_context.TurnManager.World, _context.SelectedCity.OwnerFactionId);
         _roadRiskLabel.Text += "\n" + _context.Localization.Format("policy.reserves",
             _context.Localization.T($"policy.{policy.Domestic}"), policy.GoldReserve, policy.FoodReserve, policy.Garrison);

@@ -501,6 +501,25 @@ internal static partial class Program
         var move = new PendingCommandData { Type = CommandType.Move, ActorFactionId = 1, SourceCityId = 1, TargetCityId = 2 };
         var attack = new PendingCommandData { Type = CommandType.Attack, ActorFactionId = 2, SourceCityId = 2, TargetCityId = 1 };
         world.PendingCommands.AddRange(new[] { spy, contact, diplomacy, move, hire, attack, new PendingCommandData { Type = CommandType.Search, ActorFactionId = 1 } });
+        var enemyMove = new PendingCommandData { Type = CommandType.Move, ActorFactionId = 2,
+            SourceCityId = 2, TargetCityId = 4, RouteCityIds = [2, 3, 4], IsTraveling = true,
+            CurrentRouteIndex = 1, FoodToSend = 900, OfficerIds = [202] };
+        world.PendingCommands.Add(enemyMove);
+        world.UpsertCityIntel(1, 2, 3);
+        Assert(world.CanFactionViewCity(1, 2) && !CaravanRouteRules.CanInspectLogistics(world, 1, 2) &&
+            !CaravanRouteRules.VisibleShipments(world, 1, 2).Any() &&
+            CaravanRouteRules.VisibleShipments(world, 1, 1).Single() == move,
+            "Reconnaissance does not unlock faction logistics", "own orders only");
+        world.ViewAllInformationEnabled = true;
+        Assert(CaravanRouteRules.VisibleShipments(world, 1, 2).Single() == enemyMove &&
+            MapCommandPresentationRules.GetFactionCommands(world, 2, 1).Contains(enemyMove),
+            "Debug view shows foreign shipments and map movements", "debug");
+        world.ViewAllInformationEnabled = false;
+        Assert(!CaravanRouteRules.VisibleShipments(world, 1, 2).Any() &&
+            !MapCommandPresentationRules.GetFactionCommands(world, 2, 1).Contains(enemyMove) &&
+            CaravanRouteRules.VisibleShipments(world, 2, 2).Single() == enemyMove &&
+            !CaravanRouteRules.CanInspectLogistics(world, 0, 0),
+            "Leaving debug hides foreign shipments without cancelling them", "normal mode");
         Assert(MapCommandPresentationRules.GetFactionCommands(world, 1, 1).SequenceEqual(new[] { spy, diplomacy, move, hire }) &&
                MapCommandPresentationRules.GetFactionCommands(world, 2, 1).SequenceEqual(new[] { contact, attack }),
             "Map presentation preserves per-faction order for player and AI", "spy, diplomacy, hire, contact and military");
