@@ -139,7 +139,9 @@ public enum MerchantTradeMode
     BuyWood,
     SellWood,
     BuyStone,
-    SellStone
+    SellStone,
+    BuyParts,
+    SellParts
 }
 
 public enum CapturedOfficerDisposition
@@ -197,6 +199,7 @@ public class CommandRequest
     public int WoodToSend { get; set; }
     public int MetalToSend { get; set; }
     public int StoneToSend { get; set; }
+    public int PartsToSend { get; set; }
     // Debug-only path used by Test Tools to make an immediate caravan encounter reproducible.
     public bool ForceCaravanAmbushForDebug { get; set; }
     public bool SellFood { get; set; }
@@ -231,6 +234,7 @@ public class PendingCommandData
     public int WoodToSend { get; set; }
     public int MetalToSend { get; set; }
     public int StoneToSend { get; set; }
+    public int PartsToSend { get; set; }
     public bool ForceCaravanAmbushForDebug { get; set; }
     // A multi-city Move travels one connected edge per month.  Direct Moves keep
     // their original month-end behaviour and therefore leave this list empty.

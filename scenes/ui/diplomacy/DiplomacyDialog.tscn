@@ -276,7 +276,6 @@ text = "Cancel request"
 
 [node name="TroopsLabel" type="Label" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot/MiddleSection/CampaignInvite"]
 layout_mode = 2
-text = "請求兵力"
 
 [node name="Inputs" type="HBoxContainer" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot/MiddleSection/CampaignInvite"]
 layout_mode = 2

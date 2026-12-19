@@ -528,7 +528,7 @@ public partial class HudController : CanvasLayer
                 goldFoodRow,
                 new CityStatRowDefinition(_localization.T("ui.horse"), Storage(MarketProductType.Horse), _localization.T("ui.resource_deposits"), city == null ? _localization.T("ui.none") : canViewCity ? BuildResourceDepositSummary(city) : UnknownInfoText),
                 new CityStatRowDefinition(_localization.T("ui.wood"), Storage(MarketProductType.Wood), _localization.T("ui.metal"), Storage(MarketProductType.Metal)),
-                new CityStatRowDefinition(_localization.T("ui.stone"), Storage(MarketProductType.Stone), string.Empty, string.Empty)
+                new CityStatRowDefinition(_localization.T("ui.stone"), Storage(MarketProductType.Stone), _localization.T("product.parts"), Storage(MarketProductType.Parts))
             ],
             CityInfoDataTab.Military =>
             [

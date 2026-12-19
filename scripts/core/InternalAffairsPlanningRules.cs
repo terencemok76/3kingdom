@@ -70,6 +70,8 @@ internal static class InternalAffairsPlanningRules
             _ when repair.Project != ConstructionProjectType.None => InternalAffairsJobType.Construction,
             _ when CityDevelopmentDirectionRules.CanBuild(city, storageProject) => InternalAffairsJobType.Construction,
             _ when CityDevelopmentDirectionRules.CanGatherMissingMaterials(city, storageProject) => InternalAffairsJobType.Extraction,
+            CityDevelopmentDirection.Logistics when city.Farm < 100 && (city.Food < 2000 || city.Farm <= city.Commercial) => InternalAffairsJobType.Farm,
+            CityDevelopmentDirection.Logistics when city.Commercial < 100 => InternalAffairsJobType.Commercial,
             CityDevelopmentDirection.Agriculture when city.Farm < 100 => InternalAffairsJobType.Farm,
             CityDevelopmentDirection.Commerce when city.Commercial < 100 => InternalAffairsJobType.Commercial,
             CityDevelopmentDirection.Resources when CityDevelopmentDirectionRules.HasExtractionCapacity(city) => InternalAffairsJobType.Extraction,

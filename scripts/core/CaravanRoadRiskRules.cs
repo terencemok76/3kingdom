@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using ThreeKingdom.Data;
 
 namespace ThreeKingdom.Core;
@@ -14,6 +16,8 @@ public enum CaravanRoadRiskLevel
 public sealed class CaravanRoadRiskAssessment
 {
     public CaravanRoadRiskLevel Level { get; init; }
+    public RoadTerrain Terrain { get; init; }
+    public int BorderThreats { get; init; }
     public int Score { get; init; }
     public int EncounterChancePercent { get; init; }
 }
@@ -37,11 +41,24 @@ public static class CaravanRoadRiskRules
     public const int LoyaltySafetyThreshold = 65;
     public const int MinimumEscortTroops = 100;
 
-    public static CaravanRoadRiskAssessment Assess(CityData sourceCity, CityData targetCity)
+    public static CaravanRoadRiskAssessment Assess(WorldState world, CityData sourceCity, CityData targetCity)
     {
         var sourceWeakness = GetCityWeakness(sourceCity);
         var targetWeakness = GetCityWeakness(targetCity);
-        var score = (sourceWeakness + targetWeakness) / 2;
+        var terrain = sourceCity.RoadTerrains.GetValueOrDefault(targetCity.Id);
+        var terrainCost = terrain switch
+        {
+            RoadTerrain.River => 6,
+            RoadTerrain.Mountain => 12,
+            RoadTerrain.Sea => 18,
+            _ => 0
+        };
+        var owner = sourceCity.OwnerFactionId;
+        var threats = sourceCity.ConnectedCityIds.Concat(targetCity.ConnectedCityIds)
+            .Where(id => id != sourceCity.Id && id != targetCity.Id)
+            .Select(id => world.GetCity(id)?.OwnerFactionId ?? 0).Distinct()
+            .Count(id => id > 0 && id != owner && !CommandDiplomacyRules.HasActiveDiplomacyBlock(world, owner, id));
+        var score = (sourceWeakness + targetWeakness) / 2 + terrainCost + Math.Min(2, threats) * 10;
         var level = score switch
         {
             <= 0 => CaravanRoadRiskLevel.Safe,
@@ -58,6 +75,8 @@ public static class CaravanRoadRiskRules
         };
         return new CaravanRoadRiskAssessment
         {
+            Terrain = terrain,
+            BorderThreats = threats,
             Level = level,
             Score = score,
             EncounterChancePercent = encounterChance
@@ -72,7 +91,7 @@ public static class CaravanRoadRiskRules
         int cargoValue,
         bool forceEncounterForDebug = false)
     {
-        var risk = Assess(sourceCity, targetCity);
+        var risk = Assess(world, sourceCity, targetCity);
         var hasEscort = escort.Total >= MinimumEscortTroops;
         if (cargoValue <= 0 || (risk.EncounterChancePercent <= 0 && !forceEncounterForDebug))
         {

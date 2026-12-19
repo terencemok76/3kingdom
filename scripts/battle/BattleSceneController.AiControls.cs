@@ -188,7 +188,7 @@ public partial class BattleSceneController
         var valid = index >= 0 && index < _debugNoLossChoices.Count;
         _debugNoLossToggle.Disabled = !valid || _isBattleFinished;
         var enabled = valid && _debugNoLossOfficers.Contains(_debugNoLossChoices[index]);
-        _debugNoLossToggle.Text = BattleText(enabled ? "ui.battle.debug_no_loss_on" : "ui.battle.debug_no_loss_off", enabled ? "不損兵：開" : "不損兵：關");
+        _debugNoLossToggle.Text = BattleText(enabled ? "ui.battle.debug_no_loss_on" : "ui.battle.debug_no_loss_off", enabled ? "No troop loss: ON" : "No troop loss: OFF");
     }
 
     private void ToggleDebugNoLoss()

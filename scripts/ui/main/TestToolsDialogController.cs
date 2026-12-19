@@ -117,7 +117,7 @@ internal sealed class TestToolsDialogController : FloatingOverlayController
             _cycleCityOwnerButton.Text = localization?.T("ui.test_cycle_city_owner") ?? "Switch City Faction";
         }
         if (_addGarrisonOfficerButton != null)
-            _addGarrisonOfficerButton.Text = localization?.IsTraditionalChinese == true ? "測試調入守將" : "Test: Move Defender";
+            _addGarrisonOfficerButton.Text = localization?.T("ui.test_move_defender") ?? string.Empty;
         if (_maxAffinityButton != null)
             _maxAffinityButton.Text = localization?.T("ui.test_max_affinity") ?? "Max All Officer Affinity";
         if (_forceCovertButton != null)
@@ -354,7 +354,7 @@ internal sealed class TestToolsDialogController : FloatingOverlayController
             .ThenBy(o => o!.Id).FirstOrDefault();
         if (officer == null)
         {
-            if (_summaryLabel != null) _summaryLabel.Text = _context.Localization?.IsTraditionalChinese == true ? "沒有可調入的同勢力待命武將。" : "No available officer from this faction.";
+            if (_summaryLabel != null) _summaryLabel.Text = _context.Localization?.T("ui.test_no_defender") ?? string.Empty;
             return;
         }
         var removedSchedules = world.InternalAffairsSchedules.RemoveAll(schedule => schedule.OfficerId == officer.Id);
@@ -362,9 +362,9 @@ internal sealed class TestToolsDialogController : FloatingOverlayController
         officer.CityId = city.Id;
         if (!city.OfficerIds.Contains(officer.Id)) city.OfficerIds.Add(officer.Id);
         _context.UiEventHub.PublishOfficerStateChanged(officer.Id, city.Id, city.OwnerFactionId);
-        if (_summaryLabel != null) _summaryLabel.Text = _context.Localization?.IsTraditionalChinese == true
-            ? $"已將 {_context.Localization.GetOfficerName(officer)} 調入 {_context.Localization.GetCityName(city)}。{(removedSchedules > 0 ? "原內政工作已取消。" : "")}"
-            : $"Moved {officer.Name} to {city.Name}.{(removedSchedules > 0 ? " Previous internal affairs canceled." : "")}";
+        if (_summaryLabel != null && _context.Localization is { } locale)
+            _summaryLabel.Text = locale.Format(removedSchedules > 0 ? "fmt.test_moved_cancelled" : "fmt.test_moved",
+                locale.GetOfficerName(officer), locale.GetCityName(city));
         Callable.From(UpdateOverlayLayoutNow).CallDeferred();
     }
 

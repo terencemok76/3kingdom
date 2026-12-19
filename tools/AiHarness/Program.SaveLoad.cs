@@ -287,6 +287,15 @@ internal static partial class Program
             summary.PlayerRulerNameZhHant == "孫堅",
             "Battle save summary includes attacker, defender, location, and player ruler",
             $"attacker={summary.BattleAttackerNameZhHant}, defender={summary.BattleDefenderNameZhHant}, location={summary.BattleLocationNameZhHant}, ruler={summary.PlayerRulerNameZhHant}");
+        var locale = new LocalizationService();
+        locale.LoadFromFileSystem(GetLocalizationDirectoryPath());
+        var attack = world.ActiveBattleCampaigns.Single();
+        var originalAttacker = attack.AttackerFactionId;
+        attack.AttackerFactionId = 0;
+        var ambush = WorldRepository.BuildSaveSlotSummary(new SaveGameData { World = world }, 9, locale);
+        Assert(ambush.BattleAttackerNameZhHant == "盜賊" && ambush.BattleAttackerNameEn == "Bandits",
+            "Ambush save carries both localized attacker names", ambush.BattleAttackerNameEn);
+        attack.AttackerFactionId = originalAttacker;
         playerRuler.NameZhHant = string.Empty;
         world.Factions[0].NameZhHant = "舊勢力名稱";
         var mapSummary = WorldRepository.BuildSaveSlotSummary(new SaveGameData { World = world, IsCampaignBattleSave = false }, 10);

@@ -29,6 +29,7 @@ internal sealed class MoveDialogController : FloatingOverlayController
     private SpinBox? _woodSpinBox;
     private SpinBox? _metalSpinBox;
     private SpinBox? _stoneSpinBox;
+    private SpinBox? _partsSpinBox;
     private SpinBox? _supplyCartSpinBox;
     private SpinBox? _ramSpinBox;
     private SpinBox? _catapultSpinBox;
@@ -49,6 +50,7 @@ internal sealed class MoveDialogController : FloatingOverlayController
     private Button? _woodMaxButton;
     private Button? _metalMaxButton;
     private Button? _stoneMaxButton;
+    private Button? _partsMaxButton;
     private Tree? _officerList;
     private bool _signalsConnected;
     private bool _officerListSignalsConnected;
@@ -104,10 +106,12 @@ internal sealed class MoveDialogController : FloatingOverlayController
         ConfigureSpinBox(_woodSpinBox, _context.SelectedCity.Wood, 0);
         ConfigureSpinBox(_metalSpinBox, _context.SelectedCity.Metal, 0);
         ConfigureSpinBox(_stoneSpinBox, _context.SelectedCity.Stone, 0);
+        ConfigureSpinBox(_partsSpinBox, _context.SelectedCity.Parts, 0);
         ResetTransferResourceInputs();
         SetResourceRowVisible("WoodRow", _context.SelectedCity.Wood > 0);
         SetResourceRowVisible("MetalRow", _context.SelectedCity.Metal > 0);
         SetResourceRowVisible("StoneRow", _context.SelectedCity.Stone > 0);
+        SetResourceRowVisible("PartsRow", _context.SelectedCity.Parts > 0);
         ConfigureSpinBox(_supplyCartSpinBox, _context.SelectedCity.SupplyCartCount, 0);
         ConfigureSpinBox(_ramSpinBox, _context.SelectedCity.RamCount, 0);
         ConfigureSpinBox(_catapultSpinBox, _context.SelectedCity.CatapultCount, 0);
@@ -147,12 +151,14 @@ internal sealed class MoveDialogController : FloatingOverlayController
         SetLabelText("WoodLabel", _context.Localization.T("ui.wood"));
         SetLabelText("MetalLabel", _context.Localization.T("ui.metal"));
         SetLabelText("StoneLabel", _context.Localization.T("ui.stone"));
+        SetLabelText("PartsLabel", _context.Localization.T("ui.parts"));
         SetMaxButtonText(_goldMaxButton);
         SetMaxButtonText(_foodMaxButton);
         SetMaxButtonText(_horseMaxButton);
         SetMaxButtonText(_woodMaxButton);
         SetMaxButtonText(_metalMaxButton);
         SetMaxButtonText(_stoneMaxButton);
+        SetMaxButtonText(_partsMaxButton);
         SetLabelText("OfficerListLabel", _context.Localization.T("ui.transfer_officers"));
         RefreshTargetCityOptionTexts();
         RefreshOfficerTableText();
@@ -177,6 +183,7 @@ internal sealed class MoveDialogController : FloatingOverlayController
         _woodSpinBox = root.GetNodeOrNull<SpinBox>("ContentScroll/Content/WoodRow/WoodSpinBox");
         _metalSpinBox = root.GetNodeOrNull<SpinBox>("ContentScroll/Content/MetalRow/MetalSpinBox");
         _stoneSpinBox = root.GetNodeOrNull<SpinBox>("ContentScroll/Content/StoneRow/StoneSpinBox");
+        _partsSpinBox = root.GetNodeOrNull<SpinBox>("ContentScroll/Content/PartsRow/PartsSpinBox");
         _supplyCartSpinBox = root.GetNodeOrNull<SpinBox>("ContentScroll/Content/SupplyCartRow/SupplyCartSpinBox");
         _ramSpinBox = root.GetNodeOrNull<SpinBox>("ContentScroll/Content/RamRow/RamSpinBox");
         _catapultSpinBox = root.GetNodeOrNull<SpinBox>("ContentScroll/Content/CatapultRow/CatapultSpinBox");
@@ -197,6 +204,7 @@ internal sealed class MoveDialogController : FloatingOverlayController
         _woodMaxButton = root.GetNodeOrNull<Button>("ContentScroll/Content/WoodRow/WoodMaxButton");
         _metalMaxButton = root.GetNodeOrNull<Button>("ContentScroll/Content/MetalRow/MetalMaxButton");
         _stoneMaxButton = root.GetNodeOrNull<Button>("ContentScroll/Content/StoneRow/StoneMaxButton");
+        _partsMaxButton = root.GetNodeOrNull<Button>("ContentScroll/Content/PartsRow/PartsMaxButton");
         _officerList = root.GetNodeOrNull<Tree>("ContentScroll/Content/OfficerTable");
         _confirmButton = root.GetNodeOrNull<Button>("ConfirmRow/ConfirmButton");
         if (_confirmButton != null)
@@ -220,6 +228,7 @@ internal sealed class MoveDialogController : FloatingOverlayController
         ApplyMaxButtonTheme(_woodMaxButton);
         ApplyMaxButtonTheme(_metalMaxButton);
         ApplyMaxButtonTheme(_stoneMaxButton);
+        ApplyMaxButtonTheme(_partsMaxButton);
 
         if (!_officerListSignalsConnected && _officerList != null)
         {
@@ -257,6 +266,7 @@ internal sealed class MoveDialogController : FloatingOverlayController
         ConnectMaxButton(_woodMaxButton, _woodSpinBox);
         ConnectMaxButton(_metalMaxButton, _metalSpinBox);
         ConnectMaxButton(_stoneMaxButton, _stoneSpinBox);
+        ConnectMaxButton(_partsMaxButton, _partsSpinBox);
         _signalsConnected = true;
     }
 
@@ -352,7 +362,7 @@ internal sealed class MoveDialogController : FloatingOverlayController
             return;
         }
 
-        var risk = CaravanRoadRiskRules.Assess(_context.SelectedCity, firstRouteCity);
+        var risk = CaravanRoadRiskRules.Assess(_context.TurnManager.World, _context.SelectedCity, firstRouteCity);
         var riskKey = risk.Level switch
         {
             CaravanRoadRiskLevel.Safe => "ui.road_risk_safe",
@@ -363,7 +373,8 @@ internal sealed class MoveDialogController : FloatingOverlayController
         _roadRiskLabel.Text = _context.Localization.Format(
             "fmt.road_route_preview",
             route.Count - 1,
-            _context.Localization.T(riskKey),
+            _context.Localization.Format("fmt.road_conditions", _context.Localization.T(riskKey),
+                _context.Localization.T($"road.{risk.Terrain}"), risk.BorderThreats),
             risk.EncounterChancePercent,
             CaravanRoadRiskRules.MinimumEscortTroops);
         var policy = FactionPolicyRules.Resolve(_context.TurnManager.World, _context.SelectedCity.OwnerFactionId);
@@ -416,6 +427,7 @@ internal sealed class MoveDialogController : FloatingOverlayController
             GetTransferValue(_woodSpinBox),
             GetTransferValue(_metalSpinBox),
             GetTransferValue(_stoneSpinBox),
+            GetTransferValue(_partsSpinBox),
             siegeEngineAllocation,
             movedOfficerIds,
             movedCaptiveOfficerIds);
@@ -445,7 +457,7 @@ internal sealed class MoveDialogController : FloatingOverlayController
 
     private void ResetTransferResourceInputs()
     {
-        foreach (var input in new[] { _goldSpinBox, _foodSpinBox, _horseSpinBox, _woodSpinBox, _metalSpinBox, _stoneSpinBox })
+        foreach (var input in new[] { _goldSpinBox, _foodSpinBox, _horseSpinBox, _woodSpinBox, _metalSpinBox, _stoneSpinBox, _partsSpinBox })
         {
             if (input != null)
             {
@@ -461,7 +473,7 @@ internal sealed class MoveDialogController : FloatingOverlayController
         foreach (var input in new[]
                  {
                      _infantrySpinBox, _spearmanSpinBox, _cavalrySpinBox, _archerSpinBox, _crossbowSpinBox, _engineerSpinBox,
-                     _goldSpinBox, _foodSpinBox, _horseSpinBox, _woodSpinBox, _metalSpinBox, _stoneSpinBox,
+                     _goldSpinBox, _foodSpinBox, _horseSpinBox, _woodSpinBox, _metalSpinBox, _stoneSpinBox, _partsSpinBox,
                      _supplyCartSpinBox, _ramSpinBox, _catapultSpinBox, _ladderSpinBox
                  })
         {

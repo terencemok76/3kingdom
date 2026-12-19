@@ -567,67 +567,22 @@ public partial class GameStartMenuController : CanvasLayer
         }
 
         if (_battlePrototypeButton != null)
-        {
-            _battlePrototypeButton.Text = _localization.IsTraditionalChinese
-                ? "戰鬥"
-                : "Battle";
-        }
-
+            _battlePrototypeButton.Text = _localization.T("ui.prototype_battle");
         if (_battlePrototypeDialogTitleLabel != null)
-        {
-            _battlePrototypeDialogTitleLabel.Text = _localization.IsTraditionalChinese
-                ? "選擇戰場模式"
-                : "Choose Battle Mode";
-        }
+            _battlePrototypeDialogTitleLabel.Text = _localization.T("ui.choose_battle_mode");
 
-        if (_battlePrototypeFieldBattleButton != null)
-        {
-            _battlePrototypeFieldBattleButton.Text = _localization.IsTraditionalChinese
-                ? "洛陽野戰"
-                : "Field Battle (Luoyang)";
-        }
-
-        if (_battlePrototypeHanzhongFieldBattleButton != null)
-        {
-            _battlePrototypeHanzhongFieldBattleButton.Text = _localization.IsTraditionalChinese
-                ? "漢中野戰"
-                : "Field Battle (Hanzhong)";
-        }
-
-        SetFieldBattleButtonText(_battlePrototypeYeFieldBattleButton, "鄴野戰", "Field Battle (Ye)");
-        SetFieldBattleButtonText(_battlePrototypeJinyangFieldBattleButton, "晉陽野戰", "Field Battle (Jinyang)");
-        SetFieldBattleButtonText(_battlePrototypeXiapiFieldBattleButton, "下邳野戰", "Field Battle (Xiapi)");
-        SetFieldBattleButtonText(_battlePrototypeJianyeFieldBattleButton, "建業野戰", "Field Battle (Jianye)");
-        SetFieldBattleButtonText(_battlePrototypeXiangyangFieldBattleButton, "襄陽野戰", "Field Battle (Xiangyang)");
-        SetFieldBattleButtonText(_battlePrototypeJianglingFieldBattleButton, "江陵野戰", "Field Battle (Jiangling)");
-
-        if (_battlePrototypeNorthEastSiegeButton != null)
-        {
-            _battlePrototypeNorthEastSiegeButton.Text = _localization.IsTraditionalChinese
-                ? "NE SiegeAssault"
-                : "NE SiegeAssault";
-        }
-
-        if (_battlePrototypeNorthEastMoatButton != null)
-        {
-            _battlePrototypeNorthEastMoatButton.Text = _localization.IsTraditionalChinese
-                ? "NE MoatSiegeBattle"
-                : "NE MoatSiegeBattle";
-        }
-
-        if (_battlePrototypeNorthWestSiegeButton != null)
-        {
-            _battlePrototypeNorthWestSiegeButton.Text = _localization.IsTraditionalChinese
-                ? "NW SiegeAssault"
-                : "NW SiegeAssault";
-        }
-
-        if (_battlePrototypeNorthWestMoatButton != null)
-        {
-            _battlePrototypeNorthWestMoatButton.Text = _localization.IsTraditionalChinese
-                ? "NW MoatSiegeBattle"
-                : "NW MoatSiegeBattle";
-        }
+        SetBattleButtonText(_battlePrototypeFieldBattleButton, "ui.battle.scenario.field_luoyang");
+        SetBattleButtonText(_battlePrototypeHanzhongFieldBattleButton, "ui.battle.scenario.field_hanzhong");
+        SetBattleButtonText(_battlePrototypeYeFieldBattleButton, "ui.battle.scenario.field_ye");
+        SetBattleButtonText(_battlePrototypeJinyangFieldBattleButton, "ui.battle.scenario.field_jinyang");
+        SetBattleButtonText(_battlePrototypeXiapiFieldBattleButton, "ui.battle.scenario.field_xiapi");
+        SetBattleButtonText(_battlePrototypeJianyeFieldBattleButton, "ui.battle.scenario.field_jianye");
+        SetBattleButtonText(_battlePrototypeXiangyangFieldBattleButton, "ui.battle.scenario.field_xiangyang");
+        SetBattleButtonText(_battlePrototypeJianglingFieldBattleButton, "ui.battle.scenario.field_jiangling");
+        SetBattleButtonText(_battlePrototypeNorthEastSiegeButton, "ui.prototype_northeast_siege");
+        SetBattleButtonText(_battlePrototypeNorthEastMoatButton, "ui.prototype_northeast_moat");
+        SetBattleButtonText(_battlePrototypeNorthWestSiegeButton, "ui.prototype_northwest_siege");
+        SetBattleButtonText(_battlePrototypeNorthWestMoatButton, "ui.prototype_northwest_moat");
 
         if (_battlePrototypeDialogCloseButton != null)
         {
@@ -745,12 +700,10 @@ public partial class GameStartMenuController : CanvasLayer
         RefreshLoadSummary();
     }
 
-    private void SetFieldBattleButtonText(Button? button, string traditionalChinese, string english)
+    private void SetBattleButtonText(Button? button, string key)
     {
-        if (button != null)
-        {
-            button.Text = _localization?.IsTraditionalChinese == true ? traditionalChinese : english;
-        }
+        if (button != null && _localization != null)
+            button.Text = _localization.T(key);
     }
 
     private void OnLanguageChanged()

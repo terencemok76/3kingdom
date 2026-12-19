@@ -243,10 +243,10 @@ public partial class CityNode : Node2D
         QueueRedraw();
     }
 
-    public void PlayBattleAnimation(float durationSeconds)
+    public void PlayBattleAnimation(float durationSeconds, string label)
     {
         _hasBattleAnimation = true;
-        SetEventOverlay(new Color("e34c45"), durationSeconds, "交戰");
+        SetEventOverlay(new Color("e34c45"), durationSeconds, label);
     }
 
     public void SetCampaignOverlay(bool hasCampaignOverlay)

@@ -379,7 +379,6 @@ size_flags_horizontal = 3
 [node name="WoodLabel" type="Label" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot/ContentScroll/Content/WoodRow"]
 layout_mode = 2
 size_flags_horizontal = 3
-text = "木材"
 vertical_alignment = 1
 [node name="WoodSpinBox" type="SpinBox" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot/ContentScroll/Content/WoodRow"]
 layout_mode = 2
@@ -397,7 +396,6 @@ size_flags_horizontal = 3
 [node name="MetalLabel" type="Label" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot/ContentScroll/Content/MetalRow"]
 layout_mode = 2
 size_flags_horizontal = 3
-text = "金屬"
 vertical_alignment = 1
 [node name="MetalSpinBox" type="SpinBox" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot/ContentScroll/Content/MetalRow"]
 layout_mode = 2
@@ -415,7 +413,6 @@ size_flags_horizontal = 3
 [node name="StoneLabel" type="Label" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot/ContentScroll/Content/StoneRow"]
 layout_mode = 2
 size_flags_horizontal = 3
-text = "石材"
 vertical_alignment = 1
 [node name="StoneSpinBox" type="SpinBox" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot/ContentScroll/Content/StoneRow"]
 layout_mode = 2
@@ -424,6 +421,24 @@ min_value = 0.0
 step = 1.0
 rounded = true
 [node name="StoneMaxButton" type="Button" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot/ContentScroll/Content/StoneRow"]
+layout_mode = 2
+focus_mode = 0
+text = "Max"
+
+[node name="PartsRow" type="HBoxContainer" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot/ContentScroll/Content"]
+layout_mode = 2
+size_flags_horizontal = 3
+[node name="PartsLabel" type="Label" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot/ContentScroll/Content/PartsRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+vertical_alignment = 1
+[node name="PartsSpinBox" type="SpinBox" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot/ContentScroll/Content/PartsRow"]
+layout_mode = 2
+custom_minimum_size = Vector2(120, 0)
+min_value = 0.0
+step = 1.0
+rounded = true
+[node name="PartsMaxButton" type="Button" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot/ContentScroll/Content/PartsRow"]
 layout_mode = 2
 focus_mode = 0
 text = "Max"

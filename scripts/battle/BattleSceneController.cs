@@ -1153,7 +1153,7 @@ public partial class BattleSceneController : Node2D
         }
 
         occupant.Marker.Setup(
-            occupant.ShortLabel,
+            FormatMarkerLabel(occupant.ShortLabel),
             GetSavedMarkerFillColor(occupant),
             GetSavedMarkerBorderColor(occupant),
             occupant.Marker.Radius);

@@ -8,8 +8,6 @@ namespace ThreeKingdom.UI;
 
 public partial class HudController
 {
-    private const string TestCaptiveOfficerNameEn = "Temp Captive";
-    private const string TestCaptiveOfficerNameZhHant = "測試俘虜";
 
     private void OnTestBattleEquipmentPressed()
     {
@@ -21,9 +19,7 @@ public partial class HudController
         var playerFactionId = _turnManager.GetPlayerFactionId();
         if (_selectedCity.OwnerFactionId != playerFactionId)
         {
-            AddLog(_localization?.IsTraditionalChinese == true
-                ? "只有玩家城市可取得測試戰役裝備。"
-                : "Test battle equipment can only be added to a player-owned city.");
+            AddLog(_localization?.T("log.test_equipment_denied") ?? string.Empty);
             return;
         }
 
@@ -31,9 +27,7 @@ public partial class HudController
         _selectedCity.LadderCount += 1;
         _selectedCity.CatapultCount += 1;
         _selectedCity.SupplyCartCount += 1;
-        AddLog(_localization?.IsTraditionalChinese == true
-            ? $"「{_selectedCity.NameZhHant}」獲得戰役裝備：補給車、衝車、雲梯、投石車各 1。"
-            : $"{_selectedCity.Name} received one supply cart, ram, ladder, and catapult.",
+        AddLog(_localization?.Format("log.test_equipment_added", _localization.GetCityName(_selectedCity)) ?? string.Empty,
             isPlayerRelated: true);
         _uiEventHub.PublishCityStateChanged(_selectedCity.Id, playerFactionId);
         RefreshSelectedCity();
@@ -49,16 +43,12 @@ public partial class HudController
         var playerFactionId = _turnManager.GetPlayerFactionId();
         if (_selectedCity.OwnerFactionId != playerFactionId)
         {
-            AddLog(_localization?.IsTraditionalChinese == true
-                ? "只有玩家城市可取得測試工兵。"
-                : "Test engineers can only be added to a player-owned city.");
+            AddLog(_localization?.T("log.test_engineers_denied") ?? string.Empty);
             return;
         }
 
         _selectedCity.EngineerTroops += 300;
-        AddLog(_localization?.IsTraditionalChinese == true
-            ? $"「{_selectedCity.NameZhHant}」獲得工兵 +300。"
-            : $"{_selectedCity.Name} received 300 engineers.",
+        AddLog(_localization?.Format("log.test_engineers_added", _localization.GetCityName(_selectedCity)) ?? string.Empty,
             isPlayerRelated: true);
         _uiEventHub.PublishCityStateChanged(_selectedCity.Id, playerFactionId);
         RefreshSelectedCity();
@@ -104,9 +94,7 @@ public partial class HudController
         var world = _turnManager.World;
         if (!TestCityOwnershipRules.TrySwitchToNextActiveFaction(world, _selectedCity, out var previousFactionId, out var nextFactionId))
         {
-            AddLog(_localization?.IsTraditionalChinese == true
-                ? "切換城市勢力需要至少兩個仍存活的勢力。"
-                : "Switching city ownership requires at least two active factions.");
+            AddLog(_localization?.T("log.test_faction_required") ?? string.Empty);
             return;
         }
 
@@ -174,9 +162,7 @@ public partial class HudController
         var playerFactionId = _turnManager.GetPlayerFactionId();
         if (_selectedCity.OwnerFactionId != playerFactionId)
         {
-            AddLog(_localization?.IsTraditionalChinese == true
-                ? "只有玩家城市可建立測試俘虜。"
-                : "Test captives can only be created in a player-owned city.");
+            AddLog(_localization?.T("log.test_captive_denied") ?? string.Empty);
             return;
         }
 
@@ -193,9 +179,7 @@ public partial class HudController
         var officerName = _localization?.IsTraditionalChinese == true
             ? (!string.IsNullOrWhiteSpace(testOfficer.NameZhHant) ? testOfficer.NameZhHant : testOfficer.Name)
             : (!string.IsNullOrWhiteSpace(testOfficer.Name) ? testOfficer.Name : testOfficer.NameZhHant);
-        AddLog(_localization?.IsTraditionalChinese == true
-            ? $"已建立測試俘虜「{officerName}」，並開啟俘虜處置視窗。"
-            : $"Created test captive \"{officerName}\" and opened the captured-officer dialog.",
+        AddLog(_localization?.Format("log.test_captive_added", officerName) ?? string.Empty,
             isPlayerRelated: true);
         _uiEventHub.PublishCityStateChanged(_selectedCity.Id, playerFactionId);
         _militaryUiController?.ShowCapturedOfficerDialog();
@@ -207,8 +191,8 @@ public partial class HudController
         var officer = new OfficerData
         {
             Id = officerId,
-            Name = $"{TestCaptiveOfficerNameEn} {officerId}",
-            NameZhHant = $"{TestCaptiveOfficerNameZhHant}{officerId}",
+            Name = _localization?.FormatForLanguage(GameLanguage.English, "fmt.test_captive_name", officerId) ?? officerId.ToString(),
+            NameZhHant = _localization?.FormatForLanguage(GameLanguage.TraditionalChinese, "fmt.test_captive_name", officerId) ?? officerId.ToString(),
             Role = "Common",
             Sex = "Male",
             BirthYear = Math.Max(1, world.Year - 26),

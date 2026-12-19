@@ -413,8 +413,10 @@ public partial class CommandResolver
         if (city.DevelopmentDirection != direction && GetAuthorizedPlanSchedule(world, city.Id) == null)
             AuthorityBlockTrackingRules.Reset(city);
         city.DevelopmentDirection = direction;
-        var names = new[] { "均衡", "農業", "商業", "馬產", "原料", "工坊", "要塞" };
-        return LocalizedResult(true, "cmd.prefect_direction.set", new object[] { GetCityName(city, GameLanguage.TraditionalChinese), names[(int)direction] }, new object[] { GetCityName(city, GameLanguage.English), direction.ToString() });
+        object[] DirectionArgs(GameLanguage language) =>
+            new object[] { GetCityName(city, language), _localization?.GetDirectionName(direction, language) ?? direction.ToString() };
+        return LocalizedResult(true, "cmd.prefect_direction.set",
+            DirectionArgs(GameLanguage.TraditionalChinese), DirectionArgs(GameLanguage.English));
     }
 
     public CommandResult ExecuteSetPrefectPlan(int actorFactionId, int cityId, InternalAffairsJobType jobType, int months)

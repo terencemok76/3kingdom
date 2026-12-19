@@ -143,7 +143,6 @@ layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.94, 0.84, 0.62, 1)
 theme_override_font_sizes/font_size = 21
-text = "戰報"
 vertical_alignment = 1
 
 [node name="CloseButton" type="Button" parent="Center/ReportPanel/Root/Header/TitleRow" unique_id=45119425]
@@ -172,19 +171,16 @@ theme_override_constants/separation = 14
 layout_mode = 2
 theme_override_colors/font_color = Color(0.93, 0.9, 0.82, 1)
 theme_override_font_sizes/font_size = 20
-text = "濮陽 → 平原"
 
 [node name="OutcomeLabel" type="Label" parent="Center/ReportPanel/Root/Body/Content"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.94, 0.84, 0.62, 1)
 theme_override_font_sizes/font_size = 26
-text = "戰果：勝利"
 
 [node name="WinnerLabel" type="Label" parent="Center/ReportPanel/Root/Body/Content" unique_id=471703456]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.94, 0.84, 0.62, 1)
 theme_override_font_sizes/font_size = 19
-text = "勝方：-"
 
 [node name="Rule" type="ColorRect" parent="Center/ReportPanel/Root/Body/Content" unique_id=345393636]
 custom_minimum_size = Vector2(0, 2)
@@ -215,17 +211,11 @@ theme_override_constants/separation = 8
 layout_mode = 2
 theme_override_colors/font_color = Color(0.94, 0.84, 0.62, 1)
 theme_override_font_sizes/font_size = 18
-text = "攻方"
 
 [node name="ForceLabel" type="Label" parent="Center/ReportPanel/Root/Body/Content/ForceRow/AttackerPanel/Margin/Content" unique_id=1995931402]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.93, 0.9, 0.82, 1)
 theme_override_font_sizes/font_size = 18
-text = "出征：0
-陣亡：0
-傷兵：0
-撤回／返還：0
-戰場殘存：0"
 
 [node name="DefenderPanel" type="PanelContainer" parent="Center/ReportPanel/Root/Body/Content/ForceRow" unique_id=71945836]
 layout_mode = 2
@@ -247,38 +237,27 @@ theme_override_constants/separation = 8
 layout_mode = 2
 theme_override_colors/font_color = Color(0.94, 0.84, 0.62, 1)
 theme_override_font_sizes/font_size = 18
-text = "守方"
 
 [node name="ForceLabel" type="Label" parent="Center/ReportPanel/Root/Body/Content/ForceRow/DefenderPanel/Margin/Content" unique_id=1399894494]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.93, 0.9, 0.82, 1)
 theme_override_font_sizes/font_size = 18
-text = "出征：0
-陣亡：0
-傷兵：0
-撤回／返還：0
-戰場殘存：0"
 
 [node name="ResourceLabel" type="Label" parent="Center/ReportPanel/Root/Body/Content"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.93, 0.9, 0.82, 1)
 theme_override_font_sizes/font_size = 16
-text = "資源結算
-攻方：耗金 0、耗糧 0｜獲得金 0、糧 0
-守方：耗金 0、耗糧 0｜獲得金 0、糧 0"
 
 [node name="ParticipantSettlementLabel" type="Label" parent="Center/ReportPanel/Root/Body/Content"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.82, 0.86, 0.78, 1)
 theme_override_font_sizes/font_size = 15
 autowrap_mode = 2
-text = "盟軍貢獻與報酬\n無外國盟軍參戰"
 
 [node name="CapturedLabel" type="Label" parent="Center/ReportPanel/Root/Body/Content" unique_id=981227801]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.93, 0.9, 0.82, 1)
 theme_override_font_sizes/font_size = 18
-text = "俘虜：無"
 
 [node name="ButtonRow" type="HBoxContainer" parent="Center/ReportPanel/Root/Body/Content" unique_id=237507603]
 layout_mode = 2
@@ -297,4 +276,3 @@ theme_override_font_sizes/font_size = 18
 theme_override_styles/normal = SubResource("StyleBoxFlat_command_normal")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_command_pressed")
 theme_override_styles/hover = SubResource("StyleBoxFlat_command_hover")
-text = "確認戰報"

@@ -61,8 +61,8 @@ internal sealed partial class AttackDialogController
         {
             _defenseRequestResources.Visible = !_editingDomesticReinforcement && isAllyRequest;
             _defenseRequestResources.GetNode<Label>("Label").Text = _context.Localization?.T("ui.defense_reinforcement_request_resources") ?? "Request";
-            if (_defenseRequestGold != null) _defenseRequestGold.Prefix = (_context.Localization?.T("ui.campaign.invite_requested_gold") ?? "Gold") + " ";
-            if (_defenseRequestFood != null) _defenseRequestFood.Prefix = (_context.Localization?.T("ui.campaign.invite_requested_food") ?? "Food") + " ";
+            if (_defenseRequestGold != null) _defenseRequestGold.Format = (_context.Localization?.T("ui.campaign.invite_requested_gold") ?? "Gold") + " %s";
+            if (_defenseRequestFood != null) _defenseRequestFood.Format = (_context.Localization?.T("ui.campaign.invite_requested_food") ?? "Food") + " %s";
         }
         if (_defensePromiseRow != null)
         {
@@ -163,7 +163,8 @@ internal sealed partial class AttackDialogController
                      .Cast<OfficerData>()
                      .OrderByDescending(officer => officer.Intelligence + officer.Charm))
         {
-            _defenseMessengerOption.AddItem($"{_context.Localization?.GetOfficerName(officer) ?? officer.Name}  智 {officer.Intelligence}／魅 {officer.Charm}");
+            _defenseMessengerOption.AddItem(_context.Localization?.Format("fmt.defense_envoy_stats",
+                _context.Localization.GetOfficerName(officer), officer.Intelligence, officer.Charm) ?? officer.Name);
             _defenseMessengerOption.SetItemMetadata(_defenseMessengerOption.ItemCount - 1, officer.Id);
             if (officer.Id == _selectedDefenseEnvoyOfficerId)
             {

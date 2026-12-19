@@ -204,7 +204,7 @@ internal sealed class CityInfoPanelController
         SetButtonText(_context.AttackButton, localization.T("ui.attack"));
         SetButtonText(_context.ViewButton, localization.T("ui.view"));
         SetButtonText(_context.StrategicMapButton, localization.T("ui.strategic_map.title"));
-        SetButtonText(_context.TestCaptureButton, localization.IsTraditionalChinese ? "測試俘虜" : "Test Capture");
+        SetButtonText(_context.TestCaptureButton, localization.T("ui.test_captive"));
 
         if (_context.MoveButton != null)
         {

@@ -5,13 +5,13 @@ namespace ThreeKingdom.Core;
 
 internal static class ConstructionRules
 {
-    internal readonly record struct StrategicResourceCost(int Wood, int Metal, int Stone)
+    internal readonly record struct StrategicResourceCost(int Wood, int Metal, int Stone, int Parts = 0)
     {
         internal static readonly StrategicResourceCost None = new(0, 0, 0);
-        internal bool IsEmpty => Wood <= 0 && Metal <= 0 && Stone <= 0;
+        internal bool IsEmpty => Wood <= 0 && Metal <= 0 && Stone <= 0 && Parts <= 0;
 
         internal StrategicResourceCost Add(StrategicResourceCost other) =>
-            new(Wood + other.Wood, Metal + other.Metal, Stone + other.Stone);
+            new(Wood + other.Wood, Metal + other.Metal, Stone + other.Stone, Parts + other.Parts);
     }
 
     internal readonly record struct ConstructionProgressResult(
@@ -42,6 +42,7 @@ internal static class ConstructionRules
 
     internal static int GetRequiredPointsForNextValue(ConstructionProjectType projectType, int currentValue)
     {
+        if (projectType == ConstructionProjectType.Parts) return 5;
         return IsFacilityProject(projectType)
             ? GetRequiredPointsForNextLevel(currentValue)
             : SiegeEnginePointsPerUnit;
@@ -54,12 +55,13 @@ internal static class ConstructionRules
             ConstructionProjectType.SiegeWorkshop => MaximumSiegeWorkshopLevel,
             ConstructionProjectType.HorsePasture => MaximumHorsePastureLevel,
             ConstructionProjectType.Granary or ConstructionProjectType.HorseStable or ConstructionProjectType.ResourceDepot => MaximumStorageFacilityLevel,
+            ConstructionProjectType.Parts => 100,
             _ => int.MaxValue
         };
 
     internal static bool IsAtMaximumLevel(CityData city, ConstructionProjectType projectType) =>
         StorageConditionRules.Health(city, projectType) == 100 &&
-        IsAtMaximumLevel(projectType, GetLevel(city, projectType));
+        IsAtMaximumLevel(projectType, GetProjectValue(city, projectType));
 
     private static bool IsAtMaximumLevel(ConstructionProjectType projectType, int level) =>
         level >= GetMaximumLevel(projectType);
@@ -76,14 +78,24 @@ internal static class ConstructionRules
             ConstructionProjectType.HorseStable => new StrategicResourceCost(30, 0, 20),
             ConstructionProjectType.SupplyCart => new StrategicResourceCost(15, 5, 0),
             ConstructionProjectType.Ladder => new StrategicResourceCost(25, 10, 0),
+            ConstructionProjectType.Parts => new StrategicResourceCost(1, 1, 0),
             ConstructionProjectType.Ram => new StrategicResourceCost(50, 30, 0),
             ConstructionProjectType.Catapult => new StrategicResourceCost(40, 35, 25),
             _ => StrategicResourceCost.None
         };
     }
 
+    // Recalculate per unit so a batch can use up the parts and continue with raw materials.
+    internal static StrategicResourceCost GetProductionCost(CityData city, ConstructionProjectType project)
+    {
+        var cost = GetResourceCost(project);
+        if (!IsSiegeEngineProject(project)) return cost;
+        var parts = Math.Clamp(city.Parts, 0, Math.Min(cost.Wood / 2, cost.Metal));
+        return new(cost.Wood - 2 * parts, cost.Metal - parts, cost.Stone, parts);
+    }
+
     internal static bool CanAffordResourceCost(CityData city, StrategicResourceCost cost) =>
-        city.Wood >= cost.Wood && city.Metal >= cost.Metal && city.Stone >= cost.Stone;
+        city.Wood >= cost.Wood && city.Metal >= cost.Metal && city.Stone >= cost.Stone && city.Parts >= cost.Parts;
 
     internal static bool TrySpendResourceCost(CityData city, StrategicResourceCost cost)
     {
@@ -95,6 +107,7 @@ internal static class ConstructionRules
         city.Wood -= cost.Wood;
         city.Metal -= cost.Metal;
         city.Stone -= cost.Stone;
+        city.Parts -= cost.Parts;
         return true;
     }
 
@@ -189,7 +202,8 @@ internal static class ConstructionRules
             return new(0, currentValue, currentProgress, GetRequiredPointsForNextLevel(currentValue),
                 restored ? cost : StrategicResourceCost.None, !restored, restored);
         }
-        if (progressPoints <= 0 || projectType == ConstructionProjectType.None || IsAtMaximumLevel(projectType, currentValue))
+        if ((projectType == ConstructionProjectType.Parts && city.SiegeWorkshopLevel <= 0) ||
+            progressPoints <= 0 || projectType == ConstructionProjectType.None || IsAtMaximumLevel(projectType, currentValue))
         {
             return new ConstructionProgressResult(0, currentValue, currentProgress, GetRequiredPointsForNextValue(projectType, currentValue), StrategicResourceCost.None, false);
         }
@@ -202,7 +216,7 @@ internal static class ConstructionRules
 
         while (!IsAtMaximumLevel(projectType, value) && progress >= GetRequiredPointsForNextValue(projectType, value))
         {
-            var resourceCost = GetResourceCost(projectType);
+            var resourceCost = GetProductionCost(city, projectType);
             if (!TrySpendResourceCost(city, resourceCost))
             {
                 progress = GetRequiredPointsForNextValue(projectType, value);
@@ -219,6 +233,17 @@ internal static class ConstructionRules
         if (IsAtMaximumLevel(projectType, value))
         {
             progress = 0;
+        }
+
+        if ((projectType == ConstructionProjectType.Parts && valuesGained > 0) || materialsSpent.Parts > 0)
+        {
+            if (city.PartsActivityFactionId != city.OwnerFactionId)
+            {
+                city.PartsActivityFactionId = city.OwnerFactionId;
+                city.PartsProducedThisMonth = city.PartsUsedThisMonth = 0;
+            }
+            if (projectType == ConstructionProjectType.Parts) city.PartsProducedThisMonth += valuesGained;
+            city.PartsUsedThisMonth += materialsSpent.Parts;
         }
 
         SetProjectValue(city, projectType, value);
@@ -258,13 +283,14 @@ internal static class ConstructionRules
 
     internal static int GetSiegeEngineProgress(CityData city, SiegeEngineType siegeEngineType) => city.GetSiegeEngineProgress(siegeEngineType);
 
-    private static int GetProjectValue(CityData city, ConstructionProjectType projectType)
+    internal static int GetProjectValue(CityData city, ConstructionProjectType projectType)
     {
         if (IsFacilityProject(projectType))
         {
             return GetLevel(city, projectType);
         }
 
+        if (projectType == ConstructionProjectType.Parts) return city.Parts;
         return projectType == ConstructionProjectType.SupplyCart
             ? city.SupplyCartCount
             : city.GetSiegeEngineCount(GetSiegeEngineType(projectType));
@@ -277,6 +303,7 @@ internal static class ConstructionRules
             return GetProgress(city, projectType);
         }
 
+        if (projectType == ConstructionProjectType.Parts) return city.PartsProgress;
         return projectType == ConstructionProjectType.SupplyCart
             ? city.SupplyCartProgress
             : city.GetSiegeEngineProgress(GetSiegeEngineType(projectType));
@@ -303,6 +330,9 @@ internal static class ConstructionRules
                 break;
             case ConstructionProjectType.HorseStable:
                 city.HorseStableLevel = value;
+                break;
+            case ConstructionProjectType.Parts:
+                city.Parts = value;
                 break;
             case ConstructionProjectType.Ram:
                 city.RamCount = value;
@@ -340,6 +370,9 @@ internal static class ConstructionRules
                 break;
             case ConstructionProjectType.HorseStable:
                 city.HorseStableProgress = value;
+                break;
+            case ConstructionProjectType.Parts:
+                city.PartsProgress = value;
                 break;
             case ConstructionProjectType.Ram:
                 city.RamProgress = value;

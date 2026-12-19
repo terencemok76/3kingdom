@@ -899,6 +899,8 @@ public partial class CommandResolver
         if (jobType == InternalAffairsJobType.Manufacturing)
         {
             constructionPoints = ConstructionRules.ApplySiegeWorkshopManufacturingBonus(city, constructionPoints);
+            if (constructionProjectType == ConstructionProjectType.Parts)
+                constructionPoints = constructionPoints * CityDisruption.Get(world, city).Percent / 100;
         }
 
         (int Farm, int Commercial, int Defense, int DisasterPrevention, int Loyalty, int ConstructionPoints, ConstructionRules.ConstructionProgressResult ConstructionResult, ResourceRules.ExtractionResult ResourceOutput, ResourceRules.SurveyResult SurveyOutput) gains = jobType switch
@@ -978,6 +980,7 @@ public partial class CommandResolver
             ConstructionProjectType.Ram => "construction_project.ram",
             ConstructionProjectType.Catapult => "construction_project.catapult",
             ConstructionProjectType.Ladder => "construction_project.ladder",
+            ConstructionProjectType.Parts => "product.parts",
             ConstructionProjectType.SupplyCart => "construction_project.supply_cart",
             _ => string.Empty
         };
@@ -989,12 +992,8 @@ public partial class CommandResolver
 
     private string FormatConstructionProjectProgress(CityData city, ConstructionProjectType projectType, GameLanguage language)
     {
-        var projectValue = ConstructionRules.IsFacilityProject(projectType)
-            ? ConstructionRules.GetLevel(city, projectType)
-            : projectType == ConstructionProjectType.SupplyCart ? city.SupplyCartCount : city.GetSiegeEngineCount(ConstructionRules.GetSiegeEngineType(projectType));
-        var projectProgress = ConstructionRules.IsFacilityProject(projectType)
-            ? ConstructionRules.GetProgress(city, projectType)
-            : projectType == ConstructionProjectType.SupplyCart ? city.SupplyCartProgress : city.GetSiegeEngineProgress(ConstructionRules.GetSiegeEngineType(projectType));
+        var projectValue = ConstructionRules.GetProjectValue(city, projectType);
+        var projectProgress = ConstructionRules.GetProjectProgress(city, projectType);
         var required = ConstructionRules.GetRequiredPointsForNextValue(projectType, projectValue);
 
         return _localization?.FormatForLanguage(language, "fmt.facility_level_progress", projectValue, projectProgress, required)
@@ -1020,15 +1019,16 @@ public partial class CommandResolver
         if (progressResult.Restored || StorageConditionRules.Health(city, projectType) < 100)
         {
             var name = GetConstructionProjectName(projectType, language);
-            progressText = language == GameLanguage.TraditionalChinese
-                ? $" {name}耐久 {StorageConditionRules.Health(city, projectType)}%。"
-                : $" {name} condition {StorageConditionRules.Health(city, projectType)}%.";
+            progressText = _localization?.FormatForLanguage(language, "fmt.project_condition",
+                name, StorageConditionRules.Health(city, projectType)) ?? name;
         }
         if (progressResult.WaitingForMaterials)
         {
-            return $"{progressText} {_localization?.FormatForLanguage(language, "fmt.internal_affairs_construction_waiting_materials")}".Trim();
+            progressText = $"{progressText} {_localization?.FormatForLanguage(language, "fmt.internal_affairs_construction_waiting_materials")}".Trim();
         }
 
+        if (progressResult.MaterialsSpent.Parts > 0)
+            progressText += " " + _localization?.FormatForLanguage(language, "fmt.parts_used", progressResult.MaterialsSpent.Parts);
         if (progressResult.MaterialsSpent.IsEmpty)
         {
             return progressText;

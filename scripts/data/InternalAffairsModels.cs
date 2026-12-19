@@ -32,7 +32,8 @@ public enum ConstructionProjectType
     SupplyCart = 7,
     ResourceDepot = 8,
     Granary = 9,
-    HorseStable = 10
+    HorseStable = 10,
+    Parts = 11
 }
 
 public enum InternalAffairsScheduleState

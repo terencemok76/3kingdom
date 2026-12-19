@@ -30,7 +30,7 @@ public partial class BattleSceneController
             CreateMarker("MapRoot/UnitLayer/Ladder", ResolveUnitSpawnGrid("Ladder", new Vector2I(10, 15)), "L", "Siege Ladder", CategorySiegeEngine, BattleTeamIdentity.AttackerName, string.Empty, TroopLadder, LadderMaxHitPoints, new Color("8c7b44"), new Color("ead7aa"), 21.0f, moveRange: 3, attackRange: 1);
         }
         CreateMarker("MapRoot/UnitLayer/Catapult", ResolveUnitSpawnGrid("Catapult", new Vector2I(14, 15)), "T", "Catapult", CategorySiegeEngine, BattleTeamIdentity.AttackerName, string.Empty, TroopCatapult, CatapultMaxHitPoints, new Color("6e5131"), new Color("ead7aa"), 21.0f, moveRange: 2, attackRange: 4);
-        CreateMarker("MapRoot/UnitLayer/SupplyCart", ResolveUnitSpawnGrid("SupplyCart", new Vector2I(16, 19)), "糧", "Supply Cart", CategorySiegeEngine, BattleTeamIdentity.AttackerName, string.Empty, TroopSupplyCart, SupplyCartMaxHitPoints, new Color("6d5a2d"), new Color("f1df9b"), 21.0f, moveRange: 3, attackRange: 0);
+        CreateMarker("MapRoot/UnitLayer/SupplyCart", ResolveUnitSpawnGrid("SupplyCart", new Vector2I(16, 19)), CartMarkerKey, "Supply Cart", CategorySiegeEngine, BattleTeamIdentity.AttackerName, string.Empty, TroopSupplyCart, SupplyCartMaxHitPoints, new Color("6d5a2d"), new Color("f1df9b"), 21.0f, moveRange: 3, attackRange: 0);
 
         CreateMarker("MapRoot/UnitLayer/DefenderA", ResolveUnitSpawnGrid("DefenderA", new Vector2I(10, 7)), "D", "Defender Infantry A", CategoryUnit, BattleTeamIdentity.DefenderName, "Dong Zhuo", TroopInfantry, 5100, new Color("326b8d"), new Color("e0f0ff"), moveRange: 4, attackRange: 1);
         CreateMarker("MapRoot/UnitLayer/DefenderB", ResolveUnitSpawnGrid("DefenderB", new Vector2I(14, 7)), "X", "Defender Crossbow B", CategoryUnit, BattleTeamIdentity.DefenderName, "Li Jue", TroopArcher, 4300, new Color("245f76"), new Color("e0f0ff"), moveRange: 4, attackRange: 3);
@@ -38,7 +38,7 @@ public partial class BattleSceneController
         CreateMarker("MapRoot/UnitLayer/Worker", ResolveUnitSpawnGrid("Worker", new Vector2I(16, 5)), "W", "Defender Worker", CategoryUnit, BattleTeamIdentity.DefenderName, "Worker", TroopWorker, 1800, new Color("5f583e"), new Color("e8ddbc"), moveRange: 3, attackRange: 1);
         if (isFieldBattle)
         {
-            CreateMarker("MapRoot/UnitLayer/DefenderSupplyCart", ResolveUnitSpawnGrid("DefenderSupplyCart", new Vector2I(18, 4)), "糧", "Defender Supply Cart", CategorySiegeEngine, BattleTeamIdentity.DefenderName, string.Empty, TroopSupplyCart, SupplyCartMaxHitPoints, new Color("485f72"), new Color("d8ecff"), 21.0f, moveRange: 3, attackRange: 0);
+            CreateMarker("MapRoot/UnitLayer/DefenderSupplyCart", ResolveUnitSpawnGrid("DefenderSupplyCart", new Vector2I(18, 4)), CartMarkerKey, "Defender Supply Cart", CategorySiegeEngine, BattleTeamIdentity.DefenderName, string.Empty, TroopSupplyCart, SupplyCartMaxHitPoints, new Color("485f72"), new Color("d8ecff"), 21.0f, moveRange: 3, attackRange: 0);
         }
     }
 
@@ -68,7 +68,7 @@ public partial class BattleSceneController
     {
         var gridKey = GetDefaultGridKey(grid);
         marker.Position = GetMarkerPosition(gridKey);
-        marker.Setup(label, fillColor, borderColor, radius);
+        marker.Setup(FormatMarkerLabel(label), fillColor, borderColor, radius);
         marker.SetupNamePlate(FormatMarkerName(officerName, displayName, troopType));
         marker.SetupTeamArrow(GetTeamArrowColor(teamName, campaignTeamId));
         if (category == CategoryUnit)

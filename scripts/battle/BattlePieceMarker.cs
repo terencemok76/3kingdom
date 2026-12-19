@@ -43,6 +43,13 @@ public partial class BattlePieceMarker : Node2D
         QueueRedraw();
     }
 
+    public void SetShortLabel(string label)
+    {
+        if (_label == label) return;
+        _label = label;
+        QueueRedraw();
+    }
+
     public void SetupTeamArrow(Color arrowColor)
     {
         _teamArrowColor = arrowColor;

@@ -37,6 +37,14 @@ internal static partial class Program
             "Concentrate troops and grain despite smaller donor", $"{move?.TroopsToSend} troops {move?.FoodToSend} food");
         services.Ai.RunSingleCityDecision(1, 1);
         Assert(!world.PendingCommands.Any(c => c.Type == CommandType.Attack), "Wait for delivery", "not yet supplied");
+        // The staging post borders an enemy. Exercise the no-ambush branch for this exact cargo.
+        if (move != null)
+            world.RandomSeed = Enumerable.Range(1, 500).First(seed =>
+            {
+                world.RandomSeed = seed;
+                return !CaravanRoadRiskRules.Resolve(world, world.GetCity(3)!, world.GetCity(1)!,
+                    move.TroopAllocation, move.FoodToSend + move.GoldToSend).EncounteredBandits;
+            });
         services.Turn.ResolvePendingCommands(services.Resolver);
         services.Turn.AdvanceMonth();
         Assert(world.Cities[0].Troops >= 3000 && world.Cities[2].Troops >= 1000 && world.Cities[0].Food >= 500,

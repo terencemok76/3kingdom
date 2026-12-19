@@ -112,8 +112,8 @@ public static class BattleCampaignService
     public static ActiveBattleCampaignData CreateCampaign(WorldState world, PendingCommandData attack, DefenderBattlePlan defenderPlan, IReadOnlyList<PendingCommandData>? jointAttacks = null) =>
         BattleCampaignCreationService.CreateCampaign(world, attack, defenderPlan, jointAttacks);
 
-    public static ActiveBattleCampaignData CreateCaravanEscortCampaign(WorldState world, CityData sourceCity, CityData targetCity, TroopAllocationData escort, IReadOnlyCollection<int> officerIds, int gold, int food, int horses, int wood, int metal, int stone, SiegeEngineAllocationData equipment) =>
-        BattleCampaignCreationService.CreateCaravanEscortCampaign(world, sourceCity, targetCity, escort, officerIds, gold, food, horses, wood, metal, stone, equipment);
+    public static ActiveBattleCampaignData CreateCaravanEscortCampaign(WorldState world, CityData sourceCity, CityData targetCity, TroopAllocationData escort, IReadOnlyCollection<int> officerIds, int gold, int food, int horses, int wood, int metal, int stone, SiegeEngineAllocationData equipment, int parts = 0) =>
+        BattleCampaignCreationService.CreateCaravanEscortCampaign(world, sourceCity, targetCity, escort, officerIds, gold, food, horses, wood, metal, stone, equipment, parts);
     public static bool IsOfficerCommitted(WorldState world, int officerId) =>
         world.PrewarAllianceRequests.Any(request => request.EnvoyOfficerId == officerId) ||
         world.PendingCommands.Any(command => command.IsAwaitingPrebattleSupport &&

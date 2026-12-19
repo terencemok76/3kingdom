@@ -212,6 +212,19 @@ internal static partial class Program
         world.Factions.Add(TestHelpers.Faction(1, "Player", true, 101, new[] { 101 }));
         var services = CreateServices(world);
         var authorized = services.Resolver.ExecuteAuthorizePrefect(1, 1, PrefectAuthorizationType.Half);
+        var locale = new LocalizationService();
+        locale.LoadFromFileSystem(GetLocalizationDirectoryPath());
+        foreach (var direction in Enum.GetValues<CityDevelopmentDirection>())
+        {
+            var result = services.Resolver.ExecuteSetCityDevelopmentDirection(1, 1, direction);
+            locale.SetLanguage(GameLanguage.TraditionalChinese);
+            var zh = locale.GetDirectionName(direction);
+            locale.SetLanguage(GameLanguage.English);
+            var en = locale.GetDirectionName(direction);
+            Assert(result.Success && zh != en && !string.IsNullOrWhiteSpace(zh) && !string.IsNullOrWhiteSpace(en) &&
+                result.MessageZhHant.Contains(zh) && result.MessageEn.Contains(en),
+                "Direction labels match localized command results", $"{direction}: {zh}/{en}");
+        }
         var chosen = services.Resolver.ExecuteSetCityDevelopmentDirection(1, 1, CityDevelopmentDirection.Commerce);
         services.Turn.ResolvePendingCommands(services.Resolver);
         Assert(authorized.Success && chosen.Success, "Direction authorization", $"authorized={authorized.Success} chosen={chosen.Success}");

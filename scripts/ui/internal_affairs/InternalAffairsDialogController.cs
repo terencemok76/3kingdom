@@ -352,6 +352,7 @@ internal sealed class InternalAffairsDialogController : FloatingOverlayControlle
             AddConstructionProjectOption(ConstructionProjectType.Catapult);
             AddConstructionProjectOption(ConstructionProjectType.Ladder);
             AddConstructionProjectOption(ConstructionProjectType.SupplyCart);
+            AddConstructionProjectOption(ConstructionProjectType.Parts);
         }
 
         if (_constructionProjectOption.ItemCount > 0)
@@ -383,7 +384,6 @@ internal sealed class InternalAffairsDialogController : FloatingOverlayControlle
         var city = _context.SelectedCity;
         var jobType = GetSelectedJobType();
         if (city != null &&
-            jobType == InternalAffairsJobType.Construction &&
             ConstructionRules.IsAtMaximumLevel(city, projectType))
         {
             return;
@@ -433,6 +433,11 @@ internal sealed class InternalAffairsDialogController : FloatingOverlayControlle
                     resourceCost.Stone,
                     buildDescription)
                 : _context.Localization.Format("fmt.construction_project_material_cost", actionText, resourceCost.Wood, resourceCost.Metal, resourceCost.Stone);
+        if (projectType == ConstructionProjectType.Parts && city != null && _context.Localization != null)
+            optionText = _context.Localization.Format("fmt.parts_recipe", city.Parts, MarketRules.GetCapacity(city, MarketProductType.Parts),
+                ConstructionRules.GetRequiredPointsForNextValue(projectType, city.Parts));
+        else if (resourceCost.Parts > 0)
+            optionText += " " + _context.Localization?.Format("fmt.parts_used", resourceCost.Parts);
         _constructionProjectOption.AddItem(optionText);
         _constructionProjectOption.SetItemMetadata(_constructionProjectOption.ItemCount - 1, (int)projectType);
     }
@@ -979,6 +984,7 @@ internal sealed class InternalAffairsDialogController : FloatingOverlayControlle
             ConstructionProjectType.Ram => _context.Localization.T("construction_project.ram"),
             ConstructionProjectType.Catapult => _context.Localization.T("construction_project.catapult"),
             ConstructionProjectType.Ladder => _context.Localization.T("construction_project.ladder"),
+            ConstructionProjectType.Parts => _context.Localization.T("product.parts"),
             ConstructionProjectType.SupplyCart => _context.Localization.T("construction_project.supply_cart"),
             _ => _context.Localization.T("ui.none")
         };
@@ -1011,8 +1017,8 @@ internal sealed class InternalAffairsDialogController : FloatingOverlayControlle
             return localization.FormatFacilityProgress(city, projectType);
         }
 
-        var count = projectType == ConstructionProjectType.SupplyCart ? city.SupplyCartCount : city.GetSiegeEngineCount(ConstructionRules.GetSiegeEngineType(projectType));
-        var progress = projectType == ConstructionProjectType.SupplyCart ? city.SupplyCartProgress : city.GetSiegeEngineProgress(ConstructionRules.GetSiegeEngineType(projectType));
+        var count = ConstructionRules.GetProjectValue(city, projectType);
+        var progress = ConstructionRules.GetProjectProgress(city, projectType);
         var required = ConstructionRules.GetRequiredPointsForNextValue(projectType, count);
         return localization.Format("fmt.facility_level_progress", count, progress, required);
     }

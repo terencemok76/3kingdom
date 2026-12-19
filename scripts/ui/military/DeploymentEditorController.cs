@@ -84,10 +84,10 @@ internal sealed class DeploymentEditorController
         var city = _city();
         var container = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         container.AddThemeConstantOverride("separation", 4);
-        container.AddChild(new Label { Text = _context.Localization?.T("ui.battle_support") ?? "戰役支援（不需武將統率）" });
+        container.AddChild(new Label { Text = _context.Localization?.T("ui.battle_support") ?? "Battle Support" });
         var row = new HBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         row.AddThemeConstantOverride("separation", 6);
-        row.AddChild(new Label { Text = "工兵隊", VerticalAlignment = VerticalAlignment.Center });
+        row.AddChild(new Label { Text = _context.Localization?.T("ui.engineer_team") ?? "Engineer team", VerticalAlignment = VerticalAlignment.Center });
         var engineers = new SpinBox { MinValue = 0, Step = 1, Rounded = true, CustomMinimumSize = new Vector2(90, 0) };
         ConfigureCount(engineers, _draft.MaxEngineerTeams(city?.EngineerTroops ?? 0), _draft.Support.EngineerTeamCount);
         engineers.ValueChanged += value => { _draft.SetEngineerTeams((int)value, city?.EngineerTroops ?? 0); _refresh(); };
@@ -99,24 +99,24 @@ internal sealed class DeploymentEditorController
         row.AddChild(max);
         container.AddChild(row);
         var support = _draft.Support;
-        if ((city?.SupplyCartCount ?? 0) > 0) container.AddChild(CreateEquipmentRow(_context.Localization?.T("ui.supply_cart") ?? "補給車", BattleEquipmentType.SupplyCart, support.SupplyCart));
-        if ((city?.RamCount ?? 0) > 0) container.AddChild(CreateEquipmentRow(_context.Localization?.T("ui.ram") ?? "衝車", BattleEquipmentType.Ram, support.Ram));
-        if ((city?.LadderCount ?? 0) > 0) container.AddChild(CreateEquipmentRow(_context.Localization?.T("ui.ladder") ?? "雲梯", BattleEquipmentType.Ladder, support.Ladder));
-        if ((city?.CatapultCount ?? 0) > 0) container.AddChild(CreateEquipmentRow(_context.Localization?.T("ui.catapult") ?? "投石車", BattleEquipmentType.Catapult, support.Catapult));
+        if ((city?.SupplyCartCount ?? 0) > 0) container.AddChild(CreateEquipmentRow(_context.Localization?.T("ui.supply_cart") ?? "Supply Cart", BattleEquipmentType.SupplyCart, support.SupplyCart));
+        if ((city?.RamCount ?? 0) > 0) container.AddChild(CreateEquipmentRow(_context.Localization?.T("ui.ram") ?? "Ram", BattleEquipmentType.Ram, support.Ram));
+        if ((city?.LadderCount ?? 0) > 0) container.AddChild(CreateEquipmentRow(_context.Localization?.T("ui.ladder") ?? "Ladder", BattleEquipmentType.Ladder, support.Ladder));
+        if ((city?.CatapultCount ?? 0) > 0) container.AddChild(CreateEquipmentRow(_context.Localization?.T("ui.catapult") ?? "Catapult", BattleEquipmentType.Catapult, support.Catapult));
         return container;
     }
 
     private Control CreateEquipmentRow(string text, BattleEquipmentType type, bool selected)
     {
         var row = new HBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
-        var check = new CheckBox { Text = $"{text}（需工兵 {BattleSupportRules.GetRequiredEngineerCount(type)}）", ButtonPressed = selected, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        var check = new CheckBox { Text = _context.Localization?.Format("fmt.engineer_required", text, BattleSupportRules.GetRequiredEngineerCount(type)) ?? text, ButtonPressed = selected, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         check.Toggled += value =>
         {
             var available = _city()?.EngineerTroops ?? 0;
             if (!_draft.TrySetEquipment(type, value, available, out var required))
             {
                 check.SetPressedNoSignal(false);
-                _warning($"工兵不足：{text}需要 {required}，本城只有 {available}。");
+                _warning(_context.Localization?.Format("fmt.engineer_shortage", text, required, available) ?? string.Empty);
                 _show();
                 return;
             }

@@ -80,11 +80,11 @@ public partial class BattleSceneController
 
         var objective = GetCampaignTeam(_selectedUnit)?.CooperationObjective;
         _allyCooperationObjectiveOption.Clear();
-        _allyCooperationObjectiveOption.AddItem("盟軍指令：自由作戰");
-        _allyCooperationObjectiveOption.AddItem("盟軍指令：保持陣地");
-        _allyCooperationObjectiveOption.AddItem("盟軍指令：建議撤退");
-        _allyCooperationObjectiveOption.AddItem("盟軍指令：攻擊指定區域…");
-        _allyCooperationObjectiveOption.AddItem("盟軍指令：保護指定隊伍…");
+        _allyCooperationObjectiveOption.AddItem(BattleText("ui.battle.ally_free", "Ally order: Free action"));
+        _allyCooperationObjectiveOption.AddItem(BattleText("ui.battle.ally_hold", "Ally order: Hold position"));
+        _allyCooperationObjectiveOption.AddItem(BattleText("ui.battle.ally_retreat", "Ally order: Suggest retreat"));
+        _allyCooperationObjectiveOption.AddItem(BattleText("ui.battle.ally_attack", "Ally order: Attack an area…"));
+        _allyCooperationObjectiveOption.AddItem(BattleText("ui.battle.ally_protect", "Ally order: Protect a team…"));
         _allyCooperationObjectiveOption.Select(objective == CooperationObjectiveHoldPosition ? 1 :
             objective == CooperationObjectiveSuggestRetreat ? 2 :
             IsAttackCooperationObjective(objective, out _) ? 3 :
@@ -116,7 +116,7 @@ public partial class BattleSceneController
         {
             _commandMode = BattleCommandMode.AllyCooperationTargetSelect;
             HideCommandMenu();
-            AppendBattleLog(_selectedUnit, "Cooperation", "Select a battlefield area for the allied attack objective.");
+            AppendBattleLog(_selectedUnit, "Cooperation", _localization.T("ui.battle.select_ally_attack"));
             RefreshBattleLogPanel();
             RefreshHighlights();
             return;
@@ -125,12 +125,17 @@ public partial class BattleSceneController
         {
             _commandMode = BattleCommandMode.AllyCooperationProtectSelect;
             HideCommandMenu();
-            AppendBattleLog(_selectedUnit, "Cooperation", "Select a friendly player-controlled team for the allied protection objective.");
+            AppendBattleLog(_selectedUnit, "Cooperation", _localization.T("ui.battle.select_ally_protect"));
             RefreshBattleLogPanel();
             RefreshHighlights();
             return;
         }
-        AppendBattleLog(_selectedUnit, "Cooperation", $"Ally objective: {GetCooperationObjectiveDisplayName(team.CooperationObjective)}.");
+        AppendBattleLog(_selectedUnit, "Cooperation", _localization.T(team.CooperationObjective switch
+        {
+            CooperationObjectiveHoldPosition => "ui.battle.ally_hold",
+            CooperationObjectiveSuggestRetreat => "ui.battle.ally_retreat",
+            _ => "ui.battle.ally_free"
+        }));
         RefreshBattleLogPanel();
     }
 
@@ -150,7 +155,7 @@ public partial class BattleSceneController
         }
 
         team.CooperationObjective = $"{CooperationObjectiveAttackPrefix}{targetGrid.X},{targetGrid.Y},{targetGrid.Level}";
-        AppendBattleLog(_selectedUnit, "Cooperation", $"Ally attack objective set at {targetGrid}.");
+        AppendBattleLog(_selectedUnit, "Cooperation", _localization.Format("ui.battle.ally_attack_set", targetGrid));
         _commandMode = BattleCommandMode.None;
         HideCommandMenu();
         RefreshBattleLogPanel();
@@ -198,7 +203,7 @@ public partial class BattleSceneController
         }
 
         team.CooperationObjective = $"{CooperationObjectiveProtectPrefix}{protectedUnit.CampaignTeamId}";
-        AppendBattleLog(_selectedUnit, "Cooperation", $"Ally protection objective set for {FormatLogUnit(protectedUnit)}.");
+        AppendBattleLog(_selectedUnit, "Cooperation", _localization.Format("ui.battle.ally_protect_set", FormatLogUnit(protectedUnit)));
         _commandMode = BattleCommandMode.None;
         HideCommandMenu();
         RefreshBattleLogPanel();
@@ -211,18 +216,6 @@ public partial class BattleSceneController
                objective.StartsWith(CooperationObjectiveProtectPrefix, StringComparison.Ordinal) &&
                int.TryParse(objective[CooperationObjectiveProtectPrefix.Length..], out protectedTeamId) &&
                protectedTeamId > 0;
-    }
-
-    private static string GetCooperationObjectiveDisplayName(string objective)
-    {
-        return objective switch
-        {
-            CooperationObjectiveHoldPosition => "hold position",
-            CooperationObjectiveSuggestRetreat => "suggest retreat",
-            var attackObjective when IsAttackCooperationObjective(attackObjective, out var targetGrid) => $"attack area {targetGrid}",
-            var protectObjective when IsProtectCooperationObjective(protectObjective, out var protectedTeamId) => $"protect team {protectedTeamId}",
-            _ => "free action"
-        };
     }
 
     private void InitializeCampaignRuntime()
@@ -852,7 +845,7 @@ public partial class BattleSceneController
         {
             return team.EquipmentType switch
             {
-                BattleEquipmentType.SupplyCart => (TroopSupplyCart, CategorySiegeEngine, "糧", 3, 0, SupplyCartMaxHitPoints),
+                BattleEquipmentType.SupplyCart => (TroopSupplyCart, CategorySiegeEngine, CartMarkerKey, 3, 0, SupplyCartMaxHitPoints),
                 BattleEquipmentType.Ram => (TroopRam, CategorySiegeEngine, "R", 3, 1, RamMaxHitPoints),
                 BattleEquipmentType.Ladder => (TroopLadder, CategorySiegeEngine, "L", 3, 1, LadderMaxHitPoints),
                 BattleEquipmentType.Catapult => (TroopCatapult, CategorySiegeEngine, "T", 2, 4, CatapultMaxHitPoints),
@@ -876,7 +869,7 @@ public partial class BattleSceneController
             TroopType.Cavalry => (TroopCavalry, CategoryUnit, "C", 6, 1, team.ActiveTroops),
             TroopType.Archer => (TroopArcher, CategoryUnit, "A", 4, 3, team.ActiveTroops),
             TroopType.Crossbow => (TroopCrossbow, CategoryUnit, "X", 4, 3, team.ActiveTroops),
-            TroopType.Engineer => (TroopInfantry, CategoryUnit, "工", 4, 1, team.ActiveTroops),
+            TroopType.Engineer => (TroopInfantry, CategoryUnit, EngineerMarkerKey, 4, 1, team.ActiveTroops),
             _ => (TroopInfantry, CategoryUnit, "I", 4, 1, team.ActiveTroops)
         };
     }

@@ -590,7 +590,7 @@ internal sealed partial class AttackDialogController : FloatingOverlayController
             FormatSummaryPart(TroopType.Cavalry, allocation.Cavalry, dialogCity.CavalryTroops),
             FormatSummaryPart(TroopType.Archer, allocation.Archer, dialogCity.ArcherTroops),
             FormatSummaryPart(TroopType.Crossbow, allocation.Crossbow, dialogCity.CrossbowTroops),
-            $"工兵隊 {support.EngineerTeamCount}/{GetMaxEngineerTeamCount(dialogCity)}"
+            $"{_context.Localization.T("ui.engineer_team")} {support.EngineerTeamCount}/{GetMaxEngineerTeamCount(dialogCity)}"
         });
         var siegeEngineSummary = string.Join(" | ", new[]
         {
@@ -610,11 +610,12 @@ internal sealed partial class AttackDialogController : FloatingOverlayController
         var requiredEngineers = BattleSupportRules.GetRequiredEngineerCount(support);
         if (requiredEngineers > 0)
         {
-            _deploymentSummaryLabel.Text += $"\n工兵總數：工兵隊 {support.EngineerTeamCount} + 裝備操作 {requiredEngineers} = {support.TotalEngineerCount}/{dialogCity.EngineerTroops}";
+            _deploymentSummaryLabel.Text += "\n" + _context.Localization.Format("fmt.engineer_total",
+                support.EngineerTeamCount, requiredEngineers, support.TotalEngineerCount, dialogCity.EngineerTroops);
         }
         if (support.EquipmentCount > 0 || dialogCity.RamCount > 0 || dialogCity.CatapultCount > 0 || dialogCity.LadderCount > 0)
         {
-            _deploymentSummaryLabel.Text += $"\n{siegeEngineSummary}" + (support.SupplyCart ? $" | 補給車 1/{dialogCity.SupplyCartCount}" : string.Empty);
+            _deploymentSummaryLabel.Text += $"\n{siegeEngineSummary}" + (support.SupplyCart ? $" | {_context.Localization.T("ui.supply_cart")} 1/{dialogCity.SupplyCartCount}" : string.Empty);
         }
     }
 
@@ -649,7 +650,7 @@ internal sealed partial class AttackDialogController : FloatingOverlayController
                 DeploymentValidationError.NoOfficers => _context.Localization?.T("ui.attack_deployment_required_warning") ?? "Configure troop type and count for each deployed officer.",
                 DeploymentValidationError.NoTroops => _context.Localization?.T("ui.attack_troops_required_warning") ?? "Enter the number of troops to deploy.",
                 DeploymentValidationError.TroopsExceeded => _context.Localization?.T("ui.attack_deployment_exceed_warning") ?? "Troop deployment exceeds the city's available troop types.",
-                DeploymentValidationError.EngineersExceeded => $"工兵不足：工兵隊與裝備操作共需 {battleSupport.TotalEngineerCount}，本城只有 {dialogCity.EngineerTroops}。",
+                DeploymentValidationError.EngineersExceeded => _context.Localization?.Format("fmt.engineer_exceeded", battleSupport.TotalEngineerCount, dialogCity.EngineerTroops) ?? string.Empty,
                 DeploymentValidationError.EquipmentExceeded => _context.Localization?.T("ui.attack_siege_engine_exceed_warning") ?? "Assigned siege engines exceed the city's available stock.",
                 _ => _context.Localization?.T("ui.attack_siege_engine_exceed_warning") ?? "Assigned battle equipment exceeds the city's available stock."
             };

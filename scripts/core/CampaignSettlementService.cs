@@ -462,6 +462,7 @@ internal static class CampaignSettlementService
             returnCity.Wood += campaign.CaravanWood;
             returnCity.Metal += campaign.CaravanMetal;
             returnCity.Stone += campaign.CaravanStone;
+            returnCity.Parts += campaign.CaravanParts;
             transferredGold = campaign.CaravanGold;
             transferredFood = campaign.CaravanFood;
         }
@@ -526,6 +527,7 @@ internal static class CampaignSettlementService
         campaign.CaravanWood = 0;
         campaign.CaravanMetal = 0;
         campaign.CaravanStone = 0;
+        campaign.CaravanParts = 0;
         campaign.Stage = CampaignStage.Resolved;
         campaign.IsAwaitingPlayerDecision = false;
         campaign.BattleSnapshotJson = string.Empty;

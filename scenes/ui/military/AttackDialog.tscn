@@ -167,7 +167,6 @@ size_flags_horizontal = 3
 custom_minimum_size = Vector2(72, 0)
 layout_mode = 2
 focus_mode = 0
-text = "地圖"
 
 [node name="DefenderPlanRow" type="HBoxContainer" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot/BodyScroll/Body"]
 visible = false

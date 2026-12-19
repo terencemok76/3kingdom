@@ -610,6 +610,7 @@ public partial class HudController
         AddCargo(_localization.T("ui.wood"), command.WoodToSend);
         AddCargo(_localization.T("ui.metal"), command.MetalToSend);
         AddCargo(_localization.T("ui.stone"), command.StoneToSend);
+        AddCargo(_localization.T("ui.parts"), command.PartsToSend);
         AddCargo(_localization.T("battle_equipment.supply_cart"), command.SiegeEngineAllocation.SupplyCart);
         AddCargo(_localization.T("siege_engine.ram"), command.SiegeEngineAllocation.Ram);
         AddCargo(_localization.T("siege_engine.catapult"), command.SiegeEngineAllocation.Catapult);

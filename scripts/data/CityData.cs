@@ -12,8 +12,10 @@ public enum PrefectAuthorizationType
 
 public enum CityDevelopmentDirection
 {
-    Balanced, Agriculture, Commerce, Horses, Resources, Workshop, Fortress
+    Balanced, Agriculture, Commerce, Horses, Resources, Workshop, Fortress, Logistics
 }
+
+public enum RoadTerrain { Plain, River, Mountain, Sea }
 
 public class CityResourceDepositData
 {
@@ -36,6 +38,7 @@ public record CityStartingBonus(int Farm, int Commercial, int Defense);
 
 public class CityData
 {
+    public Dictionary<int, RoadTerrain> RoadTerrains { get; set; } = new();
     public CityStartingBonus? StartingBonus { get; set; }
     public bool Raided { get; set; }
     public List<ThreeKingdom.Core.MarketTrade> PendingMarketTrades { get; set; } = new();
@@ -63,6 +66,11 @@ public class CityData
     public int Metal { get; set; }
     public int Wood { get; set; }
     public int Stone { get; set; }
+    public int Parts { get; set; }
+    public int PartsProgress { get; set; }
+    public int PartsActivityFactionId { get; set; }
+    public int PartsProducedThisMonth { get; set; }
+    public int PartsUsedThisMonth { get; set; }
     public int FoodStorageCapacity { get; set; }
     public int HorseStorageCapacity { get; set; }
     public int MetalStorageCapacity { get; set; }
@@ -73,6 +81,9 @@ public class CityData
     public int MerchantMetalStock { get; set; }
     public int MerchantWoodStock { get; set; }
     public int MerchantStoneStock { get; set; }
+    public int MerchantPartsStock { get; set; }
+    public Dictionary<ThreeKingdom.Core.MarketProductType, string> MarketPriceReasons { get; set; } = new();
+    public int CommerceBonusPercent { get; set; }
     public bool MarketInitialized { get; set; }
     public bool HasMerchant { get; set; }
     // A strategic-map snapshot of the city event resolved in the current month.
@@ -88,8 +99,10 @@ public class CityData
     public int LastMetalBuyPrice { get; set; }
     public int PreviousWoodBuyPrice { get; set; }
     public int PreviousStoneBuyPrice { get; set; }
+    public int PreviousPartsBuyPrice { get; set; }
     public int LastWoodBuyPrice { get; set; }
     public int LastStoneBuyPrice { get; set; }
+    public int LastPartsBuyPrice { get; set; }
     public int Population { get; set; }
     public int BowWorkshopLevel { get; set; }
     public int BowWorkshopProgress { get; set; }

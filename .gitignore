@@ -8,4 +8,5 @@ obj/
 tools/godot-mcp-leesin/
 
 /ThreeKingdom.csproj.lscache
-tmpbuild/
+**/tmpbuild/*
+!/tmpbuild/.gdignore

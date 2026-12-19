@@ -15,6 +15,12 @@ internal static partial class Program
 
     private static void Main(string[] args)
     {
+        if (args.Contains("--city-commerce-only", StringComparer.OrdinalIgnoreCase))
+        {
+            RunCityCommerceTests();
+            PrintSummary();
+            return;
+        }
         if (args.Contains("--defensive-pacts-only", StringComparer.OrdinalIgnoreCase))
         {
             RunAiAttackTreatyTest();
@@ -319,6 +325,7 @@ internal static partial class Program
             RunResourceDepotStorageTest();
             RunResourceGatedConstructionTest();
             RunConstructionAndManufacturingScheduleTest();
+            RunProcessingTest();
             RunMarketMonthlySnapshotAndTradeTest();
             RunMonthlyAdvisorRetrospectiveTest();
             PrintSummary();
@@ -394,6 +401,7 @@ internal static partial class Program
         RunTestCityOwnerSwitchTest();
         RunLongRouteCaravanTest();
         RunLongRouteInterruptionTest();
+        RunCityCommerceTests();
         RunCoreActionsTest();
         RunCityBudgetTests();
         RunFactionPolicyTests();
@@ -423,6 +431,7 @@ internal static partial class Program
         RunResourceDepotStorageTest();
         RunResourceGatedConstructionTest();
         RunConstructionAndManufacturingScheduleTest();
+        RunProcessingTest();
         RunMarketMonthlySnapshotAndTradeTest();
         RunMonthlyCityEventsTest();
         RunMonthlyCityEventSeasonRulesTest();

@@ -510,9 +510,7 @@ public partial class HudController : CanvasLayer
             return;
         }
 
-        var datedMessage = _localization?.IsTraditionalChinese == false
-            ? $"{world.Year}-{world.Month:00} | {message}"
-            : $"{world.Year}年{world.Month}月｜{message}";
+        var datedMessage = _localization?.Format("fmt.log_dated", world.Year, world.Month, message) ?? message;
         _mainHudUiController?.AddLog(datedMessage, isPlayerRelated, godModeOnly);
     }
 

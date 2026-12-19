@@ -252,7 +252,6 @@ theme_override_colors/font_outline_color = Color(0.04, 0.025, 0.01, 1)
 theme_override_constants/outline_size = 3
 theme_override_fonts/font = ExtResource("5_art_font")
 theme_override_font_sizes/font_size = 20
-text = "184年 1月"
 vertical_alignment = 1
 
 [node name="StoryLabel" type="Label" parent="Root/TopBar" unique_id=2127069731]

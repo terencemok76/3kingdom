@@ -20,7 +20,7 @@ public partial class GameBootstrap : Node
     private const string FieldBattleXiangyangScenePath = "res://scenes/battle/field/FieldBattleXiangyang.tscn";
     private const string FieldBattleJianglingScenePath = "res://scenes/battle/field/FieldBattleJiangling.tscn";
 
-    private readonly WorldRepository _worldRepository = new();
+    private readonly WorldRepository _worldRepository;
     private readonly TurnManager _turnManager = new();
     private readonly CommandResolver _commandResolver = new();
     private readonly CombatResolver _combatResolver = new();
@@ -28,6 +28,11 @@ public partial class GameBootstrap : Node
     private readonly LocalizationService _localization = new();
     private GameAudioController? _audioController;
     private bool _mapHudSignalsConnected;
+
+    public GameBootstrap()
+    {
+        _worldRepository = new WorldRepository(localization: _localization);
+    }
 
     public override void _UnhandledInput(InputEvent @event)
     {

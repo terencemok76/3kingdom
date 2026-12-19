@@ -9,12 +9,13 @@ public enum MarketProductType
     Horse,
     Metal,
     Wood,
-    Stone
+    Stone,
+    Parts
 }
 
-public readonly record struct MarketStorageLoss(int Food, int Horse, int Metal, int Wood, int Stone)
+public readonly record struct MarketStorageLoss(int Food, int Horse, int Metal, int Wood, int Stone, int Parts = 0)
 {
-    public bool HasLoss => Food > 0 || Horse > 0 || Metal > 0 || Wood > 0 || Stone > 0;
+    public bool HasLoss => Food > 0 || Horse > 0 || Metal > 0 || Wood > 0 || Stone > 0 || Parts > 0;
 }
 
 public sealed record MarketTrade(int FactionId, MarketProductType Product, bool Sold, int Quantity, int Gold);
@@ -33,7 +34,12 @@ public static class MarketRules
     public static bool CanFactionViewMerchantInfo(WorldState world, int viewerFactionId, CityData city) =>
         world.CanFactionViewCity(viewerFactionId, city.Id);
 
-    public static int GetTradeLotSize(MarketProductType product) => product == MarketProductType.Food ? 100 : 10;
+    public static int GetTradeLotSize(MarketProductType product) => product switch
+    {
+        MarketProductType.Food => 100,
+        MarketProductType.Parts => 1,
+        _ => 10
+    };
 
     public static int GetAmount(CityData city, MarketProductType product) => product switch
     {
@@ -42,6 +48,7 @@ public static class MarketRules
         MarketProductType.Metal => city.Metal,
         MarketProductType.Wood => city.Wood,
         MarketProductType.Stone => city.Stone,
+        MarketProductType.Parts => city.Parts,
         _ => 0
     };
 
@@ -55,6 +62,7 @@ public static class MarketRules
             case MarketProductType.Metal: city.Metal = value; break;
             case MarketProductType.Wood: city.Wood = value; break;
             case MarketProductType.Stone: city.Stone = value; break;
+            case MarketProductType.Parts: city.Parts = value; break;
         }
     }
 
@@ -64,6 +72,7 @@ public static class MarketRules
         MarketProductType.Horse => (city.HorseStorageCapacity > 0 ? city.HorseStorageCapacity : BaseHorseStorageCapacity) + StorageConditionRules.Bonus(city, ConstructionProjectType.HorseStable, HorseStableCapacityPerLevel),
         MarketProductType.Metal => (city.MetalStorageCapacity > 0 ? city.MetalStorageCapacity : BaseRawResourceStorageCapacity) + StorageConditionRules.Bonus(city, ConstructionProjectType.ResourceDepot, ResourceDepotCapacityPerLevel),
         MarketProductType.Wood => (city.WoodStorageCapacity > 0 ? city.WoodStorageCapacity : BaseRawResourceStorageCapacity) + StorageConditionRules.Bonus(city, ConstructionProjectType.ResourceDepot, ResourceDepotCapacityPerLevel),
+        MarketProductType.Parts => ConstructionRules.GetMaximumLevel(ConstructionProjectType.Parts),
         MarketProductType.Stone => (city.StoneStorageCapacity > 0 ? city.StoneStorageCapacity : BaseRawResourceStorageCapacity) + StorageConditionRules.Bonus(city, ConstructionProjectType.ResourceDepot, ResourceDepotCapacityPerLevel),
         _ => 0
     };
@@ -75,6 +84,7 @@ public static class MarketRules
         MarketProductType.Metal => city.MerchantMetalStock,
         MarketProductType.Wood => city.MerchantWoodStock,
         MarketProductType.Stone => city.MerchantStoneStock,
+        MarketProductType.Parts => city.MerchantPartsStock,
         _ => 0
     };
 
@@ -97,6 +107,7 @@ public static class MarketRules
             case MarketProductType.Metal: city.MerchantMetalStock = value; break;
             case MarketProductType.Wood: city.MerchantWoodStock = value; break;
             case MarketProductType.Stone: city.MerchantStoneStock = value; break;
+            case MarketProductType.Parts: city.MerchantPartsStock = value; break;
         }
     }
 
@@ -125,7 +136,7 @@ public static class MarketRules
 
         foreach (var product in Enum.GetValues<MarketProductType>())
         {
-            SetLastBuyPrice(city, product, GetBuyUnitPrice(city, product));
+            PublishPrice(city, product, supplyPercent);
         }
     }
 
@@ -145,30 +156,65 @@ public static class MarketRules
         city.MarketInitialized = true;
         foreach (var product in Enum.GetValues<MarketProductType>())
         {
-            SetLastBuyPrice(city, product, GetBuyUnitPrice(city, product));
+            PublishPrice(city, product, supplyPercent);
         }
     }
 
-    private static int GetBaseMerchantStock(CityData city, MarketProductType product) =>
-        Math.Max(GetTradeLotSize(product), GetCapacity(city, product) / 4 + city.Commercial * GetTradeLotSize(product) / 2);
-
-    public static int GetBuyUnitPrice(CityData city, MarketProductType product)
+    private static int GetBaseMerchantStock(CityData city, MarketProductType product)
     {
-        var basePrice = product switch { MarketProductType.Food => 10, MarketProductType.Horse => 20, MarketProductType.Metal => 30, MarketProductType.Wood => 12, MarketProductType.Stone => 16, _ => 10 };
-        var stock = GetMerchantStock(city, product);
-        var target = Math.Max(GetTradeLotSize(product), GetCapacity(city, product) / 4);
-        var shortagePercent = Math.Clamp((target - stock) * 60 / target, -25, 75);
-        return Math.Max(1, basePrice * (100 + shortagePercent) / 100);
+        var supply = Math.Max(GetTradeLotSize(product), GetCapacity(city, product) / 4 + city.Commercial * GetTradeLotSize(product) / 2);
+        return supply * (100 + city.CommerceBonusPercent) / 100;
     }
 
-    public static int GetDisplayBuyUnitPrice(CityData city, MarketProductType product)
+    private static (int Price, string Reason) Quote(CityData city, MarketProductType product, int supplyPercent)
     {
-        var basePrice = product switch { MarketProductType.Food => 10, MarketProductType.Horse => 20, MarketProductType.Metal => 30, MarketProductType.Wood => 12, MarketProductType.Stone => 16, _ => 10 };
+        var basePrice = product switch
+        {
+            MarketProductType.Food => 10, MarketProductType.Horse => 20, MarketProductType.Metal => 30,
+            MarketProductType.Wood => 12, MarketProductType.Stone => 16, MarketProductType.Parts => 54, _ => 10
+        };
+        var capacity = GetCapacity(city, product);
+        var target = Math.Max(GetTradeLotSize(product), capacity / 4);
         var stock = GetDisplayMerchantStock(city, product);
-        var target = Math.Max(GetTradeLotSize(product), GetCapacity(city, product) / 4);
-        var shortagePercent = Math.Clamp((target - stock) * 60 / target, -25, 75);
-        return Math.Max(1, basePrice * (100 + shortagePercent) / 100);
+        var supply = (int)Math.Clamp((long)(target - stock) * 60 / target, -25, 60);
+        var fill = (long)GetAmount(city, product) * 100 / capacity;
+        var reserves = fill < 20 ? 15 : fill >= 75 ? -12 : 0;
+        var demand = product switch
+        {
+            MarketProductType.Food => Math.Min(25, city.Troops / 1000 * 5),
+            MarketProductType.Horse => -Math.Min(25, city.HorsePastureLevel * 5),
+            MarketProductType.Metal or MarketProductType.Wood or MarketProductType.Parts => Math.Min(15, city.SiegeWorkshopLevel * 5),
+            _ => 0
+        };
+        var disruption = (100 - supplyPercent) / 2;
+        var adjustment = supply + reserves + demand + disruption;
+        var raw = Math.Max(2, basePrice * (100 + adjustment) / 100);
+        var previous = GetLastBuyPrice(city, product);
+        var limit = Math.Max(1, previous / 4);
+        var price = previous > 0 ? Math.Clamp(raw, previous - limit, previous + limit) : raw;
+
+        var reason = price != raw ? "limit" :
+            disruption > 0 ? "disruption" :
+            demand < 0 ? "pasture" :
+            demand > 0 ? product == MarketProductType.Food ? "garrison" : "workshop" :
+            reserves > 0 ? "low_reserves" : reserves < 0 ? "full_stores" :
+            supply > 0 ? "low_supply" : supply < 0 ? "high_supply" : "balanced_supply";
+        return (price, "ui.market_price_reason." + reason);
     }
+
+    // Hold each posted quote until the next restock. Splitting a trade cannot move its price.
+    private static void PublishPrice(CityData city, MarketProductType product, int supplyPercent)
+    {
+        var quote = Quote(city, product, supplyPercent);
+        SetLastBuyPrice(city, product, quote.Price);
+        city.MarketPriceReasons[product] = quote.Reason;
+    }
+
+    public static int GetBuyUnitPrice(CityData city, MarketProductType product) =>
+        city.MarketInitialized && GetLastBuyPrice(city, product) is > 0 and var posted
+            ? posted : Quote(city, product, 100).Price;
+
+    public static int GetDisplayBuyUnitPrice(CityData city, MarketProductType product) => GetBuyUnitPrice(city, product);
 
     internal static int SellPrice(int buyPrice) => Math.Max(1, buyPrice * 80 / 100);
     public static int GetSellUnitPrice(CityData city, MarketProductType product) => SellPrice(GetBuyUnitPrice(city, product));
@@ -184,7 +230,7 @@ public static class MarketRules
         var metal = TrimToCapacity(city, MarketProductType.Metal);
         var wood = TrimToCapacity(city, MarketProductType.Wood);
         var stone = TrimToCapacity(city, MarketProductType.Stone);
-        return new MarketStorageLoss(food, horse, metal, wood, stone);
+        return new MarketStorageLoss(food, horse, metal, wood, stone, TrimToCapacity(city, MarketProductType.Parts));
     }
 
     private static int TrimToCapacity(CityData city, MarketProductType product)
@@ -204,6 +250,7 @@ public static class MarketRules
         MarketProductType.Horse => city.PreviousHorseBuyPrice,
         MarketProductType.Metal => city.PreviousMetalBuyPrice,
         MarketProductType.Wood => city.PreviousWoodBuyPrice,
+        MarketProductType.Parts => city.PreviousPartsBuyPrice,
         _ => city.PreviousStoneBuyPrice
     };
 
@@ -221,18 +268,9 @@ public static class MarketRules
         return stock < target / 2 ? "ui.market_status.shortage" : stock > target * 3 / 2 ? "ui.market_status.surplus" : "ui.market_status.normal";
     }
 
-    // Prices currently depend only on merchant supply relative to the city's
-    // target market stock. Keep this explanation alongside the shared price
-    // calculation so the UI never attributes a price change to a rule that is
-    // not actually in effect.
-    public static string GetDisplayPriceReasonKey(CityData city, MarketProductType product)
-    {
-        var stock = GetDisplayMerchantStock(city, product);
-        var target = Math.Max(GetTradeLotSize(product), GetCapacity(city, product) / 4);
-        return stock < target / 2 ? "ui.market_price_reason.low_supply" :
-            stock > target * 3 / 2 ? "ui.market_price_reason.high_supply" :
-            "ui.market_price_reason.balanced_supply";
-    }
+    public static string GetDisplayPriceReasonKey(CityData city, MarketProductType product) =>
+        city.MarketInitialized && city.MarketPriceReasons.TryGetValue(product, out var reason)
+            ? reason : Quote(city, product, 100).Reason;
 
     private static int GetLastBuyPrice(CityData city, MarketProductType product) => product switch
     {
@@ -240,16 +278,17 @@ public static class MarketRules
         MarketProductType.Horse => city.LastHorseBuyPrice,
         MarketProductType.Metal => city.LastMetalBuyPrice,
         MarketProductType.Wood => city.LastWoodBuyPrice,
+        MarketProductType.Parts => city.LastPartsBuyPrice,
         _ => city.LastStoneBuyPrice
     };
 
     private static void SetPreviousBuyPrice(CityData city, MarketProductType product, int value)
     {
-        switch (product) { case MarketProductType.Food: city.PreviousFoodBuyPrice = value; break; case MarketProductType.Horse: city.PreviousHorseBuyPrice = value; break; case MarketProductType.Metal: city.PreviousMetalBuyPrice = value; break; case MarketProductType.Wood: city.PreviousWoodBuyPrice = value; break; default: city.PreviousStoneBuyPrice = value; break; }
+        switch (product) { case MarketProductType.Food: city.PreviousFoodBuyPrice = value; break; case MarketProductType.Horse: city.PreviousHorseBuyPrice = value; break; case MarketProductType.Metal: city.PreviousMetalBuyPrice = value; break; case MarketProductType.Wood: city.PreviousWoodBuyPrice = value; break; case MarketProductType.Parts: city.PreviousPartsBuyPrice = value; break; default: city.PreviousStoneBuyPrice = value; break; }
     }
 
     private static void SetLastBuyPrice(CityData city, MarketProductType product, int value)
     {
-        switch (product) { case MarketProductType.Food: city.LastFoodBuyPrice = value; break; case MarketProductType.Horse: city.LastHorseBuyPrice = value; break; case MarketProductType.Metal: city.LastMetalBuyPrice = value; break; case MarketProductType.Wood: city.LastWoodBuyPrice = value; break; default: city.LastStoneBuyPrice = value; break; }
+        switch (product) { case MarketProductType.Food: city.LastFoodBuyPrice = value; break; case MarketProductType.Horse: city.LastHorseBuyPrice = value; break; case MarketProductType.Metal: city.LastMetalBuyPrice = value; break; case MarketProductType.Wood: city.LastWoodBuyPrice = value; break; case MarketProductType.Parts: city.LastPartsBuyPrice = value; break; default: city.LastStoneBuyPrice = value; break; }
     }
 }

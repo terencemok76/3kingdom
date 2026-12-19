@@ -1,3 +1,4 @@
+using System.Linq;
 using ThreeKingdom.Data;
 
 namespace ThreeKingdom.Core;
@@ -20,6 +21,9 @@ internal static class CityDevelopmentDirectionRules
         if (city.SiegeWorkshopLevel == 0 && (city.SiegeWorkshopProgress > 0 ||
             ResourceRules.GetPreferredDeposit(city)?.Type == StrategicResourceType.Metal))
             return CityDevelopmentDirection.Workshop;
+        if (city.ConnectedCityIds.Count(id => world.GetCity(id)?.OwnerFactionId == city.OwnerFactionId) >= 2 &&
+            LogisticsTarget(city) != ConstructionProjectType.None)
+            return CityDevelopmentDirection.Logistics;
         if (WantsStorage(city, MarketProductType.Food, ConstructionProjectType.Granary))
             return CityDevelopmentDirection.Agriculture;
         switch (FactionPolicyRules.Resolve(world, city.OwnerFactionId).Domestic)
@@ -52,6 +56,7 @@ internal static class CityDevelopmentDirectionRules
         if (!repair.Gather && repair.Project != ConstructionProjectType.None) return repair.Project;
         var target = city.DevelopmentDirection switch
         {
+            CityDevelopmentDirection.Logistics => LogisticsTarget(city),
             CityDevelopmentDirection.Agriculture => ConstructionProjectType.Granary,
             CityDevelopmentDirection.Resources => ConstructionProjectType.ResourceDepot,
             CityDevelopmentDirection.Horses => WantsStorage(city, MarketProductType.Horse, ConstructionProjectType.HorseStable) || city.HorseStableLevel < city.HorsePastureLevel
@@ -75,8 +80,35 @@ internal static class CityDevelopmentDirectionRules
           StorageConditionRules.PurchaseBlock(city, project,
               InternalAffairsPlanningRules.GetRecommendedInternalAffairsGold(InternalAffairsJobType.Construction, 1), DevelopmentReserve) == null));
 
+    // Complete a started store before expanding the most congested supply.
+    private static ConstructionProjectType LogisticsTarget(CityData city)
+    {
+        var target = ConstructionProjectType.None;
+        var best = 0;
+        foreach (var product in System.Enum.GetValues<MarketProductType>())
+        {
+            if (product == MarketProductType.Parts) continue; // Fixed workshop inventory.
+            var (facility, level, progress) = product switch
+            {
+                MarketProductType.Food => (ConstructionProjectType.Granary, city.GranaryLevel, city.GranaryProgress),
+                MarketProductType.Horse => (ConstructionProjectType.HorseStable, city.HorseStableLevel, city.HorseStableProgress),
+                _ => (ConstructionProjectType.ResourceDepot, city.ResourceDepotLevel, city.ResourceDepotProgress)
+            };
+            if (ConstructionRules.IsAtMaximumLevel(city, facility)) continue;
+            var fill = (int)System.Math.Min(100, (long)MarketRules.GetAmount(city, product) * 100 / MarketRules.GetCapacity(city, product));
+            var score = level == 0 && progress > 0 ? 200 : fill >= 75 ? 100 + fill : 0;
+            if (score == 0 && level == 0 && product == MarketProductType.Food) score = 2;
+            if (score == 0 && level == 0 && product == MarketProductType.Wood) score = 1;
+            if (score <= best) continue;
+            best = score;
+            target = facility;
+        }
+        return target;
+    }
+
     internal static ConstructionProjectType StorageTarget(CityData city) => city.DevelopmentDirection switch
     {
+        CityDevelopmentDirection.Logistics => LogisticsTarget(city),
         CityDevelopmentDirection.Agriculture when (city.GranaryLevel == 0 && city.GranaryProgress > 0) ||
             WantsStorage(city, MarketProductType.Food, ConstructionProjectType.Granary) => ConstructionProjectType.Granary,
         CityDevelopmentDirection.Resources when (city.ResourceDepotLevel == 0 && city.ResourceDepotProgress > 0) ||

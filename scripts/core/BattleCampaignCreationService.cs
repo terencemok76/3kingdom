@@ -181,7 +181,7 @@ internal static class BattleCampaignCreationService
         TroopAllocationData escort,
         IReadOnlyCollection<int> officerIds,
         int gold, int food, int horses, int wood, int metal, int stone,
-        SiegeEngineAllocationData equipment)
+        SiegeEngineAllocationData equipment, int parts)
     {
         var playerFactionId = world.Factions.FirstOrDefault(faction => faction.IsPlayer)?.Id ?? -1;
         var campaign = new ActiveBattleCampaignData
@@ -205,6 +205,7 @@ internal static class BattleCampaignCreationService
             CaravanWood = wood,
             CaravanMetal = metal,
             CaravanStone = stone,
+            CaravanParts = parts,
             CaravanEquipment = equipment
         };
 

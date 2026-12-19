@@ -411,7 +411,7 @@ public partial class AiController
         {
             var constructionProjectType = internalAffairsJob.Value switch
             {
-                InternalAffairsJobType.Manufacturing when siegeEquipmentPlan.IsValid => siegeEquipmentPlan.ProjectType,
+                InternalAffairsJobType.Manufacturing when siegeEquipmentPlan.IsValid => AiConstructionRules.ManufacturingStep(city, siegeEquipmentPlan.ProjectType),
                 InternalAffairsJobType.Construction when consolidating => CityDevelopmentDirectionRules.ChooseConstruction(world, city),
                 InternalAffairsJobType.Construction => AiConstructionRules.ChooseConstructionProjectType(world, city, cityDevelopmentPlan),
                 _ => ConstructionProjectType.None
@@ -421,7 +421,7 @@ public partial class AiController
                 cityId,
                 internalAffairsOfficerId,
                 internalAffairsJob.Value,
-                consolidating || staging || ShouldUseSingleMonthEquipmentMaterialJob(city, internalAffairsJob.Value, siegeEquipmentPlan) ? 1 :
+                constructionProjectType == ConstructionProjectType.Parts || consolidating || staging || ShouldUseSingleMonthEquipmentMaterialJob(city, internalAffairsJob.Value, siegeEquipmentPlan) ? 1 :
                     Math.Min(shortStaff && untilSearch > 0 ? untilSearch : 3, developmentFunds / monthlyCost),
                 constructionProjectType));
             availableOfficerIds.Remove(internalAffairsOfficerId);
@@ -1010,7 +1010,7 @@ public partial class AiController
                 .Select(schedule => schedule.JobType));
         var awaitingEquipmentMaterials = siegeEquipmentPlan.IsValid &&
                                         !AiConstructionRules.HasReadySiegeEquipment(city, siegeEquipmentPlan.ProjectType) &&
-                                        !ConstructionRules.CanAffordResourceCost(city, ConstructionRules.GetResourceCost(siegeEquipmentPlan.ProjectType));
+                                        !AiConstructionRules.CanStartManufacturing(city, siegeEquipmentPlan.ProjectType);
         var canExtractForEquipment = awaitingEquipmentMaterials && ResourceRules.HasExtractableResource(city);
         var canSurveyForEquipment = awaitingEquipmentMaterials && !canExtractForEquipment && ResourceRules.HasSurveyableResource(world, city);
 
@@ -1049,7 +1049,7 @@ public partial class AiController
         return jobType == InternalAffairsJobType.Extraction &&
                siegeEquipmentPlan.IsValid &&
                !AiConstructionRules.HasReadySiegeEquipment(city, siegeEquipmentPlan.ProjectType) &&
-               !ConstructionRules.CanAffordResourceCost(city, ConstructionRules.GetResourceCost(siegeEquipmentPlan.ProjectType));
+               !AiConstructionRules.CanStartManufacturing(city, siegeEquipmentPlan.ProjectType);
     }
 
     private static SiegeEngineAllocationData CreateSiegeEquipmentAllocation(ConstructionProjectType projectType)

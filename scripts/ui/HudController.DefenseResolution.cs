@@ -632,7 +632,7 @@ public partial class HudController
                     report.StorageLoss.Horse,
                     report.StorageLoss.Metal,
                     report.StorageLoss.Wood,
-                    report.StorageLoss.Stone),
+                    report.StorageLoss.Stone, report.StorageLoss.Parts),
                     isPlayerRelated: true);
             }
         }

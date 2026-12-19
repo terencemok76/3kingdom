@@ -90,7 +90,6 @@ theme_override_styles/panel = SubResource("Header")
 layout_mode = 2
 theme_override_colors/font_color = Color(0.94, 0.84, 0.62, 1)
 theme_override_font_sizes/font_size = 21
-text = "勢力滅亡"
 vertical_alignment = 1
 
 [node name="Body" type="MarginContainer" parent="Center/OutcomePanel/Root"]
@@ -113,7 +112,6 @@ theme_override_font_sizes/font_size = 20
 autowrap_mode = 2
 horizontal_alignment = 1
 vertical_alignment = 1
-text = "勢力已滅亡。"
 
 [node name="ButtonRow" type="HBoxContainer" parent="Center/OutcomePanel/Root/Body/Content"]
 layout_mode = 2
@@ -130,4 +128,3 @@ theme_override_colors/font_hover_color = Color(0.14, 0.11, 0.08, 1)
 theme_override_font_sizes/font_size = 18
 theme_override_styles/normal = SubResource("ButtonNormal")
 theme_override_styles/hover = SubResource("ButtonHover")
-text = "確認"

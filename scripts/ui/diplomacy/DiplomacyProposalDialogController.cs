@@ -128,31 +128,27 @@ internal sealed class DiplomacyProposalDialogController : FloatingOverlayControl
         var envoyName = officer != null ? _context.Localization.GetOfficerName(officer) : _context.Localization.T("ui.unknown");
         var factionName = _context.Localization.GetFactionName(world, pendingCommand.ActorFactionId);
         var cityName = sourceCity != null ? _context.Localization.GetCityName(sourceCity) : _context.Localization.T("ui.unknown");
-        var actionName = _context.Localization.T(DiplomacyUiHelpers.GetActionLocaleKey(pendingCommand.DiplomacyActionType));
-        var resourceText = DiplomacyUiHelpers.BuildDemandResourceSummary(
-            _context.Localization,
-            pendingCommand.GoldToSend,
-            pendingCommand.FoodToSend,
-            pendingCommand.HorsesToSend);
+        return FormatProposal(pendingCommand, _context.Localization.CurrentLanguage, false, factionName, envoyName, cityName);
+    }
 
-        if (_context.Localization.IsTraditionalChinese)
+    private string FormatProposal(PendingCommandData command, GameLanguage language, bool rejected,
+        string faction, string envoy, string city)
+    {
+        var locale = _context.Localization;
+        if (locale == null) return string.Empty;
+        var action = command.DiplomacyActionType;
+        var kind = action switch
         {
-            return pendingCommand.DiplomacyActionType switch
-            {
-                DiplomacyActionType.Gift => $"「{factionName}」使者「{envoyName}」自「{cityName}」向我方送來 {resourceText} 的贈禮。是否接受？",
-                DiplomacyActionType.Demand => $"「{factionName}」使者「{envoyName}」自「{cityName}」要求我方進貢 {resourceText}。是否接受？",
-                DiplomacyActionType.BreakPact => $"「{factionName}」使者「{envoyName}」自「{cityName}」通知我方，將立即執行「{actionName}」，現有盟約會立刻結束。",
-                _ => $"「{factionName}」使者「{envoyName}」自「{cityName}」提議與我方進行「{actionName}」，為期 {pendingCommand.DurationMonths} 個月。是否接受？"
-            };
-        }
-
-        return pendingCommand.DiplomacyActionType switch
-        {
-            DiplomacyActionType.Gift => $"Envoy \"{envoyName}\" of \"{factionName}\", from \"{cityName}\", offers your faction a gift of {resourceText}. Accept?",
-            DiplomacyActionType.Demand => $"Envoy \"{envoyName}\" of \"{factionName}\", from \"{cityName}\", demands tribute of {resourceText} from your faction. Accept?",
-            DiplomacyActionType.BreakPact => $"Envoy \"{envoyName}\" of \"{factionName}\", from \"{cityName}\", notifies your faction that \"{actionName}\" will be executed immediately and the current pact will end at once.",
-            _ => $"Envoy \"{envoyName}\" of \"{factionName}\", from \"{cityName}\", proposes \"{actionName}\" with your faction for {pendingCommand.DurationMonths} months. Accept?"
+            DiplomacyActionType.Gift => "gift",
+            DiplomacyActionType.Demand => "demand",
+            DiplomacyActionType.BreakPact => "break_pact",
+            _ => "treaty"
         };
+        var detail = action is DiplomacyActionType.Gift or DiplomacyActionType.Demand
+            ? DiplomacyUiHelpers.BuildDemandResourceSummary(locale, command.GoldToSend, command.FoodToSend, command.HorsesToSend, language)
+            : locale.TForLanguage(language, DiplomacyUiHelpers.GetActionLocaleKey(action));
+        var key = rejected ? $"diplomacy.reject.{kind}" : $"diplomacy.proposal.{kind}";
+        return locale.FormatForLanguage(language, key, faction, envoy, city, detail, command.DurationMonths);
     }
 
     private bool IsNotificationOnly()
@@ -231,26 +227,8 @@ internal sealed class DiplomacyProposalDialogController : FloatingOverlayControl
         var factionEn = GetFactionNameForLanguage(world, pendingCommand.ActorFactionId, GameLanguage.English);
         var cityZh = GetCityNameForLanguage(sourceCity, GameLanguage.TraditionalChinese);
         var cityEn = GetCityNameForLanguage(sourceCity, GameLanguage.English);
-        var actionKey = DiplomacyUiHelpers.GetActionLocaleKey(pendingCommand.DiplomacyActionType);
-        var actionZh = _context.Localization.TForLanguage(GameLanguage.TraditionalChinese, actionKey);
-        var actionEn = _context.Localization.TForLanguage(GameLanguage.English, actionKey);
-        var resourceZh = DiplomacyUiHelpers.BuildDemandResourceSummary(_context.Localization, pendingCommand.GoldToSend, pendingCommand.FoodToSend, pendingCommand.HorsesToSend);
-        var resourceEn = BuildEnglishDemandResourceSummary(pendingCommand);
-
-        var zh = pendingCommand.DiplomacyActionType switch
-        {
-            DiplomacyActionType.Gift => $"你拒絕了「{factionZh}」使者「{envoyZh}」自「{cityZh}」送來的 {resourceZh} 贈禮。",
-            DiplomacyActionType.Demand => $"你拒絕了「{factionZh}」使者「{envoyZh}」自「{cityZh}」提出的 {resourceZh} 進貢要求。",
-            DiplomacyActionType.BreakPact => $"你拒絕了「{factionZh}」使者「{envoyZh}」自「{cityZh}」提出的「{actionZh}」提案，現有盟約維持不變。",
-            _ => $"你拒絕了「{factionZh}」使者「{envoyZh}」自「{cityZh}」提出的「{actionZh}」提案。"
-        };
-        var en = pendingCommand.DiplomacyActionType switch
-        {
-            DiplomacyActionType.Gift => $"You rejected the gift of {resourceEn} from envoy \"{envoyEn}\" of \"{factionEn}\", from \"{cityEn}\".",
-            DiplomacyActionType.Demand => $"You rejected the tribute demand of {resourceEn} from envoy \"{envoyEn}\" of \"{factionEn}\", from \"{cityEn}\".",
-            DiplomacyActionType.BreakPact => $"You rejected the \"{actionEn}\" proposal from envoy \"{envoyEn}\" of \"{factionEn}\", from \"{cityEn}\". The current pact remains unchanged.",
-            _ => $"You rejected the \"{actionEn}\" proposal from envoy \"{envoyEn}\" of \"{factionEn}\", from \"{cityEn}\"."
-        };
+        var zh = FormatProposal(pendingCommand, GameLanguage.TraditionalChinese, true, factionZh, envoyZh, cityZh);
+        var en = FormatProposal(pendingCommand, GameLanguage.English, true, factionEn, envoyEn, cityEn);
 
         return new CommandResult
         {
@@ -303,26 +281,5 @@ internal sealed class DiplomacyProposalDialogController : FloatingOverlayControl
         return language == GameLanguage.TraditionalChinese
             ? (!string.IsNullOrWhiteSpace(city.NameZhHant) ? city.NameZhHant : city.Name)
             : (!string.IsNullOrWhiteSpace(city.NameEn) ? city.NameEn : city.NameZhHant);
-    }
-
-    private static string BuildEnglishDemandResourceSummary(PendingCommandData pendingCommand)
-    {
-        var parts = new System.Collections.Generic.List<string>();
-        if (pendingCommand.GoldToSend > 0)
-        {
-            parts.Add($"{pendingCommand.GoldToSend} gold");
-        }
-
-        if (pendingCommand.FoodToSend > 0)
-        {
-            parts.Add($"{pendingCommand.FoodToSend} food");
-        }
-
-        if (pendingCommand.HorsesToSend > 0)
-        {
-            parts.Add($"{pendingCommand.HorsesToSend} horse");
-        }
-
-        return parts.Count > 0 ? string.Join(", ", parts) : "nothing";
     }
 }

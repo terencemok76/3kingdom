@@ -30,6 +30,7 @@ public readonly record struct CityDisruption(bool Besieged, bool Raided)
 
 public class MonthlyCityEconomyReport
 {
+    public CommerceBonus Commerce { get; init; }
     public CityDisruption Disruption { get; init; }
     public List<MarketTrade> Trades { get; init; } = new();
     public List<MarketQuote> Quotes { get; init; } = new();
@@ -38,6 +39,9 @@ public class MonthlyCityEconomyReport
     public int HorseDelta { get; set; }
     public int MetalDelta { get; set; }
     public int WoodDelta { get; set; }
+    public int PartsProduced { get; init; }
+    public int PartsUsed { get; init; }
+    public int PartsAmount { get; init; }
     public int StoneDelta { get; set; }
     public int FoodUpkeep { get; set; }
     public int MetalProduced { get; set; }
@@ -261,6 +265,7 @@ public class TurnManager
         var playerFactionId = GetPlayerFactionId();
         result.PlayerRepairAidDeliveries.AddRange(World.PendingRepairAidDeliveries.Where(d => d.FactionId == playerFactionId));
         World.PendingRepairAidDeliveries.Clear();
+        var commerce = World.Cities.ToDictionary(c => c.Id, c => CommerceBonus.Calculate(World, c));
         var disruptions = World.Cities.ToDictionary(c => c.Id, c => CityDisruption.Get(World, c));
         var openingStocks = World.Cities.ToDictionary(
             city => city.Id,
@@ -297,7 +302,7 @@ public class TurnManager
             // Seasonal income is paid when the game enters April/August, not after those months end.
             if (World.Month == 4)
             {
-                var annualGold = goldIncome * 12 * percent / 100;
+                var annualGold = (int)((long)goldIncome * 12 * percent * (100 + commerce[city.Id].Total) / 10000);
                 city.Gold += annualGold;
                 result.AnnualGoldCollected += annualGold;
                 if (city.OwnerFactionId == playerFactionId)
@@ -347,10 +352,13 @@ public class TurnManager
 
         // Refresh market supply and prices after production, consumption, and city events.
         // This keeps the displayed market state aligned with the completed monthly economy.
-        RefreshMerchantAvailability();
+        RefreshMerchantAvailability(commerce);
         foreach (var city in World.Cities)
         {
             var disruption = disruptions[city.Id];
+            var partsProduced = city.PartsActivityFactionId == playerFactionId ? city.PartsProducedThisMonth : 0;
+            var partsUsed = city.PartsActivityFactionId == playerFactionId ? city.PartsUsedThisMonth : 0;
+            city.PartsProducedThisMonth = city.PartsUsedThisMonth = 0;
             var trades = city.PendingMarketTrades;
             if (trades.Count > 0) city.PendingMarketTrades = new();
             MarketRules.RefreshMonthlyMarket(city, disruption.Percent);
@@ -362,6 +370,7 @@ public class TurnManager
             result.PlayerCityEconomyReports.Add(new MonthlyCityEconomyReport
             {
                 CityId = city.Id,
+                Commerce = commerce[city.Id],
                 Disruption = disruption,
                 Trades = trades.Where(t => t.FactionId == playerFactionId).ToList(),
                 Quotes = city.HasMerchant ? Enum.GetValues<MarketProductType>().Select(product =>
@@ -379,6 +388,9 @@ public class TurnManager
                 MetalAmount = city.Metal,
                 WoodAmount = city.Wood,
                 StoneAmount = city.Stone,
+                PartsAmount = city.Parts,
+                PartsProduced = partsProduced,
+                PartsUsed = partsUsed,
                 FoodCapacity = MarketRules.GetCapacity(city, MarketProductType.Food),
                 HorseCapacity = MarketRules.GetCapacity(city, MarketProductType.Horse),
                 MetalCapacity = MarketRules.GetCapacity(city, MarketProductType.Metal),
@@ -455,7 +467,7 @@ public class TurnManager
         return events;
     }
 
-    private void RefreshMerchantAvailability()
+    private void RefreshMerchantAvailability(Dictionary<int, CommerceBonus>? commerce = null)
     {
         if (World == null)
         {
@@ -464,7 +476,9 @@ public class TurnManager
 
         foreach (var city in World.Cities)
         {
-            var chance = System.Math.Clamp(25 + city.Commercial / 3, 25, 60);
+            var bonus = commerce?[city.Id] ?? CommerceBonus.Calculate(World, city);
+            city.CommerceBonusPercent = bonus.Total;
+            var chance = Math.Clamp(25 + city.Commercial / 3 + bonus.Total, 25, 80);
             var random = new System.Random(System.HashCode.Combine(
                 World.RandomSeed,
                 World.Year,

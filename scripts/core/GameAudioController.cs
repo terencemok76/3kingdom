@@ -58,6 +58,10 @@ public partial class GameAudioController : Node
     {
         Instance = this;
 
+        // Short headless runs can exit before the dummy mixer releases Ogg playback.
+        if (DisplayServer.GetName() == "headless" && AudioServer.GetDriverName() == "Dummy")
+            return;
+
         _bgmPlayer = new AudioStreamPlayer
         {
             Name = "BgmPlayer",

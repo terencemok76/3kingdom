@@ -70,7 +70,7 @@ internal static class StorageConditionRules
 
     internal static ConstructionRules.StrategicResourceCost Cost(CityData city, Project project)
     {
-        var cost = ConstructionRules.GetResourceCost(project);
+        var cost = ConstructionRules.GetProductionCost(city, project);
         var health = Health(city, project);
         if (health == 100) return cost;
         int Scale(int units) => (units * (100 - health) + 99) / 100;
@@ -122,23 +122,23 @@ internal static class StorageConditionRules
         ];
     }
 
-    internal static (string Code, string Zh, string En)? PurchaseBlock(CityData city, Project project, int workGold, int reserve = 0)
+    internal static (string Code, long Total)? PurchaseBlock(CityData city, Project project, int workGold, int reserve = 0)
     {
-        if (!city.HasMerchant) return ("merchant", "城內沒有商人。", "No merchant is present.");
+        if (!city.HasMerchant) return ("merchant", 0);
         long total = workGold;
         foreach (var (product, amount, _) in Shortfall(city, project))
         {
             if (amount == 0) continue;
             if (MarketRules.GetDisplayMerchantStock(city, product) < amount)
-                return ("stock", "商人存貨不足。", "The merchant has insufficient stock.");
+                return ("stock", 0);
             if (MarketRules.GetAvailableCapacity(city, product) < amount)
-                return ("capacity", "倉庫空間不足。", "Storage space is insufficient.");
+                return ("capacity", 0);
             total += (long)amount * MarketRules.GetDisplayBuyUnitPrice(city, product);
         }
         if (total > city.Gold)
-            return ("gold", $"購料連工費需 {total} 金，現有 {city.Gold} 金。", $"Materials and work cost {total} gold, but only {city.Gold} is available.");
+            return ("gold", total);
         if (total + reserve > city.Gold)
-            return ("reserve", $"購料連工費需 {total} 金，另須保留 {reserve} 金，現有 {city.Gold} 金。", $"Materials and work cost {total} gold plus a reserve of {reserve}. Available: {city.Gold}.");
+            return ("reserve", total);
         return null;
     }
 

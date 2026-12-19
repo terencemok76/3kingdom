@@ -223,7 +223,7 @@ public partial class HudController
     private string GetSaveConfirmMessage(int slotNumber) => LocalizeFormat("fmt.save_confirm_message", "Save to slot {0}?", slotNumber);
     private string GetLoadConfirmMessage(int slotNumber) => LocalizeFormat("fmt.load_confirm_message", "Load slot {0}?", slotNumber);
     private string GetOptionSettingsSavedMessage() => Localize("log.option_settings_saved", "Option settings saved.");
-    private string GetOptionLanguageButtonText() => Localize("ui.option_language_toggle", "Language: English / 繁體中文");
+    private string GetOptionLanguageButtonText() => Localize("ui.option_language_toggle", "Language");
     private string GetOptionGodModeButtonText() => LocalizeFormat(
         "fmt.option_god_mode",
         "{0}: {1}",

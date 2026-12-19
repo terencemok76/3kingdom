@@ -354,7 +354,7 @@ internal sealed class MerchantDialogController : FloatingOverlayController
             var current = MarketRules.GetDisplayBuyUnitPrice(city, product);
             var previous = MarketRules.GetPreviousBuyPrice(city, product);
             row.SetMetadata(0, (int)product);
-            row.SetText(0, GetProductNameKey(product));
+            row.SetText(0, _context.Localization.GetProductName(product));
             row.SetText(1, current.ToString());
             row.SetText(2, MarketRules.GetDisplaySellUnitPrice(city, product).ToString());
             row.SetText(3, previous > 0 ? previous.ToString() : "-");
@@ -524,7 +524,7 @@ internal sealed class MerchantDialogController : FloatingOverlayController
         return isSelling ? GetSellMode(_selectedProduct) : GetBuyMode(_selectedProduct);
     }
 
-    private static bool IsSelling(MerchantTradeMode tradeMode) => tradeMode is MerchantTradeMode.SellFood or MerchantTradeMode.SellHorse or MerchantTradeMode.SellMetal or MerchantTradeMode.SellWood or MerchantTradeMode.SellStone;
+    private static bool IsSelling(MerchantTradeMode tradeMode) => tradeMode is MerchantTradeMode.SellFood or MerchantTradeMode.SellHorse or MerchantTradeMode.SellMetal or MerchantTradeMode.SellWood or MerchantTradeMode.SellStone or MerchantTradeMode.SellParts;
 
     private MarketProductType GetProduct(MerchantTradeMode tradeMode) => _selectedProduct;
 
@@ -534,6 +534,7 @@ internal sealed class MerchantDialogController : FloatingOverlayController
         MarketProductType.Metal => MerchantTradeMode.BuyMetal,
         MarketProductType.Wood => MerchantTradeMode.BuyWood,
         MarketProductType.Stone => MerchantTradeMode.BuyStone,
+        MarketProductType.Parts => MerchantTradeMode.BuyParts,
         _ => MerchantTradeMode.BuyFood
     };
 
@@ -543,17 +544,9 @@ internal sealed class MerchantDialogController : FloatingOverlayController
         MarketProductType.Metal => MerchantTradeMode.SellMetal,
         MarketProductType.Wood => MerchantTradeMode.SellWood,
         MarketProductType.Stone => MerchantTradeMode.SellStone,
+        MarketProductType.Parts => MerchantTradeMode.SellParts,
         _ => MerchantTradeMode.SellFood
     };
-
-    private string GetProductNameKey(MarketProductType product) => _context.Localization?.T(product switch
-    {
-        MarketProductType.Food => "product.food",
-        MarketProductType.Horse => "product.horse",
-        MarketProductType.Metal => "product.metal",
-        MarketProductType.Wood => "product.wood",
-        _ => "product.stone"
-    }) ?? product.ToString();
 
     private void SetLabelText(string nodeName, string text)
     {

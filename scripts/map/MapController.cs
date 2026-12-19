@@ -374,7 +374,7 @@ public partial class MapController : Node2D
             ? command.RouteCityIds[command.CurrentRouteIndex + 1]
             : command.TargetCityId;
         var hasCargo = command.GoldToSend > 0 || command.FoodToSend > 0 || command.HorsesToSend > 0 ||
-            command.WoodToSend > 0 || command.MetalToSend > 0 || command.StoneToSend > 0 || command.SiegeEngineAllocation.Total > 0;
+            command.WoodToSend > 0 || command.MetalToSend > 0 || command.StoneToSend > 0 || command.PartsToSend > 0 || command.SiegeEngineAllocation.Total > 0;
         PlayMovementAnimation(currentCityId, nextCityId, hasCargo ? MapMovementIcon.Logistics : MapMovementIcon.Reinforcement, completed);
     }
 
@@ -450,7 +450,7 @@ public partial class MapController : Node2D
         }
 
         var durationSeconds = GetPresentationDuration(0.9f);
-        cityNode.PlayBattleAnimation(durationSeconds);
+        cityNode.PlayBattleAnimation(durationSeconds, _localization?.T("ui.map_combat") ?? string.Empty);
         GetTree().CreateTimer(durationSeconds).Timeout += completed;
     }
 

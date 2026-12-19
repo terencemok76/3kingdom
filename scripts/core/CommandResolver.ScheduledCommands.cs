@@ -217,6 +217,7 @@ public partial class CommandResolver
         var movableWood = GetTransferAmount(request.WoodToSend, sourceCity.Wood);
         var movableMetal = GetTransferAmount(request.MetalToSend, sourceCity.Metal);
         var movableStone = GetTransferAmount(request.StoneToSend, sourceCity.Stone);
+        var movableParts = GetTransferAmount(request.PartsToSend, sourceCity.Parts);
         var movableSiegeEngines = new SiegeEngineAllocationData
         {
             SupplyCart = GetTransferAmount(request.SiegeEngineAllocation.SupplyCart, sourceCity.SupplyCartCount),
@@ -225,12 +226,12 @@ public partial class CommandResolver
             Ladder = GetTransferAmount(request.SiegeEngineAllocation.Ladder, sourceCity.LadderCount)
         };
 
-        if (movableTroops <= 0 && movableGold <= 0 && movableFood <= 0 && movableHorses <= 0 && movableWood <= 0 && movableMetal <= 0 && movableStone <= 0 && movableSiegeEngines.Total <= 0 && selectedOfficerIds.Count == 0 && selectedCaptiveOfficerIds.Count == 0)
+        if (movableTroops <= 0 && movableGold <= 0 && movableFood <= 0 && movableHorses <= 0 && movableWood <= 0 && movableMetal <= 0 && movableStone <= 0 && movableParts <= 0 && movableSiegeEngines.Total <= 0 && selectedOfficerIds.Count == 0 && selectedCaptiveOfficerIds.Count == 0)
         {
             return LocalizedResult(false, "cmd.move.nothing_to_move");
         }
 
-        var cargoValue = movableGold + movableFood + movableHorses + movableWood + movableMetal + movableStone + movableSiegeEngines.Total * 100;
+        var cargoValue = movableGold + movableFood + movableHorses + movableWood + movableMetal + movableStone + movableParts + movableSiegeEngines.Total * 100;
         var forceCaravanAmbushForDebug = request.ForceCaravanAmbushForDebug && cargoValue > 0;
         MarkOfficersAssigned(world, selectedOfficerIds, CommandType.Move);
         UpsertPendingCommand(world, new PendingCommandData
@@ -248,6 +249,7 @@ public partial class CommandResolver
             WoodToSend = movableWood,
             MetalToSend = movableMetal,
             StoneToSend = movableStone,
+            PartsToSend = movableParts,
             ForceCaravanAmbushForDebug = forceCaravanAmbushForDebug,
             RouteCityIds = routeCityIds.Count > 2 ? routeCityIds : new List<int>(),
             SiegeEngineAllocation = movableSiegeEngines,
@@ -258,11 +260,11 @@ public partial class CommandResolver
         var scheduleResult = LocalizedResult(
             true,
             "cmd.move.scheduled",
-            new object[] { GetCityName(sourceCity, GameLanguage.TraditionalChinese), GetCityName(targetCity, GameLanguage.TraditionalChinese), BuildMoveTransferSummary(movableTroops, movableGold, movableFood, movableHorses, movableWood, movableMetal, movableStone, movableSiegeEngines, GameLanguage.TraditionalChinese) },
-            new object[] { GetCityName(sourceCity, GameLanguage.English), GetCityName(targetCity, GameLanguage.English), BuildMoveTransferSummary(movableTroops, movableGold, movableFood, movableHorses, movableWood, movableMetal, movableStone, movableSiegeEngines, GameLanguage.English) });
+            new object[] { GetCityName(sourceCity, GameLanguage.TraditionalChinese), GetCityName(targetCity, GameLanguage.TraditionalChinese), BuildMoveTransferSummary(movableTroops, movableGold, movableFood, movableHorses, movableWood, movableMetal, movableStone, movableParts, movableSiegeEngines, GameLanguage.TraditionalChinese) },
+            new object[] { GetCityName(sourceCity, GameLanguage.English), GetCityName(targetCity, GameLanguage.English), BuildMoveTransferSummary(movableTroops, movableGold, movableFood, movableHorses, movableWood, movableMetal, movableStone, movableParts, movableSiegeEngines, GameLanguage.English) });
         if (routeCityIds.Count <= 2)
         {
-            AppendMoveCaravanRisk(scheduleResult, CaravanRoadRiskRules.Assess(sourceCity, targetCity), cargoValue > 0);
+            AppendMoveCaravanRisk(scheduleResult, CaravanRoadRiskRules.Assess(world, sourceCity, targetCity), cargoValue > 0);
         }
         else
         {
@@ -276,7 +278,7 @@ public partial class CommandResolver
         return scheduleResult;
     }
 
-    private string BuildMoveTransferSummary(int troops, int gold, int food, int horses, int wood, int metal, int stone, SiegeEngineAllocationData siegeEngines, GameLanguage language)
+    private string BuildMoveTransferSummary(int troops, int gold, int food, int horses, int wood, int metal, int stone, int partCount, SiegeEngineAllocationData siegeEngines, GameLanguage language)
     {
         var parts = new List<string>();
         void Add(string label, int amount)
@@ -291,6 +293,7 @@ public partial class CommandResolver
         Add(GetLocalizedText(language, "ui.wood"), wood);
         Add(GetLocalizedText(language, "ui.metal"), metal);
         Add(GetLocalizedText(language, "ui.stone"), stone);
+        Add(GetLocalizedText(language, "ui.parts"), partCount);
         Add(GetLocalizedText(language, "ui.supply_cart"), siegeEngines.SupplyCart);
         Add(GetLocalizedText(language, "ui.ram"), siegeEngines.Ram);
         Add(GetLocalizedText(language, "ui.catapult"), siegeEngines.Catapult);
@@ -489,7 +492,9 @@ public partial class CommandResolver
             MerchantTradeMode.BuyWood => (MarketProductType.Wood, false),
             MerchantTradeMode.SellWood => (MarketProductType.Wood, true),
             MerchantTradeMode.BuyStone => (MarketProductType.Stone, false),
+            MerchantTradeMode.BuyParts => (MarketProductType.Parts, false),
             MerchantTradeMode.SellStone => (MarketProductType.Stone, true),
+            MerchantTradeMode.SellParts => (MarketProductType.Parts, true),
             _ => (MarketProductType.Food, false)
         };
         if (amount <= 0)
@@ -538,19 +543,16 @@ public partial class CommandResolver
             new object[] { GetCityName(city, GameLanguage.English), goldAmount, GetMarketProductName(product, GameLanguage.English), amount });
     }
 
-    private static string GetMarketProductName(MarketProductType product, GameLanguage language) => (product, language) switch
+    private string GetMarketProductName(MarketProductType product, GameLanguage language) =>
+        _localization?.GetProductName(product, language) ?? product.ToString();
+
+    private void AppendPartsDelivery(CommandResult result, int amount)
     {
-        (MarketProductType.Food, GameLanguage.TraditionalChinese) => "糧食",
-        (MarketProductType.Horse, GameLanguage.TraditionalChinese) => "馬匹",
-        (MarketProductType.Metal, GameLanguage.TraditionalChinese) => "金屬",
-        (MarketProductType.Wood, GameLanguage.TraditionalChinese) => "木材",
-        (MarketProductType.Stone, GameLanguage.TraditionalChinese) => "石材",
-        (MarketProductType.Food, _) => "Food",
-        (MarketProductType.Horse, _) => "Horses",
-        (MarketProductType.Metal, _) => "Metal",
-        (MarketProductType.Wood, _) => "Wood",
-        _ => "Stone"
-    };
+        if (amount <= 0 || _localization == null) return;
+        AppendLocalizedText(result,
+            _localization.FormatForLanguage(GameLanguage.TraditionalChinese, "fmt.parts_delivery", amount),
+            _localization.FormatForLanguage(GameLanguage.English, "fmt.parts_delivery", amount));
+    }
 
     private CommandResult ScheduleAttack(WorldState world, CityData sourceCity, CommandRequest request)
     {
@@ -790,6 +792,7 @@ public partial class CommandResolver
         var movableWood = GetTransferAmount(pendingCommand.WoodToSend, sourceCity.Wood);
         var movableMetal = GetTransferAmount(pendingCommand.MetalToSend, sourceCity.Metal);
         var movableStone = GetTransferAmount(pendingCommand.StoneToSend, sourceCity.Stone);
+        var movableParts = GetTransferAmount(pendingCommand.PartsToSend, sourceCity.Parts);
         var movableSupplyCart = GetTransferAmount(pendingCommand.SiegeEngineAllocation.SupplyCart, sourceCity.SupplyCartCount);
         var movableRam = GetTransferAmount(pendingCommand.SiegeEngineAllocation.Ram, sourceCity.RamCount);
         var movableCatapult = GetTransferAmount(pendingCommand.SiegeEngineAllocation.Catapult, sourceCity.CatapultCount);
@@ -816,6 +819,7 @@ public partial class CommandResolver
         var dispatchedWood = movableWood;
         var dispatchedMetal = movableMetal;
         var dispatchedStone = movableStone;
+        var dispatchedParts = movableParts;
         var dispatchedSiegeEngines = new SiegeEngineAllocationData
         {
             SupplyCart = movableSupplyCart,
@@ -823,7 +827,7 @@ public partial class CommandResolver
             Catapult = movableCatapult,
             Ladder = movableLadder
         };
-        var cargoValue = movableGold + movableFood + movableHorses + movableWood + movableMetal + movableStone + movableSiegeEngines.Total * 100;
+        var cargoValue = movableGold + movableFood + movableHorses + movableWood + movableMetal + movableStone + movableParts + movableSiegeEngines.Total * 100;
         var caravanAmbush = CaravanRoadRiskRules.Resolve(world, sourceCity, targetCity, movableTroopAllocation, cargoValue, pendingCommand.ForceCaravanAmbushForDebug);
         var playerFactionId = _turnManager?.GetPlayerFactionId() ?? -1;
         if (caravanAmbush.EncounteredBandits && caravanAmbush.HasEscort &&
@@ -836,16 +840,17 @@ public partial class CommandResolver
             sourceCity.Wood -= dispatchedWood;
             sourceCity.Metal -= dispatchedMetal;
             sourceCity.Stone -= dispatchedStone;
+            sourceCity.Parts -= dispatchedParts;
             sourceCity.RemoveSiegeEngineAllocation(dispatchedSiegeEngines);
             var campaign = BattleCampaignService.CreateCaravanEscortCampaign(
                 world, sourceCity, targetCity, dispatchedTroopAllocation, pendingCommand.OfficerIds,
                 dispatchedGold, dispatchedFood, dispatchedHorses, dispatchedWood, dispatchedMetal, dispatchedStone,
-                dispatchedSiegeEngines);
+                dispatchedSiegeEngines, dispatchedParts);
             var battleResult = LocalizedResult(
                 true,
                 "cmd.move.scheduled",
-                new object[] { GetCityName(sourceCity, GameLanguage.TraditionalChinese), GetCityName(targetCity, GameLanguage.TraditionalChinese), BuildMoveTransferSummary(dispatchedTroopAllocation.Total, dispatchedGold, dispatchedFood, dispatchedHorses, dispatchedWood, dispatchedMetal, dispatchedStone, dispatchedSiegeEngines, GameLanguage.TraditionalChinese) },
-                new object[] { GetCityName(sourceCity, GameLanguage.English), GetCityName(targetCity, GameLanguage.English), BuildMoveTransferSummary(dispatchedTroopAllocation.Total, dispatchedGold, dispatchedFood, dispatchedHorses, dispatchedWood, dispatchedMetal, dispatchedStone, dispatchedSiegeEngines, GameLanguage.English) });
+                new object[] { GetCityName(sourceCity, GameLanguage.TraditionalChinese), GetCityName(targetCity, GameLanguage.TraditionalChinese), BuildMoveTransferSummary(dispatchedTroopAllocation.Total, dispatchedGold, dispatchedFood, dispatchedHorses, dispatchedWood, dispatchedMetal, dispatchedStone, dispatchedParts, dispatchedSiegeEngines, GameLanguage.TraditionalChinese) },
+                new object[] { GetCityName(sourceCity, GameLanguage.English), GetCityName(targetCity, GameLanguage.English), BuildMoveTransferSummary(dispatchedTroopAllocation.Total, dispatchedGold, dispatchedFood, dispatchedHorses, dispatchedWood, dispatchedMetal, dispatchedStone, dispatchedParts, dispatchedSiegeEngines, GameLanguage.English) });
             battleResult.ActiveBattleCampaignId = campaign.Id;
             AppendMoveCaravanAmbushSummary(battleResult, caravanAmbush);
             return battleResult;
@@ -861,6 +866,7 @@ public partial class CommandResolver
             movableWood = CaravanRoadRiskRules.ApplyLoss(movableWood, caravanAmbush.CargoLossPercent);
             movableMetal = CaravanRoadRiskRules.ApplyLoss(movableMetal, caravanAmbush.CargoLossPercent);
             movableStone = CaravanRoadRiskRules.ApplyLoss(movableStone, caravanAmbush.CargoLossPercent);
+            movableParts = CaravanRoadRiskRules.ApplyLoss(movableParts, caravanAmbush.CargoLossPercent);
             movableSupplyCart = CaravanRoadRiskRules.ApplyLoss(movableSupplyCart, caravanAmbush.CargoLossPercent);
             movableRam = CaravanRoadRiskRules.ApplyLoss(movableRam, caravanAmbush.CargoLossPercent);
             movableCatapult = CaravanRoadRiskRules.ApplyLoss(movableCatapult, caravanAmbush.CargoLossPercent);
@@ -876,7 +882,7 @@ public partial class CommandResolver
         var movedOfficerCount = TransferOfficers(world, sourceCity, targetCity, pendingCommand.OfficerIds, out var sourcePrefectOutcome);
         var movedCaptiveCount = TransferCaptiveOfficers(world, sourceCity, targetCity, pendingCommand.CaptiveOfficerIds);
 
-        if (dispatchedTroopAllocation.Total <= 0 && dispatchedGold <= 0 && dispatchedFood <= 0 && dispatchedHorses <= 0 && dispatchedWood <= 0 && dispatchedMetal <= 0 && dispatchedStone <= 0 && dispatchedSiegeEngines.Total <= 0 && movedOfficerCount == 0 && movedCaptiveCount == 0)
+        if (dispatchedTroopAllocation.Total <= 0 && dispatchedGold <= 0 && dispatchedFood <= 0 && dispatchedHorses <= 0 && dispatchedWood <= 0 && dispatchedMetal <= 0 && dispatchedStone <= 0 && dispatchedParts <= 0 && dispatchedSiegeEngines.Total <= 0 && movedOfficerCount == 0 && movedCaptiveCount == 0)
         {
             return LocalizedResult(
                 false,
@@ -892,6 +898,7 @@ public partial class CommandResolver
         sourceCity.Wood -= dispatchedWood;
         sourceCity.Metal -= dispatchedMetal;
         sourceCity.Stone -= dispatchedStone;
+        sourceCity.Parts -= dispatchedParts;
         sourceCity.RemoveSiegeEngineAllocation(dispatchedSiegeEngines);
 
         targetCity.AddTroopAllocation(movableTroopAllocation);
@@ -901,6 +908,7 @@ public partial class CommandResolver
         targetCity.Wood += movableWood;
         targetCity.Metal += movableMetal;
         targetCity.Stone += movableStone;
+        targetCity.Parts += movableParts;
         targetCity.AddSiegeEngineAllocation(movableSiegeEngines);
 
         // Only settled, direct prefect shipments belong in the report. Use cargo after losses.
@@ -919,6 +927,7 @@ public partial class CommandResolver
             "cmd.move.resolved",
             new object[] { GetCityName(sourceCity, GameLanguage.TraditionalChinese), movableTroops, movableGold, movableFood, movableHorses, movableWood, movableMetal, movableStone, movableSupplyCart, movableRam, movableCatapult, movableLadder, movedOfficerCount, GetCityName(targetCity, GameLanguage.TraditionalChinese) },
             new object[] { GetCityName(sourceCity, GameLanguage.English), movableTroops, movableGold, movableFood, movableHorses, movableWood, movableMetal, movableStone, movableSupplyCart, movableRam, movableCatapult, movableLadder, movedOfficerCount, GetCityName(targetCity, GameLanguage.English) });
+        AppendPartsDelivery(result, movableParts);
         AppendMoveCaravanAmbushSummary(result, caravanAmbush);
         AppendMoveCaptiveSummary(result, movedCaptiveCount);
         AppendPrefectAutoAppointmentOutcome(result, sourcePrefectOutcome);
@@ -964,6 +973,7 @@ public partial class CommandResolver
             pendingCommand.WoodToSend = GetTransferAmount(pendingCommand.WoodToSend, currentCity.Wood);
             pendingCommand.MetalToSend = GetTransferAmount(pendingCommand.MetalToSend, currentCity.Metal);
             pendingCommand.StoneToSend = GetTransferAmount(pendingCommand.StoneToSend, currentCity.Stone);
+            pendingCommand.PartsToSend = GetTransferAmount(pendingCommand.PartsToSend, currentCity.Parts);
             pendingCommand.SiegeEngineAllocation = new SiegeEngineAllocationData
             {
                 SupplyCart = GetTransferAmount(pendingCommand.SiegeEngineAllocation.SupplyCart, currentCity.SupplyCartCount),
@@ -979,11 +989,12 @@ public partial class CommandResolver
             currentCity.Wood -= pendingCommand.WoodToSend;
             currentCity.Metal -= pendingCommand.MetalToSend;
             currentCity.Stone -= pendingCommand.StoneToSend;
+            currentCity.Parts -= pendingCommand.PartsToSend;
             currentCity.RemoveSiegeEngineAllocation(pendingCommand.SiegeEngineAllocation);
         }
 
         var cargoValue = pendingCommand.GoldToSend + pendingCommand.FoodToSend + pendingCommand.HorsesToSend +
-            pendingCommand.WoodToSend + pendingCommand.MetalToSend + pendingCommand.StoneToSend + pendingCommand.SiegeEngineAllocation.Total * 100;
+            pendingCommand.WoodToSend + pendingCommand.MetalToSend + pendingCommand.StoneToSend + pendingCommand.PartsToSend + pendingCommand.SiegeEngineAllocation.Total * 100;
         var ambush = CaravanRoadRiskRules.Resolve(world, currentCity, nextCity, pendingCommand.TroopAllocation, cargoValue, pendingCommand.ForceCaravanAmbushForDebug);
         pendingCommand.ForceCaravanAmbushForDebug = false;
         if (ambush.EncounteredBandits)
@@ -997,6 +1008,7 @@ public partial class CommandResolver
             pendingCommand.WoodToSend = CaravanRoadRiskRules.ApplyLoss(pendingCommand.WoodToSend, ambush.CargoLossPercent);
             pendingCommand.MetalToSend = CaravanRoadRiskRules.ApplyLoss(pendingCommand.MetalToSend, ambush.CargoLossPercent);
             pendingCommand.StoneToSend = CaravanRoadRiskRules.ApplyLoss(pendingCommand.StoneToSend, ambush.CargoLossPercent);
+            pendingCommand.PartsToSend = CaravanRoadRiskRules.ApplyLoss(pendingCommand.PartsToSend, ambush.CargoLossPercent);
             pendingCommand.SiegeEngineAllocation = new SiegeEngineAllocationData
             {
                 SupplyCart = CaravanRoadRiskRules.ApplyLoss(pendingCommand.SiegeEngineAllocation.SupplyCart, ambush.CargoLossPercent),
@@ -1028,6 +1040,7 @@ public partial class CommandResolver
             "cmd.move.resolved",
             new object[] { GetCityName(route.Count > 0 ? world.GetCity(route[0])! : currentCity, GameLanguage.TraditionalChinese), pendingCommand.TroopAllocation.Total, pendingCommand.GoldToSend, pendingCommand.FoodToSend, pendingCommand.HorsesToSend, pendingCommand.WoodToSend, pendingCommand.MetalToSend, pendingCommand.StoneToSend, pendingCommand.SiegeEngineAllocation.SupplyCart, pendingCommand.SiegeEngineAllocation.Ram, pendingCommand.SiegeEngineAllocation.Catapult, pendingCommand.SiegeEngineAllocation.Ladder, movedOfficerCount, GetCityName(nextCity, GameLanguage.TraditionalChinese) },
             new object[] { GetCityName(route.Count > 0 ? world.GetCity(route[0])! : currentCity, GameLanguage.English), pendingCommand.TroopAllocation.Total, pendingCommand.GoldToSend, pendingCommand.FoodToSend, pendingCommand.HorsesToSend, pendingCommand.WoodToSend, pendingCommand.MetalToSend, pendingCommand.StoneToSend, pendingCommand.SiegeEngineAllocation.SupplyCart, pendingCommand.SiegeEngineAllocation.Ram, pendingCommand.SiegeEngineAllocation.Catapult, pendingCommand.SiegeEngineAllocation.Ladder, movedOfficerCount, GetCityName(nextCity, GameLanguage.English) });
+        AppendPartsDelivery(result, pendingCommand.PartsToSend);
         AppendMoveCaravanAmbushSummary(result, ambush);
         AppendMoveCaptiveSummary(result, movedCaptiveCount);
         return result;
@@ -1042,6 +1055,7 @@ public partial class CommandResolver
         city.Wood += pendingCommand.WoodToSend;
         city.Metal += pendingCommand.MetalToSend;
         city.Stone += pendingCommand.StoneToSend;
+        city.Parts += pendingCommand.PartsToSend;
         city.AddSiegeEngineAllocation(pendingCommand.SiegeEngineAllocation);
     }
 

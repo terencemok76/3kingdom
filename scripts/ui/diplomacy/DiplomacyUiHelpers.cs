@@ -22,7 +22,7 @@ internal static class DiplomacyUiHelpers
         };
     }
 
-    public static string BuildDemandResourceSummary(LocalizationService? localization, int gold, int food, int horses)
+    public static string BuildDemandResourceSummary(LocalizationService? localization, int gold, int food, int horses, GameLanguage? language = null)
     {
         if (localization == null)
         {
@@ -32,17 +32,17 @@ internal static class DiplomacyUiHelpers
         var parts = new List<string>();
         if (gold > 0)
         {
-            parts.Add($"{localization.T("ui.gold")} {gold}");
+            parts.Add($"{localization.TForLanguage(language ?? localization.CurrentLanguage, "ui.gold")} {gold}");
         }
 
         if (food > 0)
         {
-            parts.Add($"{localization.T("ui.food")} {food}");
+            parts.Add($"{localization.TForLanguage(language ?? localization.CurrentLanguage, "ui.food")} {food}");
         }
 
         if (horses > 0)
         {
-            parts.Add($"{localization.T("ui.horse")} {horses}");
+            parts.Add($"{localization.TForLanguage(language ?? localization.CurrentLanguage, "ui.horse")} {horses}");
         }
 
         return parts.Count == 0 ? "-" : string.Join(" / ", parts);

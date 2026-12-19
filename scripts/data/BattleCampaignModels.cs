@@ -271,6 +271,7 @@ public class ActiveBattleCampaignData
     public int CaravanWood { get; set; }
     public int CaravanMetal { get; set; }
     public int CaravanStone { get; set; }
+    public int CaravanParts { get; set; }
     public SiegeEngineAllocationData CaravanEquipment { get; set; } = new();
     public List<CampaignBattleTeamData> Teams { get; set; } = new();
     // One uncommanded engineering detachment and its shared equipment per side.

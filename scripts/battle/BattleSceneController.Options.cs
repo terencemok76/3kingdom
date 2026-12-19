@@ -242,7 +242,7 @@ public partial class BattleSceneController
 
         if (_battleOptionLanguageButton != null)
         {
-            _battleOptionLanguageButton.Text = BattleText("ui.option_language_toggle", "Language: English / 繁體中文");
+            _battleOptionLanguageButton.Text = BattleText("ui.option_language_toggle", "Language");
         }
 
         if (_battleBgmToggleButton != null)

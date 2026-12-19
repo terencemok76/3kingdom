@@ -306,6 +306,8 @@ public partial class HudController
         _battleReportDialog = GD.Load<PackedScene>(BattleReportDialogScenePath).Instantiate<Control>();
         var overlayRoot = GetNodeOrNull<Control>("Root") as Node ?? this;
         overlayRoot.AddChild(_battleReportDialog);
+        _battleReportDialog.GetNode<Label>("Center/ReportPanel/Root/Header/TitleRow/TitleLabel").Text =
+            localization.T("ui.campaign.battle_report");
 
         _battleReportDialog.GetNode<Label>("Center/ReportPanel/Root/Body/Content/RouteLabel").Text =
             localization.Format("ui.campaign.battle_report_route", sourceName, targetName);

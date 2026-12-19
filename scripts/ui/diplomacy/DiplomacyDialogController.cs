@@ -459,10 +459,10 @@ internal sealed class DiplomacyDialogController : FloatingOverlayController
         _campaignInvite.GetNode<Label>("Title").Text = loc.T("ui.campaign.invite_heading");
         _campaignInvite.GetNode<Label>("SourceLabel").Text = loc.T("ui.campaign.invite_source");
         _campaignInvite.GetNode<Label>("TroopsLabel").Text = loc.T("ui.campaign.invite_troops");
-        if (_inviteRequestedGold != null) _inviteRequestedGold.Prefix = loc.T("ui.campaign.invite_requested_gold") + " ";
-        if (_inviteRequestedFood != null) _inviteRequestedFood.Prefix = loc.T("ui.campaign.invite_requested_food") + " ";
-        if (_inviteGold != null) _inviteGold.Prefix = loc.T("ui.campaign.invite_gold") + " ";
-        if (_inviteFood != null) _inviteFood.Prefix = loc.T("ui.campaign.invite_food") + " ";
+        if (_inviteRequestedGold != null) _inviteRequestedGold.Format = loc.T("ui.campaign.invite_requested_gold") + " %s";
+        if (_inviteRequestedFood != null) _inviteRequestedFood.Format = loc.T("ui.campaign.invite_requested_food") + " %s";
+        if (_inviteGold != null) _inviteGold.Format = loc.T("ui.campaign.invite_gold") + " %s";
+        if (_inviteFood != null) _inviteFood.Format = loc.T("ui.campaign.invite_food") + " %s";
         if (_campaignInvite.Visible && relation is not { Status: DiplomacyStatusType.Alliance, RemainingMonths: > 0 })
             SetWarning(loc.T("ui.campaign.invite_alliance_required"));
         else SetWarning(string.Empty);

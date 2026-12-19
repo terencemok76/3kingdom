@@ -1,5 +1,6 @@
 using System.Text.Json;
 using ThreeKingdom.Core;
+using ThreeKingdom.Data;
 
 namespace AiHarness;
 
@@ -10,9 +11,13 @@ internal static partial class Program
         var data = Directory.GetParent(GetLocalizationDirectoryPath())!.FullName;
         var scenarios = Path.Combine(data, "scenarios");
         var path = Path.Combine(data, "person", "officer_data.json");
+        var locale = new LocalizationService();
+        locale.LoadFromFileSystem(GetLocalizationDirectoryPath());
         var world = WorldRepository.LoadScenarioFiles(Path.Combine(scenarios, "story1_scenario.json"), path,
-            Path.Combine(scenarios, "map_locations.json"), Path.Combine(scenarios, "map_roads.json"));
+            Path.Combine(scenarios, "map_locations.json"), Path.Combine(scenarios, "map_roads.json"), locale);
         using var json = JsonDocument.Parse(File.ReadAllText(path));
+        Assert(locale.GetLegacyCityName("Luoyang") == "洛陽" && locale.GetLegacyCityName("Custom") == "Custom",
+            "Legacy map names fall back to authored English for unknown cities", "Luoyang/Custom");
         var roster = world.Officers;
         var additions = roster.Where(o => o.Id > 212).ToList();
         Assert(roster.Count == json.RootElement.GetProperty("count").GetInt32() &&
@@ -60,6 +65,15 @@ internal static partial class Program
             "New officer enters free pool at age 14", "Xu Shu in 187");
         world.Year = startYear;
         var capital = world.GetCity(1)!;
+        Assert(world.Cities.All(c => c.ConnectedCityIds.All(id => c.RoadTerrains.ContainsKey(id) &&
+            world.GetCity(id)!.RoadTerrains[c.Id] == c.RoadTerrains[id])) &&
+            world.Cities.SelectMany(c => c.RoadTerrains.Values).Distinct().Count() == 4,
+            "All official road terrains are symmetric", "plain, mountain, river and sea");
+        capital.DevelopmentDirection = CityDevelopmentDirection.Logistics;
+        capital.HasMerchant = true;
+        MarketRules.EnsureMarketInitialized(capital);
+        capital.Parts = 8;
+        capital.PartsProgress = 3;
         capital.Raided = true;
         capital.PendingMarketTrades.Add(new(1, MarketProductType.Food, false, 100, 700));
         var repo = new WorldRepository(refreshOfficerReferenceDataOnLoad: false);
@@ -71,7 +85,10 @@ internal static partial class Program
                 roster.RemoveAll(o => o.Id > size);
                 var loaded = repo.SaveGame(save, world, "Roster", 1) ? repo.LoadSavedGame(save) : null;
                 Assert(loaded?.GetCity(1) is { Raided: true } restored && restored.StartingBonus == capital.StartingBonus &&
-                    restored.Farm == capital.Farm && restored.PendingMarketTrades.SequenceEqual(capital.PendingMarketTrades),
+                    restored.Farm == capital.Farm && restored.DevelopmentDirection == CityDevelopmentDirection.Logistics &&
+                    restored.RoadTerrains[4] == RoadTerrain.Mountain && restored.MarketPriceReasons.Count == 6 &&
+                    restored.Parts == 8 && restored.PartsProgress == 3 && restored.LastPartsBuyPrice == capital.LastPartsBuyPrice &&
+                    restored.MerchantPartsStock == capital.MerchantPartsStock && restored.LastFoodBuyPrice == capital.LastFoodBuyPrice && restored.PendingMarketTrades.SequenceEqual(capital.PendingMarketTrades),
                     "Save retains trade, raid and starting values without reapplying bonuses", $"size={size}");
                 Assert(loaded?.Officers.Count == size && loaded.GetOfficer(212)?.NameZhHant == "曹豹" &&
                     loaded.GetOfficer(size)?.NameZhHant == lastName && loaded.GetOfficer(size + 1) == null,

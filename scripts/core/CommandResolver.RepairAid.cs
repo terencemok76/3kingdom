@@ -74,7 +74,7 @@ public partial class CommandResolver
                 !donor.ConnectedCityIds.Contains(city.Id) || GetCityPrefect(world, donor) == null ||
                 (donor.PrefectAuthorizationType != PrefectAuthorizationType.Full &&
                     (player || donor.PrefectAuthorizationType != PrefectAuthorizationType.None)) ||
-                CaravanRoadRiskRules.Assess(donor, city).Level != CaravanRoadRiskLevel.Safe ||
+                CaravanRoadRiskRules.Assess(world, donor, city).Level != CaravanRoadRiskLevel.Safe ||
                 StorageConditionRules.Facilities.Any(p => StorageConditionRules.Health(donor, p) < 100)) continue;
 
             var outgoing = moves.Where(c => !c.IsTraveling && c.SourceCityId == donor.Id).ToList();
@@ -87,7 +87,7 @@ public partial class CommandResolver
     }
 
     private void DispatchRepairAid(WorldState world, Dictionary<int, Project> requests,
-        Dictionary<int, (string Code, string Zh, string En)> blocks, List<CommandResult> results)
+        Dictionary<int, (string Zh, string En)> blocks, List<CommandResult> results)
     {
         // Recheck after all domestic work, so donors spend their own materials first.
         foreach (var (id, project) in requests.OrderBy(pair => pair.Key))
@@ -107,9 +107,10 @@ public partial class CommandResolver
                 if (!order.Success) continue;
                 order.IsPlayerRelated = city.OwnerFactionId == _turnManager?.GetPlayerFactionId();
                 var repair = StorageConditionRules.Health(city, project) < 100;
-                AppendLocalizedText(order,
-                    $" 支援{GetCityName(city, GameLanguage.TraditionalChinese)}的{GetConstructionProjectName(project, GameLanguage.TraditionalChinese)}{(repair ? "維修" : "建設")}。",
-                    $" Supplies for {GetConstructionProjectName(project, GameLanguage.English)} {(repair ? "repairs" : "construction")} in {GetCityName(city, GameLanguage.English)}.");
+                string Aid(GameLanguage language) => _localization?.FormatForLanguage(language,
+                    repair ? "fmt.aid_repairs" : "fmt.aid_construction",
+                    GetCityName(city, language), GetConstructionProjectName(project, language)) ?? string.Empty;
+                AppendLocalizedText(order, Aid(GameLanguage.TraditionalChinese), Aid(GameLanguage.English));
                 results.Add(order);
             }
             blocks.Remove(city.Id);

@@ -9,9 +9,11 @@ internal static partial class Program
     {
         var data = Directory.GetParent(GetLocalizationDirectoryPath())!.FullName;
         var scenario = Path.Combine(data, "scenarios");
+        var locale = new LocalizationService();
+        locale.LoadFromFileSystem(GetLocalizationDirectoryPath());
         var world = WorldRepository.LoadScenarioFiles(Path.Combine(scenario, "story1_scenario.json"),
             Path.Combine(data, "person", "officer_data.json"), Path.Combine(scenario, "map_locations.json"),
-            Path.Combine(scenario, "map_roads.json"));
+            Path.Combine(scenario, "map_roads.json"), locale);
         foreach (var faction in world.Factions) faction.IsPlayer = false;
         world.InteractiveBattlesEnabled = false;
         var (turn, resolver, ai) = CreateServices(world);
@@ -24,10 +26,18 @@ internal static partial class Program
             world.Cities.All(c => c.ConnectedCityIds.Count > 0), "Official scenario initialized",
             $"{world.Cities.Count} cities, {world.Factions.Count} factions, {world.Officers.Count} officers");
 
-        var output = Directory.CreateDirectory(Path.Combine(data, "..", "tmpbuild", "phase5-economy"));
+        // Restore the editor exclusion after a clean of the temporary build directory.
+        // Otherwise Godot imports every simulation CSV as a translation table.
+        var scratch = Directory.CreateDirectory(Path.Combine(data, "..", "tmpbuild"));
+        var ignore = Path.Combine(scratch.FullName, ".gdignore");
+        if (!File.Exists(ignore))
+        {
+            using var marker = File.Open(ignore, FileMode.OpenOrCreate, FileAccess.Write, FileShare.ReadWrite);
+        }
+        var output = scratch.CreateSubdirectory("phase5-economy");
         var path = Path.Combine(output.FullName, $"story1-{DateTime.UtcNow:yyyyMMdd-HHmmss-fff}-{Environment.ProcessId}.csv");
         using var csv = new StreamWriter(path, false, new System.Text.UTF8Encoding(true));
-        csv.WriteLine("月序,年份,月份,城號,城市,勢力號,勢力,金錢,糧食,兵力,馬匹,木材,金屬,石材,農業,商業,防衛,防災,糧倉,馬廄,資源倉庫,馬場,工坊,弓坊,糧倉耐久,馬廄耐久,資源倉庫耐久,金錢淨變化,糧食淨變化,事件,工坊備料足夠,糧倉備料足夠,工坊進度,糧倉進度,在建設施,累計投降勢力數,出發運輸指令,出征指令,駐城武將數");
+        csv.WriteLine(locale.TForLanguage(GameLanguage.TraditionalChinese, "csv.scenario_economy.header"));
         var valid = true;
         var attacks = 0;
         var searches = 0;
@@ -106,7 +116,8 @@ internal static partial class Program
             {
                 var start = previous[c.Id];
                 if (start.OwnerFactionId != c.OwnerFactionId) changes++;
-                var name = world.GetFaction(c.OwnerFactionId)?.NameZhHant ?? "無主";
+                var name = world.GetFaction(c.OwnerFactionId)?.NameZhHant ??
+                    locale.TForLanguage(GameLanguage.TraditionalChinese, "ui.strategic_map.relation.unclaimed");
                 csv.WriteLine(string.Join(",", step, world.Year, world.Month, c.Id, c.NameZhHant, c.OwnerFactionId, name,
                     c.Gold, c.Food, c.Troops, c.Horses, c.Wood, c.Metal, c.Stone, c.Farm, c.Commercial, c.Defense, c.DisasterPrevention,
                     c.GranaryLevel, c.HorseStableLevel, c.ResourceDepotLevel, c.HorsePastureLevel, c.SiegeWorkshopLevel, c.BowWorkshopLevel,

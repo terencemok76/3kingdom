@@ -18,7 +18,8 @@
 		},
 		{
 			"node1": "薊",
-			"node2": "晉陽"
+			"node2": "晉陽",
+			"terrain": "Mountain"
 		},
 		{
 			"node1": "南皮",
@@ -30,11 +31,13 @@
 		},
 		{
 			"node1": "晉陽",
-			"node2": "洛陽"
+			"node2": "洛陽",
+			"terrain": "Mountain"
 		},
 		{
 			"node1": "晉陽",
-			"node2": "鄴"
+			"node2": "鄴",
+			"terrain": "Mountain"
 		},
 		{
 			"node1": "平原",
@@ -42,7 +45,8 @@
 		},
 		{
 			"node1": "平原",
-			"node2": "濮陽"
+			"node2": "濮陽",
+			"terrain": "River"
 		},
 		{
 			"node1": "北海",
@@ -50,7 +54,8 @@
 		},
 		{
 			"node1": "濮陽",
-			"node2": "鄴"
+			"node2": "鄴",
+			"terrain": "River"
 		},
 		{
 			"node1": "濮陽",
@@ -86,7 +91,8 @@
 		},
 		{
 			"node1": "下邳",
-			"node2": "建業"
+			"node2": "建業",
+			"terrain": "River"
 		},
 		{
 			"node1": "建業",
@@ -94,7 +100,8 @@
 		},
 		{
 			"node1": "建業",
-			"node2": "壽春"
+			"node2": "壽春",
+			"terrain": "River"
 		},
 		{
 			"node1": "吳",
@@ -102,15 +109,18 @@
 		},
 		{
 			"node1": "吳",
-			"node2": "山越"
+			"node2": "山越",
+			"terrain": "Mountain"
 		},
 		{
 			"node1": "山越",
-			"node2": "南海"
+			"node2": "南海",
+			"terrain": "Mountain"
 		},
 		{
 			"node1": "南海",
-			"node2": "桂陽"
+			"node2": "桂陽",
+			"terrain": "Mountain"
 		},
 		{
 			"node1": "南海",
@@ -118,51 +128,63 @@
 		},
 		{
 			"node1": "交趾",
-			"node2": "雲南"
+			"node2": "雲南",
+			"terrain": "Mountain"
 		},
 		{
 			"node1": "雲南",
-			"node2": "建寧"
+			"node2": "建寧",
+			"terrain": "Mountain"
 		},
 		{
 			"node1": "建寧",
-			"node2": "江州"
+			"node2": "江州",
+			"terrain": "Mountain"
 		},
 		{
 			"node1": "建寧",
-			"node2": "成都"
+			"node2": "成都",
+			"terrain": "Mountain"
 		},
 		{
 			"node1": "成都",
-			"node2": "梓潼"
+			"node2": "梓潼",
+			"terrain": "Mountain"
 		},
 		{
 			"node1": "江州",
-			"node2": "梓潼"
+			"node2": "梓潼",
+			"terrain": "Mountain"
 		},
 		{
 			"node1": "江州",
-			"node2": "永安"
+			"node2": "永安",
+			"terrain": "River"
 		},
 		{
 			"node1": "梓潼",
-			"node2": "武都"
+			"node2": "武都",
+			"terrain": "Mountain"
 		},
 		{
 			"node1": "梓潼",
-			"node2": "漢中"
+			"node2": "漢中",
+			"terrain": "Mountain"
 		},
 		{
 			"node1": "武都",
-			"node2": "天水"
+			"node2": "天水",
+			"terrain": "Mountain"
 		},
 		{
 			"node1": "武都",
-			"node2": "漢中"
+			"node2": "漢中",
+			"terrain": "Mountain"
 		},
 		{
 			"node1": "天水",
-			"node2": "西涼"
+			"node2": "西涼",
+			"terrain": "Mountain"
 		},
 		{
 			"node1": "天水",
@@ -170,11 +192,13 @@
 		},
 		{
 			"node1": "漢中",
-			"node2": "長安"
+			"node2": "長安",
+			"terrain": "Mountain"
 		},
 		{
 			"node1": "漢中",
-			"node2": "上庸"
+			"node2": "上庸",
+			"terrain": "Mountain"
 		},
 		{
 			"node1": "桂陽",
@@ -194,27 +218,33 @@
 		},
 		{
 			"node1": "長沙",
-			"node2": "江陵"
+			"node2": "江陵",
+			"terrain": "River"
 		},
 		{
 			"node1": "長沙",
-			"node2": "江夏"
+			"node2": "江夏",
+			"terrain": "River"
 		},
 		{
 			"node1": "長沙",
-			"node2": "柴桑"
+			"node2": "柴桑",
+			"terrain": "River"
 		},
 		{
 			"node1": "零陵",
-			"node2": "武陵"
+			"node2": "武陵",
+			"terrain": "Mountain"
 		},
 		{
 			"node1": "武陵",
-			"node2": "永安"
+			"node2": "永安",
+			"terrain": "Mountain"
 		},
 		{
 			"node1": "武陵",
-			"node2": "江陵"
+			"node2": "江陵",
+			"terrain": "River"
 		},
 		{
 			"node1": "長安",
@@ -222,7 +252,8 @@
 		},
 		{
 			"node1": "長安",
-			"node2": "宛"
+			"node2": "宛",
+			"terrain": "Mountain"
 		},
 		{
 			"node1": "長安",
@@ -230,27 +261,33 @@
 		},
 		{
 			"node1": "上庸",
-			"node2": "永安"
+			"node2": "永安",
+			"terrain": "Mountain"
 		},
 		{
 			"node1": "上庸",
-			"node2": "襄陽"
+			"node2": "襄陽",
+			"terrain": "Mountain"
 		},
 		{
 			"node1": "柴桑",
-			"node2": "江陵"
+			"node2": "江陵",
+			"terrain": "River"
 		},
 		{
 			"node1": "柴桑",
-			"node2": "江夏"
+			"node2": "江夏",
+			"terrain": "River"
 		},
 		{
 			"node1": "柴桑",
-			"node2": "廬江"
+			"node2": "廬江",
+			"terrain": "River"
 		},
 		{
 			"node1": "廬江",
-			"node2": "建業"
+			"node2": "建業",
+			"terrain": "River"
 		},
 		{
 			"node1": "廬江",
@@ -258,11 +295,13 @@
 		},
 		{
 			"node1": "江夏",
-			"node2": "江陵"
+			"node2": "江陵",
+			"terrain": "River"
 		},
 		{
 			"node1": "江夏",
-			"node2": "廬江"
+			"node2": "廬江",
+			"terrain": "River"
 		},
 		{
 			"node1": "汝南",
@@ -294,7 +333,8 @@
 		},
 		{
 			"node1": "許昌",
-			"node2": "鄴"
+			"node2": "鄴",
+			"terrain": "River"
 		},
 		{
 			"node1": "陳留",
@@ -302,19 +342,23 @@
 		},
 		{
 			"node1": "陳留",
-			"node2": "鄴"
+			"node2": "鄴",
+			"terrain": "River"
 		},
 		{
 			"node1": "宛",
-			"node2": "襄陽"
+			"node2": "襄陽",
+			"terrain": "River"
 		},
 		{
 			"node1": "襄陽",
-			"node2": "江陵"
+			"node2": "江陵",
+			"terrain": "River"
 		},
 		{
 			"node1": "臺灣",
-			"node2": "山越"
+			"node2": "山越",
+			"terrain": "Sea"
 		}
 	]
 }

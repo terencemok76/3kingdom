@@ -1,0 +1,1 @@
+# Godot must not import simulation CSVs, temporary scenes or build artifacts.

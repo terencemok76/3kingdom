@@ -216,6 +216,14 @@ public partial class HudController
             Text = text, AutowrapMode = TextServer.AutowrapMode.WordSmart
         });
         string Product(MarketProductType type) => _localization.T("ui.monthly_report_" + type.ToString().ToLowerInvariant());
+        if (report.PartsProduced + report.PartsUsed + report.PartsAmount > 0)
+            Detail(_localization.Format("fmt.parts_report", report.PartsProduced, report.PartsUsed,
+                report.PartsAmount, MarketRules.GetCapacity(city, MarketProductType.Parts)));
+        if (report.Commerce.Total > 0)
+            Detail(_localization.Format("fmt.commerce_bonus", report.Commerce.Total, report.Commerce.Governor,
+                report.Commerce.Specialist, report.Commerce.Treaties));
+        if (monthlyResult.PlayerCityGoldIncome.Find(entry => entry.CityId == report.CityId).Amount is > 0 and var tax)
+            Detail(_localization.Format("fmt.commerce_income", tax));
         if (report.Disruption.Percent < 100)
             Detail(_localization.Format(report.Disruption.Besieged ? "fmt.report_siege" : "fmt.report_raid", report.Disruption.Percent));
         foreach (var trade in report.Trades)
@@ -262,7 +270,7 @@ public partial class HudController
                 Text = _localization.Format(
                     "log.phase5_monthly_storage_loss",
                     _localization.GetCityName(city), report.StorageLoss.Food, report.StorageLoss.Horse,
-                    report.StorageLoss.Metal, report.StorageLoss.Wood, report.StorageLoss.Stone),
+                    report.StorageLoss.Metal, report.StorageLoss.Wood, report.StorageLoss.Stone, report.StorageLoss.Parts),
                 AutowrapMode = TextServer.AutowrapMode.WordSmart
             });
         }
@@ -321,6 +329,7 @@ public partial class HudController
         AddStorageLossItem(items, "ui.monthly_report_wood", loss.Wood);
         AddStorageLossItem(items, "ui.monthly_report_metal", loss.Metal);
         AddStorageLossItem(items, "ui.monthly_report_stone", loss.Stone);
+        AddStorageLossItem(items, "ui.monthly_report_parts", loss.Parts);
         return string.Join("、", items);
     }
 
@@ -462,7 +471,7 @@ public partial class HudController
 
     private string BuildStorageStatus(CityData city)
     {
-        var products = new[] { MarketProductType.Food, MarketProductType.Horse, MarketProductType.Wood, MarketProductType.Metal, MarketProductType.Stone };
+        var products = new[] { MarketProductType.Food, MarketProductType.Horse, MarketProductType.Wood, MarketProductType.Metal, MarketProductType.Stone, MarketProductType.Parts };
         foreach (var product in products)
         {
             if (MarketRules.GetAmount(city, product) >= MarketRules.GetCapacity(city, product))
@@ -494,13 +503,13 @@ public partial class HudController
 
     private void ShowAuthorityBlockNotices()
     {
-        if (_pendingAuthorityBlockNotices.Count == 0 || _authorityBlockDialog != null) return;
+        if (_pendingAuthorityBlockNotices.Count == 0 || _authorityBlockDialog != null || _localization == null) return;
         var dialog = GD.Load<PackedScene>(FactionOutcomeDialogScenePath).Instantiate<Control>();
         _authorityBlockDialog = dialog;
         var overlayRoot = GetNodeOrNull<Control>("Root") as Node ?? this;
         overlayRoot.AddChild(dialog);
         dialog.GetNode<Label>("Center/OutcomePanel/Root/Header/TitleLabel").Text =
-            _localization?.IsTraditionalChinese != false ? "太守內政受阻" : "Delegated work interrupted";
+            _localization.T("ui.prefect_blocked");
         var content = dialog.GetNode<VBoxContainer>("Center/OutcomePanel/Root/Body/Content");
         var message = content.GetNode<Label>("MessageLabel");
         content.RemoveChild(message);
@@ -522,14 +531,13 @@ public partial class HudController
             var text = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, Alignment = BoxContainer.AlignmentMode.Center };
             text.AddThemeConstantOverride("separation", 8);
             row.AddChild(text);
-            var chinese = _localization?.IsTraditionalChinese != false;
             var speaker = string.IsNullOrWhiteSpace(notice.OfficerName)
-                ? (chinese ? "城務報告" : "City report")
-                : (chinese ? $"太守　{notice.OfficerName}" : $"Prefect {notice.OfficerName}");
+                ? _localization.T("ui.city_report")
+                : _localization.Format("fmt.prefect_speaker", notice.OfficerName);
             var speakerLabel = new Label { Text = speaker };
             speakerLabel.AddThemeColorOverride("font_color", new Color(0.94f, 0.84f, 0.62f));
             text.AddChild(speakerLabel);
-            text.AddChild(new Label { Text = (chinese ? "稟報主公：\n" : "My lord,\n") + notice.Message,
+            text.AddChild(new Label { Text = _localization.Format("fmt.prefect_message", notice.Message),
                 AutowrapMode = TextServer.AutowrapMode.WordSmart, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill });
         }
         _pendingAuthorityBlockNotices.Clear();

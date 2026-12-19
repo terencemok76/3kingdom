@@ -192,7 +192,7 @@ internal static partial class Program
         source.Loyalty = 0;
         target.Defense = 0;
         target.Loyalty = 0;
-        var risk = CaravanRoadRiskRules.Assess(source, target);
+        var risk = CaravanRoadRiskRules.Assess(TestHelpers.World(), source, target);
         var seed = Enumerable.Range(1, 500)
             .FirstOrDefault(candidate =>
             {
@@ -242,11 +242,13 @@ internal static partial class Program
             $"risk={forced.Risk.Level}, ambush={forced.EncounteredBandits}, fieldBattle={forced.FieldBattleResolved}");
 
         var armedWorld = TestHelpers.World();
-        var armedSource = TestHelpers.City(5, "ArmedSource", 1, 500, 500, 0, Array.Empty<int>(), new[] { 6 });
+        var armedSource = TestHelpers.City(5, "ArmedSource", 1, 500, 500, 200, Array.Empty<int>(), new[] { 6 });
         var armedTarget = TestHelpers.City(6, "ArmedTarget", 1, 500, 500, 0, Array.Empty<int>(), new[] { 5 });
         armedWorld.Cities.Add(armedSource);
         armedWorld.Cities.Add(armedTarget);
         armedWorld.Factions.Add(TestHelpers.Faction(1, "Player", true, 0, Array.Empty<int>()));
+        armedWorld.InteractiveBattlesEnabled = true;
+        armedSource.Parts = 12;
         armedWorld.ForceNextCaravanAmbushForDebug = true;
         var armedServices = CreateServices(armedWorld);
         var armedSchedule = armedServices.Resolver.Execute(new CommandRequest
@@ -255,9 +257,9 @@ internal static partial class Program
             ActorFactionId = 1,
             SourceCityId = armedSource.Id,
             TargetCityId = armedTarget.Id,
-            GoldToSend = 100,
+            PartsToSend = 8,
             HasTroopAllocation = true,
-            TroopAllocation = new TroopAllocationData(),
+            TroopAllocation = new TroopAllocationData { Infantry = 100 },
             ForceCaravanAmbushForDebug = armedWorld.ForceNextCaravanAmbushForDebug
         });
         var armedPending = armedWorld.PendingCommands.SingleOrDefault();
@@ -265,6 +267,13 @@ internal static partial class Program
             armedSchedule.Success && armedPending?.ForceCaravanAmbushForDebug == true && !armedWorld.ForceNextCaravanAmbushForDebug,
             "Debug arm is consumed only by the next scheduled cargo Move",
             $"success={armedSchedule.Success}, pendingForce={armedPending?.ForceCaravanAmbushForDebug}, stillArmed={armedWorld.ForceNextCaravanAmbushForDebug}");
+
+        armedServices.Turn.ResolvePendingCommands(armedServices.Resolver);
+        var partsCampaign = armedWorld.ActiveBattleCampaigns.SingleOrDefault();
+        Assert(armedSource.Parts == 4 && partsCampaign?.CaravanParts == 8, "Escorted parts leave once", $"parts={armedSource.Parts}");
+        if (partsCampaign != null)
+            BattleCampaignService.CompleteCaravanEscortCampaign(armedWorld, partsCampaign, CaravanEscortOutcome.Delivered);
+        Assert(armedTarget.Parts == 8 && partsCampaign?.CaravanParts == 0, "Escorted parts arrive once", $"parts={armedTarget.Parts}");
 
         var deliveryWorld = TestHelpers.World();
         var deliverySource = TestHelpers.City(7, "DeliverySource", 1, 0, 0, 0, Array.Empty<int>(), new[] { 8 });

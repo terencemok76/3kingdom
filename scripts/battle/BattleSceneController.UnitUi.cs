@@ -147,12 +147,27 @@ public partial class BattleSceneController
             : FormatTroopType(troopType);
     }
 
+    // ShortLabel participates in saved unit identities. Translate only for drawing,
+    // including older saves that stored the original single-character labels.
+    private const string CartMarkerKey = "ui.battle.marker_cart";
+    private const string EngineerMarkerKey = "ui.battle.marker_engineer";
+
+    private string FormatMarkerLabel(string label)
+    {
+        if (label == CartMarkerKey || label == _localization.TForLanguage(GameLanguage.TraditionalChinese, CartMarkerKey))
+            return BattleText(CartMarkerKey, "W");
+        if (label == EngineerMarkerKey || label == _localization.TForLanguage(GameLanguage.TraditionalChinese, EngineerMarkerKey))
+            return BattleText(EngineerMarkerKey, "E");
+        return label;
+    }
+
     private void RefreshMarkerNamePlates()
     {
         foreach (var occupant in _occupantsByGrid.Values.SelectMany(static occupants => occupants))
         {
             if (occupant.Marker != null)
             {
+                occupant.Marker.SetShortLabel(FormatMarkerLabel(occupant.ShortLabel));
                 occupant.Marker.SetupNamePlate(FormatMarkerName(occupant.OfficerName, occupant.DisplayName, occupant.TroopType));
                 UpdateMarkerStatusIndicator(occupant);
             }

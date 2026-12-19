@@ -69,7 +69,7 @@ internal sealed class PrefectAuthorizationDialogController : FloatingOverlayCont
         SetLabelText("AuthorizationLabel", _context.Localization.T("ui.prefect_authorization_mode"));
         SetLabelText("PlanJobRow/PlanJobLabel", _context.Localization.T("ui.internal_affairs_job"));
         SetLabelText("PlanDurationRow/PlanDurationLabel", _context.Localization.T("ui.internal_affairs_duration"));
-        SetLabelText("DirectionRow/DirectionLabel", _context.Localization.IsTraditionalChinese ? "發展方向" : "Development direction");
+        SetLabelText("DirectionRow/DirectionLabel", _context.Localization.T("ui.prefect_direction"));
         PopulateDirections();
         if (_confirmButton != null)
         {
@@ -394,11 +394,11 @@ internal sealed class PrefectAuthorizationDialogController : FloatingOverlayCont
         _summaryLabel.Text =
             $"{_context.Localization.T("ui.prefect_authorization_prefect")}: {prefectName}\n" +
             $"{_context.Localization.T("ui.prefect_authorization_current")}: {currentMode}\n" +
-            $"{(_context.Localization.IsTraditionalChinese ? "目前發展方向" : "Current direction")}: {GetDirectionName(city.DevelopmentDirection)}\n" +
+            $"{_context.Localization.T("ui.prefect_current_direction")}: {GetDirectionName(city.DevelopmentDirection)}\n" +
             $"{_context.Localization.T("ui.prefect_authorization_pending")}: {selectedMode}\n" +
             $"{_context.Localization.T("ui.current_plan")}: {planText}\n" +
             $"{_context.Localization.T("ui.prefect_plan_source")}: {currentPlanSourceText}\n" +
-            $"{(_context.Localization.IsTraditionalChinese ? "選擇的方向" : "Selected direction")}: {pendingDirectionText}";
+            $"{_context.Localization.T("ui.prefect_selected_direction")}: {pendingDirectionText}";
     }
 
     private PrefectAuthorizationType GetSelectedAuthorizationType()
@@ -510,26 +510,18 @@ internal sealed class PrefectAuthorizationDialogController : FloatingOverlayCont
             ? (CityDevelopmentDirection)_directionOption.GetSelectedMetadata().AsInt32()
             : _context.SelectedCity?.DevelopmentDirection ?? CityDevelopmentDirection.Balanced;
         _directionOption.Clear();
-        var chinese = _context.Localization.IsTraditionalChinese;
-        var namesZh = new[] { "均衡", "農業", "商業", "馬產", "原料", "工坊", "要塞" };
-        var namesEn = new[] { "Balanced", "Agriculture", "Commerce", "Horses", "Resources", "Workshop", "Fortress" };
-        for (var i = 0; i < namesZh.Length; i++)
+        foreach (var direction in System.Enum.GetValues<CityDevelopmentDirection>())
         {
-            _directionOption.AddItem(chinese ? namesZh[i] : namesEn[i]);
-            _directionOption.SetItemMetadata(i, i);
+            _directionOption.AddItem(GetDirectionName(direction));
+            _directionOption.SetItemMetadata(_directionOption.ItemCount - 1, (int)direction);
+            if (direction == CityDevelopmentDirection.Logistics)
+                _directionOption.SetItemTooltip(_directionOption.ItemCount - 1, _context.Localization.T("ui.logistics_direction_hint"));
         }
         _directionOption.Select((int)selected);
     }
 
-    private string GetDirectionName(CityDevelopmentDirection direction)
-    {
-        var chinese = _context.Localization?.IsTraditionalChinese == true;
-        var names = chinese
-            ? new[] { "均衡", "農業", "商業", "馬產", "原料", "工坊", "要塞" }
-            : new[] { "Balanced", "Agriculture", "Commerce", "Horses", "Resources", "Workshop", "Fortress" };
-        var index = (int)direction;
-        return index >= 0 && index < names.Length ? names[index] : direction.ToString();
-    }
+    private string GetDirectionName(CityDevelopmentDirection direction) =>
+        _context.Localization?.GetDirectionName(direction) ?? direction.ToString();
 
     private InternalAffairsJobType GetSelectedPlanJobType()
     {

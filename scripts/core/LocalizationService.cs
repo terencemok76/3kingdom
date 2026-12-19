@@ -160,6 +160,12 @@ public class LocalizationService
         LanguageChanged?.Invoke();
     }
 
+    public string GetDirectionName(CityDevelopmentDirection direction, GameLanguage? language = null) =>
+        TForLanguage(language ?? CurrentLanguage, $"city_direction.{direction}");
+
+    public string GetProductName(MarketProductType product, GameLanguage? language = null) =>
+        TForLanguage(language ?? CurrentLanguage, $"product.{product.ToString().ToLowerInvariant()}");
+
     public string T(string key)
     {
         return TForLanguage(CurrentLanguage, key);
@@ -342,6 +348,8 @@ public class LocalizationService
     internal string FormatStorageLossAdvice(WorldState world, CityData city, MarketStorageLoss loss, string items)
     {
         var project = StorageConditionRules.LossAdviceTarget(world, city, loss);
+        if (project == ConstructionProjectType.None && loss.Parts > 0)
+            return Format("fmt.parts_loss_advice", GetCityName(city), items);
         if (project == ConstructionProjectType.None)
             return Format("fmt.monthly_advisor_storage_loss", GetCityName(city), items);
 
@@ -514,6 +522,9 @@ public class LocalizationService
         return Format("fmt.faction_destroyed", factionName);
     }
 
+    internal string GetLegacyCityName(string nameEn) =>
+        _textTable.TryGetValue($"city.legacy.{nameEn}", out var entry) ? entry.ZhHant : nameEn;
+
     public string GetCityName(CityData city)
     {
         if (IsTraditionalChinese)
@@ -572,16 +583,12 @@ public class LocalizationService
             return GetOfficerName(previousRuler);
         }
 
-        if (IsTraditionalChinese)
-        {
-            var name = !string.IsNullOrWhiteSpace(faction.NameZhHant) ? faction.NameZhHant : faction.NameEn;
-            return name.EndsWith("軍", StringComparison.Ordinal) ? name[..^1] : name;
-        }
-
-        var fallbackName = !string.IsNullOrWhiteSpace(faction.NameEn) ? faction.NameEn : faction.NameZhHant;
-        return fallbackName.EndsWith(" Forces", StringComparison.OrdinalIgnoreCase)
-            ? fallbackName[..^7]
-            : fallbackName;
+        var name = IsTraditionalChinese
+            ? (!string.IsNullOrWhiteSpace(faction.NameZhHant) ? faction.NameZhHant : faction.NameEn)
+            : (!string.IsNullOrWhiteSpace(faction.NameEn) ? faction.NameEn : faction.NameZhHant);
+        var suffix = T("faction.army_suffix");
+        return suffix.Length > 0 && name.EndsWith(suffix, StringComparison.OrdinalIgnoreCase)
+            ? name[..^suffix.Length] : name;
     }
 
     public string GetOfficerName(OfficerData officer)

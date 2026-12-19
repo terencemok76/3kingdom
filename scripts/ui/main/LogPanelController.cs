@@ -33,6 +33,7 @@ internal sealed class LogPanelController
 
     private readonly MainHudUiContext _context;
     private readonly List<LogEntry> _entries = new();
+    private readonly Dictionary<string, string[]> _logKeywords = new();
     private bool _hasEntries;
     private const float FloatingPanelHeaderHeight = 44.0f;
     private const float LogPanelInnerMargin = 28.0f;
@@ -660,21 +661,21 @@ internal sealed class LogPanelController
     internal static bool IsEntryVisible(bool isPlayerRelated, bool godModeOnly, bool godMode, bool selfFactionFilter) =>
         (!godModeOnly || godMode) && (!selfFactionFilter || isPlayerRelated);
 
-    private static LogEntryType ClassifyLogEntry(string message, bool isPlayerRelated)
+    private LogEntryType ClassifyLogEntry(string message, bool isPlayerRelated)
     {
         // Keep the existing AddLog API intact while assigning meaningful UI
         // categories for the many existing gameplay call sites.
-        if (ContainsAny(message, "經濟", "收入", "產出", "糧", "金", "木材", "石材", "金屬", "馬", "人口", "商業", "農業", "economy", "income", "food", "gold", "wood", "metal", "stone", "horse"))
+        if (ContainsKeyword(message, "log.keywords.economy"))
         {
             return LogEntryType.EconomyReport;
         }
 
-        if (ContainsAny(message, "戰", "攻", "防", "兵", "武將", "俘", "滅", "敗", "危", "傷", "死亡", "battle", "attack", "defend", "troop", "siege", "defeat", "victory", "danger", "wounded"))
+        if (ContainsKeyword(message, "log.keywords.battle"))
         {
             return LogEntryType.WarOrDanger;
         }
 
-        if (ContainsAny(message, "系統", "設定", "儲存", "讀取", "新月份", "God Mode", "Debug", "測試", "system", "option", "saved", "loaded", "new month", "god mode", "debug", "test"))
+        if (ContainsKeyword(message, "log.keywords.system"))
         {
             return LogEntryType.SystemNotification;
         }
@@ -682,8 +683,19 @@ internal sealed class LogPanelController
         return isPlayerRelated ? LogEntryType.PlayerAction : LogEntryType.GeneralInformation;
     }
 
-    private static bool ContainsAny(string message, params string[] values) =>
-        values.Any(value => message.Contains(value, StringComparison.OrdinalIgnoreCase));
+    // History can contain entries from before a language switch.
+    private bool ContainsKeyword(string message, string key)
+    {
+        if (_context.Localization is not { } locale) return false;
+        if (!_logKeywords.TryGetValue(key, out var words))
+        {
+            words = Enum.GetValues<GameLanguage>()
+                .SelectMany(language => locale.TForLanguage(language, key).Split('|', StringSplitOptions.RemoveEmptyEntries))
+                .ToArray();
+            _logKeywords[key] = words;
+        }
+        return words.Any(word => message.Contains(word, StringComparison.OrdinalIgnoreCase));
+    }
 
     private static Color GetLogEntryColor(LogEntryType type) => type switch
     {

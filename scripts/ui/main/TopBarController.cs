@@ -149,9 +149,7 @@ internal sealed class TopBarController
 
         if (_context.DateLabel != null)
         {
-            _context.DateLabel.Text = localization.IsTraditionalChinese
-                ? $"{world.Year}年 {world.Month}月"
-                : $"{world.Year} / M{world.Month}";
+            _context.DateLabel.Text = localization.Format("fmt.hud_date", world.Year, world.Month);
         }
     }
 

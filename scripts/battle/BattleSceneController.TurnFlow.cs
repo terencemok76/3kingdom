@@ -642,8 +642,8 @@ public partial class BattleSceneController
             BattleCommandMode.DuelSelect => BattleText("ui.battle.command_duel_select", "Select Duel Target"),
             BattleCommandMode.ChargeSelect => BattleText("ui.battle.command_charge_select", "Select Charge Target"),
             BattleCommandMode.HireOfficerSelect => BattleText("ui.battle.command_hire_officer_select", "Select Hire Target"),
-            BattleCommandMode.AllyCooperationTargetSelect => "選擇盟軍攻擊目標區域",
-            BattleCommandMode.AllyCooperationProtectSelect => "選擇盟軍保護的我方隊伍",
+            BattleCommandMode.AllyCooperationTargetSelect => BattleText("ui.battle.select_ally_attack", "Select an area for allies to attack"),
+            BattleCommandMode.AllyCooperationProtectSelect => BattleText("ui.battle.select_ally_protect", "Select a team for allies to protect"),
             BattleCommandMode.AwaitingCommand => BattleText("ui.battle.command_awaiting", "Awaiting Command"),
             _ => BattleText("ui.battle.none", "None")
         };

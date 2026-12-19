@@ -34,9 +34,12 @@ public class WorldRepository
     // FileAccess API without an initialized engine.
     private readonly bool _refreshOfficerReferenceDataOnLoad;
 
-    public WorldRepository(bool refreshOfficerReferenceDataOnLoad = true)
+    private readonly LocalizationService? _localization;
+
+    public WorldRepository(bool refreshOfficerReferenceDataOnLoad = true, LocalizationService? localization = null)
     {
         _refreshOfficerReferenceDataOnLoad = refreshOfficerReferenceDataOnLoad;
+        _localization = localization;
     }
 
     public WorldState? LoadScenario(string path)
@@ -59,18 +62,18 @@ public class WorldRepository
         if (FileAccess.FileExists(MapLocationsPath))
             ApplyMapLocations(world, FileAccess.GetFileAsString(MapLocationsPath),
                 FileAccess.FileExists(MapRoadsPath) ? FileAccess.GetFileAsString(MapRoadsPath) : null,
-                message => GD.PushWarning(message));
+                message => GD.PushWarning(message), _localization);
         EnsureCityResourceDeposits(world);
         return world;
     }
 
     // Plain .NET simulations share the game's parsers and initialization without native Godot file APIs.
-    internal static WorldState LoadScenarioFiles(string scenario, string officers, string locations, string roads)
+    internal static WorldState LoadScenarioFiles(string scenario, string officers, string locations, string roads, LocalizationService locale)
     {
         var world = JsonSerializer.Deserialize<WorldState>(File.ReadAllText(scenario), JsonOptions)
             ?? throw new System.IO.InvalidDataException(scenario);
         ApplyOfficerData(world, File.ReadAllText(officers), officers, Fail);
-        ApplyMapLocations(world, File.ReadAllText(locations), File.ReadAllText(roads), Fail);
+        ApplyMapLocations(world, File.ReadAllText(locations), File.ReadAllText(roads), Fail, locale);
         EnsureCityResourceDeposits(world);
         return world;
 
@@ -125,6 +128,10 @@ public class WorldRepository
             if (_refreshOfficerReferenceDataOnLoad)
             {
                 RefreshOfficerRelationshipData(document.World);
+                // Add terrain to older saves without rebuilding their custom connections.
+                if (document.World.Cities.All(c => c.RoadTerrains.Count == 0) && FileAccess.FileExists(MapRoadsPath))
+                    BuildDefinedConnections(document.World.Cities, FileAccess.GetFileAsString(MapRoadsPath),
+                        message => GD.PushWarning(message), terrainOnly: true);
             }
             return document;
         }
@@ -134,10 +141,10 @@ public class WorldRepository
 
     public SaveSlotSummary LoadSaveSlotSummary(string path, int slotIndex)
     {
-        return BuildSaveSlotSummary(LoadSaveDocument(path), slotIndex);
+        return BuildSaveSlotSummary(LoadSaveDocument(path), slotIndex, _localization);
     }
 
-    public static SaveSlotSummary BuildSaveSlotSummary(SaveGameData? document, int slotIndex)
+    public static SaveSlotSummary BuildSaveSlotSummary(SaveGameData? document, int slotIndex, LocalizationService? localization = null)
     {
         if (document?.World == null)
         {
@@ -152,6 +159,9 @@ public class WorldRepository
             campaign.Stage != CampaignStage.Resolved &&
             !string.IsNullOrWhiteSpace(campaign.BattleSnapshotJson));
         var attacker = document.World.GetFaction(battleCampaign?.AttackerFactionId ?? 0);
+        string AttackerFallback(GameLanguage language) => battleCampaign?.AttackerFactionId == 0
+            ? localization?.TForLanguage(language, "faction.bandits") ?? "Bandits"
+            : string.Empty;
         var defender = document.World.GetFaction(battleCampaign?.DefenderFactionId ?? 0);
         var location = document.World.GetCity(battleCampaign?.TargetCityId ?? 0);
         var playerFaction = document.World.Factions.FirstOrDefault(faction => faction.IsPlayer);
@@ -167,8 +177,8 @@ public class WorldRepository
             Year = document.World.Year,
             Month = document.World.Month,
             IsCampaignBattleSave = battleCampaign != null,
-            BattleAttackerNameEn = attacker?.NameEn ?? (battleCampaign?.AttackerFactionId == 0 ? "Bandits" : string.Empty),
-            BattleAttackerNameZhHant = attacker?.NameZhHant ?? (battleCampaign?.AttackerFactionId == 0 ? "盜賊" : string.Empty),
+            BattleAttackerNameEn = attacker?.NameEn ?? AttackerFallback(GameLanguage.English),
+            BattleAttackerNameZhHant = attacker?.NameZhHant ?? AttackerFallback(GameLanguage.TraditionalChinese),
             BattleDefenderNameEn = defender?.NameEn ?? string.Empty,
             BattleDefenderNameZhHant = defender?.NameZhHant ?? string.Empty,
             BattleLocationNameEn = location?.NameEn ?? location?.Name ?? string.Empty,
@@ -178,7 +188,7 @@ public class WorldRepository
         };
     }
 
-    private static void ApplyMapLocations(WorldState world, string json, string? roads, Action<string> warn)
+    private static void ApplyMapLocations(WorldState world, string json, string? roads, Action<string> warn, LocalizationService? locale)
     {
         var mapDoc = JsonSerializer.Deserialize<MapLocationDocument>(json, JsonOptions);
         if (mapDoc == null)
@@ -208,7 +218,7 @@ public class WorldRepository
                 : ExtractMapCityName(entry.Name);
             var nameZh = !string.IsNullOrWhiteSpace(entry.NameChi)
                 ? entry.NameChi.Trim()
-                : ToZhHantName(nameEn);
+                : locale?.GetLegacyCityName(nameEn) ?? nameEn;
 
             if (string.IsNullOrWhiteSpace(nameEn) && string.IsNullOrWhiteSpace(nameZh))
             {
@@ -252,11 +262,15 @@ public class WorldRepository
         SetupInitialOwnershipAndOfficers(world);
     }
 
-    private static void BuildDefinedConnections(List<CityData> cities, string? json, Action<string> warn)
+    private static void BuildDefinedConnections(List<CityData> cities, string? json, Action<string> warn, bool terrainOnly = false)
     {
-        foreach (var city in cities)
+        if (!terrainOnly)
         {
-            city.ConnectedCityIds.Clear();
+            foreach (var city in cities)
+            {
+                city.ConnectedCityIds.Clear();
+                city.RoadTerrains.Clear();
+            }
         }
 
         if (json == null)
@@ -310,7 +324,9 @@ public class WorldRepository
                 continue;
             }
 
-            AddBidirectionalConnection(cityA, cityB);
+            if (!terrainOnly) AddBidirectionalConnection(cityA, cityB);
+            if (!cityA.ConnectedCityIds.Contains(cityB.Id) || !cityB.ConnectedCityIds.Contains(cityA.Id)) continue;
+            cityA.RoadTerrains[cityB.Id] = cityB.RoadTerrains[cityA.Id] = road.Terrain;
         }
     }
 
@@ -835,34 +851,6 @@ public class WorldRepository
         return rawName[..index].Trim();
     }
 
-    private static string ToZhHantName(string nameEn)
-    {
-        return nameEn switch
-        {
-            "Ji" => "薊",
-            "Ye" => "鄴",
-            "Linzi" => "臨淄",
-            "Beihai" => "北海",
-            "Luoyang" => "洛陽",
-            "Changan" => "長安",
-            "Tianshui" => "天水",
-            "Xiapi" => "下邳",
-            "Shouchun" => "壽春",
-            "Jianye" => "建業",
-            "Xiangyang" => "襄陽",
-            "Jiangling" => "江陵",
-            "Wuchang" => "武昌",
-            "Chengdu" => "成都",
-            "Chongqing" => "重慶",
-            "Changsha" => "長沙",
-            "Kuaiji" => "會稽",
-            "Nanhai" => "南海",
-            "Jiaozhou" => "交州",
-            "Taiwan" => "臺灣",
-            _ => nameEn
-        };
-    }
-
     private sealed class MapLocationDocument
     {
         [JsonPropertyName("map_metadata")]
@@ -908,6 +896,8 @@ public class WorldRepository
 
     private sealed class MapRoadEntry
     {
+        public RoadTerrain Terrain { get; set; }
+
         [JsonPropertyName("node1")]
         public string Node1 { get; set; } = string.Empty;
 

@@ -298,12 +298,28 @@ internal static class AiConstructionRules
             .FirstOrDefault();
     }
 
+    internal static bool CanStartManufacturing(CityData city, ConstructionProjectType equipment)
+    {
+        var step = ManufacturingStep(city, equipment);
+        return ConstructionRules.CanAffordResourceCost(city, ConstructionRules.GetProductionCost(city, step));
+    }
+
+    internal static ConstructionProjectType ManufacturingStep(CityData city, ConstructionProjectType equipment)
+    {
+        var cost = ConstructionRules.GetProductionCost(city, equipment);
+        // Each additional part saves one net wood. Process only if this can close the gap.
+        var shortage = cost.Wood - city.Wood;
+        return city.SiegeWorkshopLevel > 0 && shortage > 0 && shortage <= cost.Wood / 2 &&
+               shortage <= cost.Metal && city.Metal >= cost.Metal && city.Stone >= cost.Stone
+            ? ConstructionProjectType.Parts : equipment;
+    }
+
     private static int ScoreSiegeEquipmentProductionCity(
         WorldState world,
         CityData city,
         ConstructionProjectType projectType)
     {
-        var resourceCost = ConstructionRules.GetResourceCost(projectType);
+        var resourceCost = ConstructionRules.GetProductionCost(city, projectType);
         var coveredMaterials = System.Math.Min(city.Wood, resourceCost.Wood) +
                                System.Math.Min(city.Metal, resourceCost.Metal) +
                                System.Math.Min(city.Stone, resourceCost.Stone);

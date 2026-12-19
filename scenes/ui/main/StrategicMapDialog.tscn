@@ -130,7 +130,6 @@ mouse_filter = 2
 
 [node name="TitleLabel" type="Label" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot/TitleBarPanel/TitleBar"]
 layout_mode = 2
-text = "策略地圖"
 horizontal_alignment = 1
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.91, 0.87, 0.77, 1)
@@ -153,7 +152,6 @@ theme_override_styles/pressed = SubResource("StyleBoxFlat_title_button_pressed")
 [node name="SummaryLabel" type="Label" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot"]
 layout_mode = 2
 autowrap_mode = 3
-text = "策略地圖"
 
 [node name="FiltersRow" type="HBoxContainer" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot"]
 layout_mode = 2
@@ -186,7 +184,6 @@ theme_override_constants/separation = 8
 custom_minimum_size = Vector2(0, 28)
 layout_mode = 2
 size_flags_horizontal = 3
-text = "點選地圖上的城市查看資料。"
 vertical_alignment = 1
 theme_override_colors/font_color = Color(0.91, 0.87, 0.77, 1)
 
@@ -195,11 +192,9 @@ visible = false
 custom_minimum_size = Vector2(92, 28)
 layout_mode = 2
 focus_mode = 0
-text = "取消"
 
 [node name="ConfirmSelectionButton" type="Button" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot/BottomRow"]
 visible = false
 custom_minimum_size = Vector2(92, 28)
 layout_mode = 2
 focus_mode = 0
-text = "確認"

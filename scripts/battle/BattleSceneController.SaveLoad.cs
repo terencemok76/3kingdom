@@ -36,7 +36,7 @@ public partial class BattleSceneController
             return;
         }
 
-        var repository = new WorldRepository();
+        var repository = new WorldRepository(localization: _localization);
         var scene = GD.Load<PackedScene>("res://scenes/ui/system/SaveLoadDialog.tscn");
         var overlay = scene?.Instantiate<Control>();
         var uiLayer = GetNodeOrNull<CanvasLayer>("UiLayer");
@@ -727,7 +727,7 @@ public partial class BattleSceneController
 
         var occupant = saveData.ToOccupant(marker);
         marker.Setup(
-            saveData.ShortLabel,
+            FormatMarkerLabel(saveData.ShortLabel),
             GetSavedMarkerFillColor(occupant),
             GetSavedMarkerBorderColor(occupant),
             saveData.Category == CategorySiegeEngine ? 21.0f : 19.0f);
