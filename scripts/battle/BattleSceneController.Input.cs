@@ -63,7 +63,9 @@ public partial class BattleSceneController
             }
             if (_commandMode == BattleCommandMode.MoveSelect)
             {
-                if (!TryExecuteSelectedBattleAction(BattleActionKind.Move))
+                // Map and unit picking can resolve a tile behind the drawn diamonds.
+                if (!_selectedGridKey.HasValue || !IsVisibleMoveTarget(_selectedGridKey.Value) ||
+                    !TryExecuteSelectedBattleAction(BattleActionKind.Move))
                 {
                     CancelCommandAction(clearSelection: true);
                 }
@@ -378,6 +380,7 @@ public partial class BattleSceneController
         }
 
         var highlightedCandidates = activeGrids
+            .Where(grid => _commandMode != BattleCommandMode.MoveSelect || IsVisibleMoveTarget(grid))
             .Where(grid => PointInDiamond(localMouse, GetHighlightPosition(grid), 46.0f, 24.0f))
             .ToList();
         if (highlightedCandidates.Count == 0)

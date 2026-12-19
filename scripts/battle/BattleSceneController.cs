@@ -282,7 +282,16 @@ public partial class BattleSceneController : Node2D
     private AiGateSortiePlan? _aiGateSortiePlan;
     private readonly List<BattleLogEntry> _battleLogs = new();
     private readonly List<ColorRect> _rainStreaks = new();
-    private BattleCommandMode _commandMode { get => _interaction.CommandMode; set => _interaction.CommandMode = value; }
+    private BattleCommandMode _commandMode
+    {
+        get => _interaction.CommandMode;
+        set
+        {
+            if (_commandMode == BattleCommandMode.MoveSelect && value != BattleCommandMode.MoveSelect)
+                SetMoveTargetLevel(null);
+            _interaction.CommandMode = value;
+        }
+    }
     private BattleStrategyAction _selectedStrategyAction { get => _interaction.SelectedStrategyAction; set => _interaction.SelectedStrategyAction = value; }
     private WorkerWorkAction _workerWorkAction { get => _interaction.WorkerWorkAction; set => _interaction.WorkerWorkAction = value; }
     private int _turnNumber { get => _state.TurnNumber; set => _state.TurnNumber = value; }

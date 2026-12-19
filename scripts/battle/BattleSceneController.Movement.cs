@@ -461,7 +461,8 @@ public partial class BattleSceneController
         BattleGridKey goalGrid,
         out BattleGridKey destinationGrid,
         out int fullPathEnergyCost,
-        out int fullPathSteps)
+        out int fullPathSteps,
+        BattleGridKey? requiredLadder = null)
     {
         destinationGrid = default;
         fullPathEnergyCost = 0;
@@ -477,19 +478,28 @@ public partial class BattleSceneController
             return false;
         }
 
+        if (requiredLadder.HasValue)
+        {
+            var landing = fullPath.FindIndex(g => g.Level == 2);
+            if (landing != fullPath.Count - 1 ||
+                !TryGetCarLadderGridForTransition(landing == 0 ? startGrid : fullPath[landing - 1],
+                    goalGrid, out var ladder) || ladder != requiredLadder.Value)
+                return false;
+        }
+
         fullPathEnergyCost = GetMovePathEnergyCost(fullPath);
         fullPathSteps = fullPath.Count;
         var availableEnergy = GetAvailableMoveEnergy(unit);
         var availableRange = GetAvailableMoveRange(unit);
         var spentEnergy = 0;
         var spentRange = 0;
-        var steps = 0;
+        var previous = startGrid;
         foreach (var grid in fullPath)
         {
             var cell = _mapData.GetCell(grid.X, grid.Y);
             spentEnergy += GetMoveEnergyCost(cell);
-            spentRange += GetMoveRangeCost(cell);
-            steps++;
+            spentRange += GetMoveRangeCost(cell) + GetCarLadderTraversalRangePenalty(previous, grid);
+            previous = grid;
             if (spentEnergy > availableEnergy || spentRange > availableRange)
             {
                 break;
@@ -1154,7 +1164,7 @@ public partial class BattleSceneController
         remainingMoveRange = 0;
         if (_commandMode != BattleCommandMode.MoveSelect ||
             !destinationGrid.HasValue ||
-            !_movableGrids.Contains(destinationGrid.Value) ||
+            !IsVisibleMoveTarget(destinationGrid.Value) ||
             !_selectedUnitGrid.HasValue ||
             _selectedUnit == null ||
             !TryBuildMovePath(_selectedUnitGrid.Value, destinationGrid.Value, _selectedUnit.Energy, GetAvailableMoveRange(_selectedUnit), out var movePath))
@@ -1195,7 +1205,7 @@ public partial class BattleSceneController
         AddRetreatExitHighlights(attacker: true, BattleHighlightVisualKind.AttackerRetreatExit);
         AddRetreatExitHighlights(attacker: false, BattleHighlightVisualKind.DefenderRetreatExit);
 
-        foreach (var grid in _movableGrids)
+        foreach (var grid in _movableGrids.Where(IsVisibleMoveTarget))
         {
             AddHighlightDepthVisual(grid, GetMoveHighlightVisualKind(grid));
         }
@@ -1314,6 +1324,51 @@ public partial class BattleSceneController
     }
 
 
+    private Button? _moveLevelButton;
+    private int? _moveTargetLevel;
+
+    private bool IsVisibleMoveTarget(BattleGridKey grid) =>
+        (!_moveTargetLevel.HasValue || grid.Level == _moveTargetLevel) && _movableGrids.Contains(grid);
+
+    private void SetMoveTargetLevel(int? level)
+    {
+        _moveTargetLevel = level;
+        if (!level.HasValue)
+        {
+            _moveLevelButton?.Hide();
+            return;
+        }
+
+        if (_moveLevelButton == null)
+        {
+            _moveLevelButton = new Button
+            {
+                Name = "MoveLevelButton",
+                FocusMode = Control.FocusModeEnum.None,
+                MouseDefaultCursorShape = Control.CursorShape.PointingHand
+            };
+            GetNode<CanvasLayer>("UiLayer").AddChild(_moveLevelButton);
+            _moveLevelButton.SetAnchorsPreset(Control.LayoutPreset.CenterBottom);
+            _moveLevelButton.OffsetLeft = -190;
+            _moveLevelButton.OffsetRight = 190;
+            _moveLevelButton.OffsetTop = -68;
+            _moveLevelButton.OffsetBottom = -22;
+            ApplyBattleHudButtonStyle(_moveLevelButton, new Color("1c201e"), new Color("c69b4a"));
+            _moveLevelButton.Pressed += () =>
+            {
+                SetMoveTargetLevel(_moveTargetLevel == 2 ? 0 : 2);
+                UpdateHoverGrid();
+                RefreshInfoPanel();
+                RefreshHighlights();
+            };
+        }
+
+        _moveLevelButton.Text = level == 2
+            ? BattleText("ui.battle.move_wall", "Target: Wall L2   |   Switch to Ground L0")
+            : BattleText("ui.battle.move_ground", "Target: Ground L0   |   Switch to Wall L2");
+        _moveLevelButton.Show();
+    }
+
     private void OnMoveButtonPressed()
     {
         if (_selectedUnit == null ||
@@ -1335,6 +1390,9 @@ public partial class BattleSceneController
             _movableGrids.Add(grid);
         }
 
+        var hasBothLevels = _movableGrids.Any(grid => grid.Level == 0) &&
+                            _movableGrids.Any(grid => grid.Level == 2);
+        SetMoveTargetLevel(hasBothLevels ? _selectedUnitGrid.Value.Level : null);
         HideCommandMenu();
         RefreshInfoPanel();
         RefreshHighlights();
@@ -1376,9 +1434,13 @@ public partial class BattleSceneController
 
     private bool CanEnterCell(BattleGridKey sourceGrid, BattleGridKey destinationGrid, BattleCellData cell, bool usesLadderBridge = false)
     {
-        _ = destinationGrid;
-
         if (_selectedUnit == null)
+        {
+            return false;
+        }
+
+        if (_restrictAiMeleeAscent && sourceGrid.Level == 0 && destinationGrid.Level == 2 &&
+            IsDefenderPiece(_selectedUnit) && BattleAiSiegePlanner.IsWallMelee(_selectedUnit.TroopType))
         {
             return false;
         }

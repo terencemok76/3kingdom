@@ -111,6 +111,22 @@ public partial class BattleSceneController
 
     private void ExecuteOneAiAction()
     {
+        // Generic pursuit, retreat and gate protection must not use L2 as a shortcut.
+        // Only a planned melee reinforcement can take a defender up the wall.
+        _restrictAiMeleeAscent = _mapData != null &&
+            _mapData.ScenarioDefinition.ScenarioType != BattleScenarioType.FieldBattle;
+        try
+        {
+            ExecuteOneAiActionCore();
+        }
+        finally
+        {
+            _restrictAiMeleeAscent = false;
+        }
+    }
+
+    private void ExecuteOneAiActionCore()
+    {
         if (IsTurnBannerInputLocked())
         {
             return;
@@ -316,7 +332,7 @@ public partial class BattleSceneController
             return true;
         }
 
-        if (TryExecuteAiSiegeBreachAction(candidates))
+        if (TryExecuteAiLadderAssault(candidates) || TryExecuteAiSiegeBreachAction(candidates))
         {
             return true;
         }

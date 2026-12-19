@@ -5,6 +5,7 @@ using ThreeKingdom.Core;
 using ThreeKingdom.Data;
 using ThreeKingdom.Map;
 using ThreeKingdom.UI;
+using WallOrder = ThreeKingdom.Battle.BattleAiSiegePlanner.WallOrder;
 
 namespace AiHarness;
 
@@ -180,6 +181,46 @@ internal static partial class Program
 
     private static void RunBattleAiSiegePlannerTest()
     {
+        Assert(BattleAiSiegePlanner.ShouldRelocateLadder(0, false) &&
+               !BattleAiSiegePlanner.ShouldRelocateLadder(0, true) &&
+               !BattleAiSiegePlanner.ShouldRelocateLadder(1, false),
+            "Move a blocked ladder but retain a friendly foothold", "enemy, ally, open");
+        Assert(BattleAiSiegePlanner.ClimberScore(BattleUnitTypes.TroopInfantry, 3, true) >
+               BattleAiSiegePlanner.ClimberScore(BattleUnitTypes.TroopArcher, 1, true) &&
+               BattleAiSiegePlanner.ClimberScore(BattleUnitTypes.TroopSpearman, 2, true) >
+               BattleAiSiegePlanner.ClimberScore(BattleUnitTypes.TroopInfantry, 3, true),
+            "Prefer melee climbers then shorter routes", "infantry, spearman, archer");
+        Assert(BattleAiSiegePlanner.ClimberScore(BattleUnitTypes.TroopArcher, 1, true) >
+               BattleAiSiegePlanner.ClimberScore(BattleUnitTypes.TroopSpearman, 5, false),
+            "Use an immediate opening before staging a distant unit", "arrival this turn");
+        foreach (var troop in new[] { BattleUnitTypes.TroopArcher, BattleUnitTypes.TroopCrossbow })
+        {
+            Assert(BattleAiSiegePlanner.GetWallOrder(troop, 0, true, false, false) == WallOrder.Ranged &&
+                   BattleAiSiegePlanner.GetWallOrder(troop, 2, false, false, false) == WallOrder.Ranged,
+                "Deploy ranged defenders before contact and maintain firing positions", troop);
+            Assert(BattleAiSiegePlanner.GetWallOrder(troop, 0, false, false, false) == WallOrder.None &&
+                   BattleAiSiegePlanner.GetWallOrder(troop, 0, true, false, true) == WallOrder.None,
+                "Avoid redeployment from outside or during a breach", troop);
+        }
+        foreach (var troop in new[] { BattleUnitTypes.TroopInfantry, BattleUnitTypes.TroopSpearman })
+        {
+            Assert(BattleAiSiegePlanner.GetWallOrder(troop, 0, true, false, false) == WallOrder.None &&
+                   BattleAiSiegePlanner.GetWallOrder(troop, 2, false, false, false) == WallOrder.Return,
+                "Ground enemies alone do not justify melee wall deployment", troop);
+            Assert(BattleAiSiegePlanner.GetWallOrder(troop, 0, true, true, false) == WallOrder.Support &&
+                   BattleAiSiegePlanner.GetWallOrder(troop, 2, false, true, false) == WallOrder.Support &&
+                   BattleAiSiegePlanner.GetWallOrder(troop, 0, true, true, true) == WallOrder.None,
+                "Support wall combat unless the city needs ground defense", troop);
+        }
+        Assert(new[] { BattleUnitTypes.TroopWorker, BattleUnitTypes.TroopCavalry, BattleUnitTypes.TroopRam }
+                .All(t => BattleAiSiegePlanner.GetWallOrder(t, 0, true, true, false) == WallOrder.None),
+            "Wall orders exclude other troops", "worker, cavalry, ram");
+        Assert(BattleAiSiegePlanner.WallPositionScore(true, true, 3, 4) >
+               BattleAiSiegePlanner.WallPositionScore(false, false, 1, 0) &&
+               BattleAiSiegePlanner.WallPositionScore(true, false, 3, 4) >
+               BattleAiSiegePlanner.WallPositionScore(true, true, 3, 4),
+            "Prefer legal shots and avoid blocking gate access", "range, gate");
+
         var type = typeof(BattleSceneController).Assembly.GetType("ThreeKingdom.Battle.BattleAiSiegePlanner")!;
         bool Hold(bool siege, bool defender, bool inside, bool route, bool insideEnemy) =>
             InvokePrivateStatic<bool>(type, "HoldBlockedInnerCityPursuit", siege, defender, inside, route, insideEnemy);

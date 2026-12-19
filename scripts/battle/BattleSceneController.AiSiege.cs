@@ -5,6 +5,7 @@ using System.Linq;
 using static ThreeKingdom.Battle.BattleAiSettings;
 using static ThreeKingdom.Battle.BattleBalanceSettings;
 using static ThreeKingdom.Battle.BattleUnitTypes;
+using WallOrder = ThreeKingdom.Battle.BattleAiSiegePlanner.WallOrder;
 
 namespace ThreeKingdom.Battle;
 
@@ -45,7 +46,8 @@ public partial class BattleSceneController
         if (_mapData == null ||
             ladder.TroopType != TroopLadder ||
             !IsAttackerPiece(ladder) ||
-            _mapData.ScenarioDefinition.ScenarioType == BattleScenarioType.FieldBattle)
+            _mapData.ScenarioDefinition.ScenarioType == BattleScenarioType.FieldBattle ||
+            HasBreachedCityGate())
         {
             return false;
         }
@@ -54,16 +56,20 @@ public partial class BattleSceneController
         _selectedUnitGrid = sourceGrid;
         FocusCameraOnBattleGrid(sourceGrid);
 
-        if (IsAiLadderDeploymentGrid(sourceGrid))
+        var deployed = IsAiLadderDeploymentGrid(sourceGrid);
+        if (deployed)
         {
-            var wallTopCount = GetCarLadderWallTopEndpoints(sourceGrid.Grid).Count();
-            AppendBattleLog(ladder, "AI", BattleFormat(
-                "log.ai.ladder_hold",
-                "Decision: hold ladder at {0}; it supports {1} wall-top access point(s) for friendly climbing teams.",
-                sourceGrid,
-                wallTopCount));
-            MarkUnitActed(ladder);
-            return true;
+            var entries = GetCarLadderWallTopEndpoints(sourceGrid.Grid).Select(ToWallWalkGridKey).ToList();
+            var openings = entries.Count(g => !HasBlockingOccupant(g));
+            var friendly = entries.Any(g => _occupantsByGrid.TryGetValue(g, out var units) &&
+                units.Any(u => IsBattlePiece(u) && u.TeamName == ladder.TeamName));
+            if (!BattleAiSiegePlanner.ShouldRelocateLadder(openings, friendly))
+            {
+                AppendBattleLog(ladder, "AI", BattleFormat("log.ai.ladder_hold",
+                    "Hold ladder at {0} for {1} wall entries.", sourceGrid, entries.Count));
+                MarkUnitActed(ladder);
+                return true;
+            }
         }
 
         var commandIntelligence = GetAiCommandIntelligence(sourceGrid, ladder);
@@ -79,6 +85,7 @@ public partial class BattleSceneController
                 .Select(ToWallWalkGridKey)
                 .ToList();
             var openWallTopCount = wallTopEndpoints.Count(grid => !HasBlockingOccupant(grid));
+            if (openWallTopCount == 0) continue;
             var groundEndpoints = GetCarLadderGroundEndpoints(goal.Grid)
                 .Select(ToGroundGridKey)
                 .ToList();
@@ -92,12 +99,12 @@ public partial class BattleSceneController
                 _occupantsByGrid.TryGetValue(grid, out var occupants) &&
                 occupants.Any(occupant => IsAttackerPiece(occupant) != IsAttackerPiece(ladder)));
             var score = openWallTopCount * 5000 +
-                        nearbyClimberCount * 1000 +
+                        nearbyClimberCount * 1000 -
                         enemyWallDefenderCount * 350 -
                         pathEnergy * 300 -
                         pathSteps * 40 -
                         GetAiThreatScore(goal, ladder) * (50 + commandIntelligence) / 200 +
-                        (openWallTopCount > 0 ? commandIntelligence * 8 : 0);
+                        commandIntelligence * 8;
             plans.Add((goal, destination, score, pathEnergy, pathSteps, openWallTopCount, nearbyClimberCount));
         }
 
@@ -112,8 +119,16 @@ public partial class BattleSceneController
             .FirstOrDefault();
         if (plan == default)
         {
-            return false;
+            if (!deployed) return false;
+            AppendBattleLog(ladder, "AI", BattleFormat("log.ai.ladder_blocked",
+                "All entries blocked. Hold ladder at {0}.", sourceGrid));
+            MarkUnitActed(ladder);
+            return true;
         }
+
+        if (deployed)
+            AppendBattleLog(ladder, "AI", BattleFormat("log.ai.ladder_relocate",
+                "Wall defended at {0}. Relocate ladder toward {1}.", sourceGrid, plan.Goal));
 
         var moveEnergyCost = 0;
         var moveRangeCost = 0;
@@ -169,6 +184,124 @@ public partial class BattleSceneController
 
         return GetCarLadderGroundEndpoints(grid.Grid).Any() &&
                GetCarLadderWallTopEndpoints(grid.Grid).Any();
+    }
+
+    private bool TryExecuteAiLadderAssault(IReadOnlyList<(BattleGridKey Grid, BattleOccupantInfo Occupant)> candidates)
+    {
+        if (_mapData == null || _mapData.ScenarioDefinition.ScenarioType == BattleScenarioType.FieldBattle ||
+            !candidates.Any(c => CanUseCarLadderBridge(c.Occupant)) || HasBreachedCityGate())
+            return false;
+
+        var ladders = GetAllBattlePieces()
+            .Where(e => IsAttackerPiece(e.Occupant) && e.Occupant.TroopType == TroopLadder &&
+                        e.Occupant.Marker != null && IsAiLadderDeploymentGrid(e.Grid))
+            .Select(e => e.Grid).ToList();
+        var entries = ladders.SelectMany(l => GetCarLadderWallTopEndpoints(l.Grid)
+            .Select(g => (Ladder: l, Landing: ToWallWalkGridKey(g)))).ToList();
+        var gates = GetAiGateGrids().ToList();
+        var previousUnit = _selectedUnit;
+        var previousGrid = _selectedUnitGrid;
+        var acted = false;
+        try
+        {
+            // Keep advancing after the ladder moves or is destroyed.
+            foreach (var (source, unit) in candidates.Where(c => c.Grid.Level == 2 && CanUseCarLadderBridge(c.Occupant)))
+            {
+                _selectedUnit = unit;
+                _selectedUnitGrid = source;
+                acted = TryAdvanceOnWall(source, unit, gates, entries.Any(e => e.Landing == source));
+                if (acted) return true;
+            }
+
+            var plans = new List<(BattleGridKey Source, BattleOccupantInfo Unit, BattleGridKey Ladder,
+                BattleGridKey Landing, BattleGridKey Next, int Score)>();
+            foreach (var (ladder, landing) in entries)
+            {
+                if (HasBlockingOccupant(landing)) continue;
+                var approaches = GetCarLadderGroundEndpoints(ladder.Grid).Select(ToGroundGridKey).ToList();
+                // A team already staged at the foot of this ladder gets first use next turn.
+                if (approaches.Any(g => _occupantsByGrid.TryGetValue(g, out var units) &&
+                    units.Any(u => CanUseCarLadderBridge(u) && HasUnitActed(u)))) continue;
+
+                foreach (var (source, unit) in candidates)
+                {
+                    if (source.Level != 0 || !CanUseCarLadderBridge(unit) || IsInsideCityGroundGrid(source.Grid) ||
+                        !approaches.Any(g => GetManhattanDistance(g.Grid, source.Grid) <= 6)) continue;
+                    _selectedUnit = unit;
+                    _selectedUnitGrid = source;
+                    if (!TryGetAiPathEndpointToward(source, unit, landing, out var next, out _, out var steps, ladder))
+                        continue;
+                    plans.Add((source, unit, ladder, landing, next,
+                        BattleAiSiegePlanner.ClimberScore(unit.TroopType, steps, next == landing)));
+                }
+            }
+
+            foreach (var plan in plans.OrderByDescending(p => p.Score))
+            {
+                FocusCameraOnBattleGrid(plan.Source);
+                acted = TryExecuteBattleActionIntent(new BattleActionIntent(BattleActionKind.Move,
+                    plan.Source, plan.Next), plan.Unit);
+                if (!acted) continue;
+                AppendBattleLog(plan.Unit, "AI", BattleFormat("log.ai.ladder_assign",
+                    "Assign {0} to ladder {1}, landing {2}. Move to {3}.",
+                    FormatLogUnit(plan.Unit), plan.Ladder, plan.Landing, plan.Next));
+                return true;
+            }
+            return false;
+        }
+        finally
+        {
+            if (!acted)
+            {
+                _selectedUnit = previousUnit;
+                _selectedUnitGrid = previousGrid;
+            }
+        }
+    }
+
+    private bool TryAdvanceOnWall(BattleGridKey source, BattleOccupantInfo unit,
+        IReadOnlyList<BattleGridKey> gates, bool onLanding)
+    {
+        if (unit.Energy >= NormalAttackEnergyCost && CanUseAttackCommand(unit))
+        {
+            var targets = CalculateAttackableGrids(source, unit)
+                .Where(t => t.Level == 2 && TryGetAiOrdinaryAttackTarget(t, unit.TeamName, out _))
+                .OrderByDescending(t => _occupantsByGrid[t].Any(u => u.TroopType is TroopArcher or TroopCrossbow));
+            foreach (var target in targets)
+            {
+                if (!TryGetAiOrdinaryAttackTarget(target, unit.TeamName, out var enemy)) continue;
+                var score = GetAiOffensiveActionScore(target, unit.TeamName, enemy, GetAttackDamageAgainst(unit, enemy), 0);
+                if (!TryExecuteAiAttack(source, unit, target, score, GetAiDecisionNoise(source, target, 1))) continue;
+                AppendBattleLog(unit, "AI", BattleFormat("log.ai.wall_assault",
+                    "{0} attacks wall defenders at {1}.", FormatLogUnit(unit), target));
+                return true;
+            }
+        }
+
+        foreach (var gate in gates.OrderBy(g => GetManhattanDistance(source.Grid, g.Grid)))
+        {
+            if (HasBlockingOccupant(gate) ||
+                !TryGetAiPathEndpointToward(source, unit, gate, out var next, out _, out _) ||
+                (next.Level != 2 && next != gate)) continue;
+            FocusCameraOnBattleGrid(source);
+            if (!TryExecuteBattleActionIntent(new BattleActionIntent(BattleActionKind.Move, source, next), unit))
+                continue;
+            AppendBattleLog(unit, "AI", BattleFormat("log.ai.wall_gate",
+                "{0} advances to {1} to seize gate {2}.", FormatLogUnit(unit), next, gate));
+            return true;
+        }
+
+        if (!onLanding) return false;
+        foreach (var next in GetOrthogonalNeighbors(source.Grid).Where(IsWallTopGrid).Select(ToWallWalkGridKey))
+        {
+            if (HasBlockingOccupant(next) ||
+                !TryExecuteBattleActionIntent(new BattleActionIntent(BattleActionKind.Move, source, next), unit))
+                continue;
+            AppendBattleLog(unit, "AI", BattleFormat("log.ai.wall_clear",
+                "{0} moves to {1} to clear the ladder landing.", FormatLogUnit(unit), next));
+            return true;
+        }
+        return false;
     }
 
     private bool TryExecuteAiGateControl(IReadOnlyList<(BattleGridKey Grid, BattleOccupantInfo Occupant)> candidates)
@@ -258,7 +391,13 @@ public partial class BattleSceneController
             }
         }
 
-        foreach (var defender in defenderCandidates.Where(candidate => candidate.Grid.Level == 2))
+        if (TryExecuteWallDefense(defenderCandidates, gateGrids))
+        {
+            return true;
+        }
+
+        foreach (var defender in defenderCandidates.Where(candidate => candidate.Grid.Level == 2 &&
+                     !BattleAiSiegePlanner.IsWallMelee(candidate.Occupant.TroopType)))
         {
             var wallTopThreat = gateGrids
                 .Where(gateGrid => GetManhattanDistance(defender.Grid.Grid, gateGrid.Grid) <= 1)
@@ -370,6 +509,125 @@ public partial class BattleSceneController
         return TryExecuteBattleActionIntent(
             new BattleActionIntent(BattleActionKind.Move, protectionMove.Source, protectionMove.Destination),
             protectionMove.Unit);
+    }
+
+    private bool _restrictAiMeleeAscent;
+
+    private bool TryExecuteWallDefense(
+        IReadOnlyList<(BattleGridKey Grid, BattleOccupantInfo Occupant)> defenders,
+        IReadOnlyList<BattleGridKey> gates)
+    {
+        var team = defenders[0].Occupant.TeamName;
+        var enemies = GetAllBattlePieces()
+            .Where(e => IsAttackerPiece(e.Occupant) && !IsHiddenFromSide(e.Occupant, team))
+            .Select(e => e.Grid).ToHashSet();
+        if (enemies.Count == 0) return false;
+
+        var wallEnemy = enemies.Any(g => g.Level == 2);
+        var cityThreat = HasBreachedCityGate() ||
+            enemies.Any(g => g.Level == 0 && IsInsideCityGroundGrid(g.Grid));
+        var posts = new List<BattleGridKey>();
+        for (var y = 0; y < BattleMapData.Height; y++)
+        for (var x = 0; x < BattleMapData.Width; x++)
+        {
+            var grid = new Vector2I(x, y);
+            if (IsWallTopGrid(grid)) posts.Add(ToWallWalkGridKey(grid));
+        }
+
+        var previousUnit = _selectedUnit;
+        var previousGrid = _selectedUnitGrid;
+        var restricted = _restrictAiMeleeAscent;
+        var acted = false;
+        try
+        {
+            // Let melee reinforcements claim scarce adjacent tiles before archers reposition.
+            foreach (var (source, unit) in defenders.OrderByDescending(d =>
+                         wallEnemy && BattleAiSiegePlanner.IsWallMelee(d.Occupant.TroopType)))
+            {
+                var order = BattleAiSiegePlanner.GetWallOrder(unit.TroopType, source.Level,
+                    IsInsideCityGroundGrid(source.Grid) || gates.Contains(source), wallEnemy, cityThreat);
+                if (order == WallOrder.None || !IsAiSafeMovementDestination(source)) continue;
+                _selectedUnit = unit;
+                _selectedUnitGrid = source;
+                _restrictAiMeleeAscent = restricted && order != WallOrder.Support;
+                if (HasAiDirectAttackOpportunity(source, unit))
+                {
+                    if (source.Level == 2)
+                    {
+                        acted = TryExecuteAiAttack(source, unit);
+                        if (acted) return true;
+                    }
+                    continue;
+                }
+
+                var goals = order == WallOrder.Return
+                    ? gates.SelectMany(g => GetOrthogonalNeighbors(g.Grid))
+                        .Where(IsInsideCityGroundGrid).Select(ToGroundGridKey).Distinct()
+                    : posts.AsEnumerable();
+                var ranked = goals.Where(g => IsAiSafeMovementDestination(g) &&
+                        (g == source || !HasBlockingOccupant(g)))
+                    .Select(g =>
+                    {
+                        var target = order == WallOrder.Return ? default : CalculateAttackableGrids(g, unit)
+                            .Where(t => enemies.Contains(t) && (order != WallOrder.Support || t.Level == 2) &&
+                                TryGetAiOrdinaryAttackTarget(t, team, out _))
+                            .OrderByDescending(t => t.Level).FirstOrDefault();
+                        var distance = order == WallOrder.Return ? 0 :
+                            enemies.Min(e => GetManhattanDistance(g.Grid, e.Grid));
+                        var score = BattleAiSiegePlanner.WallPositionScore(target != default,
+                            IsGateGrid(g.Grid), distance, GetManhattanDistance(source.Grid, g.Grid));
+                        return (Goal: g, Target: target, Score: score);
+                    })
+                    .Where(p => order != WallOrder.Support || p.Target != default)
+                    .OrderByDescending(p => p.Score);
+
+                foreach (var plan in ranked)
+                {
+                    if (plan.Goal == source) break;
+                    if (!TryGetAiPathEndpointToward(source, unit, plan.Goal, out var next, out var cost, out _) ||
+                        (source.Level == 2 && next.Level == 0 && order != WallOrder.Return))
+                        continue;
+                    FocusCameraOnBattleGrid(source);
+                    if (next == plan.Goal && plan.Target != default &&
+                        unit.Energy >= cost + NormalAttackEnergyCost && CanUseAttackCommand(unit))
+                    {
+                        acted = TryExecuteAiMoveAndAttack(source, unit, next, plan.Target, plan.Score, 0);
+                    }
+                    else
+                    {
+                        acted = TryExecuteBattleActionIntent(new BattleActionIntent(BattleActionKind.Move,
+                            source, next), unit);
+                    }
+                    if (!acted) continue;
+                    var message = order switch
+                    {
+                        WallOrder.Support => BattleFormat("log.ai.wall_support", "Wall defense: {0} moves to {1} to engage {2} on the wall.", FormatLogUnit(unit), next, plan.Target),
+                        WallOrder.Return => BattleFormat("log.ai.wall_return", "Wall clear: {0} descends via {1} to defend the city.", FormatLogUnit(unit), next),
+                        _ => BattleFormat("log.ai.wall_ranged", "Wall defense: {0} moves to {1} toward firing position {2}.", FormatLogUnit(unit), next, plan.Goal)
+                    };
+                    AppendBattleLog(unit, "AI", message);
+                    return true;
+                }
+
+                if (source.Level == 2 && order == WallOrder.Ranged && CanUseGuard(unit) &&
+                    TryExecuteBattleActionIntent(new BattleActionIntent(BattleActionKind.Guard, source, source), unit))
+                {
+                    acted = true;
+                    AppendBattleLog(unit, "AI", BattleFormat("log.ai.wall_hold", "Wall defense: {0} holds firing position {1}.", FormatLogUnit(unit), source));
+                    return true;
+                }
+            }
+            return false;
+        }
+        finally
+        {
+            _restrictAiMeleeAscent = restricted;
+            if (!acted)
+            {
+                _selectedUnit = previousUnit;
+                _selectedUnitGrid = previousGrid;
+            }
+        }
     }
 
     private IEnumerable<BattleGridKey> GetAiGateGrids()
