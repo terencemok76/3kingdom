@@ -744,7 +744,19 @@ internal static partial class Program
         });
         turn.ResolvePendingCommands(resolver);
         Assert(move.Success && city.Parts == 1 && depot.Parts == 2, "Move parts alone", $"stock={city.Parts}/{depot.Parts}");
+        var activity = EconomyActivity.Capture(city, 2);
         var report = turn.ApplyMonthlyEconomy().PlayerCityEconomyReports.Single(r => r.CityId == 1);
+        var locale = new LocalizationService();
+        locale.LoadFromFileSystem(GetLocalizationDirectoryPath());
+        var columns = EconomyHeader(locale, GameLanguage.English).Split(',')
+            .Skip(locale.TForLanguage(GameLanguage.English, "csv.scenario_economy.header").Split(',').Length);
+        var values = columns.Zip(activity.Fields(city, 0, true, 0)).ToDictionary(pair => pair.First, pair => pair.Second);
+        Assert(values["Parts produced"] is 3 && values["Parts used"] is 3 && values["Parts change"] is 1 &&
+            values["Parts scheduled outbound"] is 2 && values["Wood used"] is 12 && values["Metal used"] is 5 &&
+            values["Workshop parts bought"] is 4 && values["Workshop parts sold"] is 1 &&
+            (int)values["Net trade income"] == city.Gold - 2000 &&
+            EconomyActivity.Capture(city, 0) is { Produced: 0, Used: 0, Trades.Length: 0 },
+            "Economy CSV retains parts activity across settlement exactly once", $"net={values["Net trade income"]}");
         Assert(report.PartsProduced == 3 && report.PartsUsed == 3 && report.PartsAmount == 1 &&
             report.Trades.Count(t => t.Product == MarketProductType.Parts) == 2 && city.PartsProducedThisMonth + city.PartsUsedThisMonth == 0,
             "Parts activity recorded once alongside trades", $"trades={report.Trades.Count}");

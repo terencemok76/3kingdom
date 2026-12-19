@@ -1,4 +1,6 @@
 {
+    "csv.scenario_economy.activity": {"zhHant":"期初市場等級,期初商人到訪,市場等級,市場進度,期末商人到訪,機件庫存,機件進度,機件淨變化,機件加工量,組裝耗用機件,排定運出機件,木材採集量,金屬採集量,石材採集量,木材耗用量,金屬耗用量,石材耗用量,內政支出,買入筆數,賣出筆數,買入支出,賣出收入,交易淨收入","en":"Opening market level,Opening merchant present,Market level,Market progress,Closing merchant present,Parts stock,Parts progress,Parts change,Parts produced,Parts used,Parts scheduled outbound,Wood gathered,Metal gathered,Stone gathered,Wood used,Metal used,Stone used,Domestic spending,Purchases,Sales,Purchase cost,Sales revenue,Net trade income"},
+    "csv.scenario_economy.product": {"zhHant":"{0}買入量,{0}賣出量,{0}買入支出,{0}賣出收入,{0}期末買價,{0}期末賣價,{0}期末商人庫存","en":"{0} bought,{0} sold,{0} cost,{0} revenue,{0} closing buy price,{0} closing sell price,{0} closing merchant stock"},
     "ui.prototype_battle": {"zhHant": "戰鬥", "en": "Battle"},
     "ui.choose_battle_mode": {"zhHant": "選擇戰場模式", "en": "Choose Battle Mode"},
     "ui.prototype_northeast_siege": {"zhHant": "東北攻城戰", "en": "NE Siege Assault"},

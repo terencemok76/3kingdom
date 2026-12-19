@@ -5,6 +5,61 @@ namespace AiHarness;
 
 internal static partial class Program
 {
+    private static readonly MarketProductType[] EconomyProducts = Enum.GetValues<MarketProductType>();
+
+    private static string EconomyHeader(LocalizationService locale, GameLanguage language)
+    {
+        var groups = new List<string> { locale.TForLanguage(language, "csv.scenario_economy.header"),
+            locale.TForLanguage(language, "csv.scenario_economy.activity") };
+        foreach (var product in EconomyProducts)
+            groups.Add(locale.FormatForLanguage(language, "csv.scenario_economy.product",
+                locale.TForLanguage(language, $"product.{product.ToString().ToLowerInvariant()}")));
+        return string.Join(",", groups);
+    }
+
+    private static string EconomyCsvField(object value)
+    {
+        var text = Convert.ToString(value, System.Globalization.CultureInfo.InvariantCulture) ?? "";
+        return text.IndexOfAny([',', '"', '\r', '\n']) < 0 ? text : "\"" + text.Replace("\"", "\"\"") + "\"";
+    }
+
+    // Capture flows before monthly settlement replaces the city ledger and clears trade and parts counters.
+    private sealed record EconomyActivity(int Produced, int Used, int Scheduled, CityEconomyMonth Ledger, MarketTrade[] Trades)
+    {
+        public static EconomyActivity Capture(CityData city, int scheduled) =>
+            new(city.PartsProducedThisMonth, city.PartsUsedThisMonth, scheduled,
+                city.EconomyMonth ?? new CityEconomyMonth(), city.PendingMarketTrades.ToArray());
+
+        public int Spending => Trades.Where(t => !t.Sold).Sum(t => t.Gold);
+        public int Revenue => Trades.Where(t => t.Sold).Sum(t => t.Gold);
+
+        public object[] Fields(CityData city, int openingLevel, bool merchant, int openingParts)
+        {
+            var sales = Trades.Count(t => t.Sold);
+            var fields = new List<object>
+            {
+                openingLevel, merchant ? 1 : 0, city.MarketLevel, city.MarketProgress, city.HasMerchant ? 1 : 0,
+                city.Parts, city.PartsProgress, city.Parts - openingParts, Produced, Used, Scheduled,
+                Ledger.WoodProduced, Ledger.MetalProduced, Ledger.StoneProduced,
+                Ledger.WoodUsed, Ledger.MetalUsed, Ledger.StoneUsed, Ledger.GoldSpent,
+                Trades.Length - sales, sales, Spending, Revenue, Revenue - Spending
+            };
+            foreach (var product in EconomyProducts)
+            {
+                var buys = Trades.Where(t => t.Product == product && !t.Sold);
+                var sells = Trades.Where(t => t.Product == product && t.Sold);
+                fields.AddRange([buys.Sum(t => t.Quantity), sells.Sum(t => t.Quantity),
+                    buys.Sum(t => t.Gold), sells.Sum(t => t.Gold)]);
+                if (city.HasMerchant)
+                    fields.AddRange([MarketRules.GetDisplayBuyUnitPrice(city, product),
+                        MarketRules.GetDisplaySellUnitPrice(city, product), MarketRules.GetDisplayMerchantStock(city, product)]);
+                else
+                    fields.AddRange(["", "", ""]);
+            }
+            return fields.ToArray();
+        }
+    }
+
     private static void RunScenarioEconomy()
     {
         var data = Directory.GetParent(GetLocalizationDirectoryPath())!.FullName;
@@ -37,7 +92,16 @@ internal static partial class Program
         var output = scratch.CreateSubdirectory("phase5-economy");
         var path = Path.Combine(output.FullName, $"story1-{DateTime.UtcNow:yyyyMMdd-HHmmss-fff}-{Environment.ProcessId}.csv");
         using var csv = new StreamWriter(path, false, new System.Text.UTF8Encoding(true));
-        csv.WriteLine(locale.TForLanguage(GameLanguage.TraditionalChinese, "csv.scenario_economy.header"));
+        var header = EconomyHeader(locale, GameLanguage.TraditionalChinese);
+        var width = header.Split(',').Length;
+        csv.WriteLine(header);
+        foreach (var language in Enum.GetValues<GameLanguage>())
+        {
+            var columns = EconomyHeader(locale, language).Split(',');
+            Assert(columns.Length == width && columns.Distinct().Count() == width &&
+                columns.All(c => !string.IsNullOrWhiteSpace(c) && !c.StartsWith("product.")),
+                "Economy CSV unique localized columns", $"{language} columns={columns.Length}");
+        }
         var valid = true;
         var attacks = 0;
         var searches = 0;
@@ -69,11 +133,14 @@ internal static partial class Program
         var preparedAttacks = 0;
         var workshop = ConstructionRules.GetResourceCost(ConstructionProjectType.SiegeWorkshop);
         var granary = ConstructionRules.GetResourceCost(ConstructionProjectType.Granary);
-        var previous = world.Cities.ToDictionary(c => c.Id, c => (c.Gold, c.Food, c.OwnerFactionId));
         for (var step = 0; step <= 60; step++)
         {
+            var previous = world.Cities.ToDictionary(c => c.Id,
+                c => (c.Gold, c.Food, c.OwnerFactionId, c.Parts, c.MarketLevel, c.HasMerchant));
+            var scheduled = new Dictionary<int, int>();
             var moves = new HashSet<int>();
             var offensives = new HashSet<int>();
+            Dictionary<int, EconomyActivity> activity;
             if (step > 0)
             {
                 foreach (var faction in world.Factions.ToList())
@@ -110,6 +177,7 @@ internal static partial class Program
                     if (order.Type == CommandType.Move && !order.IsTraveling)
                     {
                         moves.Add(order.SourceCityId);
+                        scheduled[order.SourceCityId] = scheduled.GetValueOrDefault(order.SourceCityId) + order.PartsToSend;
                         partsDispatched += order.PartsToSend;
                     }
                 }
@@ -118,18 +186,19 @@ internal static partial class Program
                 searches += world.PendingCommands.Count(c => c.Type == CommandType.Search);
                 foreach (var job in world.InternalAffairsSchedules.Where(s => s.ConstructionProjectType == ConstructionProjectType.Market))
                     marketsStarted.Add(job.CityId);
-                foreach (var city in world.Cities.Where(c => c.OwnerFactionId > 0))
-                {
-                    foreach (var trade in city.PendingMarketTrades)
-                        tradesByProduct[trade.Product] = tradesByProduct.GetValueOrDefault(trade.Product) + 1;
-                    if (city.MarketLevel == 0 || !city.HasMerchant) continue;
-                    marketMonths++;
-                    marketTrades += city.PendingMarketTrades.Count;
-                    foreach (var trade in city.PendingMarketTrades)
-                        if (trade.Sold) marketRevenue += trade.Gold;
-                        else marketSpending += trade.Gold;
-                }
                 turn.ResolvePendingCommands(resolver);
+                activity = world.Cities.ToDictionary(c => c.Id, c => EconomyActivity.Capture(c, scheduled.GetValueOrDefault(c.Id)));
+                foreach (var (id, month) in activity)
+                {
+                    foreach (var trade in month.Trades)
+                        tradesByProduct[trade.Product] = tradesByProduct.GetValueOrDefault(trade.Product) + 1;
+                    var opening = previous[id];
+                    if (opening.OwnerFactionId <= 0 || opening.MarketLevel == 0 || !opening.HasMerchant) continue;
+                    marketMonths++;
+                    marketTrades += month.Trades.Length;
+                    marketRevenue += month.Revenue;
+                    marketSpending += month.Spending;
+                }
                 foreach (var city in world.Cities.Where(c => c.MarketLevel > 0)) marketsBuilt.Add(city.Id);
                 joined += offers.Count(c => world.GetFaction(c.ActorFactionId)?.OfficerIds.Contains(c.TargetOfficerId) == true);
                 turn.AdvanceMonth();
@@ -137,6 +206,8 @@ internal static partial class Program
                 allianceMonths += world.DiplomacyRelations.Count(r => r.Status == DiplomacyStatusType.Alliance && r.RemainingMonths > 0);
                 truceMonths += world.DiplomacyRelations.Count(r => r.Status == DiplomacyStatusType.Truce && r.RemainingMonths > 0);
             }
+            else
+                activity = world.Cities.ToDictionary(c => c.Id, _ => new EconomyActivity(0, 0, 0, new CityEconomyMonth(), []));
             var surrenders = world.Factions.Count(f => f.SurrenderedToFactionId > 0);
             foreach (var c in world.Cities)
             {
@@ -144,7 +215,7 @@ internal static partial class Program
                 if (start.OwnerFactionId != c.OwnerFactionId) changes++;
                 var name = world.GetFaction(c.OwnerFactionId)?.NameZhHant ??
                     locale.TForLanguage(GameLanguage.TraditionalChinese, "ui.strategic_map.relation.unclaimed");
-                csv.WriteLine(string.Join(",", step, world.Year, world.Month, c.Id, c.NameZhHant, c.OwnerFactionId, name,
+                object[] row = [step, world.Year, world.Month, c.Id, c.NameZhHant, c.OwnerFactionId, name,
                     c.Gold, c.Food, c.Troops, c.Horses, c.Wood, c.Metal, c.Stone, c.Farm, c.Commercial, c.Defense, c.DisasterPrevention,
                     c.GranaryLevel, c.HorseStableLevel, c.ResourceDepotLevel, c.HorsePastureLevel, c.SiegeWorkshopLevel, c.BowWorkshopLevel,
                     c.GranaryHealth, c.HorseStableHealth, c.ResourceDepotHealth, c.Gold - start.Gold, c.Food - start.Food, c.CurrentMonthlyEventType,
@@ -152,8 +223,10 @@ internal static partial class Program
                     c.SiegeWorkshopProgress, c.GranaryProgress,
                     string.Join("+", world.InternalAffairsSchedules.Where(s => s.CityId == c.Id && s.State == InternalAffairsScheduleState.Active &&
                         s.JobType == InternalAffairsJobType.Construction).Select(s => s.ConstructionProjectType)),
-                    surrenders, moves.Contains(c.Id) ? 1 : 0, offensives.Contains(c.Id) ? 1 : 0, c.OfficerIds.Count));
-                previous[c.Id] = (c.Gold, c.Food, c.OwnerFactionId);
+                    surrenders, moves.Contains(c.Id) ? 1 : 0, offensives.Contains(c.Id) ? 1 : 0, c.OfficerIds.Count,
+                    .. activity[c.Id].Fields(c, start.MarketLevel, start.HasMerchant, start.Parts)];
+                if (row.Length != width) throw new InvalidDataException($"Economy CSV expected {width} fields, got {row.Length}");
+                csv.WriteLine(string.Join(",", row.Select(EconomyCsvField)));
                 valid &= c.Gold >= 0 && c.Troops >= 0 && Enum.GetValues<MarketProductType>().All(p =>
                     MarketRules.GetAmount(c, p) >= 0 && (step == 0 || MarketRules.GetAmount(c, p) <= MarketRules.GetCapacity(c, p)));
             }
