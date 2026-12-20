@@ -52,7 +52,7 @@ size_flags_vertical = 3
 theme_override_constants/separation = 16
 
 [node name="MainMenuSpacerTop" type="Control" parent="Root/CenterContainer/MenuPanel/MenuRoot/MainMenuPanel"]
-custom_minimum_size = Vector2(0, 56)
+custom_minimum_size = Vector2(0, 20)
 layout_mode = 2
 
 [node name="StartGameButton" type="Button" parent="Root/CenterContainer/MenuPanel/MenuRoot/MainMenuPanel"]
@@ -76,6 +76,13 @@ size_flags_horizontal = 3
 focus_mode = 0
 text = "Battle Prototype"
 
+[node name="GalleryButton" type="Button" parent="Root/CenterContainer/MenuPanel/MenuRoot/MainMenuPanel"]
+custom_minimum_size = Vector2(0, 54)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+text = "Officer Gallery"
+
 [node name="OptionButton" type="Button" parent="Root/CenterContainer/MenuPanel/MenuRoot/MainMenuPanel"]
 custom_minimum_size = Vector2(0, 54)
 layout_mode = 2
@@ -84,7 +91,7 @@ focus_mode = 0
 text = "Option"
 
 [node name="MainMenuSpacerBottom" type="Control" parent="Root/CenterContainer/MenuPanel/MenuRoot/MainMenuPanel"]
-custom_minimum_size = Vector2(0, 56)
+custom_minimum_size = Vector2(0, 20)
 layout_mode = 2
 size_flags_vertical = 3
 

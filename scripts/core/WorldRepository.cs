@@ -470,6 +470,13 @@ public class WorldRepository
             : Path.GetFullPath(path);
     }
 
+    internal static IReadOnlyList<OfficerData> LoadGalleryRoster()
+    {
+        var raw = FileAccess.GetFileAsString(DefaultOfficerDataPath);
+        return JsonSerializer.Deserialize<OfficerDatasetDocument>(raw, JsonOptions)?.Characters
+            ?? new List<OfficerData>();
+    }
+
     private static void LoadOfficerData(WorldState world, string scenarioPath)
     {
         var officerDataPath = ResolveOfficerDataPath(world, scenarioPath);

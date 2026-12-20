@@ -125,6 +125,9 @@ public partial class GameStartMenuController : CanvasLayer
         _loadGameButton = GetNodeOrNull<Button>("Root/CenterContainer/MenuPanel/MenuRoot/MainMenuPanel/LoadGameButton");
         _battlePrototypeButton = GetNodeOrNull<Button>("Root/CenterContainer/MenuPanel/MenuRoot/MainMenuPanel/BattlePrototypeButton");
         _optionButton = GetNodeOrNull<Button>("Root/CenterContainer/MenuPanel/MenuRoot/MainMenuPanel/OptionButton");
+        _galleryButton = GetNode<Button>("Root/CenterContainer/MenuPanel/MenuRoot/MainMenuPanel/GalleryButton");
+        _galleryButton.Pressed += OpenGallery;
+        ApplyButtonTheme(_galleryButton);
         _battlePrototypeDialogBackdrop = GetNodeOrNull<ColorRect>("Root/BattlePrototypeDialogBackdrop");
         _battlePrototypeDialogCenter = GetNodeOrNull<CenterContainer>("Root/BattlePrototypeDialogCenter");
         _battlePrototypeDialogTitleLabel = GetNodeOrNull<Label>("Root/BattlePrototypeDialogCenter/BattlePrototypeDialogPanel/BattlePrototypeDialogRoot/BattlePrototypeDialogTitleLabel");
@@ -554,6 +557,7 @@ public partial class GameStartMenuController : CanvasLayer
             _loadGameButton.Text = _localization.T("ui.load_game");
         }
 
+        _galleryButton.Text = _localization.T("ui.gallery");
         if (_battlePrototypeButton != null)
             _battlePrototypeButton.Text = _localization.T("ui.prototype_battle");
         if (_battlePrototypeDialogTitleLabel != null)
@@ -1129,6 +1133,7 @@ public partial class GameStartMenuController : CanvasLayer
 
     private void SetVisibleScreen(MenuScreen screen)
     {
+        CloseGallery();
         HideOptionDialog();
         HideBattlePrototypeDialog();
 

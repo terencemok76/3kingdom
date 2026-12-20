@@ -31,9 +31,19 @@
     "zhHant": "返回",
     "en": "Back"
   },
+  "ui.gallery": {"zhHant":"武將圖鑑","en":"Officer Gallery"},
+  "ui.gallery.search": {"zhHant":"搜尋姓名、編號或外觀","en":"Search by name or ID"},
+  "ui.gallery.hide": {"zhHant":"隱藏姓名","en":"Hide names"},
+  "ui.gallery.shuffle": {"zhHant":"隨機排列","en":"Shuffle"},
+  "ui.gallery.sort": {"zhHant":"依編號排列","en":"Sort by ID"},
+  "ui.gallery.reveal": {"zhHant":"揭曉武將","en":"Reveal officer"},
+  "ui.gallery.empty": {"zhHant":"找不到符合的武將","en":"No officers found"},
+  "ui.gallery.previous": {"zhHant":"上一位","en":"Previous"},
+  "ui.gallery.next": {"zhHant":"下一位","en":"Next"},
+  "ui.gallery.all": {"zhHant":"全部武將","en":"All officers"},
   "ui.main_menu_hint": {
-    "zhHant": "請選擇開始新遊戲，或讀取既有存檔。",
-    "en": "Choose a new game or load an existing save."
+    "zhHant": "選擇遊戲模式、瀏覽武將圖鑑或調整選項。",
+    "en": "Choose a game mode, browse officers or adjust settings."
   },
   "ui.select_story_hint": {
     "zhHant": "先選擇劇本，再進入君主選擇。",

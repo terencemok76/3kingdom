@@ -161,7 +161,6 @@ layout_mode = 2
 custom_minimum_size = Vector2(128, 160)
 expand_mode = 1
 stretch_mode = 5
-modulate = Color(0.7, 0.7, 0.75, 1)
 
 [node name="PortraitPlaceholder" type="Label" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot/OfficerDetailRoot/PortraitPanel/PortraitCenter/PortraitStack"]
 layout_mode = 2
