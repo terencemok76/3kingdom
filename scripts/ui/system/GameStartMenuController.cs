@@ -11,18 +11,6 @@ namespace ThreeKingdom.UI;
 
 public partial class GameStartMenuController : CanvasLayer
 {
-    private static readonly (string SheetPath, string MappingPath)[] PortraitSources =
-    {
-        ("res://assets/portrait/team1.png", "res://data/person/person_image_1.json"),
-        ("res://assets/portrait/team2.png", "res://data/person/person_image_2.json"),
-        ("res://assets/portrait/team3.png", "res://data/person/person_image_3.json"),
-        ("res://assets/portrait/team4.png", "res://data/person/person_image_4.json"),
-        ("res://assets/portrait/team5.png", "res://data/person/person_image_5.json"),
-        ("res://assets/portrait/team6.png", "res://data/person/person_image_6.json"),
-        ("res://assets/portrait/team7.png", "res://data/person/person_image_7.json"),
-        ("res://assets/portrait/team8.png", "res://data/person/person_image_8.json"),
-        ("res://assets/portrait/team9.png", "res://data/person/person_image_9.json")
-    };
 
     public sealed record ScenarioEntry(string Path);
 
@@ -1415,7 +1403,7 @@ public partial class GameStartMenuController : CanvasLayer
     private void LoadPortraitData()
     {
         _portraitTextures.Clear();
-        foreach (var portraitSource in PortraitSources)
+        foreach (var portraitSource in OfficerPortraitSheets.All())
         {
             var portraitSheetTexture = ResourceLoader.Load<Texture2D>(portraitSource.SheetPath);
             if (portraitSheetTexture == null || !FileAccess.FileExists(portraitSource.MappingPath))

@@ -998,7 +998,7 @@ public partial class HudController : CanvasLayer
     private void LoadPortraitData()
     {
         _officerPortraitTextures.Clear();
-        foreach (var portraitSource in PortraitSources)
+        foreach (var portraitSource in OfficerPortraitSheets.All())
         {
             var portraitSheetTexture = ResourceLoader.Load<Texture2D>(portraitSource.SheetPath);
             if (portraitSheetTexture == null || !FileAccess.FileExists(portraitSource.MappingPath))

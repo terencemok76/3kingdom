@@ -30,6 +30,8 @@ public partial class BattleSceneController
             {
                 _selectedUnit = worker;
                 _selectedUnitGrid = source;
+                acted = TryStageGateRepair(source, worker);
+                if (acted) return true;
                 foreach (var job in GetSiegeJobs(source, worker)
                              .OrderByDescending(j => j.Priority - GetManhattanDistance(source.Grid, j.Target) * 80))
                 {
@@ -39,6 +41,7 @@ public partial class BattleSceneController
                     if (!IsWorkTargetForAction(worker, job.Target, cell, action) ||
                         worker.Energy < GetWorkEnergyCost(worker, cell, action)) continue;
 
+                    var previousHealth = cell.StructureHealth;
                     var target = ToGroundGridKey(job.Target);
                     var adjacent = GetManhattanDistance(source.Grid, job.Target) == 1;
                     if (!adjacent && !TryGetSiegeWorkApproach(source, worker, job.Target, out target)) continue;
@@ -49,6 +52,12 @@ public partial class BattleSceneController
                         UseWoodFenceWork: adjacent && fence), worker);
                     if (!acted) continue;
 
+                    if (adjacent && job.Work == SiegeWork.Gate)
+                    {
+                        AppendBattleLog(worker, "AI", BattleFormat("log.ai.gate_restored",
+                            "Gate {0} repaired from {1} to {2} HP.", target, previousHealth, cell.StructureHealth));
+                        return true;
+                    }
                     var purpose = job.Work switch
                     {
                         SiegeWork.Gate => BattleText("log.ai.engineer_gate", "repair gate"),
@@ -85,6 +94,117 @@ public partial class BattleSceneController
                     _selectedUnitGrid = previousGrid;
                 }
             }
+        }
+        return false;
+    }
+
+    private bool TryProtectGateRepairs(IReadOnlyList<(BattleGridKey Grid, BattleOccupantInfo Occupant)> candidates)
+    {
+        if (_mapData == null || _mapData.ScenarioDefinition.ScenarioType == BattleScenarioType.FieldBattle ||
+            !candidates.Any(c => IsDefenderPiece(c.Occupant))) return false;
+        var available = candidates.Where(c => IsDefenderPiece(c.Occupant) && c.Grid.Level == 0 &&
+            c.Occupant.Category == CategoryUnit && !c.Occupant.HasAttackedThisTurn &&
+            string.IsNullOrEmpty(GetCampaignTeam(c.Occupant)?.CooperationObjective)).ToList();
+        if (available.Count == 0) return false;
+        var rams = GetAllBattlePieces().Where(e => IsAttackerPiece(e.Occupant) &&
+            e.Occupant.TroopType == TroopRam && !IsHiddenFromSide(e.Occupant, available[0].Occupant.TeamName))
+            .Select(e => e.Grid.Grid).ToList();
+        if (rams.Count == 0) return false;
+        var gates = GetAiGateGrids().Where(g => !HasAttackerGateController(g) &&
+            !_mapData.GetCell(g.X, g.Y).IsBroken && !_mapData.GetCell(g.X, g.Y).IsGateOpen).ToList();
+
+        foreach (var (work, engineer) in available.Where(c => c.Occupant.TroopType == TroopWorker &&
+                     IsInsideCityGroundGrid(c.Grid.Grid) && IsAiSafeMovementDestination(c.Grid)))
+        {
+            if (!gates.Any(g => BattleAiSiegePlanner.NeedsGateAid(_mapData.GetCell(g.X, g.Y).StructureHealth,
+                    RamStructureDamage, rams.Min(r => GetManhattanDistance(g.Grid, r)),
+                    GetManhattanDistance(work.Grid, g.Grid)))) continue;
+            // A ready worker gets the full repair before anyone spends an emergency action.
+            if (!IsMessed(engineer)) return false;
+            foreach (var (source, helper) in available.Where(c => c.Occupant.TeamName == engineer.TeamName &&
+                         CanUseMentalStrategy(c.Occupant) && !IsAiVulnerable(c.Occupant))
+                         .OrderBy(c => HasAiDirectAttackOpportunity(c.Grid, c.Occupant))
+                         .ThenBy(c => GetManhattanDistance(c.Grid.Grid, work.Grid)))
+            {
+                if (!CanApplyCalmStrategy(helper, engineer) || !CalculateMentalStrategyTargetGrids(source, helper).Contains(work) ||
+                    !TryExecuteBattleActionIntent(new BattleActionIntent(BattleActionKind.MentalStrategy, source, work), helper))
+                    continue;
+                AppendBattleLog(helper, "AI", BattleFormat("log.ai.gate_calm",
+                    "{0} calms the engineer at {1} to keep gate repairs going.", FormatLogUnit(helper), work));
+                return true;
+            }
+        }
+
+        foreach (var (source, unit) in available.Where(c => BattleBridgeSystem.CanEmergencyRepair(c.Occupant) &&
+                     !IsAiVulnerable(c.Occupant) && IsAiSafeMovementDestination(c.Grid)))
+        {
+            foreach (var gate in gates.Where(g => GetManhattanDistance(g.Grid, source.Grid) == 1))
+            {
+                var cell = _mapData.GetCell(gate.X, gate.Y);
+                var hp = cell.StructureHealth;
+                if (!BattleAiSiegePlanner.NeedsEmergencyPatch(hp, RamStructureDamage,
+                        rams.Min(r => GetManhattanDistance(r, gate.Grid))) ||
+                    !GetAiGateRepairPlans(source, unit).Any(p => p.TargetGrid == gate) ||
+                    !TryExecuteBattleActionIntent(new BattleActionIntent(BattleActionKind.Work, source, gate), unit)) continue;
+                AppendBattleLog(unit, "AI", BattleFormat("log.ai.gate_backup",
+                    "{0} makes an emergency repair at {1}, restoring {2} HP.", FormatLogUnit(unit), gate, cell.StructureHealth - hp));
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private bool TryStageGateRepair(BattleGridKey source, BattleOccupantInfo worker)
+    {
+        if (_mapData == null || !IsDefenderPiece(worker) || !IsInsideCityGroundGrid(source.Grid) ||
+            !string.IsNullOrEmpty(GetCampaignTeam(worker)?.CooperationObjective)) return false;
+        var gates = GetAiGateGrids().ToList();
+        // Damaged gates use the normal work action, including its cost and repair limits.
+        if (gates.Count == 0 || gates.Any(g => _mapData.GetCell(g.X, g.Y).StructureHealth <
+                _mapData.GetCell(g.X, g.Y).StructureMaxHealth)) return false;
+        var pieces = GetAllBattlePieces().ToList();
+        var rams = pieces.Where(e => IsAttackerPiece(e.Occupant) && e.Occupant.TroopType == TroopRam &&
+            !IsHiddenFromSide(e.Occupant, worker.TeamName)).Select(e => e.Grid.Grid).ToList();
+        if (rams.Count == 0) return false;
+        var stations = gates.SelectMany(g => GetOrthogonalNeighbors(g.Grid)).Where(IsInsideCityGroundGrid)
+            .Select(ToGroundGridKey).Where(IsAiSafeMovementDestination).ToList();
+        var reserved = pieces.Any(e => e.Grid != source && stations.Contains(e.Grid) &&
+            e.Occupant.TeamName == worker.TeamName && e.Occupant.TroopType == TroopWorker);
+        foreach (var gate in gates.OrderBy(g => GetManhattanDistance(source.Grid, g.Grid) == 1 ? 0 :
+                     stations.Any(s => GetManhattanDistance(s.Grid, g.Grid) == 1 && !HasBlockingOccupant(s)) ? 1 : 2)
+                     .ThenBy(g => GetManhattanDistance(source.Grid, g.Grid)))
+        {
+            var cell = _mapData.GetCell(gate.X, gate.Y);
+            var station = stations.FirstOrDefault(g => GetManhattanDistance(g.Grid, gate.Grid) == 1);
+            if (station == default ||
+                !BattleAiEngineeringPlanner.StageGateRepair(!cell.IsGateOpen && !cell.IsBroken,
+                    rams.Min(r => GetManhattanDistance(r, gate.Grid)), !IsExposedEngineerPosition(station, worker), reserved))
+                continue;
+            // The inner doorway is often occupied until the melee guard
+            // responds to a ladder. Approach from the courtyard in advance.
+            var goal = station;
+            if (source != station && HasBlockingOccupant(station))
+            {
+                goal = GetOrthogonalNeighbors(station.Grid).Where(IsInsideCityGroundGrid)
+                    .Select(ToGroundGridKey).Where(g => !stations.Contains(g) && IsAiSafeMovementDestination(g) &&
+                        (g == source || !HasBlockingOccupant(g)) && !IsExposedEngineerPosition(g, worker))
+                    .OrderByDescending(g => g.Grid == station.Grid + (station.Grid - gate.Grid))
+                    .ThenBy(g => GetManhattanDistance(source.Grid, g.Grid)).FirstOrDefault();
+                if (goal == default) continue;
+            }
+            if (source == goal)
+            {
+                MarkUnitActed(worker);
+                AppendBattleLog(worker, "AI", BattleFormat("log.ai.gate_ready",
+                    "Ram approaching. Stay at {0} for repairs to gate {1}.", source, gate));
+                return true;
+            }
+            if (!TryGetAiPathEndpointToward(source, worker, goal, out var next, out _, out _) ||
+                next.Level != 0 || !IsInsideCityGroundGrid(next.Grid) || IsExposedEngineerPosition(next, worker) ||
+                !TryExecuteBattleActionIntent(new BattleActionIntent(BattleActionKind.Move, source, next), worker)) continue;
+            AppendBattleLog(worker, "AI", BattleFormat("log.ai.gate_stage",
+                "Ram approaching gate {0}. Move to {1} toward repair station {2}.", gate, next, station));
+            return true;
         }
         return false;
     }

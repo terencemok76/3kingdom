@@ -6,6 +6,9 @@ namespace ThreeKingdom.Battle;
 // Scores engineering decisions from scene-provided facts without accessing nodes.
 internal static class BattleAiEngineeringPlanner
 {
+    internal static bool StageGateRepair(bool intactClosed, int ramDistance, bool covered, bool reserved) =>
+        intactClosed && ramDistance <= 5 && covered && !reserved;
+
     internal static bool CanBarricadeGate(bool threatened, bool supported, int openApproaches,
         bool cutsFriendlyAccess) =>
         threatened && supported && openApproaches > 1 && !cutsFriendlyAccess;

@@ -237,29 +237,9 @@ public partial class BattleSceneController
 
     private Texture2D? GetOfficerPortraitTexture(string officerName)
     {
-        if (_officerPortraitTextures.TryGetValue(officerName, out var cachedTexture))
-        {
-            return cachedTexture;
-        }
-
-        if (!BattleOfficerPortraitCatalog.TryGet(officerName, out var definition))
-        {
-            return null;
-        }
-
-        var sheetTexture = GD.Load<Texture2D>(definition.SheetPath);
-        if (sheetTexture == null)
-        {
-            return null;
-        }
-
-        var portraitTexture = new AtlasTexture
-        {
-            Atlas = sheetTexture,
-            Region = definition.Region
-        };
-        _officerPortraitTextures[officerName] = portraitTexture;
-        return portraitTexture;
+        return BattleOfficerPortraitCatalog.TryGetId(officerName, out var id)
+            ? GetOfficerPortraitTexture(id)
+            : null;
     }
 
     private void EnsureOfficerPortraitMappingsLoaded()
@@ -270,10 +250,8 @@ public partial class BattleSceneController
         }
 
         _officerPortraitMappingsLoaded = true;
-        for (var teamIndex = 1; teamIndex <= 9; teamIndex++)
+        foreach (var (sheetPath, mappingPath) in OfficerPortraitSheets.All())
         {
-            var sheetPath = $"res://assets/portrait/team{teamIndex}.png";
-            var mappingPath = $"res://data/person/person_image_{teamIndex}.json";
             var sheetTexture = ResourceLoader.Load<Texture2D>(sheetPath);
             if (sheetTexture == null || !Godot.FileAccess.FileExists(mappingPath))
             {

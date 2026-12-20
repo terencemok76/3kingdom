@@ -22,6 +22,23 @@ internal static class BattleAiSiegePlanner
     internal static int ClimberScore(string troop, int steps, bool reachesWall) =>
         (reachesWall ? 100 : 0) + (troop is TroopInfantry or TroopSpearman ? 50 : 0) - steps;
 
+    // A short diversion can bypass a friendly blocker. A trip along the
+    // entire wall is too slow to answer an immediate threat at a nearby gate.
+    internal static bool TimelyGateRoute(int steps, int distance, int moveRange) =>
+        steps <= distance + moveRange;
+
+    internal static bool AvoidStairReversal(int elapsed, bool vulnerable, bool supplied, bool inDanger) =>
+        elapsed is >= 0 and <= 2 && !vulnerable && !supplied && !inDanger;
+
+    internal static bool NeedsGateAid(int hp, int ramDamage, int ramDistance, int workerDistance) =>
+        hp > 0 && ramDistance <= 3 && workerDistance <= (hp <= ramDamage ? 1 : 2);
+
+    internal static bool NeedsEmergencyPatch(int hp, int ramDamage, int ramDistance) =>
+        hp > 0 && hp <= ramDamage && ramDistance <= 2;
+
+    internal static bool CanScreen(int distanceToGate, int distanceToAlly, int enemyDistance, bool inside) =>
+        inside && distanceToGate <= 4 && distanceToAlly == 1 && enemyDistance <= 3;
+
     internal static bool PreferFlank(int sideDistance, int gateDistance, bool gateBlocked) =>
         gateBlocked || sideDistance < gateDistance;
 

@@ -320,7 +320,7 @@ public partial class BattleSceneController
 
     private bool TryExecuteAiSiegeStage(IReadOnlyList<(BattleGridKey Grid, BattleOccupantInfo Occupant)> candidates)
     {
-        if (TryExecuteSiegeEngineering(candidates)) return true;
+        if (TryProtectGateRepairs(candidates) || TryExecuteSiegeEngineering(candidates)) return true;
 
         foreach (var candidate in candidates.Where(candidate => candidate.Occupant.TroopType == TroopLadder))
         {

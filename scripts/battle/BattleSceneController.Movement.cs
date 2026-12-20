@@ -84,6 +84,8 @@ public partial class BattleSceneController
             {
                 if (prior.Level != step.Level && SideStairPeer(prior) == step)
                 {
+                    if (IsDefenderPiece(movedOccupant))
+                        _lastDefenderStair[movedOccupant.Marker!] = (step, _turnNumber);
                     var flank = IsAttackerPiece(movedOccupant) && step.Level == 0;
                     AppendBattleLog(movedOccupant, "AI", flank
                         ? BattleFormat("log.ai.flank_entry", "{0} enters the city via side stairs from {1} to {2}.",
@@ -1580,6 +1582,8 @@ public partial class BattleSceneController
         {
             return false;
         }
+
+        if (AvoidRecentStair(_selectedUnit, sourceGrid, destinationGrid)) return false;
 
         if (_restrictAiMeleeAscent && sourceGrid.Level == 0 && destinationGrid.Level == 2 &&
             IsDefenderPiece(_selectedUnit) && BattleAiSiegePlanner.IsWallMelee(_selectedUnit.TroopType))

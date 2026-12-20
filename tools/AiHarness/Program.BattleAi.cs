@@ -13,6 +13,13 @@ internal static partial class Program
 {
     private static void RunBattleAiEngineeringPlannerTest()
     {
+        Assert(BattleAiEngineeringPlanner.StageGateRepair(true, 5, true, false) &&
+               !BattleAiEngineeringPlanner.StageGateRepair(true, 6, true, false),
+            "Move before the first ram hit", "near versus distant ram");
+        Assert(!BattleAiEngineeringPlanner.StageGateRepair(false, 1, true, false) &&
+               !BattleAiEngineeringPlanner.StageGateRepair(true, 1, false, false) &&
+               !BattleAiEngineeringPlanner.StageGateRepair(true, 1, true, true),
+            "No unsafe or duplicate repair staging", "open, exposed, already covered");
         Assert(BattleAiEngineeringPlanner.CanBarricadeGate(true, true, 2, false) &&
                !BattleAiEngineeringPlanner.CanBarricadeGate(true, true, 1, false) &&
                !BattleAiEngineeringPlanner.CanBarricadeGate(true, true, 2, true),
@@ -235,12 +242,25 @@ internal static partial class Program
 
     private static void RunBattleAiSupplyPlannerTest()
     {
+        Assert(BattleAiSupplyPlanner.ReadyToReturn(8, 2, 350, 350) &&
+               BattleAiSupplyPlanner.ReadyToReturn(3, 3, 100, 350),
+            "Return after real support", "arrows or wounded");
+        Assert(!BattleAiSupplyPlanner.ReadyToReturn(0, 0, 100, 350) &&
+               !BattleAiSupplyPlanner.ReadyToReturn(3, 3, 350, 350),
+            "Avoid premature return", "empty or still waiting");
         RunCartStockTest();
         Assert(BattleAiSupplyPlanner.NeedsWallRelief(0, false, 3, false, lowAmmo: true) &&
                !BattleAiSupplyPlanner.NeedsWallRelief(0, false, 3, true, lowAmmo: true) &&
                BattleAiSupplyPlanner.NeedsWallRelief(0, false, 0, true, covered: true),
             "Wall rotation waits for melee cover", "low ammo, engaged and relieved");
+        Assert(BattleAiSupplyPlanner.NeedsWallRelief(0, false, 2, true, lowAmmo: true, guardedExit: true) &&
+               !BattleAiSupplyPlanner.NeedsWallRelief(600, true, null, true, guardedExit: true),
+            "Guarded stair withdrawal requires a stocked ammo request", "engaged shooter vs melee");
         var rescue = BattleAiSupplyPlanner.RecoveryPriority(400, true, 70);
+        Assert(BattleAiSupplyPlanner.WallAmmoPriority(0, 0) < rescue &&
+               BattleAiSupplyPlanner.WallAmmoPriority(0, 1) > rescue &&
+               BattleAiSupplyPlanner.WallAmmoPriority(1, 1) < rescue,
+            "Empty wall unit reloads after triage", "first aid then arrows");
         var catapult = BattleAiSupplyPlanner.AmmoPriority(0, true);
         var archer = BattleAiSupplyPlanner.AmmoPriority(0, false);
         Assert(rescue > catapult && catapult > archer && archer > BattleAiSupplyPlanner.AmmoPriority(1, true),
@@ -301,6 +321,36 @@ internal static partial class Program
 
     private static void RunBattleAiSiegePlannerTest()
     {
+        Assert(BattleAiSiegePlanner.NeedsGateAid(1800, 900, 3, 2) &&
+               BattleAiSiegePlanner.NeedsGateAid(900, 900, 1, 1) &&
+               !BattleAiSiegePlanner.NeedsGateAid(900, 900, 1, 2) &&
+               !BattleAiSiegePlanner.NeedsGateAid(0, 900, 1, 1),
+            "Calm engineers within timely repair distance", "stage, repair, too late, broken");
+        Assert(BattleAiSiegePlanner.NeedsEmergencyPatch(900, 900, 1) &&
+               !BattleAiSiegePlanner.NeedsEmergencyPatch(1500, 900, 1) &&
+               !BattleAiSiegePlanner.NeedsEmergencyPatch(900, 900, 4) &&
+               !BattleAiSiegePlanner.NeedsEmergencyPatch(0, 900, 1),
+            "Reserve emergency work for a threatened gate", "lethal hit, repaired, distant, broken");
+        Assert(BattleAiSiegePlanner.CanScreen(4, 1, 3, true) &&
+               !BattleAiSiegePlanner.CanScreen(5, 1, 3, true) &&
+               !BattleAiSiegePlanner.CanScreen(2, 0, 3, true) &&
+               !BattleAiSiegePlanner.CanScreen(2, 1, 4, true) &&
+               !BattleAiSiegePlanner.CanScreen(2, 1, 3, false),
+            "Protect the rear within the defensive line", "nearby, no chasing, no overlap, city only");
+        Assert(!BattleAiSiegePlanner.TimelyGateRoute(25, 2, 4) &&
+               BattleAiSiegePlanner.TimelyGateRoute(4, 2, 4),
+            "Avoid marching to the end of the wall for nearby support", "side detour versus direct stairs");
+        Assert(BattleAiSiegePlanner.TimelyGateRoute(7, 3, 4) &&
+               !BattleAiSiegePlanner.TimelyGateRoute(29, 3, 4),
+            "Reject distant staircase detours to a nearby gate", "one turn of detour or twenty-nine steps");
+        Assert(BattleAiSiegePlanner.AvoidStairReversal(1, false, false, false) &&
+               BattleAiSiegePlanner.AvoidStairReversal(2, false, false, false) &&
+               !BattleAiSiegePlanner.AvoidStairReversal(3, false, false, false),
+            "Do not immediately reverse the last stair", "two turns only");
+        Assert(!BattleAiSiegePlanner.AvoidStairReversal(1, true, false, false) &&
+               !BattleAiSiegePlanner.AvoidStairReversal(1, false, true, false) &&
+               !BattleAiSiegePlanner.AvoidStairReversal(1, false, false, true),
+            "Permit tactical return", "vulnerable, resupplied, unsafe");
         foreach (var (facing, foot, wall) in new[]
         {
             (BattleStructureFacing.NorthEast, new BattleGridKey(0, 7, 0), new BattleGridKey(0, 7, 2)),

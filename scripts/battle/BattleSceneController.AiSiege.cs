@@ -378,6 +378,19 @@ public partial class BattleSceneController
             return false;
         }
 
+        // A breach does not invalidate a useful firing position.
+        foreach (var (post, archer) in defenderCandidates.Where(d => d.Grid.Level == 2 &&
+                     d.Occupant.TroopType is TroopArcher or TroopCrossbow &&
+                     d.Occupant.WeaponAmmo > 0 && !IsAiVulnerable(d.Occupant)))
+        {
+            if (!HasAiDirectAttackOpportunity(post, archer) || !TryExecuteAiAttack(post, archer)) continue;
+            AppendBattleLog(archer, "AI", BattleFormat("log.ai.wall_fire",
+                "{0} maintains covering fire from {1}.", FormatLogUnit(archer), post));
+            return true;
+        }
+
+        if (TryHoldInnerDefense(defenderCandidates, gateGrids)) return true;
+
         var capturedGate = gateGrids.FirstOrDefault(gateGrid => HasAttackerGateController(gateGrid));
         if (capturedGate != default)
         {
@@ -397,7 +410,9 @@ public partial class BattleSceneController
             {
                 _selectedUnit = defender.Occupant;
                 _selectedUnitGrid = defender.Grid;
-                if (TryGetAiPathEndpointTowardEnemy(defender.Grid, defender.Occupant, capturedGate, out var destination, out var pathEnergy, out var pathSteps))
+                if (TryGetAiPathEndpointTowardEnemy(defender.Grid, defender.Occupant, capturedGate, out var destination, out var pathEnergy, out var pathSteps) &&
+                    BattleAiSiegePlanner.TimelyGateRoute(pathSteps, GetManhattanDistance(defender.Grid.Grid, capturedGate.Grid),
+                        GetTeamMoveRangeCap(defender.Occupant)))
                 {
                     recoveryMoves.Add((defender.Grid, defender.Occupant, destination, pathEnergy, pathSteps));
                 }
@@ -508,10 +523,13 @@ public partial class BattleSceneController
         {
             _selectedUnit = defender.Occupant;
             _selectedUnitGrid = defender.Grid;
+            var currentPriority = gateGrids.Contains(defender.Grid) ? GetAiGateDefensePriority(defender.Grid) : 0;
             foreach (var gateGrid in threatenedGates)
             {
-                if (defender.Grid == gateGrid ||
-                    !TryGetAiPathEndpointToward(defender.Grid, defender.Occupant, gateGrid, out var destination, out var pathEnergy, out var pathSteps))
+                if (GetAiGateDefensePriority(gateGrid) <= currentPriority ||
+                    !TryGetAiPathEndpointToward(defender.Grid, defender.Occupant, gateGrid, out var destination, out var pathEnergy, out var pathSteps) ||
+                    !BattleAiSiegePlanner.TimelyGateRoute(pathSteps, GetManhattanDistance(defender.Grid.Grid, gateGrid.Grid),
+                        GetTeamMoveRangeCap(defender.Occupant)))
                 {
                     continue;
                 }
@@ -538,7 +556,119 @@ public partial class BattleSceneController
             protectionMove.Unit);
     }
 
+    private bool TryHoldInnerDefense(IReadOnlyList<(BattleGridKey Grid, BattleOccupantInfo Occupant)> candidates,
+        IReadOnlyList<BattleGridKey> gates)
+    {
+        var team = candidates[0].Occupant.TeamName;
+        var pieces = GetAllBattlePieces().ToList();
+        var enemies = pieces.Where(e => e.Grid.Level == 0 && IsAttackerPiece(e.Occupant) &&
+            !IsHiddenFromSide(e.Occupant, team)).ToList();
+        int GateDistance(BattleGridKey grid) => gates.Min(g => GetManhattanDistance(grid.Grid, g.Grid));
+        var breached = HasBreachedCityGate();
+        if (!enemies.Any(e => (breached || e.Occupant.TroopType == TroopRam) && GateDistance(e.Grid) <= 4))
+            return false;
+
+        // Pick one reserve from the entire side, including those already acted.
+        // Otherwise each successive AI action would pull another unit off the wall.
+        var reserve = pieces.Where(e => e.Occupant.TeamName == team && e.Grid.Level == 0 &&
+                BattleBridgeSystem.CanEmergencyRepair(e.Occupant) && !IsMessed(e.Occupant) &&
+                !IsAiVulnerable(e.Occupant) && !IsOutsideCityWall(e.Grid.Grid) &&
+                string.IsNullOrEmpty(GetCampaignTeam(e.Occupant)?.CooperationObjective))
+            .OrderBy(e => GateDistance(e.Grid)).ThenByDescending(e => e.Occupant.TroopCount).FirstOrDefault();
+        if (reserve.Occupant == null || !candidates.Any(c => c.Grid == reserve.Grid && c.Occupant == reserve.Occupant))
+            return false;
+        var (source, unit) = reserve;
+        if (!IsAiSafeMovementDestination(source)) return false;
+        var saved = (_selectedUnit, _selectedUnitGrid);
+        _selectedUnit = unit;
+        _selectedUnitGrid = source;
+        var acted = false;
+        try
+        {
+            if (HasAiDirectAttackOpportunity(source, unit))
+                return acted = TryExecuteAiAttack(source, unit);
+
+            var allies = pieces.Where(e => e.Grid.Level == 0 && e.Occupant.TeamName == team &&
+                e.Occupant.TroopType is TroopArcher or TroopCrossbow or TroopSupplyCart &&
+                IsInsideCityGroundGrid(e.Grid.Grid)).ToList();
+            var threats = enemies.Where(e => e.Occupant.Category == CategoryUnit).ToList();
+            var positions = CalculateReachableGrids(source, GetAvailableMoveEnergy(unit), GetAvailableMoveRange(unit))
+                .Prepend(source).Where(g => g.Level == 0 && IsAiSafeMovementDestination(g) &&
+                    (IsInsideCityGroundGrid(g.Grid) || (!breached && gates.Contains(g))))
+                .ToList();
+            // When the enemy has already reached a protected unit, intercept
+            // from a legal attack square instead of waiting behind the gate.
+            foreach (var target in threats.Where(t => GateDistance(t.Grid) <= 4 &&
+                         allies.Any(a => GetManhattanDistance(a.Grid.Grid, t.Grid.Grid) <= 2)))
+            {
+                if (unit.Energy <= NormalAttackEnergyCost || !CanUseAttackCommand(unit) ||
+                    !TryGetAiOrdinaryAttackTarget(target.Grid, team, out var enemy)) continue;
+                foreach (var g in positions.Where(p => p != source && GateDistance(p) <= 4 &&
+                             CalculateAttackableGrids(p, unit).Contains(target.Grid)))
+                {
+                    if (!TryBuildMovePath(source, g, unit.Energy - NormalAttackEnergyCost, GetAvailableMoveRange(unit), out _))
+                        continue;
+                    var score = GetAiOffensiveActionScore(target.Grid, team, enemy, GetAttackDamageAgainst(unit, enemy), 0);
+                    acted = TryExecuteAiMoveAndAttack(source, unit, g, target.Grid, score, 0);
+                    if (!acted) continue;
+                    AppendBattleLog(unit, "AI", BattleFormat("log.ai.inner_intercept",
+                        "{0} intercepts a threat to the rear at {1}.", FormatLogUnit(unit), target.Grid));
+                    return true;
+                }
+            }
+            var screens = from ally in allies
+                          from enemy in threats
+                          let distance = GetManhattanDistance(ally.Grid.Grid, enemy.Grid.Grid)
+                          from g in positions
+                          where BattleAiSiegePlanner.CanScreen(GateDistance(g), GetManhattanDistance(g.Grid, ally.Grid.Grid),
+                                    distance, IsInsideCityGroundGrid(g.Grid)) &&
+                                GetManhattanDistance(g.Grid, enemy.Grid.Grid) < distance
+                          orderby distance, g == source descending, GetManhattanDistance(source.Grid, g.Grid)
+                          select (Position: g, Ally: ally.Occupant);
+            var screen = screens.FirstOrDefault();
+            var position = screen.Ally != null ? screen.Position : positions
+                .Where(g => GateDistance(g) <= (breached ? 3 : 1))
+                .OrderBy(g => breached ? Math.Abs(GateDistance(g) - 2) : GateDistance(g))
+                .ThenBy(g => GetManhattanDistance(source.Grid, g.Grid))
+                .FirstOrDefault();
+            if (position == default) return false;
+            if (position == source)
+            {
+                if (!CanUseGuard(unit)) return false;
+                acted = TryExecuteBattleActionIntent(new BattleActionIntent(BattleActionKind.Guard, source, source), unit);
+            }
+            else
+            {
+                acted = TryExecuteBattleActionIntent(new BattleActionIntent(BattleActionKind.Move, source, position), unit);
+            }
+            if (acted)
+                AppendBattleLog(unit, "AI", screen.Ally != null
+                    ? BattleFormat("log.ai.inner_screen", "{0} screens {1} at {2}.",
+                        FormatLogUnit(unit), FormatLogUnit(screen.Ally), position)
+                    : BattleFormat("log.ai.inner_line", "{0} holds the inner line at {1}.", FormatLogUnit(unit), position));
+            return acted;
+        }
+        finally
+        {
+            if (!acted) (_selectedUnit, _selectedUnitGrid) = saved;
+        }
+    }
+
     private bool _restrictAiMeleeAscent;
+    private readonly Dictionary<BattlePieceMarker, (BattleGridKey Landing, int Turn)> _lastDefenderStair = new();
+
+    // Short-lived AI route preference. No change to player movement or the map.
+    private bool AvoidRecentStair(BattleOccupantInfo unit, BattleGridKey from, BattleGridKey to)
+    {
+        if (!_restrictAiMeleeAscent || from.Level == to.Level || unit.Marker == null ||
+            !_lastDefenderStair.TryGetValue(unit.Marker, out var recent) ||
+            recent.Landing != from || SideStairPeer(from) != to) return false;
+        var supplied = _wallRelief.TryGetValue(unit.Marker, out var request) &&
+            BattleAiSupplyPlanner.ReadyToReturn(unit.WeaponAmmo.GetValueOrDefault(), request.Ammo,
+                unit.WoundedTroops, request.Wounded);
+        return BattleAiSiegePlanner.AvoidStairReversal(_turnNumber - recent.Turn, IsAiVulnerable(unit),
+            supplied, !IsAiSafeMovementDestination(from));
+    }
 
     private bool TryExecuteWallDefense(
         IReadOnlyList<(BattleGridKey Grid, BattleOccupantInfo Occupant)> defenders,
@@ -614,7 +744,9 @@ public partial class BattleSceneController
                 foreach (var plan in ranked)
                 {
                     if (plan.Goal == source) break;
-                    if (!TryGetAiPathEndpointToward(source, unit, plan.Goal, out var next, out var cost, out _) ||
+                    if (!TryGetAiPathEndpointToward(source, unit, plan.Goal, out var next, out var cost, out var steps) ||
+                        (order == WallOrder.Support && !BattleAiSiegePlanner.TimelyGateRoute(steps,
+                            GetManhattanDistance(source.Grid, plan.Goal.Grid), GetTeamMoveRangeCap(unit))) ||
                         (source.Level == 2 && next.Level == 0 && order != WallOrder.Return))
                         continue;
                     FocusCameraOnBattleGrid(source);

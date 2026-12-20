@@ -568,6 +568,7 @@ public partial class BattleSceneController
         _chargeUsedByMarkerThisTurn.Clear();
         _aiBridgePlanByWorker.Clear();
         _wallRelief.Clear();
+        _lastDefenderStair.Clear();
         _battleLogs.Clear();
         _movableGrids.Clear();
         _attackableGrids.Clear();

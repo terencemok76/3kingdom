@@ -148,7 +148,6 @@ public partial class BattleSceneController : Node2D
     private Label? _windowTitleLabel;
     private Label? _unitMenuInfoLabel;
     private TextureRect? _officerPortrait;
-    private readonly Dictionary<string, Texture2D> _officerPortraitTextures = new(StringComparer.Ordinal);
     private readonly Dictionary<int, Texture2D> _officerPortraitTexturesById = new();
     private bool _officerPortraitMappingsLoaded;
     private Button? _endTurnButton;

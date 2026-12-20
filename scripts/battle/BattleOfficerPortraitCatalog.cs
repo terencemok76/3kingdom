@@ -1,27 +1,23 @@
-using Godot;
 using System;
 using System.Collections.Generic;
 
 namespace ThreeKingdom.Battle;
 
-internal readonly record struct BattleOfficerPortraitDefinition(string SheetPath, Rect2 Region);
-
 internal static class BattleOfficerPortraitCatalog
 {
-    private static readonly IReadOnlyDictionary<string, BattleOfficerPortraitDefinition> Definitions =
-        new Dictionary<string, BattleOfficerPortraitDefinition>(StringComparer.Ordinal)
-        {
-            ["Xiahou Yuan"] = new("res://assets/portrait/team2.png", new Rect2(1234, 5, 300, 258)),
-            ["Zhang He"] = new("res://assets/portrait/team2.png", new Rect2(612, 270, 304, 242)),
-            ["Dong Zhuo"] = new("res://assets/portrait/team4.png", new Rect2(284, 7, 272, 226)),
-            ["Li Jue"] = new("res://assets/portrait/team4.png", new Rect2(841, 237, 272, 220)),
-            ["Guo Si"] = new("res://assets/portrait/team4.png", new Rect2(1120, 237, 276, 220)),
-            ["Cao Hong"] = new("res://assets/portrait/team5.png", new Rect2(501, 250, 250, 252)),
-            ["Cao Chun"] = new("res://assets/portrait/team7.png", new Rect2(250, 1003, 252, 250))
-        };
-
-    internal static bool TryGet(string officerName, out BattleOfficerPortraitDefinition definition)
+    // Standalone battle scenes have no campaign roster. Use the same IDs
+    // as the campaign so changing atlas regions never changes the speaker.
+    private static readonly Dictionary<string, int> StandaloneIds = new(StringComparer.OrdinalIgnoreCase)
     {
-        return Definitions.TryGetValue(officerName, out definition);
-    }
+        ["Xiahou Yuan"] = 25,
+        ["Zhang He"] = 28,
+        ["Dong Zhuo"] = 62,
+        ["Li Jue"] = 72,
+        ["Guo Si"] = 73,
+        ["Cao Hong"] = 108,
+        ["Cao Chun"] = 172,
+    };
+
+    internal static bool TryGetId(string officerName, out int id) =>
+        StandaloneIds.TryGetValue(officerName, out id);
 }
