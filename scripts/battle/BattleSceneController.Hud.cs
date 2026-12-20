@@ -152,6 +152,10 @@ public partial class BattleSceneController
             "Hover: {0}    Click: {1}",
             FormatGrid(_hoverGridKey, _hoverGrid),
             FormatGrid(_selectedGridKey, _selectedGrid));
+        if (_hoverGridKey is { } hover && SideStairPeer(hover).HasValue)
+            coordinateText += "    " + SideStairHint(hover);
+        if (IsWallTransitHover())
+            return coordinateText + "    " + BattleText("ui.battle.wall_transit", "Allied passage only. Choose an empty tile.");
         if (!TryGetMovePreview(_hoverGridKey, out var energyCost, out var remainingEnergy, out var remainingMoveRange))
         {
             return coordinateText;

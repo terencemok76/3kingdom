@@ -112,29 +112,87 @@ public partial class BattleSceneController
         }
     }
 
+    // Tactical intent is short-lived, like the bridge work plan. A replacement
+    // may occupy the old post, in which case normal wall defense picks a new one.
+    private readonly Dictionary<BattlePieceMarker, (BattleGridKey Post, int Ammo, int Wounded, int Turn)> _wallRelief = new();
+
+    private void RememberWallDeparture(BattleGridKey source, BattleGridKey destination, BattleOccupantInfo unit)
+    {
+        if (source.Level != 2 || destination.Level != 0 || unit.Marker == null || !IsDefenderPiece(unit) ||
+            unit.TroopType is not (TroopArcher or TroopCrossbow) || !IsCurrentTurnManagedByAi() ||
+            !IsInsideCityGroundGrid(destination.Grid)) return;
+        // A threatened unit may have descended during a survival action before the cart acts.
+        if (GetAllBattlePieces().Any(e => e.Occupant.TeamName == unit.TeamName && e.Occupant.TroopType == TroopSupplyCart &&
+            (e.Occupant.Stock.NeedsAiAmmo(unit.TroopType, unit.WeaponAmmo) ||
+             e.Occupant.Stock.Medicine > 0 && RecoverableWounded(unit) > 0)))
+            _wallRelief[unit.Marker] = (source, unit.WeaponAmmo.GetValueOrDefault(), unit.WoundedTroops, _turnNumber);
+    }
+
+    private bool TryReturnAfterWallSupply(IReadOnlyList<(BattleGridKey Grid, BattleOccupantInfo Occupant)> candidates)
+    {
+        if (_wallRelief.Count == 0) return false;
+        foreach (var (source, unit) in candidates)
+        {
+            if (unit.Marker == null || !_wallRelief.TryGetValue(unit.Marker, out var plan)) continue;
+            if (source.Level != 0 || _turnNumber > plan.Turn + 2 || !IsDefenderPiece(unit) ||
+                !string.IsNullOrEmpty(GetCampaignTeam(unit)?.CooperationObjective) || HasBlockingOccupant(plan.Post))
+            {
+                _wallRelief.Remove(unit.Marker);
+                continue;
+            }
+            var ammo = unit.WeaponAmmo.GetValueOrDefault();
+            if (ammo == 0 || (ammo <= plan.Ammo && unit.WoundedTroops >= plan.Wounded) ||
+                IsMessed(unit) || IsAiVulnerable(unit)) continue;
+            var saved = (_selectedUnit, _selectedUnitGrid);
+            _selectedUnit = unit;
+            _selectedUnitGrid = source;
+            if (TryGetAiPathEndpointToward(source, unit, plan.Post, out var next, out _, out _) &&
+                next.Level == 2 && !GetAllBattlePieces().Any(e => IsAttackerPiece(e.Occupant) &&
+                    e.Grid.Level == 2 && GetManhattanDistance(e.Grid.Grid, next.Grid) <= 1) &&
+                TryExecuteBattleActionIntent(new BattleActionIntent(BattleActionKind.Move, source, next), unit))
+            {
+                _wallRelief.Remove(unit.Marker);
+                AppendBattleLog(unit, "AI", BattleFormat("log.ai.wall_resupplied",
+                    "{0} has {1} rounds. Return toward post {2} via {3}.", FormatLogUnit(unit), unit.WeaponAmmo.GetValueOrDefault(), plan.Post, next));
+                return true;
+            }
+            (_selectedUnit, _selectedUnitGrid) = saved;
+        }
+        return false;
+    }
+
     private bool TryCoordinateWallSupply(BattleGridKey source, BattleOccupantInfo cart,
         IReadOnlyList<(BattleGridKey Grid, BattleOccupantInfo Occupant)> candidates, HashSet<BattleGridKey> danger)
     {
-        if (HasBreachedCityGate() || cart.Energy < SupplyActionEnergyCost || IsOutsideCityWall(source.Grid))
+        if (cart.Energy < SupplyActionEnergyCost || IsOutsideCityWall(source.Grid))
             return false;
 
         var invaders = GetAllBattlePieces().Where(e => IsAttackerPiece(e.Occupant) &&
             !IsHiddenFromSide(e.Occupant, cart.TeamName)).Select(e => e.Grid).ToList();
-        if (invaders.Any(g => g.Level == 0 && IsInsideCityGroundGrid(g.Grid) && !IsOutsideCityWall(g.Grid)))
-            return false;
+        var relief = GetAllBattlePieces().Where(e => e.Grid.Level == 2 && e.Occupant.TeamName == cart.TeamName &&
+            BattleAiSiegePlanner.IsWallMelee(e.Occupant.TroopType) && !IsMessed(e.Occupant)).ToList();
 
         foreach (var (wall, unit) in candidates.Where(c => c.Grid.Level == 2 &&
                      c.Occupant.Category == CategoryUnit && c.Occupant.TeamName == cart.TeamName)
                      .OrderByDescending(c => IsAiVulnerable(c.Occupant)))
         {
-            var engaged = invaders.Any(g => g.Level == 2 && GetManhattanDistance(wall.Grid, g.Grid) <= 1);
-            if (!BattleAiSupplyPlanner.NeedsWallRelief(Math.Min(cart.Stock.Medicine, RecoverableWounded(unit)), IsAiVulnerable(unit),
-                    cart.Stock.Available(unit.TroopType) > 0 ? unit.WeaponAmmo : null, engaged) || IsMessed(unit) || !string.IsNullOrEmpty(GetCampaignTeam(unit)?.CooperationObjective))
-                continue;
+            var adjacent = invaders.Where(g => g.Level == 2 && GetManhattanDistance(wall.Grid, g.Grid) <= 1).ToList();
+            var covered = adjacent.All(g => relief.Any(r => r.Grid != wall && GetManhattanDistance(r.Grid.Grid, g.Grid) == 1));
+            var lowAmmo = cart.Stock.NeedsAiAmmo(unit.TroopType, unit.WeaponAmmo);
+            if (IsMessed(unit) || !string.IsNullOrEmpty(GetCampaignTeam(unit)?.CooperationObjective)) continue;
+            var rotate = BattleAiSupplyPlanner.NeedsWallRelief(Math.Min(cart.Stock.Medicine, RecoverableWounded(unit)),
+                IsAiVulnerable(unit), lowAmmo ? unit.WeaponAmmo : null, adjacent.Count > 0, lowAmmo, covered);
+            // Stage inside the nearest usable wall access before the archers need it.
+            if (!rotate && (cart.Stock.Arrows == 0 || unit.TroopType is not (TroopArcher or TroopCrossbow) ||
+                HasBreachedCityGate() || GetManhattanDistance(wall.Grid, source.Grid) <= 3)) continue;
 
-            foreach (var gate in GetAiGateGrids().OrderBy(g => GetManhattanDistance(wall.Grid, g.Grid)))
+            foreach (var gate in GetAiGateGrids().Concat(SideStairFeet())
+                         .OrderBy(g => GetManhattanDistance(wall.Grid, g.Grid)))
             {
-                if (HasBlockingOccupant(gate) || GetAiGateThreatLevel(gate) > 0) continue;
+                var sideTop = SideStairPeer(gate);
+                if ((HasBlockingOccupant(gate) && !CanPassWallAlly(gate, unit)) ||
+                    invaders.Contains(sideTop ?? ToWallWalkGridKey(gate.Grid)) ||
+                    danger.Contains(gate) || !IsAiSafeMovementDestination(gate)) continue;
                 var exit = GetOrthogonalNeighbors(gate.Grid).Where(g => IsInsideCityGroundGrid(g) && !IsOutsideCityWall(g))
                     .Select(ToGroundGridKey).FirstOrDefault(g => !HasBlockingOccupant(g) && IsSafeCartStop(g, danger));
                 if (exit == default) continue;
@@ -143,30 +201,41 @@ public partial class BattleSceneController
                 _selectedUnitGrid = wall;
                 if (!TryGetAiPathEndpointToward(wall, unit, exit, out var step, out _, out _) ||
                     (step.Level == 0 && step != exit) || danger.Contains(step)) continue;
+                // Do not dispatch the cart to a distant flank while the archer
+                // is still holding a central firing position.
+                if (sideTop.HasValue && !rotate && step != exit) continue;
 
-                // Keep the gate and its inner exit free. The cart waits one row farther inside.
+                // Leave the stair and reception tile free for the rotating unit.
                 _selectedUnit = cart;
                 _selectedUnitGrid = source;
                 foreach (var stop in GetAdjacentEightNeighbors(exit.Grid)
                     .Where(g => IsInsideCityGroundGrid(g) && !IsOutsideCityWall(g))
                     .Select(ToGroundGridKey)
                     .Where(g => IsSafeCartStop(g, danger) && (g == source || !HasBlockingOccupant(g)) &&
-                                !GetOrthogonalNeighbors(g.Grid).Any(IsGateGrid))
+                                !GetOrthogonalNeighbors(g.Grid).Any(n => IsWallAccess(ToGroundGridKey(n))))
                     .OrderBy(g => GetManhattanDistance(source.Grid, g.Grid)))
                 {
                     if (stop != source)
                     {
-                        if (!TryGetAiPathEndpointToward(source, cart, stop, out var next, out _, out _) ||
-                            !IsSafeCartStop(next, danger) || next == exit) continue;
-                        return MoveSupplyCart(source, cart, next, BattleFormat("log.ai.cart_gate",
-                            "Move to {0} to meet {1} inside gate {2}.", next, FormatLogUnit(unit), gate));
+                        // The unit may descend first if the cart can still meet it and supply this turn.
+                        var meetNow = rotate && step == exit && TryBuildMovePath(source, stop, cart.Energy - SupplyActionEnergyCost,
+                            GetAvailableMoveRange(cart), out _, additionalBlockedGrids: new HashSet<BattleGridKey> { exit });
+                        if (!meetNow)
+                        {
+                            if (!TryGetAiPathEndpointToward(source, cart, stop, out var next, out _, out _) ||
+                                !IsSafeCartStop(next, danger) || next == exit) continue;
+                            return MoveSupplyCart(source, cart, next, BattleFormat("log.ai.cart_gate",
+                                "Move to {0} to meet {1} inside gate {2}.", next, FormatLogUnit(unit), gate));
+                        }
                     }
 
+                    if (!rotate) break;
                     FocusCameraOnBattleGrid(wall);
                     if (!TryExecuteBattleActionIntent(new BattleActionIntent(BattleActionKind.Move, wall, step), unit))
                         continue;
                     AppendBattleLog(unit, "AI", BattleFormat("log.ai.cart_descend",
-                        "{0} moves toward {1} for supply beside the cart at {2}.", FormatLogUnit(unit), exit, source));
+                        "{0} moves toward {1} to meet the cart at {2}.", FormatLogUnit(unit), exit, stop) +
+                        (lowAmmo ? FormatWeaponAmmoLog(unit) : ""));
                     return true;
                 }
             }
@@ -190,7 +259,7 @@ public partial class BattleSceneController
     }
 
     private bool IsSafeCartStop(BattleGridKey grid, HashSet<BattleGridKey> danger) =>
-        grid.Level == 0 && IsAiSafeMovementDestination(grid) && !danger.Contains(grid) && !IsGateGrid(grid.Grid);
+        grid.Level == 0 && IsAiSafeMovementDestination(grid) && !danger.Contains(grid) && !IsWallAccess(grid);
 
     private bool MoveSupplyCart(BattleGridKey source, BattleOccupantInfo cart, BattleGridKey next, string reason)
     {
@@ -274,6 +343,9 @@ public partial class BattleSceneController
             score += BattleAiSupplyPlanner.WeaponScore(ammo, ammo + amount,
                 GetBaseAttackDamage(unit), catapult, intelligence);
             priority = Math.Max(priority, BattleAiSupplyPlanner.AmmoPriority(ammo, catapult));
+            if (unit.Marker != null && _wallRelief.TryGetValue(unit.Marker, out var request) &&
+                _turnNumber <= request.Turn + 2 && ammo <= request.Ammo)
+                priority = Math.Max(priority, BattleAiSupplyPlanner.Urgent + 2000);
         }
         return Math.Min(score, BattleAiSupplyPlanner.Urgent - 500) + priority;
     }

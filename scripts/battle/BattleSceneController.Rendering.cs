@@ -121,6 +121,8 @@ public partial class BattleSceneController
 
     private void ClearHighlightDepthVisuals()
     {
+        _wallRoute?.QueueFree();
+        _wallRoute = null;
         foreach (var visual in _highlightDepthVisuals)
         {
             _battleDepthEntries.Remove(visual);
@@ -417,7 +419,7 @@ public partial class BattleSceneController
             return cell.HideGroundOccupantWhenGateOpen;
         }
 
-        return cell.HideGroundOccupantWithForeground;
+        return SideStairPeer(grid).HasValue || cell.HideGroundOccupantWithForeground;
     }
 
     private Vector2 GetOccludedUnitSilhouettePosition(BattleGridKey grid) => GetMarkerPosition(grid);

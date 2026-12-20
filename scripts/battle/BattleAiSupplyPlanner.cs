@@ -20,8 +20,9 @@ internal static class BattleAiSupplyPlanner
     internal static int AmmoPriority(int remaining, bool catapult) =>
         remaining == 0 ? (catapult ? 4 * Urgent : 3 * Urgent) : 0;
 
-    internal static bool NeedsWallRelief(int recoverable, bool vulnerable, int? ammo, bool engaged) =>
-        !engaged && (ammo == 0 || recoverable > 0 && (vulnerable || recoverable >= SupplyCartWoundedRecoveryAmount));
+    internal static bool NeedsWallRelief(int recoverable, bool vulnerable, int? ammo, bool engaged,
+        bool lowAmmo = false, bool covered = false) =>
+        (!engaged || covered) && (lowAmmo || ammo == 0 || recoverable > 0 && (vulnerable || recoverable >= SupplyCartWoundedRecoveryAmount));
 
     internal static bool NeedsSupport(bool sameCart, bool siegeEngine, int hitPoints, int maxHitPoints,
         int wounded, int? morale, int? ammo, int? maxAmmo)

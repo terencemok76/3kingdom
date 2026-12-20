@@ -202,6 +202,24 @@ internal static partial class Program
             "Campaign stock round trip", "zero medicine and partial parts");
         var unit = new BattleOccupantInfo("Test", BattleUnitTypes.CategoryUnit, "", "", "", bow,
             500, 500, 1000, 400, 0, false, 100, 1, 10, 4, 3, null, default, 10, false, 4, false, false, 0);
+        Assert(BattleMovementService.CanUseSideStair(unit) &&
+               BattleMovementService.CanUseSideStair(unit with { TroopType = BattleUnitTypes.TroopWorker }) &&
+               !BattleMovementService.CanUseSideStair(unit with { TroopType = BattleUnitTypes.TroopCavalry }) &&
+               !BattleMovementService.CanUseSideStair(unit with { Category = BattleUnitTypes.CategorySiegeEngine }),
+            "Fixed stairs admit foot troops and workers", "no cavalry or vehicles");
+        var ally = unit with { FactionId = 2 };
+        var enemy = ally with { TeamName = "opponent" };
+        Assert(BattleMovementService.CanPassFriendly(unit, ally, true, false, false) &&
+               BattleMovementService.CanPassFriendly(unit, unit, false, true, false) &&
+               !BattleMovementService.CanPassFriendly(unit, enemy, true, false, false),
+            "Wall transit uses battle side across factions", "allied, same side, enemy");
+        Assert(!BattleMovementService.CanPassFriendly(unit, ally, false, false, false) &&
+               !BattleMovementService.CanPassFriendly(unit, ally, true, false, true) &&
+               !BattleMovementService.CanPassFriendly(unit, ally with { Category = BattleUnitTypes.CategorySiegeEngine }, true, false, false),
+            "No ground, ladder or engine transit", "wall passage only");
+        Assert(!BattleMovementService.CanExitOccupiedGate(0, false) && BattleMovementService.CanExitOccupiedGate(0, true) &&
+               BattleMovementService.CanExitOccupiedGate(2, false) && !BattleMovementService.CanExitOccupiedGate(2, true),
+            "Occupied ground gates require a vertical transition", "up and down");
         Assert(BattleSupplySystem.TryRefillWeaponAmmo(unit, out var partial, out var spent, 2) &&
                partial.WeaponAmmo == 3 && spent == 2 &&
                !BattleSupplySystem.TryRefillWeaponAmmo(partial, out _, out _, 0) &&
@@ -218,6 +236,10 @@ internal static partial class Program
     private static void RunBattleAiSupplyPlannerTest()
     {
         RunCartStockTest();
+        Assert(BattleAiSupplyPlanner.NeedsWallRelief(0, false, 3, false, lowAmmo: true) &&
+               !BattleAiSupplyPlanner.NeedsWallRelief(0, false, 3, true, lowAmmo: true) &&
+               BattleAiSupplyPlanner.NeedsWallRelief(0, false, 0, true, covered: true),
+            "Wall rotation waits for melee cover", "low ammo, engaged and relieved");
         var rescue = BattleAiSupplyPlanner.RecoveryPriority(400, true, 70);
         var catapult = BattleAiSupplyPlanner.AmmoPriority(0, true);
         var archer = BattleAiSupplyPlanner.AmmoPriority(0, false);
@@ -279,6 +301,33 @@ internal static partial class Program
 
     private static void RunBattleAiSiegePlannerTest()
     {
+        foreach (var (facing, foot, wall) in new[]
+        {
+            (BattleStructureFacing.NorthEast, new BattleGridKey(0, 7, 0), new BattleGridKey(0, 7, 2)),
+            (BattleStructureFacing.NorthEast, new BattleGridKey(24, 7, 0), new BattleGridKey(24, 7, 2)),
+            (BattleStructureFacing.NorthWest, new BattleGridKey(7, 0, 0), new BattleGridKey(7, 0, 2)),
+            (BattleStructureFacing.NorthWest, new BattleGridKey(7, 24, 0), new BattleGridKey(7, 24, 2))
+        })
+        {
+            foreach (var scenarioType in new[] { BattleScenarioType.SiegeAssault, BattleScenarioType.MoatSiegeBattle })
+                Assert(BattleMovementService.SideStairPeer(scenarioType, facing, foot) == wall &&
+                       BattleMovementService.SideStairPeer(scenarioType, facing, wall) == foot,
+                    "Bidirectional side stair", $"{scenarioType} {foot} to {wall}");
+            Assert(BattleMovementService.SideStairPeer(BattleScenarioType.FieldBattle, facing, foot) == null &&
+                   BattleMovementService.SideStairPeer(BattleScenarioType.SiegeAssault, facing, wall with { Level = 1 }) == null &&
+                   BattleMovementService.SideStairPeer(BattleScenarioType.SiegeAssault, facing, foot with { Level = 3 }) == null,
+                "No field or wrong level stair", foot.ToString());
+        }
+        Assert(BattleMovementService.SideStairPeer(BattleScenarioType.SiegeAssault, BattleStructureFacing.NorthEast, new(0, 8, 0)) == null &&
+               BattleMovementService.SideStairPeer(BattleScenarioType.SiegeAssault, BattleStructureFacing.NorthWest, new(8, 24, 0)) == null &&
+               BattleMovementService.SideStairPeer(BattleScenarioType.SiegeAssault, BattleStructureFacing.NorthEast, new(1, 7, 0)) == null &&
+               BattleMovementService.SideStairPeer(BattleScenarioType.SiegeAssault, BattleStructureFacing.NorthEast, new(0, 6, 0)) == null &&
+               BattleMovementService.SideStairPeer(BattleScenarioType.SiegeAssault, BattleStructureFacing.NorthWest, new(6, 24, 0)) == null,
+            "No exterior or adjacent ramp", "explicit connections only");
+        Assert(BattleAiSiegePlanner.PreferFlank(2, 10, false) &&
+               !BattleAiSiegePlanner.PreferFlank(6, 6, false) &&
+               BattleAiSiegePlanner.PreferFlank(9, 3, true),
+            "Flank on the shorter side or when blocked", "gate wins ties");
         Assert(BattleAiSiegePlanner.RamRouteCost(3, 0) < BattleAiSiegePlanner.RamRouteCost(2, 1) &&
                BattleAiSiegePlanner.RamRouteCost(2, 1) < BattleAiSiegePlanner.RamRouteCost(6, 0),
             "Ram weighs detours against allied moves", "short detour or clear a blocker");
@@ -333,6 +382,11 @@ internal static partial class Program
                BattleAiSiegePlanner.WallPositionScore(true, false, 3, 4) >
                BattleAiSiegePlanner.WallPositionScore(true, true, 3, 4),
             "Prefer legal shots and avoid blocking gate access", "range, gate");
+        Assert(BattleAiSiegePlanner.WallPositionScore(true, true, 3, 4, supplied: true) >
+               BattleAiSiegePlanner.WallPositionScore(true, false, 3, 4, supplied: true) &&
+               BattleAiSiegePlanner.WallPositionScore(false, true, 2, 1, supplied: true) <
+               BattleAiSiegePlanner.WallPositionScore(true, false, 3, 4, supplied: true),
+            "Guard a supply stair without losing a firing opportunity", "ranged rotation");
 
         var type = typeof(BattleSceneController).Assembly.GetType("ThreeKingdom.Battle.BattleAiSiegePlanner")!;
         bool Hold(bool siege, bool defender, bool inside, bool route, bool insideEnemy) =>

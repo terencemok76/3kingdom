@@ -27,7 +27,7 @@ public partial class BattleSceneController
 
         var destinationGrid = _selectedGridKey ?? GetDefaultGridKey(_selectedGrid.Value);
         var sourceGrid = _selectedUnitGrid.Value;
-        if (destinationGrid == sourceGrid || !_movableGrids.Contains(destinationGrid))
+        if (destinationGrid == sourceGrid || HasBlockingOccupant(destinationGrid) || !_movableGrids.Contains(destinationGrid))
         {
             return false;
         }
@@ -56,6 +56,7 @@ public partial class BattleSceneController
             return false;
         }
 
+        var passed = movePath.Where(HasBlockingOccupant).ToArray();
         movePath = ExpandMovePathWithCarLadderWaypoints(sourceGrid, movePath, movingOccupant);
         var pathPositions = movePath.Select(GetMarkerPosition).ToArray();
         var pathDirections = BuildPathDirections(sourceGrid, movePath);
@@ -75,6 +76,23 @@ public partial class BattleSceneController
         if (!_occupantsByGrid.Move(sourceGrid, movingOccupant, destinationGrid, movedOccupant))
         {
             return false;
+        }
+        if (IsCurrentTurnManagedByAi())
+        {
+            var prior = sourceGrid;
+            foreach (var step in movePath)
+            {
+                if (prior.Level != step.Level && SideStairPeer(prior) == step)
+                {
+                    var flank = IsAttackerPiece(movedOccupant) && step.Level == 0;
+                    AppendBattleLog(movedOccupant, "AI", flank
+                        ? BattleFormat("log.ai.flank_entry", "{0} enters the city via side stairs from {1} to {2}.",
+                            FormatLogUnit(movedOccupant), prior, step)
+                        : BattleFormat("log.ai.side_stair", "{0} takes the side stairs from {1} to {2}.",
+                            FormatLogUnit(movedOccupant), prior, step));
+                }
+                prior = step;
+            }
         }
         UpdateMarkerStatusIndicator(movedOccupant);
         RegisterBattleDepthEntry(
@@ -129,6 +147,11 @@ public partial class BattleSceneController
                     if (trackAlliedMovement) _alliedAiMovementAnimations--;
                 }
             });
+        RememberWallDeparture(sourceGrid, destinationGrid, movedOccupant);
+        if (passed.Length > 0)
+            AppendBattleLog(movedOccupant, IsCurrentTurnManagedByAi() ? "AI" : "Move",
+                BattleFormat("log.wall_transit", "{0} passes allies at {1} and stops at {2}.",
+                    FormatLogUnit(movedOccupant), string.Join(" → ", passed), destinationGrid));
         AppendBattleLog(movedOccupant, "Move", BattleFormat("log.move", "{0} {1} -> {2}", FormatLogUnit(movedOccupant), sourceGrid, destinationGrid));
         if (movingOccupant.IsHidden && !remainsHidden)
         {
@@ -227,11 +250,37 @@ public partial class BattleSceneController
 
     private bool ShouldUseMovingSegmentSilhouette(BattleGridKey sourceGrid, BattleGridKey destinationGrid)
     {
-        return IsGateVerticalLayerMove(sourceGrid, destinationGrid) ||
+        return IsStairStep(sourceGrid, destinationGrid) ||
                IsUnitOccludedByCastleVisual(destinationGrid);
     }
 
-    private bool IsGateVerticalLayerMove(BattleGridKey sourceGrid, BattleGridKey destinationGrid)
+    private BattleGridKey? SideStairPeer(BattleGridKey grid)
+    {
+        if (_mapData == null) return null;
+        var scenario = _mapData.ScenarioDefinition;
+        if (BattleMovementService.SideStairPeer(scenario.ScenarioType, scenario.DefaultStructureFacing, grid) is not { } peer)
+            return null;
+        return _mapData.GetCell(grid.X, grid.Y).Structure == BattleStructureType.Wall &&
+            IsInsideCityGroundGrid(SideStairEntrance(grid).Grid) ? peer : null;
+    }
+
+    private BattleGridKey SideStairEntrance(BattleGridKey stair) =>
+        ToGroundGridKey(stair.Grid + (_mapData?.ScenarioDefinition.DefaultStructureFacing == BattleStructureFacing.NorthWest
+            ? Vector2I.Left : Vector2I.Up));
+
+    private IEnumerable<BattleGridKey> SideStairFeet()
+    {
+        var nw = _mapData?.ScenarioDefinition.DefaultStructureFacing == BattleStructureFacing.NorthWest;
+        foreach (var edge in new[] { 0, (nw ? BattleMapData.Height : BattleMapData.Width) - 1 })
+        {
+            var foot = nw ? new BattleGridKey(7, edge, 0) : new BattleGridKey(edge, 7, 0);
+            if (SideStairPeer(foot).HasValue) yield return foot;
+        }
+    }
+
+    private bool IsWallAccess(BattleGridKey grid) => IsGateGrid(grid.Grid) || SideStairPeer(grid).HasValue;
+
+    private bool IsStairStep(BattleGridKey sourceGrid, BattleGridKey destinationGrid)
     {
         if (_mapData == null ||
             sourceGrid.Grid != destinationGrid.Grid ||
@@ -248,8 +297,7 @@ public partial class BattleSceneController
             return false;
         }
 
-        var cell = _mapData.GetCell(sourceGrid.X, sourceGrid.Y);
-        return cell.Structure == BattleStructureType.Gate;
+        return IsWallAccess(sourceGrid);
     }
 
 
@@ -295,6 +343,30 @@ public partial class BattleSceneController
         }
     }
 
+    private bool CanPassWallAlly(BattleGridKey grid, BattleOccupantInfo mover, bool ladder = false)
+    {
+        if (_mapData == null || _mapData.ScenarioDefinition.ScenarioType == BattleScenarioType.FieldBattle ||
+            !_occupantsByGrid.TryGetValue(grid, out var units)) return false;
+        var wall = grid.Level == 2 && IsWallTopGrid(grid.Grid);
+        var stair = grid.Level == 0 && IsWallAccess(grid);
+        return units.Any(IsBattlePiece) && units.Where(IsBattlePiece)
+            .All(u => BattleMovementService.CanPassFriendly(mover, u, wall, stair, ladder));
+    }
+
+    // Use the same directed stair edges for range display and A*. A party
+    // entering an occupied gate from the courtyard must go up on its next step.
+    private bool CanTraverseOccupiedStep(BattleGridKey start, BattleGridKey from, BattleGridKey to,
+        bool ladder, bool occupied)
+    {
+        if (from != start && from.Level == 0 && IsWallAccess(from) && HasBlockingOccupant(from) &&
+            _selectedUnit?.Category == CategoryUnit &&
+            !BattleMovementService.CanExitOccupiedGate(start.Level, IsStairStep(from, to)))
+            return false;
+        if (!occupied) return true;
+        if (to.Level == 0 && (start.Level == 2) != IsStairStep(from, to)) return false;
+        return _selectedUnit != null && CanPassWallAlly(to, _selectedUnit, ladder);
+    }
+
     private IEnumerable<BattleGridKey> CalculateReachableGrids(BattleGridKey startGrid, int energyBudget, int rangeBudget)
     {
         if (_mapData == null || energyBudget <= 0 || rangeBudget <= 0)
@@ -332,7 +404,8 @@ public partial class BattleSceneController
                     }
                 }
 
-                if (neighbor != startGrid && HasBlockingOccupant(neighbor))
+                var transit = neighbor != startGrid && HasBlockingOccupant(neighbor);
+                if (!CanTraverseOccupiedStep(startGrid, current.Grid, neighbor, step.UsesLadderBridge, transit))
                 {
                     continue;
                 }
@@ -352,7 +425,7 @@ public partial class BattleSceneController
 
                 frontier.Enqueue((neighbor, remainingEnergy, remainingRange));
 
-                if (neighbor != startGrid && reachableGrids.Add(neighbor))
+                if (!transit && neighbor != startGrid && reachableGrids.Add(neighbor))
                 {
                     yield return neighbor;
                 }
@@ -414,10 +487,11 @@ public partial class BattleSceneController
                     continue;
                 }
 
-                if (neighbor != startGrid &&
-                    neighbor != ignoredBlockingGrid &&
-                    ((additionalBlockedGrids?.Contains(neighbor) ?? false) ||
-                     (projectedVacancies?.Contains(neighbor) != true && HasBlockingOccupant(neighbor))))
+                var checkOccupant = neighbor != startGrid && neighbor != ignoredBlockingGrid;
+                if (checkOccupant && additionalBlockedGrids?.Contains(neighbor) == true) continue;
+                var transit = checkOccupant && projectedVacancies?.Contains(neighbor) != true && HasBlockingOccupant(neighbor);
+                if ((transit && neighbor == destinationGrid) ||
+                    !CanTraverseOccupiedStep(startGrid, current, neighbor, step.UsesLadderBridge, transit))
                 {
                     continue;
                 }
@@ -432,7 +506,7 @@ public partial class BattleSceneController
                 var currentStats = pathStatsByGrid[current];
                 var newStats = (
                     LayerChanges: currentStats.LayerChanges + (current.Level == neighbor.Level ? 0 : 1),
-                    GateVerticalSteps: currentStats.GateVerticalSteps + (IsGateVerticalLayerMove(current, neighbor) ? 1 : 0),
+                    GateVerticalSteps: currentStats.GateVerticalSteps + (IsStairStep(current, neighbor) ? 1 : 0),
                     RangeCost: currentStats.RangeCost + GetMoveRangeCost(cell) + GetCarLadderTraversalRangePenalty(current, neighbor),
                     Steps: currentStats.Steps + 1);
                 if (newStats.RangeCost > rangeBudget)
@@ -507,7 +581,7 @@ public partial class BattleSceneController
                 break;
             }
 
-            if (IsAiSafeMovementDestination(grid))
+            if (!HasBlockingOccupant(grid) && IsAiSafeMovementDestination(grid))
             {
                 destinationGrid = grid;
             }
@@ -679,7 +753,7 @@ public partial class BattleSceneController
             return false;
         }
 
-        if (!ShouldUseCarLadderBridgeForMove(fromGrid, toGrid))
+        if (!ShouldUseCarLadderBridgeForMove(fromGrid, toGrid) || IsStairStep(fromGrid, toGrid))
         {
             return false;
         }
@@ -708,6 +782,10 @@ public partial class BattleSceneController
 
     private IEnumerable<(BattleGridKey Grid, bool UsesLadderBridge)> GetMovementNeighbors(BattleGridKey grid)
     {
+        if (_selectedUnit != null && BattleMovementService.CanUseSideStair(_selectedUnit) &&
+            SideStairPeer(grid) is { } peer)
+            yield return (peer, false);
+
         var verticalGateStep = ResolveGateVerticalStepGridKey(grid);
         if (verticalGateStep.HasValue)
         {
@@ -1196,6 +1274,63 @@ public partial class BattleSceneController
             : BattleHighlightVisualKind.MoveCannotAttack;
     }
 
+    private BattleHighlightRenderer? _sideStairs;
+    private BattleHighlightRenderer? _wallRoute;
+
+    private void RefreshSideStairs()
+    {
+        if (_battleDepthLayer == null || _groundLayer == null) return;
+        var marks = SideStairFeet().Select(foot =>
+        {
+            var top = SideStairPeer(foot)!.Value;
+            return (GetHighlightPosition(foot), GetHighlightPosition(top),
+                _hoverGridKey == foot || _hoverGridKey == top, _hoverGridKey == top);
+        }).ToArray();
+        if (_sideStairs == null)
+        {
+            if (marks.Length == 0) return;
+            _sideStairs = new BattleHighlightRenderer { Name = "SideStairs", ZIndex = 1 };
+            _battleDepthLayer.AddChild(_sideStairs);
+        }
+        _sideStairs.SetStairs(marks);
+    }
+
+    private string SideStairHint(BattleGridKey grid) =>
+        SideStairPeer(grid) is not { } other ? "" : grid.Level == 0
+            ? BattleFormat("ui.battle.stair_up", "↑ Ascend to {0}", other)
+            : BattleFormat("ui.battle.stair_down", "↓ Descend to {0}", other);
+
+    private void RefreshWallRoute()
+    {
+        if (_wallRoute != null) _wallRoute.Visible = false;
+        if (_battleDepthLayer == null || _commandMode != BattleCommandMode.MoveSelect ||
+            _selectedUnitGrid is not { } start || _selectedUnit == null ||
+            _hoverGridKey is not { } goal || !IsVisibleMoveTarget(goal) ||
+            (start.Level != 2 && goal.Level != 2) ||
+            !TryBuildMovePath(start, goal, _selectedUnit.Energy, GetAvailableMoveRange(_selectedUnit), out var path))
+            return;
+
+        var marks = new List<(Vector2, Vector2, bool, bool)>();
+        var previous = start;
+        foreach (var step in path)
+        {
+            var stair = IsStairStep(previous, step);
+            var point = GetHighlightPosition(step);
+            var direction = (point - GetHighlightPosition(previous)).Normalized();
+            if (stair || step != goal && (!_moveTargetLevel.HasValue || step.Level == _moveTargetLevel))
+                marks.Add((point, direction, stair, HasBlockingOccupant(step)));
+            previous = step;
+        }
+        if (marks.Count == 0) return;
+        if (_wallRoute == null)
+        {
+            _wallRoute = new BattleHighlightRenderer { Name = "WallRoute", ZIndex = 1 };
+            _battleDepthLayer.AddChild(_wallRoute);
+        }
+        _wallRoute.SetRoute(marks.ToArray());
+        _wallRoute.Visible = true;
+    }
+
     private void RefreshHighlights()
     {
         ClearHighlightDepthVisuals();
@@ -1207,6 +1342,8 @@ public partial class BattleSceneController
         AddRetreatExitHighlights(attacker: true, BattleHighlightVisualKind.AttackerRetreatExit);
         AddRetreatExitHighlights(attacker: false, BattleHighlightVisualKind.DefenderRetreatExit);
 
+        RefreshSideStairs();
+        RefreshWallRoute();
         foreach (var grid in _movableGrids.Where(IsVisibleMoveTarget))
         {
             AddHighlightDepthVisual(grid, GetMoveHighlightVisualKind(grid));
@@ -1421,6 +1558,9 @@ public partial class BattleSceneController
             return false;
         }
 
+        if (grid.Level == 0 && SideStairPeer(grid).HasValue)
+            return BattleMovementService.CanUseSideStair(_selectedUnit);
+
         if (cell.Structure == BattleStructureType.Gate && _selectedUnit.Category == CategoryUnit)
         {
             return IsDefenderPiece(_selectedUnit) || grid.Level == 0;
@@ -1484,6 +1624,7 @@ public partial class BattleSceneController
             IsAttackerPiece(_selectedUnit) &&
             !sourceIsWallWalk &&
             !sourceIsCourtyard &&
+            SideStairPeer(sourceGrid) != destinationGrid &&
             !(usesLadderBridge && CanUseCarLadderBridge(_selectedUnit)))
         {
             return false;

@@ -36,8 +36,76 @@ public partial class BattleHighlightRenderer : Node2D
         QueueRedraw();
     }
 
+    private (Vector2 Point, Vector2 Direction, bool Stair, bool Ally)[]? _route;
+
+    internal void SetRoute((Vector2 Point, Vector2 Direction, bool Stair, bool Ally)[] steps)
+    {
+        _route = steps;
+        QueueRedraw();
+    }
+
+    private (Vector2 Foot, Vector2 Top, bool Hover, bool Down)[]? _stairs;
+
+    internal void SetStairs((Vector2 Foot, Vector2 Top, bool Hover, bool Down)[] stairs)
+    {
+        _stairs = stairs;
+        QueueRedraw();
+    }
+
+    private void DrawStairBadge(Vector2 center, bool down, bool hover)
+    {
+        var ink = new Color("211b17");
+        var gold = new Color(hover ? "fff4ac" : "ebc574");
+        var at = center + new Vector2(0, 10);
+        DrawCircle(at, 12, ink);
+        DrawArc(at, 12, 0, Mathf.Tau, 32, gold, hover ? 2 : 1, true);
+        var dir = down ? 1 : -1;
+        for (var i = 0; i < 3; i++)
+        {
+            var p = at + new Vector2(-8 + i * 4, 4 + (i - 1) * 3 * dir);
+            DrawLine(p, p + new Vector2(4, 0), gold, 2);
+        }
+        var tip = at + new Vector2(4, -4 + dir * 3);
+        DrawPolyline(new[] { tip + new Vector2(-3, -3 * dir), tip, tip + new Vector2(3, -3 * dir) }, gold, 2, true);
+    }
+
     public override void _Draw()
     {
+        if (_stairs != null)
+        {
+            foreach (var (foot, top, hover, down) in _stairs)
+            {
+                if (hover)
+                {
+                    var from = down ? top : foot;
+                    var to = down ? foot : top;
+                    var dir = (to - from).Normalized();
+                    var tip = to + new Vector2(0, 10) - dir * 16;
+                    var side = dir.Orthogonal() * 5;
+                    DrawDashedLine(from + new Vector2(0, 10), tip, new Color("ffdf89"), 2, 5);
+                    DrawPolyline(new[] { tip - dir * 8 + side, tip, tip - dir * 8 - side }, new Color("ffdf89"), 3, true);
+                }
+                DrawStairBadge(foot, false, hover);
+                DrawStairBadge(top, true, hover);
+            }
+            return;
+        }
+        if (_route != null)
+        {
+            foreach (var (point, direction, stair, ally) in _route)
+            {
+                var color = stair ? new Color("ffdb72") : new Color("75edff");
+                var side = direction.Orthogonal();
+                var at = point + (ally ? new Vector2(0, 12) : Vector2.Zero);
+                var size = ally || stair ? 7f : 4f;
+                var tip = at + direction * size;
+                var tail = at - direction * size;
+                var points = new[] { tail + side * size, tip, tail - side * size };
+                DrawPolyline(points, new Color("102534"), 6f, true);
+                DrawPolyline(points, color, 3f, true);
+            }
+            return;
+        }
         if (!_hasVisual)
         {
             return;

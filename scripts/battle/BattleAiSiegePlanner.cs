@@ -22,6 +22,9 @@ internal static class BattleAiSiegePlanner
     internal static int ClimberScore(string troop, int steps, bool reachesWall) =>
         (reachesWall ? 100 : 0) + (troop is TroopInfantry or TroopSpearman ? 50 : 0) - steps;
 
+    internal static bool PreferFlank(int sideDistance, int gateDistance, bool gateBlocked) =>
+        gateBlocked || sideDistance < gateDistance;
+
     internal enum WallOrder { None, Ranged, Support, Return }
 
     internal static bool IsWallMelee(string troop) => troop is TroopSpearman or TroopInfantry;
@@ -36,9 +39,9 @@ internal static class BattleAiSiegePlanner
         return level == 2 ? WallOrder.Return : WallOrder.None;
     }
 
-    // Keep the vertical gate passage free when an equally useful firing position exists.
-    internal static int WallPositionScore(bool canAttack, bool gate, int enemyDistance, int steps) =>
-        (canAttack ? 1000 : 0) - (gate ? 35 : 0) - enemyDistance * 10 - steps * 4;
+    // A supplied archer can guard the stair without blocking friendly transit.
+    internal static int WallPositionScore(bool canAttack, bool gate, int enemyDistance, int steps, bool supplied = false) =>
+        (canAttack ? 1000 : 0) + (gate ? (supplied ? 40 : -35) : 0) - enemyDistance * 10 - steps * 4;
 
     internal static bool HoldBlockedInnerCityPursuit(bool isSiege, bool isDefender, bool isInside,
         bool hasFullRoute, bool hasInsideEnemy) =>

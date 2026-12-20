@@ -35,6 +35,7 @@ public partial class BattleSceneController
         if (mouseButton.ButtonIndex == MouseButton.Left && mouseButton.Pressed)
         {
             UpdateHoverGrid();
+            if (IsWallTransitHover()) return;
             _selectedGrid = _hoverGrid;
             _selectedGridKey = _hoverGridKey;
             if (_commandMode == BattleCommandMode.AllyCooperationTargetSelect)
@@ -290,9 +291,18 @@ public partial class BattleSceneController
         }
 
         _hoverGrid = newHoverGrid;
+        var previous = _hoverGridKey;
         _hoverGridKey = newHoverGridKey;
+        if ((previous is { } old && SideStairPeer(old).HasValue) ||
+            (newHoverGridKey is { } next && SideStairPeer(next).HasValue))
+            RefreshSideStairs();
+        if (_commandMode == BattleCommandMode.MoveSelect) RefreshWallRoute();
         RefreshCoordinateLabel();
     }
+
+    private bool IsWallTransitHover() =>
+        _commandMode == BattleCommandMode.MoveSelect && _hoverGridKey is { } grid &&
+        grid != _selectedUnitGrid && _selectedUnit != null && CanPassWallAlly(grid, _selectedUnit);
 
     private BattleGridKey? ResolvePointerGridKey(Vector2 localMouse)
     {
@@ -305,6 +315,14 @@ public partial class BattleSceneController
         if (highlightedGrid.HasValue)
         {
             return highlightedGrid.Value;
+        }
+
+        foreach (var foot in SideStairFeet())
+        {
+            var top = SideStairPeer(foot)!.Value;
+            var center = localMouse - new Vector2(0, 10);
+            if (center.DistanceSquaredTo(GetHighlightPosition(top)) <= 144) return top;
+            if (center.DistanceSquaredTo(GetHighlightPosition(foot)) <= 144) return foot;
         }
 
         var occludedUnitGrid = ResolvePointerOccludedUnitSilhouetteGridKey(localMouse);
@@ -331,7 +349,7 @@ public partial class BattleSceneController
 
     private BattleGridKey? ResolvePointerLayeredGridKey(Vector2 localMouse, Vector2I groundCandidate)
     {
-        if (_groundLayer == null || !IsWithinMap(groundCandidate) || !IsGateGrid(groundCandidate))
+        if (_groundLayer == null || !IsWithinMap(groundCandidate) || !IsWallAccess(ToGroundGridKey(groundCandidate)))
         {
             return null;
         }
@@ -519,8 +537,18 @@ public partial class BattleSceneController
             return null;
         }
 
+        // The L0 landing is a dead end on the inside face. Its only
+        // horizontal connection is the courtyard tile, even after a breach.
+        if (sourceGrid.Level == 0 && SideStairPeer(sourceGrid).HasValue)
+            return destinationGrid == SideStairEntrance(sourceGrid).Grid ? ToGroundGridKey(destinationGrid) : null;
+
         if (IsWallTopGrid(destinationGrid))
         {
+            var foot = ToGroundGridKey(destinationGrid);
+            if (SideStairPeer(foot).HasValue)
+                return _selectedUnit != null && BattleMovementService.CanUseSideStair(_selectedUnit) &&
+                    sourceGrid == SideStairEntrance(foot) ? foot : null;
+
             if (sourceGrid.Level == 0 &&
                 IsGateGrid(sourceGrid.Grid) &&
                 IsGateGrid(destinationGrid))
@@ -547,8 +575,7 @@ public partial class BattleSceneController
             }
 
             // A wall-top cell is never an implicit ramp from the adjacent courtyard.
-            // Vertical L0 <-> L2 movement is exposed only by the explicit gate
-            // transition in GetMovementNeighbors, or by a deployed attacker ladder.
+            // GetMovementNeighbors adds explicit stairs, gates and deployed ladders.
             // This resolver is shared by previews, A*, action validation, and AI.
             return null;
         }

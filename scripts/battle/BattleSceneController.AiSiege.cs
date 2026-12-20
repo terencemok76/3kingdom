@@ -189,9 +189,12 @@ public partial class BattleSceneController
     private bool TryExecuteAiLadderAssault(IReadOnlyList<(BattleGridKey Grid, BattleOccupantInfo Occupant)> candidates)
     {
         if (_mapData == null || _mapData.ScenarioDefinition.ScenarioType == BattleScenarioType.FieldBattle ||
-            !candidates.Any(c => CanUseCarLadderBridge(c.Occupant)) || HasBreachedCityGate())
+            !candidates.Any(c => CanUseCarLadderBridge(c.Occupant)))
             return false;
 
+        // Once the gate falls, ordinary pursuit can use either stair in both
+        // directions. Forcing a descent here would undo a pursuit up the wall.
+        if (HasBreachedCityGate()) return false;
         var ladders = GetAllBattlePieces()
             .Where(e => IsAttackerPiece(e.Occupant) && e.Occupant.TroopType == TroopLadder &&
                         e.Occupant.Marker != null && IsAiLadderDeploymentGrid(e.Grid))
@@ -259,6 +262,28 @@ public partial class BattleSceneController
         }
     }
 
+    private bool TryFlankViaSideStairs(BattleGridKey source, BattleOccupantInfo unit,
+        IReadOnlyList<BattleGridKey> gates, bool gateBlocked)
+    {
+        var gateDistance = gates.Select(g => GetManhattanDistance(source.Grid, g.Grid))
+            .DefaultIfEmpty(int.MaxValue).Min();
+        foreach (var foot in SideStairFeet().OrderBy(g => GetManhattanDistance(source.Grid, g.Grid)))
+        {
+            var top = ToWallWalkGridKey(foot.Grid);
+            var goal = HasBlockingOccupant(foot) ? SideStairEntrance(foot) : foot;
+            if (!BattleAiSiegePlanner.PreferFlank(GetManhattanDistance(source.Grid, top.Grid), gateDistance, gateBlocked) ||
+                !IsAiSafeMovementDestination(foot) || !IsAiSafeMovementDestination(goal) ||
+                !TryGetAiPathEndpointToward(source, unit, goal, out var next, out _, out var steps) ||
+                steps > GetManhattanDistance(source.Grid, goal.Grid) + 1 || (next.Level != 2 && next != goal)) continue;
+            FocusCameraOnBattleGrid(source);
+            if (!TryExecuteBattleActionIntent(new BattleActionIntent(BattleActionKind.Move, source, next), unit)) continue;
+            AppendBattleLog(unit, "AI", BattleFormat("log.ai.wall_flank",
+                "{0} advances to {1} to enter the city via side stairs at {2}.", FormatLogUnit(unit), next, foot));
+            return true;
+        }
+        return false;
+    }
+
     private bool TryAdvanceOnWall(BattleGridKey source, BattleOccupantInfo unit,
         IReadOnlyList<BattleGridKey> gates, bool onLanding)
     {
@@ -278,6 +303,7 @@ public partial class BattleSceneController
             }
         }
 
+        if (TryFlankViaSideStairs(source, unit, gates, false)) return true;
         foreach (var gate in gates.OrderBy(g => GetManhattanDistance(source.Grid, g.Grid)))
         {
             if (HasBlockingOccupant(gate) ||
@@ -291,6 +317,7 @@ public partial class BattleSceneController
             return true;
         }
 
+        if (TryFlankViaSideStairs(source, unit, gates, true)) return true;
         if (!onLanding) return false;
         foreach (var next in GetOrthogonalNeighbors(source.Grid).Where(IsWallTopGrid).Select(ToWallWalkGridKey))
         {
@@ -560,9 +587,12 @@ public partial class BattleSceneController
                     continue;
                 }
 
+                var supplied = order == WallOrder.Ranged && GetAllBattlePieces().Any(e =>
+                    e.Occupant.TeamName == team && e.Occupant.TroopType == TroopSupplyCart && e.Occupant.Stock.Arrows > 0 &&
+                    !IsOutsideCityWall(e.Grid.Grid));
                 var goals = order == WallOrder.Return
                     ? gates.SelectMany(g => GetOrthogonalNeighbors(g.Grid))
-                        .Where(IsInsideCityGroundGrid).Select(ToGroundGridKey).Distinct()
+                        .Where(IsInsideCityGroundGrid).Select(ToGroundGridKey).Concat(SideStairFeet().Select(SideStairEntrance)).Distinct()
                     : posts.AsEnumerable();
                 var ranked = goals.Where(g => IsAiSafeMovementDestination(g) &&
                         (g == source || !HasBlockingOccupant(g)))
@@ -575,7 +605,7 @@ public partial class BattleSceneController
                         var distance = order == WallOrder.Return ? 0 :
                             enemies.Min(e => GetManhattanDistance(g.Grid, e.Grid));
                         var score = BattleAiSiegePlanner.WallPositionScore(target != default,
-                            IsGateGrid(g.Grid), distance, GetManhattanDistance(source.Grid, g.Grid));
+                            g.Level == 2 && IsWallAccess(g), distance, GetManhattanDistance(source.Grid, g.Grid), supplied);
                         return (Goal: g, Target: target, Score: score);
                     })
                     .Where(p => order != WallOrder.Support || p.Target != default)
@@ -603,6 +633,9 @@ public partial class BattleSceneController
                     {
                         WallOrder.Support => BattleFormat("log.ai.wall_support", "Wall defense: {0} moves to {1} to engage {2} on the wall.", FormatLogUnit(unit), next, plan.Target),
                         WallOrder.Return => BattleFormat("log.ai.wall_return", "Wall clear: {0} descends via {1} to defend the city.", FormatLogUnit(unit), next),
+                        WallOrder.Ranged when supplied && IsWallAccess(plan.Goal) =>
+                            BattleFormat("log.ai.wall_cover_stair", "{0} moves to {1} to cover stair {2} and keep a supply route.",
+                                FormatLogUnit(unit), next, plan.Goal),
                         _ => BattleFormat("log.ai.wall_ranged", "Wall defense: {0} moves to {1} toward firing position {2}.", FormatLogUnit(unit), next, plan.Goal)
                     };
                     AppendBattleLog(unit, "AI", message);
