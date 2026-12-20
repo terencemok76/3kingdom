@@ -6,6 +6,16 @@ namespace ThreeKingdom.Battle;
 // Compares facts collected by the scene without accessing nodes or battle state.
 internal static class BattleAiSiegePlanner
 {
+    internal static bool CanYieldForRam(string troop, bool assigned, bool disabled) =>
+        !assigned && !disabled && troop is not (TroopRam or TroopLadder);
+
+    // Prefer a clear path when two routes cost the same. A short detour is
+    // cheaper than making several friendly formations give up their actions.
+    internal static int RamRouteCost(int energy, int blockers) => energy + 2 * blockers;
+
+    internal static bool IsRamYieldSafe(bool onRoute, bool onBridge, bool safe, int threat, int currentThreat) =>
+        !onRoute && !onBridge && safe && threat <= currentThreat;
+
     internal static bool ShouldRelocateLadder(int openings, bool friendlyOnLanding) =>
         openings == 0 && !friendlyOnLanding;
 

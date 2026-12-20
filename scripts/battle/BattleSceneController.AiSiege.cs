@@ -816,6 +816,84 @@ public partial class BattleSceneController
                _turnNumber <= plan.ExecuteTurn;
     }
 
+    private bool TryAdvanceRam(BattleGridKey source, BattleOccupantInfo ram, IReadOnlyList<BattleGridKey> gates,
+        IReadOnlyList<(BattleGridKey Grid, BattleOccupantInfo Occupant)> candidates)
+    {
+        _selectedUnit = ram;
+        _selectedUnitGrid = source;
+        var slots = gates.SelectMany(g => GetOrthogonalNeighbors(g.Grid)
+            .Where(p => IsWithinMap(p) && IsOutsideCityWall(p))
+            .Select(p => (Gate: g, Slot: ToGroundGridKey(p))))
+            .Where(p => IsAiSafeMovementDestination(p.Slot)).ToList();
+        var allies = candidates.Where(c => c.Grid.Level == 0 && c.Occupant.TeamName == ram.TeamName &&
+            BattleAiSiegePlanner.CanYieldForRam(c.Occupant.TroopType,
+                !string.IsNullOrEmpty(GetCampaignTeam(c.Occupant)?.CooperationObjective), IsMessed(c.Occupant)))
+            .ToDictionary(c => c.Grid, c => c.Occupant);
+        var vacancies = allies.Keys.ToHashSet();
+        var routes = new List<(BattleGridKey Gate, BattleGridKey Slot, List<BattleGridKey> Path, int Cost)>();
+        const int budget = BattleMapData.Width * BattleMapData.Height * 2;
+        // Only forecast vacancies here. Movement intents always revalidate the actual board.
+        var inPosition = slots.Any(p => p.Slot == source);
+        foreach (var (gate, slot) in slots)
+        {
+            if (inPosition) break;
+            foreach (var clear in new[] { false, true })
+            {
+                if (!TryBuildMovePath(source, slot, budget, budget, out var path,
+                    projectedVacancies: clear ? vacancies : null)) continue;
+                var blockers = path.Count(vacancies.Contains);
+                routes.Add((gate, slot, path, BattleAiSiegePlanner.RamRouteCost(GetMovePathEnergyCost(path), blockers)));
+                if (clear || path.Count <= ram.MoveRange) break;
+            }
+        }
+
+        foreach (var route in routes.OrderBy(r => r.Cost).ThenBy(r => r.Path.Count))
+        {
+            var energy = GetAvailableMoveEnergy(ram);
+            var range = GetAvailableMoveRange(ram);
+            var destination = source;
+            foreach (var step in route.Path)
+            {
+                var cell = _mapData!.GetCell(step.X, step.Y);
+                energy -= GetMoveEnergyCost(cell);
+                range -= GetMoveRangeCost(cell);
+                if (energy < 0 || range < 0) break;
+                if (allies.TryGetValue(step, out var ally))
+                {
+                    _selectedUnit = ally;
+                    _selectedUnitGrid = step;
+                    var threat = GetAiThreatScore(step, ally);
+                    var aside = CalculateReachableGrids(step, GetAvailableMoveEnergy(ally), GetAvailableMoveRange(ally))
+                        .Where(p => p.Level == 0 && p != step && !slots.Any(s => s.Slot == p) &&
+                            BattleAiSiegePlanner.IsRamYieldSafe(route.Path.Contains(p), _mapData.GetCell(p.X, p.Y).HasBridgeHealth,
+                                IsAiSafeMovementDestination(p), GetAiThreatScore(p, ally), threat))
+                        .OrderBy(p => GetManhattanDistance(step.Grid, p.Grid)).ThenBy(p => GetAiThreatScore(p, ally))
+                        .ThenBy(p => p.Y).ThenBy(p => p.X).FirstOrDefault();
+                    if (aside != default && TryExecuteBattleActionIntent(new BattleActionIntent(BattleActionKind.Move, step, aside), ally))
+                    {
+                        AppendBattleLog(ally, "AI", BattleFormat("log.ai.ram_yield",
+                            "{0} moves from {1} to {2} to clear the ram's approach to {3}.", FormatLogUnit(ally), step, aside, route.Slot));
+                        return true;
+                    }
+                    _selectedUnit = ram;
+                    _selectedUnitGrid = source;
+                    break;
+                }
+                if (IsAiSafeMovementDestination(step)) destination = step;
+            }
+            if (destination == source) continue;
+            if (!TryExecuteBattleActionIntent(new BattleActionIntent(BattleActionKind.Move, source, destination), ram)) continue;
+            AppendBattleLog(ram, "AI", BattleFormat("log.ai.ram_advance",
+                "Ram targets gate {0} from {1}. Advance from {2} to {3}.", route.Gate, route.Slot, source, destination));
+            return true;
+        }
+
+        AppendBattleLog(ram, "AI", BattleFormat("log.ai.ram_hold",
+            "Ram holds at {0}. No safe advance or gate attack this turn.", source));
+        MarkUnitActed(ram);
+        return true;
+    }
+
     private bool TryExecuteAiSiegeBreachAction(IReadOnlyList<(BattleGridKey Grid, BattleOccupantInfo Occupant)> candidates)
     {
         if (_mapData == null ||
@@ -878,6 +956,16 @@ public partial class BattleSceneController
             }
         }
 
+        if (sealedGateNeedsBreach)
+        {
+            var ram = candidates.FirstOrDefault(c => c.Occupant.TroopType == TroopRam && IsAttackerPiece(c.Occupant) &&
+                !IsMessed(c.Occupant) && string.IsNullOrEmpty(GetCampaignTeam(c.Occupant)?.CooperationObjective));
+            if (breachActions.Any(a => a.Unit.TroopType == TroopRam))
+                breachActions.RemoveAll(a => a.Unit.TroopType != TroopRam);
+            else if (ram.Occupant != null)
+                return TryAdvanceRam(ram.Grid, ram.Occupant, intactGates, candidates);
+        }
+
         var breachIndex = BattleAiSiegePlanner.SelectAttackIndex(breachActions
             .Select(action => (action.Score, action.Damage, action.Gate.Y, action.Gate.X)).ToArray());
         if (breachIndex >= 0)
@@ -890,54 +978,54 @@ public partial class BattleSceneController
                 breachAction.Unit);
         }
 
-        var ramMoves = new List<(BattleGridKey Source, BattleOccupantInfo Ram, BattleGridKey Destination, BattleGridKey Gate, int PathEnergy, int PathSteps, int Score)>();
-        foreach (var ram in candidates.Where(candidate => IsAttackerPiece(candidate.Occupant) &&
-                     (candidate.Occupant.TroopType == TroopRam || (sealedGateNeedsBreach &&
+        var unitMoves = new List<(BattleGridKey Source, BattleOccupantInfo Unit, BattleGridKey Destination, BattleGridKey Gate, int PathEnergy, int PathSteps, int Score)>();
+        foreach (var unit in candidates.Where(candidate => IsAttackerPiece(candidate.Occupant) &&
+                     sealedGateNeedsBreach &&
                       BattleAiSiegePlanner.CanApproachGate(false,
                          candidate.Occupant.Category == CategoryUnit, IsOutsideCityWall(candidate.Grid.Grid),
-                         true, CanUseAttackCommand(candidate.Occupant), GetStructureAttackDamage(candidate.Occupant))))))
+                         true, CanUseAttackCommand(candidate.Occupant), GetStructureAttackDamage(candidate.Occupant))))
         {
-            _selectedUnit = ram.Occupant;
-            _selectedUnitGrid = ram.Grid;
+            _selectedUnit = unit.Occupant;
+            _selectedUnitGrid = unit.Grid;
             foreach (var gateGrid in intactGates)
             {
                 foreach (var approachGrid in GetOrthogonalNeighbors(gateGrid.Grid).Select(ToGroundGridKey))
                 {
                     if (!IsWithinMap(approachGrid.Grid) ||
-                        !TryGetAiPathEndpointToward(ram.Grid, ram.Occupant, approachGrid, out var destination, out var pathEnergy, out var pathSteps))
+                        !TryGetAiPathEndpointToward(unit.Grid, unit.Occupant, approachGrid, out var destination, out var pathEnergy, out var pathSteps))
                     {
                         continue;
                     }
 
-                    var commandIntelligence = GetAiCommandIntelligence(ram.Grid, ram.Occupant);
+                    var commandIntelligence = GetAiCommandIntelligence(unit.Grid, unit.Occupant);
                     var nearbyFriendlySupport = GetAllBattlePieces().Count(entry =>
-                        entry.Occupant.TeamName == ram.Occupant.TeamName &&
+                        entry.Occupant.TeamName == unit.Occupant.TeamName &&
                         entry.Occupant.Category == CategoryUnit &&
                         GetManhattanDistance(entry.Grid.Grid, gateGrid.Grid) <= 4);
                     var nearbyEnemyDefenders = GetAllBattlePieces().Count(entry =>
-                        entry.Occupant.TeamName != ram.Occupant.TeamName &&
+                        entry.Occupant.TeamName != unit.Occupant.TeamName &&
                         GetManhattanDistance(entry.Grid.Grid, gateGrid.Grid) <= 3);
-                    var score = BattleAiSiegePlanner.MoveScore(ram.Occupant.TroopType == TroopRam,
+                    var score = BattleAiSiegePlanner.MoveScore(unit.Occupant.TroopType == TroopRam,
                         nearbyFriendlySupport, nearbyEnemyDefenders, pathEnergy, pathSteps,
-                        GetAiThreatScore(destination, ram.Occupant), commandIntelligence);
-                    ramMoves.Add((ram.Grid, ram.Occupant, destination, gateGrid, pathEnergy, pathSteps, score));
+                        GetAiThreatScore(destination, unit.Occupant), commandIntelligence);
+                    unitMoves.Add((unit.Grid, unit.Occupant, destination, gateGrid, pathEnergy, pathSteps, score));
                 }
             }
         }
 
-        var moveIndex = BattleAiSiegePlanner.SelectMoveIndex(ramMoves
+        var moveIndex = BattleAiSiegePlanner.SelectMoveIndex(unitMoves
             .Select(move => (move.Score, move.PathEnergy, move.PathSteps, move.Gate.Y, move.Gate.X)).ToArray());
         if (moveIndex < 0)
         {
             return false;
         }
 
-        var ramMove = ramMoves[moveIndex];
-        FocusCameraOnBattleGrid(ramMove.Source);
-        AppendBattleLog(ramMove.Ram, "AI", BattleFormat("log.ai.breach_move", "Siege breach: move {0} -> {1} toward gate {2}; A* energy {3}, steps {4}.", ramMove.Source, ramMove.Destination, ramMove.Gate, ramMove.PathEnergy, ramMove.PathSteps));
+        var unitMove = unitMoves[moveIndex];
+        FocusCameraOnBattleGrid(unitMove.Source);
+        AppendBattleLog(unitMove.Unit, "AI", BattleFormat("log.ai.breach_move", "Siege breach: move {0} -> {1} toward gate {2}; A* energy {3}, steps {4}.", unitMove.Source, unitMove.Destination, unitMove.Gate, unitMove.PathEnergy, unitMove.PathSteps));
         return TryExecuteBattleActionIntent(
-            new BattleActionIntent(BattleActionKind.Move, ramMove.Source, ramMove.Destination),
-            ramMove.Ram);
+            new BattleActionIntent(BattleActionKind.Move, unitMove.Source, unitMove.Destination),
+            unitMove.Unit);
     }
 
     private int GetAiDefenderGateRepairPotential(BattleGridKey gateGrid)

@@ -279,6 +279,21 @@ internal static partial class Program
 
     private static void RunBattleAiSiegePlannerTest()
     {
+        Assert(BattleAiSiegePlanner.RamRouteCost(3, 0) < BattleAiSiegePlanner.RamRouteCost(2, 1) &&
+               BattleAiSiegePlanner.RamRouteCost(2, 1) < BattleAiSiegePlanner.RamRouteCost(6, 0),
+            "Ram weighs detours against allied moves", "short detour or clear a blocker");
+        Assert(BattleAiSiegePlanner.CanYieldForRam(BattleUnitTypes.TroopSpearman, false, false) &&
+               !BattleAiSiegePlanner.CanYieldForRam(BattleUnitTypes.TroopLadder, false, false) &&
+               !BattleAiSiegePlanner.CanYieldForRam(BattleUnitTypes.TroopRam, false, false) &&
+               !BattleAiSiegePlanner.CanYieldForRam(BattleUnitTypes.TroopInfantry, true, false) &&
+               !BattleAiSiegePlanner.CanYieldForRam(BattleUnitTypes.TroopWorker, false, true),
+            "Ram yields respect equipment, orders and confusion", "eligible ally only");
+        Assert(BattleAiSiegePlanner.IsRamYieldSafe(false, false, true, 1, 1) &&
+               !BattleAiSiegePlanner.IsRamYieldSafe(true, false, true, 0, 1) &&
+               !BattleAiSiegePlanner.IsRamYieldSafe(false, true, true, 0, 1) &&
+               !BattleAiSiegePlanner.IsRamYieldSafe(false, false, false, 0, 1) &&
+               !BattleAiSiegePlanner.IsRamYieldSafe(false, false, true, 2, 1),
+            "Keep the breach lane clear without increasing risk", "route, bridge, fire and threat");
         Assert(BattleAiSiegePlanner.ShouldRelocateLadder(0, false) &&
                !BattleAiSiegePlanner.ShouldRelocateLadder(0, true) &&
                !BattleAiSiegePlanner.ShouldRelocateLadder(1, false),

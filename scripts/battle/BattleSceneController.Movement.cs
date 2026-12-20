@@ -367,7 +367,8 @@ public partial class BattleSceneController
         int rangeBudget,
         out List<BattleGridKey> path,
         BattleGridKey? ignoredBlockingGrid = null,
-        IReadOnlySet<BattleGridKey>? additionalBlockedGrids = null)
+        IReadOnlySet<BattleGridKey>? additionalBlockedGrids = null,
+        IReadOnlySet<BattleGridKey>? projectedVacancies = null)
     {
         path = [];
         if (_mapData == null || energyBudget <= 0 || rangeBudget <= 0)
@@ -415,7 +416,8 @@ public partial class BattleSceneController
 
                 if (neighbor != startGrid &&
                     neighbor != ignoredBlockingGrid &&
-                    ((additionalBlockedGrids?.Contains(neighbor) ?? false) || HasBlockingOccupant(neighbor)))
+                    ((additionalBlockedGrids?.Contains(neighbor) ?? false) ||
+                     (projectedVacancies?.Contains(neighbor) != true && HasBlockingOccupant(neighbor))))
                 {
                     continue;
                 }
