@@ -119,6 +119,12 @@ public partial class BattleSceneController
                     infoLines.Add(BattleFormat("ui.battle.menu_ammo", "Ammo: {0}", FormatWeaponAmmo(_selectedUnit)));
                 }
                 infoLines.Add(strengthText);
+                if (_selectedUnit.TroopType == TroopSupplyCart)
+                {
+                    var stockLines = FormatCartStock(_selectedUnit, "\n").Split('\n');
+                    infoLines[0] = stockLines[0];
+                    infoLines.AddRange(stockLines.Skip(1));
+                }
                 var attributes = _commandMenu.GetNodeOrNull<HBoxContainer>("MenuMargin/MenuButtons/AttributesRow");
                 if (attributes != null)
                 {
@@ -215,7 +221,15 @@ public partial class BattleSceneController
                                    _selectedUnit?.TroopType == TroopSupplyCart &&
                                    HasSupplyTargets();
             _supplyButton.Visible = hasSupplyTargets;
-            _supplyButton.Text = BattleFormat("ui.battle.recovery_repair", "Recovery / Repair (+{0} Morale, +{1} HP, Energy {2})", SupplyCartMoraleRestore, SupplyCartRepairAmount, SupplyActionEnergyCost);
+            if (hasSupplyTargets && _selectedUnitGrid is { } supplyGrid && _selectedUnit is { } cart)
+            {
+                var medicine = PlanCartSupport(supplyGrid, cart, repair: false).Sum(t => t.Amount);
+                var parts = PlanCartSupport(supplyGrid, cart, repair: true).Sum(t => t.Amount);
+                _supplyButton.Text = BattleFormat("ui.battle.recovery_repair",
+                    "Support (Energy {0})", SupplyActionEnergyCost);
+                _supplyButton.TooltipText = BattleFormat("ui.battle.cart_support_preview",
+                    "Heal {0} wounded, repair {1} HP. Morale costs no supplies.", medicine, parts);
+            }
             _supplyButton.Disabled = !hasSupplyTargets;
         }
 
@@ -226,6 +240,13 @@ public partial class BattleSceneController
                                            HasWeaponResupplyTargets();
             _resupplyWeaponButton.Visible = hasWeaponResupplyTargets;
             _resupplyWeaponButton.Text = BattleFormat("ui.battle.resupply_weapon", "Resupply Weapon (Energy {0})", SupplyActionEnergyCost);
+            if (hasWeaponResupplyTargets && _selectedUnitGrid is { } ammoGrid && _selectedUnit is { } cart)
+            {
+                var plan = PlanAmmoTransfers(ammoGrid, cart, IsCurrentTurnManagedByAi()).ToList();
+                _resupplyWeaponButton.TooltipText = BattleFormat("ui.battle.cart_ammo_preview",
+                    "Transfer {0} arrows and {1} stones.", plan.Where(t => t.Occupant.TroopType != TroopCatapult).Sum(t => t.Amount),
+                    plan.Where(t => t.Occupant.TroopType == TroopCatapult).Sum(t => t.Amount));
+            }
             _resupplyWeaponButton.Disabled = !hasWeaponResupplyTargets;
         }
 
@@ -555,7 +576,7 @@ public partial class BattleSceneController
         {
             _resupplyWeaponButton.Visible = false;
             _resupplyWeaponButton.Disabled = false;
-            _resupplyWeaponButton.Text = BattleText("ui.battle.resupply_weapon", "Resupply Weapon");
+            _resupplyWeaponButton.Text = BattleFormat("ui.battle.resupply_weapon", "Resupply Weapon (Energy {0})", SupplyActionEnergyCost);
         }
 
         if (_strategyButton != null)

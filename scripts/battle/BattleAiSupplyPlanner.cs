@@ -9,6 +9,20 @@ namespace ThreeKingdom.Battle;
 // Pure decisions over facts supplied by the battle scene; no pathfinding or actions.
 internal static class BattleAiSupplyPlanner
 {
+    internal const int Urgent = 5000;
+    internal static int RecoveryPriority(int recoverable, bool vulnerable, int morale) =>
+        (recoverable > 0 && vulnerable ? 5 * Urgent :
+            recoverable >= SupplyCartWoundedRecoveryAmount || morale <= LowMoraleMovePenaltyThreshold ? Urgent : 0);
+
+    internal static int RepairPriority(bool self, bool critical, bool assaultEngine) =>
+        self && critical ? 6 * Urgent : critical ? 2 * Urgent : assaultEngine ? 500 : 0;
+
+    internal static int AmmoPriority(int remaining, bool catapult) =>
+        remaining == 0 ? (catapult ? 4 * Urgent : 3 * Urgent) : 0;
+
+    internal static bool NeedsWallRelief(int recoverable, bool vulnerable, int? ammo, bool engaged) =>
+        !engaged && (ammo == 0 || recoverable > 0 && (vulnerable || recoverable >= SupplyCartWoundedRecoveryAmount));
+
     internal static bool NeedsSupport(bool sameCart, bool siegeEngine, int hitPoints, int maxHitPoints,
         int wounded, int? morale, int? ammo, int? maxAmmo)
     {

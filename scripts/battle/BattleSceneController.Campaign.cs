@@ -833,7 +833,8 @@ public partial class BattleSceneController
             MessTurns = team.MessTurns ?? occupant.MessTurns,
             Energy = team.Energy ?? occupant.Energy,
             WeaponAmmo = team.WeaponAmmo ?? occupant.WeaponAmmo,
-            MaxWeaponAmmo = team.MaxWeaponAmmo ?? occupant.MaxWeaponAmmo
+            MaxWeaponAmmo = team.MaxWeaponAmmo ?? occupant.MaxWeaponAmmo,
+            CartStock = BattleCartRules.Restore(occupant.TroopType, team.CartStock)
         };
         ReplaceOccupantAtGrid(gridKey, occupant, updated);
         UpdateMarkerStrengthBar(updated);
@@ -1266,6 +1267,7 @@ public partial class BattleSceneController
             team.Energy = occupant.Energy;
             team.WeaponAmmo = occupant.WeaponAmmo;
             team.MaxWeaponAmmo = occupant.MaxWeaponAmmo;
+            team.CartStock = occupant.CartStock;
         }
 
         _activeCampaign.AttackerGold = _teamAGold;

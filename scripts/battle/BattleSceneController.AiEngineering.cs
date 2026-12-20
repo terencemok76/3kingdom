@@ -10,6 +10,237 @@ namespace ThreeKingdom.Battle;
 
 public partial class BattleSceneController
 {
+    private enum SiegeWork { Gate, Complete, Repair, Bridge, Install, Remove }
+    private readonly record struct SiegeJob(SiegeWork Work, Vector2I Target, int Priority);
+
+    private bool TryExecuteSiegeEngineering(IReadOnlyList<(BattleGridKey Grid, BattleOccupantInfo Occupant)> candidates)
+    {
+        if (_mapData == null || _mapData.ScenarioDefinition.ScenarioType == BattleScenarioType.FieldBattle)
+            return false;
+
+        foreach (var (source, worker) in candidates)
+        {
+            if (source.Level != 0 || worker.TroopType != TroopWorker || worker.HasAttackedThisTurn ||
+                IsMessed(worker) || !IsAiSafeMovementDestination(source)) continue;
+
+            var previousUnit = _selectedUnit;
+            var previousGrid = _selectedUnitGrid;
+            var acted = false;
+            try
+            {
+                _selectedUnit = worker;
+                _selectedUnitGrid = source;
+                foreach (var job in GetSiegeJobs(source, worker)
+                             .OrderByDescending(j => j.Priority - GetManhattanDistance(source.Grid, j.Target) * 80))
+                {
+                    var fence = job.Work is SiegeWork.Install or SiegeWork.Remove;
+                    var action = fence ? WorkerWorkAction.WoodFence : WorkerWorkAction.General;
+                    var cell = _mapData.GetCell(job.Target.X, job.Target.Y);
+                    if (!IsWorkTargetForAction(worker, job.Target, cell, action) ||
+                        worker.Energy < GetWorkEnergyCost(worker, cell, action)) continue;
+
+                    var target = ToGroundGridKey(job.Target);
+                    var adjacent = GetManhattanDistance(source.Grid, job.Target) == 1;
+                    if (!adjacent && !TryGetSiegeWorkApproach(source, worker, job.Target, out target)) continue;
+                    if (!adjacent && IsExposedEngineerPosition(target, worker)) continue;
+                    FocusCameraOnBattleGrid(source);
+                    acted = TryExecuteBattleActionIntent(new BattleActionIntent(
+                        adjacent ? BattleActionKind.Work : BattleActionKind.Move, source, target,
+                        UseWoodFenceWork: adjacent && fence), worker);
+                    if (!acted) continue;
+
+                    var purpose = job.Work switch
+                    {
+                        SiegeWork.Gate => BattleText("log.ai.engineer_gate", "repair gate"),
+                        SiegeWork.Complete => BattleText("log.ai.engineer_complete", "continue bridge construction"),
+                        SiegeWork.Repair => BattleText("log.ai.engineer_repair", "repair damaged crossing"),
+                        SiegeWork.Bridge => BattleText("log.ai.engineer_bridge", "bridge the moat for the assault"),
+                        SiegeWork.Install => BattleText("log.ai.engineer_install", "barricade the inner gate approach"),
+                        _ => BattleText("log.ai.engineer_remove", "remove fence to restore access")
+                    };
+                    AppendBattleLog(worker, "AI", adjacent
+                        ? BattleFormat("log.ai.siege_work", "Engineering: {0} at {1}.", purpose, target)
+                        : BattleFormat("log.ai.siege_approach", "Engineering: move to {0} to {1} at {2}.",
+                            target, purpose, ToGroundGridKey(job.Target)));
+                    return true;
+                }
+
+                // Leave threatened workers available for survival and immediate combat.
+                if (GetAiThreatScore(source, worker) > 0 || HasAiDirectAttackOpportunity(source, worker)) continue;
+                if (TryClearSiegeRoute(source, worker))
+                {
+                    acted = true;
+                    return true;
+                }
+                MarkUnitActed(worker);
+                AppendBattleLog(worker, "AI", BattleFormat("log.ai.engineer_wait",
+                    "Engineer stands by at {0} for construction or repairs.", source));
+                return true;
+            }
+            finally
+            {
+                if (!acted)
+                {
+                    _selectedUnit = previousUnit;
+                    _selectedUnitGrid = previousGrid;
+                }
+            }
+        }
+        return false;
+    }
+
+    private bool IsExposedEngineerPosition(BattleGridKey grid, BattleOccupantInfo worker) =>
+        GetAllBattlePieces().Any(e => e.Occupant.TeamName != worker.TeamName &&
+            !IsHiddenFromSide(e.Occupant, worker.TeamName) &&
+            GetManhattanDistance(e.Grid.Grid, grid.Grid) <= 2) &&
+        !GetAllBattlePieces().Any(e => e.Occupant.TeamName == worker.TeamName &&
+            e.Occupant.Category == CategoryUnit && e.Occupant.TroopType != TroopWorker &&
+            GetManhattanDistance(e.Grid.Grid, grid.Grid) <= 3);
+
+    private bool TryClearSiegeRoute(BattleGridKey source, BattleOccupantInfo worker)
+    {
+        if (_mapData == null) return false;
+        var gates = GetAiGateGrids().ToList();
+        bool InLane(BattleGridKey g) => _mapData.GetCell(g.X, g.Y).HasBridgeHealth ||
+            gates.Any(gate => GetManhattanDistance(gate.Grid, g.Grid) <= 1) ||
+            GetOrthogonalNeighbors(g.Grid).Where(IsWithinMap).Any(n => _mapData.GetCell(n.X, n.Y).HasBridgeHealth);
+        if (!InLane(source)) return false;
+        var destinations = CalculateReachableGrids(source, GetAvailableMoveEnergy(worker), GetAvailableMoveRange(worker))
+            .Where(g => g.Level == 0 && !InLane(g) && IsAiSafeMovementDestination(g) &&
+                _mapData.GetCell(g.X, g.Y).Terrain != BattleTerrainType.Road &&
+                !IsAiDefenderWorkerLeavingInnerCity(source, g, worker) && !IsExposedEngineerPosition(g, worker))
+            .OrderBy(g => GetManhattanDistance(g.Grid, source.Grid));
+        foreach (var next in destinations)
+        {
+            if (GetAiThreatScore(next, worker) > 0 || IsAiSiegeApproachReservedGrid(next, worker.TeamName)) continue;
+            if (!TryExecuteBattleActionIntent(new BattleActionIntent(BattleActionKind.Move, source, next), worker))
+                continue;
+            AppendBattleLog(worker, "AI", BattleFormat("log.ai.engineer_yield",
+                "Engineer clears the route from {0} to {1}.", source, next));
+            return true;
+        }
+        return false;
+    }
+
+    private bool TryGetSiegeWorkApproach(BattleGridKey source, BattleOccupantInfo worker,
+        Vector2I target, out BattleGridKey destination)
+    {
+        destination = default;
+        var bestCost = int.MaxValue;
+        foreach (var adjacent in GetOrthogonalNeighbors(target).Where(IsWithinMap).Select(ToGroundGridKey))
+        {
+            if (IsWallTopGrid(adjacent.Grid) || HasBlockingOccupant(adjacent) || !IsAiSafeMovementDestination(adjacent) ||
+                !TryGetAiPathEndpointToward(source, worker, adjacent, out var next, out var cost, out _) ||
+                cost >= bestCost || next.Level != 0 || IsAiDefenderWorkerLeavingInnerCity(source, next, worker))
+                continue;
+            bestCost = cost;
+            destination = next;
+        }
+        return bestCost < int.MaxValue;
+    }
+
+    private IEnumerable<SiegeJob> GetSiegeJobs(BattleGridKey source, BattleOccupantInfo worker)
+    {
+        if (_mapData == null) yield break;
+        var defender = IsDefenderPiece(worker);
+        var gates = GetAiGateGrids().ToList();
+        var allies = GetAllBattlePieces().Where(e => e.Grid.Level == 0 &&
+            e.Occupant.TeamName == worker.TeamName && e.Occupant.TroopType != TroopWorker).ToList();
+        var enemies = GetAllBattlePieces().Where(e => e.Grid.Level == 0 &&
+            e.Occupant.TeamName != worker.TeamName && !IsHiddenFromSide(e.Occupant, worker.TeamName))
+            .Select(e => e.Grid.Grid).ToList();
+        var inside = gates.SelectMany(g => GetOrthogonalNeighbors(g.Grid))
+            .Where(g => IsInsideCityGroundGrid(g) && !IsOutsideCityWall(g)).ToHashSet();
+        var outside = gates.SelectMany(g => GetOrthogonalNeighbors(g.Grid))
+            .Where(g => IsWithinMap(g) && !IsWallTopGrid(g) && IsOutsideCityWall(g)).ToHashSet();
+        var empty = new HashSet<Vector2I>();
+        var breached = HasBreachedCityGate();
+        var goals = defender ? inside : outside;
+        if (!defender && breached)
+        {
+            var innerTargets = enemies.Where(g => IsInsideCityGroundGrid(g) && !IsOutsideCityWall(g)).ToHashSet();
+            goals = innerTargets.Count > 0 ? innerTargets : inside;
+        }
+        Dictionary<Vector2I, int> Routes(IReadOnlySet<Vector2I> opened, Vector2I? blocked = null) =>
+            BattleAiStrategicPathfinder.Walk(goals, null,
+                g => g != blocked && IsAiStrategicPassable(g, opened),
+                g => GetOrthogonalNeighbors(g).Where(IsWithinMap));
+        var before = Routes(empty);
+
+        if (defender)
+        {
+            foreach (var gate in gates)
+            {
+                var cell = _mapData.GetCell(gate.X, gate.Y);
+                if (CanRepairGate(worker, gate.Grid, cell) && !HasAttackerGateController(gate))
+                    yield return new SiegeJob(SiegeWork.Gate, gate.Grid, 8000);
+            }
+
+            var open = inside.Count(g => IsAiStrategicPassable(g, empty));
+            foreach (var grid in inside)
+            {
+                if (!CanInstallWoodFence(grid, _mapData.GetCell(grid.X, grid.Y))) continue;
+                var threatened = enemies.Any(e => GetManhattanDistance(e, grid) <= 5);
+                var supported = allies.Any(a => GetManhattanDistance(a.Grid.Grid, grid) <= 3);
+                var after = Routes(empty, grid);
+                var cutsAccess = allies.Any(a => BattleAiEngineeringPlanner.BlocksFriendlyRoute(
+                    before.GetValueOrDefault(a.Grid.Grid, int.MaxValue), after.GetValueOrDefault(a.Grid.Grid, int.MaxValue)));
+                if (BattleAiEngineeringPlanner.CanBarricadeGate(threatened, supported, open, cutsAccess))
+                    yield return new SiegeJob(SiegeWork.Install, grid, 3000);
+            }
+        }
+
+        var origins = allies.Select(a => a.Grid.Grid).Append(source.Grid).Distinct().ToList();
+        var bridges = new HashSet<Vector2I>();
+        for (var y = 0; y < BattleMapData.Height; y++)
+        for (var x = 0; x < BattleMapData.Width; x++)
+        {
+            var cell = _mapData.GetCell(x, y);
+            var grid = new Vector2I(x, y);
+            if (cell.HasBridgeHealth) bridges.Add(grid);
+            if (cell.IsBridgeDamaged && (!defender || IsOutsideCityWall(source.Grid)))
+            {
+                var nearEngine = allies.Any(a => a.Occupant.TroopType is TroopRam or TroopLadder &&
+                    GetManhattanDistance(a.Grid.Grid, grid) <= 4);
+                yield return new SiegeJob(cell.IsBridgeUnderConstruction ? SiegeWork.Complete : SiegeWork.Repair,
+                    grid, BattleAiEngineeringPlanner.SiegeBridgePriority(cell.IsBridgeUnderConstruction,
+                        BattleBridgeSystem.IsHeavilyDamaged(cell), nearEngine));
+            }
+            if (cell.Structure != BattleStructureType.WoodenFence) continue;
+            var removed = Routes(new HashSet<Vector2I> { grid });
+            if (origins.Any(o => BattleAiEngineeringPlanner.ShouldClearBarricade(defender,
+                    before.GetValueOrDefault(o, int.MaxValue), removed.GetValueOrDefault(o, int.MaxValue))))
+                yield return new SiegeJob(SiegeWork.Remove, grid, 3500);
+        }
+
+        if (defender || _mapData.ScenarioDefinition.ScenarioType != BattleScenarioType.MoatSiegeBattle ||
+            breached || outside.Count == 0) yield break;
+
+        // Widen a single congested crossing only alongside its existing span.
+        var northWest = _mapData.ScenarioDefinition.DefaultStructureFacing == BattleStructureFacing.NorthWest;
+        var axis = northWest ? Vector2I.Left : Vector2I.Up;
+        var side = northWest ? Vector2I.Down : Vector2I.Right;
+        var congested = allies.Count(a => bridges.Any(b => GetManhattanDistance(a.Grid.Grid, b) <= 3))
+            >= AiBridgeCongestionThreshold;
+        foreach (var corridor in GetAiBridgeConstructionCorridors())
+        {
+            var first = corridor[0];
+            if (_mapData.GetCell(first.X, first.Y).Terrain != BattleTerrainType.Moat) continue;
+            if (corridor.Count > 1 && corridor[1] - first != axis) continue;
+            if (!IsAiStrategicPassable(first - axis, empty) ||
+                !IsAiStrategicPassable(corridor[^1] + axis, empty)) continue;
+            var crossing = Routes(corridor.ToHashSet());
+            var improvement = origins.Max(o => BattleAiEngineeringPlanner.RouteImprovement(
+                before.GetValueOrDefault(o, int.MaxValue), crossing.GetValueOrDefault(o, int.MaxValue)));
+            var widen = congested && crossing.ContainsKey(first) &&
+                new[] { side, -side }.Any(offset => corridor.All(g =>
+                    bridges.Contains(g + offset) && !bridges.Contains(g + offset * 2) &&
+                    !bridges.Contains(g - offset)));
+            if (improvement < AiBridgeMinimumPathReduction && !widen) continue;
+            yield return new SiegeJob(SiegeWork.Bridge, first, 1100 + Math.Min(improvement, 10) * 50);
+        }
+    }
+
     private IEnumerable<AiBridgeRepairPlan> GetAiBridgeRepairPlans(BattleGridKey sourceGrid, BattleOccupantInfo unit)
     {
         if (_mapData == null ||
@@ -123,7 +354,7 @@ public partial class BattleSceneController
     {
         plan = null!;
         if (_mapData == null ||
-            _mapData.ScenarioDefinition.ScenarioType is not (BattleScenarioType.FieldBattle or BattleScenarioType.MoatSiegeBattle) ||
+            _mapData.ScenarioDefinition.ScenarioType != BattleScenarioType.FieldBattle ||
             worker.TroopType != TroopWorker ||
             IsMessed(worker))
         {
@@ -332,7 +563,7 @@ public partial class BattleSceneController
                                  cell.Terrain == BattleTerrainType.River) ||
                                 (_mapData.ScenarioDefinition.ScenarioType == BattleScenarioType.MoatSiegeBattle &&
                                  cell.Terrain == BattleTerrainType.Moat);
-        return supportsNewBridge || (cell.IsWoodenBridge && cell.IsBridgeDamaged);
+        return supportsNewBridge || (cell.IsBridgeDamaged && (cell.IsWoodenBridge || cell.IsBridgeUnderConstruction));
     }
 
     private bool TryGetAiWorkerActionGrid(BattleGridKey sourceGrid, BattleOccupantInfo worker, Vector2I workGrid, out BattleGridKey actionGrid, out bool canWorkNow)

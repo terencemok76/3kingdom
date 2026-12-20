@@ -31,4 +31,8 @@ internal sealed record BattleOccupantInfo(
     int GuardDamageReductionCount,
     int CampaignTeamId = 0,
     int FactionId = 0,
-    CampaignControllerType ControllerType = CampaignControllerType.Ai);
+    CampaignControllerType ControllerType = CampaignControllerType.Ai,
+    SupplyCartStock? CartStock = null)
+{
+    internal SupplyCartStock Stock => CartStock ?? BattleCartRules.Standard;
+}

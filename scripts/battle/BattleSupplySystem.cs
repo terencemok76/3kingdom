@@ -84,19 +84,20 @@ internal static class BattleSupplySystem
     internal static bool TryRefillWeaponAmmo(
         BattleOccupantInfo unit,
         out BattleOccupantInfo updatedUnit,
-        out int refilledAmmo)
+        out int refilledAmmo,
+        int available)
     {
         updatedUnit = unit;
         refilledAmmo = 0;
-        if (!unit.WeaponAmmo.HasValue ||
+        if (available <= 0 || !unit.WeaponAmmo.HasValue ||
             !unit.MaxWeaponAmmo.HasValue ||
             unit.WeaponAmmo.Value >= unit.MaxWeaponAmmo.Value)
         {
             return false;
         }
 
-        refilledAmmo = unit.MaxWeaponAmmo.Value - unit.WeaponAmmo.Value;
-        updatedUnit = unit with { WeaponAmmo = unit.MaxWeaponAmmo.Value };
+        refilledAmmo = Mathf.Min(available, unit.MaxWeaponAmmo.Value - unit.WeaponAmmo.Value);
+        updatedUnit = unit with { WeaponAmmo = unit.WeaponAmmo.Value + refilledAmmo };
         return true;
     }
 

@@ -36,8 +36,9 @@ public partial class BattleSceneController
         }
 
         var suppliedUnits = GetSupplyMoraleTargets(_selectedUnitGrid.Value, _selectedUnit).ToList();
-        var recoveryTargets = GetWoundedRecoveryTargets(_selectedUnitGrid.Value, _selectedUnit).ToList();
-        var repairTargets = GetSupplyRepairTargets(_selectedUnitGrid.Value, _selectedUnit).ToList();
+        var stock = _selectedUnit.Stock;
+        var recoveryTargets = PlanCartSupport(_selectedUnitGrid.Value, _selectedUnit, repair: false).ToList();
+        var repairTargets = PlanCartSupport(_selectedUnitGrid.Value, _selectedUnit, repair: true).ToList();
         var supportMultiplier = GetSupplyCartSupportMultiplier(_selectedUnit);
         if (suppliedUnits.Count == 0 && recoveryTargets.Count == 0 && repairTargets.Count == 0)
         {
@@ -45,19 +46,21 @@ public partial class BattleSceneController
         }
 
         var suppliedTargetCount = 0;
+        var moraleRestored = 0;
         foreach (var (targetGrid, target) in suppliedUnits)
         {
-            if (UpdateUnitMorale(targetGrid, target, Mathf.Max(1, Mathf.RoundToInt(SupplyCartMoraleRestore * supportMultiplier)), out _))
+            if (UpdateUnitMorale(targetGrid, target, Mathf.Max(1, Mathf.RoundToInt(SupplyCartMoraleRestore * supportMultiplier)), out var updated))
             {
                 suppliedTargetCount++;
+                moraleRestored += updated.Morale.GetValueOrDefault() - target.Morale.GetValueOrDefault();
             }
         }
 
         var recoveredTroops = 0;
         var recoveredTargetCount = 0;
-        foreach (var (targetGrid, target) in recoveryTargets)
+        foreach (var (targetGrid, target, amount) in recoveryTargets)
         {
-            var targetRecoveredTroops = RecoverWoundedTroops(targetGrid, target, Mathf.Max(1, Mathf.RoundToInt(SupplyCartWoundedRecoveryAmount * supportMultiplier)));
+            var targetRecoveredTroops = RecoverWoundedTroops(targetGrid, target, amount);
             if (targetRecoveredTroops > 0)
             {
                 recoveredTroops += targetRecoveredTroops;
@@ -67,9 +70,9 @@ public partial class BattleSceneController
 
         var repairedHp = 0;
         var repairedTargetCount = 0;
-        foreach (var (targetGrid, target) in repairTargets)
+        foreach (var (targetGrid, target, amount) in repairTargets)
         {
-            var targetRepairedHp = RepairSiegeEngine(targetGrid, target, Mathf.Max(1, Mathf.RoundToInt(SupplyCartRepairAmount * supportMultiplier)));
+            var targetRepairedHp = RepairSiegeEngine(targetGrid, target, amount);
             if (targetRepairedHp > 0)
             {
                 repairedHp += targetRepairedHp;
@@ -80,17 +83,17 @@ public partial class BattleSceneController
         var logParts = new List<string>();
         if (suppliedTargetCount > 0)
         {
-            logParts.Add($"{suppliedTargetCount} unit(s) morale +{SupplyCartMoraleRestore}");
+            logParts.Add(BattleFormat("log.cart.morale", "morale +{1} total across {0} units", suppliedTargetCount, moraleRestored));
         }
 
         if (recoveredTargetCount > 0)
         {
-            logParts.Add($"{recoveredTargetCount} unit(s) recovered {recoveredTroops:N0} wounded");
+            logParts.Add(BattleFormat("log.cart.wounded", "{0} units recovered {1:N0} wounded", recoveredTargetCount, recoveredTroops));
         }
 
         if (repairedTargetCount > 0)
         {
-            logParts.Add($"{repairedTargetCount} car(s) repaired +{repairedHp:N0} HP");
+            logParts.Add(BattleFormat("log.cart.repair", "{0} engines repaired +{1:N0} HP", repairedTargetCount, repairedHp));
         }
 
         if (logParts.Count == 0)
@@ -98,18 +101,12 @@ public partial class BattleSceneController
             return;
         }
 
-        if (!TrySpendSupplyActionEnergy())
-        {
-            return;
-        }
-
-        _supplyUsedByMarkerThisTurn.Add(_selectedUnit.Marker!);
-        MarkUnitActed(_selectedUnit);
+        CommitCartAction(stock with { Medicine = stock.Medicine - recoveredTroops, Parts = stock.Parts - repairedHp });
 
         AppendBattleLog(
             _selectedUnit,
             "Recovery",
-            $"{FormatLogUnit(_selectedUnit)} recovery / repair: {string.Join(", ", logParts)}");
+            BattleFormat("log.cart.result", "{0} support: {1}", FormatLogUnit(_selectedUnit), string.Join(BattleText("log.cart.separator", ", "), logParts)));
 
         _commandMode = BattleCommandMode.None;
         _movableGrids.Clear();
@@ -142,32 +139,31 @@ public partial class BattleSceneController
             return;
         }
 
-        var resupplyTargets = GetWeaponResupplyTargets(_selectedUnitGrid.Value, _selectedUnit).ToList();
+        var stock = _selectedUnit.Stock;
+        var resupplyTargets = PlanAmmoTransfers(_selectedUnitGrid.Value, _selectedUnit, IsCurrentTurnManagedByAi()).ToList();
         if (resupplyTargets.Count == 0)
         {
             return;
         }
 
         var refilledAmmo = 0;
-        foreach (var (targetGrid, target) in resupplyTargets)
+        var served = 0;
+        foreach (var (targetGrid, target, amount) in resupplyTargets)
         {
-            if (RefillWeaponAmmo(targetGrid, target, out var targetRefilledAmmo))
+            if (RefillWeaponAmmo(targetGrid, target, amount, out var targetRefilledAmmo))
             {
+                stock = stock.SpendAmmo(target.TroopType, targetRefilledAmmo);
+                served++;
                 refilledAmmo += targetRefilledAmmo;
             }
         }
 
-        if (!TrySpendSupplyActionEnergy())
-        {
-            return;
-        }
-
-        _supplyUsedByMarkerThisTurn.Add(_selectedUnit.Marker!);
-        MarkUnitActed(_selectedUnit);
+        if (served == 0) return;
+        CommitCartAction(stock);
         AppendBattleLog(
             _selectedUnit,
             "Supply",
-            $"{FormatLogUnit(_selectedUnit)} resupplies {resupplyTargets.Count} weapon unit(s). Ammo +{refilledAmmo:N0}");
+            BattleFormat("log.cart.ammo", "{0} resupplies {1} units. Ammo +{2:N0}", FormatLogUnit(_selectedUnit), served, refilledAmmo));
 
         _commandMode = BattleCommandMode.None;
         _movableGrids.Clear();
@@ -272,17 +268,16 @@ public partial class BattleSceneController
                GetWeaponResupplyTargets(_selectedUnitGrid.Value, _selectedUnit).Any();
     }
 
-    private bool TrySpendSupplyActionEnergy()
+    private void CommitCartAction(SupplyCartStock remaining)
     {
-        if (_selectedUnit == null || !_selectedUnitGrid.HasValue || _selectedUnit.Energy < SupplyActionEnergyCost)
-        {
-            return false;
-        }
-
-        var updatedSupplyCart = _selectedUnit with { Energy = _selectedUnit.Energy - SupplyActionEnergyCost };
-        ReplaceOccupantAtGrid(_selectedUnitGrid.Value, _selectedUnit, updatedSupplyCart);
-        _selectedUnit = updatedSupplyCart;
-        return true;
+        // Self-repair may already have replaced the selected record.
+        var cart = _selectedUnit!;
+        var updated = cart with { Energy = cart.Energy - SupplyActionEnergyCost, CartStock = remaining };
+        ReplaceOccupantAtGrid(_selectedUnitGrid!.Value, cart, updated);
+        _selectedUnit = updated;
+        _supplyUsedByMarkerThisTurn.Add(updated.Marker!);
+        MarkUnitActed(updated);
+        AppendBattleLog(updated, "Supply", FormatCartStock(updated, " · "));
     }
 
     private IEnumerable<(BattleGridKey Grid, BattleOccupantInfo Occupant)> GetSupplyMoraleTargets(BattleGridKey supplyGrid, BattleOccupantInfo supplyCart)
@@ -312,6 +307,7 @@ public partial class BattleSceneController
 
     private IEnumerable<(BattleGridKey Grid, BattleOccupantInfo Occupant)> GetSupplyRepairTargets(BattleGridKey supplyGrid, BattleOccupantInfo supplyCart)
     {
+        if (supplyCart.Stock.Parts <= 0) yield break;
         foreach (var occupant in GetOccupantsAtGrid(supplyGrid.Grid))
         {
             if (IsSupplyRepairTarget(supplyGrid, supplyCart, occupant.Grid, occupant.Occupant, allowSelf: true))
@@ -351,7 +347,7 @@ public partial class BattleSceneController
                 if (targetGrid.Level != supplyGrid.Level ||
                     target.TeamName != supplyCart.TeamName ||
                     target.Category != CategoryUnit ||
-                    target.WoundedTroops <= 0)
+                    supplyCart.Stock.Medicine <= 0 || RecoverableWounded(target) <= 0)
                 {
                     continue;
                 }
@@ -380,6 +376,46 @@ public partial class BattleSceneController
         }
     }
 
+    private IEnumerable<(BattleGridKey Grid, BattleOccupantInfo Occupant, int Amount)> PlanCartSupport(
+        BattleGridKey grid, BattleOccupantInfo cart, bool repair)
+    {
+        var remaining = repair ? cart.Stock.Parts : cart.Stock.Medicine;
+        if (remaining <= 0) yield break;
+        var cap = Mathf.RoundToInt((repair ? SupplyCartRepairAmount : SupplyCartWoundedRecoveryAmount)
+            * GetSupplyCartSupportMultiplier(cart));
+        var targets = repair
+            ? GetSupplyRepairTargets(grid, cart)
+                .OrderByDescending(t => t.Occupant.Marker == cart.Marker &&
+                    t.Occupant.HitPoints <= t.Occupant.MaxHitPoints * SiegeEngineCriticalHpRatio)
+                .ThenBy(t => (float)t.Occupant.HitPoints / Math.Max(1, t.Occupant.MaxHitPoints))
+            : GetWoundedRecoveryTargets(grid, cart)
+                .OrderByDescending(t => IsAiVulnerable(t.Occupant)).ThenByDescending(t => RecoverableWounded(t.Occupant));
+        foreach (var (targetGrid, unit) in targets)
+        {
+            var need = repair ? unit.MaxHitPoints - unit.HitPoints : RecoverableWounded(unit);
+            var amount = Math.Min(remaining, Math.Min(cap, need));
+            if (amount <= 0) continue;
+            yield return (targetGrid, unit, amount);
+            remaining -= amount;
+            if (remaining == 0) yield break;
+        }
+    }
+
+    private IEnumerable<(BattleGridKey Grid, BattleOccupantInfo Occupant, int Amount)> PlanAmmoTransfers(
+        BattleGridKey grid, BattleOccupantInfo cart, bool ai)
+    {
+        var stock = cart.Stock;
+        foreach (var (targetGrid, unit) in GetWeaponResupplyTargets(grid, cart).OrderBy(t => t.Occupant.WeaponAmmo))
+        {
+            if (ai && !stock.NeedsAiAmmo(unit.TroopType, unit.WeaponAmmo)) continue;
+            var amount = Math.Min(stock.Available(unit.TroopType),
+                unit.MaxWeaponAmmo.GetValueOrDefault() - unit.WeaponAmmo.GetValueOrDefault());
+            if (amount <= 0) continue;
+            stock = stock.SpendAmmo(unit.TroopType, amount);
+            yield return (targetGrid, unit, amount);
+        }
+    }
+
     private static bool IsSupplyRepairTarget(
         BattleGridKey supplyGrid,
         BattleOccupantInfo supplyCart,
@@ -403,6 +439,7 @@ public partial class BattleSceneController
     {
         return targetGrid.Level == supplyGrid.Level &&
                target.TeamName == supplyCart.TeamName &&
+               supplyCart.Stock.Available(target.TroopType) > 0 &&
                target.WeaponAmmo.HasValue &&
                target.MaxWeaponAmmo.HasValue &&
                target.WeaponAmmo.Value < target.MaxWeaponAmmo.Value;

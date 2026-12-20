@@ -13,6 +13,27 @@ internal static partial class Program
 {
     private static void RunBattleAiEngineeringPlannerTest()
     {
+        Assert(BattleAiEngineeringPlanner.CanBarricadeGate(true, true, 2, false) &&
+               !BattleAiEngineeringPlanner.CanBarricadeGate(true, true, 1, false) &&
+               !BattleAiEngineeringPlanner.CanBarricadeGate(true, true, 2, true),
+            "Siege fences preserve a gate approach and friendly access", "open, last, cut off");
+        Assert(!BattleAiEngineeringPlanner.CanBarricadeGate(false, true, 2, false) &&
+               !BattleAiEngineeringPlanner.CanBarricadeGate(true, false, 2, false),
+            "Build a barricade only with a threat and support", "quiet / unsupported");
+        Assert(BattleAiEngineeringPlanner.ShouldClearBarricade(false, 9, 4) &&
+               !BattleAiEngineeringPlanner.ShouldClearBarricade(false, 4, 4) &&
+               !BattleAiEngineeringPlanner.ShouldClearBarricade(false, int.MaxValue, int.MaxValue),
+            "Attackers clear fences only for a route improvement", "shortcut / unchanged / unreachable");
+        Assert(BattleAiEngineeringPlanner.ShouldClearBarricade(true, int.MaxValue, 4) &&
+               !BattleAiEngineeringPlanner.ShouldClearBarricade(true, 6, 4),
+            "Garrison reopens a sealed approach without undoing useful defenses", "blocked / detour");
+        Assert(BattleAiEngineeringPlanner.SiegeBridgePriority(true, false, false) >
+               BattleAiEngineeringPlanner.SiegeBridgePriority(false, true, true) &&
+               BattleAiEngineeringPlanner.SiegeBridgePriority(false, true, false) >
+               BattleAiEngineeringPlanner.SiegeBridgePriority(false, false, true) &&
+               BattleAiEngineeringPlanner.SiegeBridgePriority(false, false, true) >
+               BattleAiEngineeringPlanner.SiegeBridgePriority(false, false, false),
+            "Prioritize unfinished crossings, heavy damage and nearby engines", "siege bridge work");
         var type = typeof(BattleSceneController).Assembly.GetType("ThreeKingdom.Battle.BattleAiEngineeringPlanner")!;
         (int Score, string Reason) Bridge(int hp, int max, int repair, bool heavy, int allies) =>
             InvokePrivateStatic<(int, string)>(type, "BridgeRepair", hp, max, repair, heavy, allies);
@@ -42,6 +63,15 @@ internal static partial class Program
             new Godot.Vector2I(point.X - 1, point.Y), new Godot.Vector2I(point.X + 1, point.Y),
             new Godot.Vector2I(point.X, point.Y - 1), new Godot.Vector2I(point.X, point.Y + 1)
         }.Where(cell => cell.X >= 0 && cell.X < 3 && cell.Y >= 0 && cell.Y < 3);
+        var approaches = new[] { end, new Godot.Vector2I(2, 2) };
+        var sealedRoute = BattleAiStrategicPathfinder.Walk(approaches, null, p => p.X != 1, neighbors);
+        var restoredRoute = BattleAiStrategicPathfinder.Walk(approaches, null,
+            p => p.X != 1 || p == bridge, neighbors);
+        Assert(!sealedRoute.ContainsKey(start) && restoredRoute[start] == 2 && restoredRoute[bridge] == 1,
+            "Siege route search recognizes the first usable crossing", "closed / bridged");
+        var detour = BattleAiStrategicPathfinder.Walk(approaches, null, p => p != end, neighbors);
+        Assert(!detour.ContainsKey(end) && detour[start] == 3,
+            "Barricaded gate approach redirects troops to the other entrance", "two gate segments");
         int Path(Func<Godot.Vector2I, bool> passable) =>
             InvokePrivateStatic<int>(pathfinder, "FindLength", start, end, passable, neighbors);
         var before = Path(point => point.X != 1);
@@ -142,8 +172,76 @@ internal static partial class Program
             $"forecast={first}");
     }
 
+    private static void RunCartStockTest()
+    {
+        var stock = BattleCartRules.Standard;
+        var cart = BattleUnitTypes.TroopSupplyCart;
+        var bow = BattleUnitTypes.TroopArcher;
+        var crossbow = BattleUnitTypes.TroopCrossbow;
+        var engine = BattleUnitTypes.TroopCatapult;
+        Assert(stock == new SupplyCartStock(1, 30, 10, 3000, 2000) &&
+               BattleCartRules.Restore(cart, null) == stock && BattleCartRules.Restore(bow, null) == null,
+            "Only carts start with Lv.1 supplies", "legacy and new deployment");
+        var empty = new SupplyCartStock(1, 0, 0, 0, 0);
+        Assert(BattleCartRules.Restore(cart, empty) == empty &&
+               BattleCartRules.Restore(cart, BattleCartRules.Advanced) == stock &&
+               BattleCartRules.Restore(cart, new(1, -1, -1, -1, -1)) == empty,
+            "Clamp invalid or locked stock without reloading empty carts", "Lv.1 bounds");
+        var used = stock.SpendAmmo(bow, 10).SpendAmmo(crossbow, 8).SpendAmmo(engine, 5);
+        Assert(used == new SupplyCartStock(1, 12, 5, 3000, 2000) && stock.Arrows == 30,
+            "Shared arrows and independent stones", "per-cart stock");
+        foreach (var (troop, threshold) in new[] { (bow, 4), (crossbow, 3), (engine, 2) })
+        {
+            Assert(stock.NeedsAiAmmo(troop, threshold) && !stock.NeedsAiAmmo(troop, threshold + 1) &&
+                   stock.NeedsAiAmmo(troop, 0) && !empty.NeedsAiAmmo(troop, 0),
+                "Respect AI threshold and remaining stock", troop);
+        }
+        var team = new CampaignBattleTeamData { CartStock = used with { Medicine = 0, Parts = 73 } };
+        var json = System.Text.Json.JsonSerializer.Serialize(team);
+        Assert(System.Text.Json.JsonSerializer.Deserialize<CampaignBattleTeamData>(json)?.CartStock == team.CartStock,
+            "Campaign stock round trip", "zero medicine and partial parts");
+        var unit = new BattleOccupantInfo("Test", BattleUnitTypes.CategoryUnit, "", "", "", bow,
+            500, 500, 1000, 400, 0, false, 100, 1, 10, 4, 3, null, default, 10, false, 4, false, false, 0);
+        Assert(BattleSupplySystem.TryRefillWeaponAmmo(unit, out var partial, out var spent, 2) &&
+               partial.WeaponAmmo == 3 && spent == 2 &&
+               !BattleSupplySystem.TryRefillWeaponAmmo(partial, out _, out _, 0) &&
+               BattleSupplySystem.TryRefillWeaponAmmo(partial, out var full, out var last, 30) &&
+               full.WeaponAmmo == 10 && last == 7,
+            "Partial and capped ammunition transfer", "do not consume extra stock");
+        Assert(BattleSupplySystem.TryRecoverWoundedTroops(unit, 50, out var healed, out var recovered) &&
+               healed.WoundedTroops == 350 && recovered == 50 &&
+               BattleSupplySystem.TryRepairSiegeEngine(unit with { Category = BattleUnitTypes.CategorySiegeEngine },
+                   23, out var repaired, out var parts) && repaired.HitPoints == 523 && parts == 23,
+            "Support respects small remaining budgets", "medicine and parts");
+    }
+
     private static void RunBattleAiSupplyPlannerTest()
     {
+        RunCartStockTest();
+        var rescue = BattleAiSupplyPlanner.RecoveryPriority(400, true, 70);
+        var catapult = BattleAiSupplyPlanner.AmmoPriority(0, true);
+        var archer = BattleAiSupplyPlanner.AmmoPriority(0, false);
+        Assert(rescue > catapult && catapult > archer && archer > BattleAiSupplyPlanner.AmmoPriority(1, true),
+            "Prioritize vulnerable troops and empty weapons", "rescue / catapult / archer / partial");
+        Assert(BattleAiSupplyPlanner.RecoveryPriority(0, true, 100) == 0 &&
+               BattleAiSupplyPlanner.RecoveryPriority(600, false, 100) > 0 &&
+               BattleAiSupplyPlanner.RecoveryPriority(0, false, 30) > 0,
+            "Recovery requires missing troops or low morale", "full capacity / mass wounded / low morale");
+        Assert(archer > BattleAiSupplyPlanner.RepairPriority(false, true, true) &&
+               BattleAiSupplyPlanner.RepairPriority(false, true, true) > BattleAiSupplyPlanner.RecoveryPriority(600, false, 100),
+            "Empty ranged units before damaged engines before routine recovery", "supply priorities");
+        Assert(BattleAiSupplyPlanner.RepairPriority(true, true, false) > rescue &&
+               BattleAiSupplyPlanner.RepairPriority(false, true, true) >
+               BattleAiSupplyPlanner.RepairPriority(false, false, true),
+            "Protect a critically damaged cart and prioritize failing engines", "self / engine");
+        Assert(BattleAiSupplyPlanner.NeedsWallRelief(0, false, 0, false) &&
+               BattleAiSupplyPlanner.NeedsWallRelief(600, false, null, false) &&
+               BattleAiSupplyPlanner.NeedsWallRelief(100, true, null, false),
+            "Wall defenders request relief for empty ammo or recoverable casualties", "ammo / mass / vulnerable");
+        Assert(!BattleAiSupplyPlanner.NeedsWallRelief(600, true, 0, true) &&
+               !BattleAiSupplyPlanner.NeedsWallRelief(0, true, null, false) &&
+               !BattleAiSupplyPlanner.NeedsWallRelief(50, false, 2, false),
+            "Keep engaged or lightly depleted defenders on the wall", "melee / no wounded / partial");
         var type = typeof(BattleSceneController).Assembly.GetType("ThreeKingdom.Battle.BattleAiSupplyPlanner")!;
         bool Needs(bool self, bool siege, int hp, int maxHp, int wounded, int? morale, int? ammo, int? maxAmmo) =>
             InvokePrivateStatic<bool>(type, "NeedsSupport", self, siege, hp, maxHp, wounded, morale!, ammo!, maxAmmo!);

@@ -124,18 +124,19 @@ public partial class BattleSceneController
     private bool TryExecuteAiAmmoDepletedCatapultReposition(BattleGridKey sourceGrid, BattleOccupantInfo catapult)
     {
         var supplyGrids = GetAllBattlePieces()
-            .Where(entry => entry.Occupant.TeamName == catapult.TeamName && entry.Occupant.TroopType == TroopSupplyCart)
+            .Where(entry => entry.Occupant.TeamName == catapult.TeamName && entry.Occupant.TroopType == TroopSupplyCart && entry.Occupant.Stock.Stones > 0)
             .Select(entry => entry.Grid)
             .ToList();
         if (supplyGrids.Count == 0)
         {
-            AppendBattleLog(catapult, "AI", BattleFormat("log.ai.catapult_no_ammo_no_supply", "Decision: hold at {0}; ammo 0 and no friendly Supply Cart remains.", sourceGrid));
+            AppendBattleLog(catapult, "AI", BattleFormat("log.ai.catapult_no_ammo_no_supply", "Decision: hold at {0}; ammo 0 and no friendly cart has stones.", sourceGrid));
             MarkUnitActed(catapult);
             return true;
         }
 
         var currentSupplyDistance = supplyGrids.Min(grid => GetManhattanDistance(sourceGrid.Grid, grid.Grid));
-        if (currentSupplyDistance <= 1)
+        if (supplyGrids.Any(g => g.Level == sourceGrid.Level &&
+                Math.Abs(g.X - sourceGrid.X) <= 1 && Math.Abs(g.Y - sourceGrid.Y) <= 1))
         {
             AppendBattleLog(catapult, "AI", BattleFormat("log.ai.catapult_no_ammo_wait", "Decision: hold at {0}; ammo 0, waiting beside Supply Cart for weapon resupply.", sourceGrid));
             MarkUnitActed(catapult);

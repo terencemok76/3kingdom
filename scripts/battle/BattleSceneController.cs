@@ -367,7 +367,7 @@ public partial class BattleSceneController : Node2D
         int StartingTroopCount,
         int ExecuteTurn,
         AiGateSortiePhase Phase);
-    private readonly record struct AiSupplyPlan(BattleGridKey ActionGrid, bool MoveBeforeSupply, AiSupplyActionKind Kind, int Score, string Reason);
+    private readonly record struct AiSupplyPlan(BattleGridKey ActionGrid, bool MoveBeforeSupply, AiSupplyActionKind Kind, int Score);
     private readonly record struct AiBridgeRepairPlan(BattleGridKey TargetGrid, int RepairAmount, int Score, string Reason);
     private readonly record struct AiGateRepairPlan(BattleGridKey TargetGrid, int RepairAmount, int Score);
     private enum AiSupplyActionKind
@@ -659,7 +659,7 @@ public partial class BattleSceneController : Node2D
     {
         var morale = GetInitialMorale(category, troopType);
         var weaponAmmo = GetInitialWeaponAmmo(category, troopType);
-        _occupantsByGrid.Add(grid, new BattleOccupantInfo(displayName, category, shortLabel, teamName, officerName, troopType, troopCount, troopCount, troopCount, WoundedTroops: 0, MessTurns: 0, IsHidden: false, morale, weaponAmmo, weaponAmmo, moveRange, attackRange, marker, BattleSpriteDirection.SouthEast, DefaultUnitEnergy, HasAttackedThisTurn: false, RemainingMoveRange: moveRange, IsGuarding: false, GuardCounterAvailable: false, GuardDamageReductionCount: 0, campaignTeamId, factionId, controllerType));
+        _occupantsByGrid.Add(grid, new BattleOccupantInfo(displayName, category, shortLabel, teamName, officerName, troopType, troopCount, troopCount, troopCount, WoundedTroops: 0, MessTurns: 0, IsHidden: false, morale, weaponAmmo, weaponAmmo, moveRange, attackRange, marker, BattleSpriteDirection.SouthEast, DefaultUnitEnergy, HasAttackedThisTurn: false, RemainingMoveRange: moveRange, IsGuarding: false, GuardCounterAvailable: false, GuardDamageReductionCount: 0, campaignTeamId, factionId, controllerType, BattleCartRules.Restore(troopType, null)));
     }
 
     private static void UpdateMarkerStrengthBar(BattleOccupantInfo occupant)

@@ -12,14 +12,21 @@ internal static class BattleAiStrategicPathfinder
         if (!passable(source) || !passable(objective))
             return int.MaxValue;
 
-        var distances = new Dictionary<Vector2I, int> { [source] = 0 };
+        return Walk(new[] { source }, objective, passable, neighbors).GetValueOrDefault(objective, int.MaxValue);
+    }
+
+    // A single reverse search gives the distance from every allied unit to its nearest approach.
+    internal static Dictionary<Vector2I, int> Walk(IEnumerable<Vector2I> starts, Vector2I? stop,
+        Func<Vector2I, bool> passable, Func<Vector2I, IEnumerable<Vector2I>> neighbors)
+    {
+        var distances = new Dictionary<Vector2I, int>();
         var frontier = new Queue<Vector2I>();
-        frontier.Enqueue(source);
+        foreach (var start in starts)
+            if (passable(start) && distances.TryAdd(start, 0)) frontier.Enqueue(start);
         while (frontier.Count > 0)
         {
             var current = frontier.Dequeue();
-            if (current == objective)
-                return distances[current];
+            if (current == stop) break;
             foreach (var neighbor in neighbors(current))
             {
                 if (!distances.ContainsKey(neighbor) && passable(neighbor))
@@ -29,6 +36,6 @@ internal static class BattleAiStrategicPathfinder
                 }
             }
         }
-        return int.MaxValue;
+        return distances;
     }
 }

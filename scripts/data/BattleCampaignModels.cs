@@ -2,6 +2,8 @@ using System.Collections.Generic;
 
 namespace ThreeKingdom.Data;
 
+public sealed record SupplyCartStock(int Level, int Arrows, int Stones, int Medicine, int Parts);
+
 public enum CampaignStage
 {
     FieldBattle,
@@ -118,6 +120,7 @@ public class CampaignBattleTeamData
     public int? Energy { get; set; }
     public int? WeaponAmmo { get; set; }
     public int? MaxWeaponAmmo { get; set; }
+    public SupplyCartStock? CartStock { get; set; }
     public int ReinforcementOrderId { get; set; }
     // Each team may originate from a different city when it is a reinforcement.
     // This is used when an unattended support piece leaves through a retreat exit.

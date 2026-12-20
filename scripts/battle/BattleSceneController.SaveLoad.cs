@@ -1115,6 +1115,7 @@ public partial class BattleSceneController
         public int? Morale { get; set; }
         public int? WeaponAmmo { get; set; }
         public int? MaxWeaponAmmo { get; set; }
+        public SupplyCartStock? CartStock { get; set; }
         public int MoveRange { get; set; }
         public int AttackRange { get; set; }
         public int? Energy { get; set; }
@@ -1150,6 +1151,7 @@ public partial class BattleSceneController
                 Morale = occupant.Morale,
                 WeaponAmmo = occupant.WeaponAmmo,
                 MaxWeaponAmmo = occupant.MaxWeaponAmmo,
+                CartStock = occupant.CartStock,
                 MoveRange = occupant.MoveRange,
                 AttackRange = occupant.AttackRange,
                 Energy = occupant.Energy,
@@ -1198,7 +1200,8 @@ public partial class BattleSceneController
                 GuardDamageReductionCount,
                 CampaignTeamId,
                 FactionId,
-                ControllerType);
+                ControllerType,
+                BattleCartRules.Restore(TroopType, CartStock));
         }
 
         private static string BuildUnitId(BattleOccupantSaveData saveData)

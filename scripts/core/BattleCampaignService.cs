@@ -1328,6 +1328,7 @@ public static class BattleCampaignService
         Energy = team.Energy,
         WeaponAmmo = team.WeaponAmmo,
         MaxWeaponAmmo = team.MaxWeaponAmmo,
+        CartStock = team.CartStock,
         ReinforcementOrderId = team.ReinforcementOrderId,
         OriginCityId = team.OriginCityId,
         OfficerReturnCityId = team.OfficerReturnCityId,

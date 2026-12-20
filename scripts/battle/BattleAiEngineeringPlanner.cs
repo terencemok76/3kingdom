@@ -6,6 +6,16 @@ namespace ThreeKingdom.Battle;
 // Scores engineering decisions from scene-provided facts without accessing nodes.
 internal static class BattleAiEngineeringPlanner
 {
+    internal static bool CanBarricadeGate(bool threatened, bool supported, int openApproaches,
+        bool cutsFriendlyAccess) =>
+        threatened && supported && openApproaches > 1 && !cutsFriendlyAccess;
+
+    internal static bool ShouldClearBarricade(bool defender, int before, int after) =>
+        after < before && (!defender || before == int.MaxValue);
+
+    internal static int SiegeBridgePriority(bool unfinished, bool heavilyDamaged, bool nearEngine) =>
+        (unfinished ? 5000 : heavilyDamaged ? 4000 : 1800) + (nearEngine ? 600 : 0);
+
     internal static (int Score, string Reason) BridgeRepair(int health, int maxHealth, int repair,
         bool heavilyDamaged, int nearbyFriendlyUnits)
     {

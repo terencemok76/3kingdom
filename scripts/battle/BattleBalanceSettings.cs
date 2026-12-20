@@ -29,9 +29,9 @@ internal static class BattleBalanceSettings
     internal const int SupplyCartRepairAmount = 450;
     internal const int SupplyCartWoundedRecoveryAmount = 600;
     internal const int BuildingRestWoundedRecoveryAmount = 150;
-    internal const int ArcherMaxWeaponAmmo = 6;
-    internal const int CrossbowMaxWeaponAmmo = 4;
-    internal const int CatapultMaxWeaponAmmo = 3;
+    internal const int ArcherMaxWeaponAmmo = 10;
+    internal const int CrossbowMaxWeaponAmmo = 8;
+    internal const int CatapultMaxWeaponAmmo = 5;
     internal const float AmmoDepletedWeakAttackDamageRatio = 0.35f;
     internal const int LowMoraleMovePenaltyThreshold = 30;
     internal const int MessMoraleThreshold = 15;

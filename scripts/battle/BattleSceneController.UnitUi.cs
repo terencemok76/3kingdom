@@ -409,6 +409,18 @@ public partial class BattleSceneController
         return FormatGrid(fallbackGrid);
     }
 
+    private string FormatCartStock(BattleOccupantInfo cart, string separator)
+    {
+        var stock = cart.Stock;
+        var cap = BattleCartRules.Standard;
+        return string.Join(separator,
+            BattleFormat("ui.battle.cart_level", "Supply cart Lv.{0}", stock.Level),
+            BattleFormat("ui.battle.cart_arrows", "Arrows {0}/{1}", stock.Arrows, cap.Arrows),
+            BattleFormat("ui.battle.cart_stones", "Stones {0}/{1}", stock.Stones, cap.Stones),
+            BattleFormat("ui.battle.cart_medicine", "Medicine {0}/{1}", stock.Medicine, cap.Medicine),
+            BattleFormat("ui.battle.cart_parts", "Parts {0}/{1}", stock.Parts, cap.Parts));
+    }
+
     private string BuildInfoText()
     {
         if (!_selectedGrid.HasValue || _mapData == null)
@@ -421,6 +433,8 @@ public partial class BattleSceneController
         var grid = _selectedGrid.Value;
         var cell = _mapData.GetCell(grid.X, grid.Y);
         var builder = new StringBuilder();
+        if (_selectedUnit is { TroopType: TroopSupplyCart } cart && _selectedUnitGrid?.Grid == grid)
+            builder.AppendLine(FormatCartStock(cart, "\n"));
         builder.AppendLine(BattleText("ui.battle.tile_info", "Tile Info"));
         builder.AppendLine(BattleFormat("ui.battle.coordinate", "Coordinate: {0}", FormatGrid(_selectedGridKey, _selectedGrid)));
         builder.AppendLine(BattleFormat("ui.battle.terrain", "Terrain: {0}", FormatTerrain(cell.Terrain)));

@@ -145,9 +145,9 @@ public partial class BattleSceneController
 
         if (BattleAiPlanner.TryExecuteFirstAction(
             () => TryExecuteAiCooperationStage(candidates),
+            () => TryExecuteAiPrioritySupplyStage(candidates),
             () => TryExecuteAiWorthwhileWeakAttack(candidates),
             () => TryExecuteAiSiegeStage(candidates),
-            () => TryExecuteAiPrioritySupplyStage(candidates),
             () => TryExecuteBestAiSurvivalAction(candidates),
             () => TryExecuteAiFrontlineYield(candidates),
             () => TryExecuteAiWeakUnitReposition(candidates),
@@ -319,6 +319,8 @@ public partial class BattleSceneController
 
     private bool TryExecuteAiSiegeStage(IReadOnlyList<(BattleGridKey Grid, BattleOccupantInfo Occupant)> candidates)
     {
+        if (TryExecuteSiegeEngineering(candidates)) return true;
+
         foreach (var candidate in candidates.Where(candidate => candidate.Occupant.TroopType == TroopLadder))
         {
             if (TryExecuteAiLadderDeployment(candidate.Grid, candidate.Occupant))
@@ -352,7 +354,7 @@ public partial class BattleSceneController
     {
         foreach (var candidate in candidates.Where(candidate => candidate.Occupant.TroopType == TroopSupplyCart))
         {
-            if (TryExecuteAiPrioritySupply(candidate.Grid, candidate.Occupant))
+            if (TryExecuteAiPrioritySupply(candidate.Grid, candidate.Occupant, candidates))
             {
                 return true;
             }
@@ -586,7 +588,9 @@ public partial class BattleSceneController
                 : BattleText("log.ai.opening_hold_fortress", "hold occupied fortresses and eliminate enemy");
         }
 
-        var bridgeSummary = BattleText("log.ai.opening_no_bridge", "no bridge route is worthwhile");
+        var bridgeSummary = _mapData?.ScenarioDefinition.ScenarioType == BattleScenarioType.MoatSiegeBattle
+            ? BattleText("log.ai.moat_plan", "assess moat crossings and bridge damage")
+            : BattleText("log.ai.opening_no_bridge", "no bridge route is worthwhile");
         foreach (var (grid, worker) in actingUnits.Where(entry => entry.Occupant.TroopType == TroopWorker))
         {
             if (TryGetAiBridgeEngineeringPlan(grid, worker, out var bridgePlan))

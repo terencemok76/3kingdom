@@ -472,7 +472,7 @@ public partial class BattleSceneController
         return !ShouldSpendWeaponAmmoForNormalAttack(unit) || TrySpendWeaponAmmo(unit, out updatedUnit);
     }
 
-    private bool RefillWeaponAmmo(BattleGridKey targetGrid, BattleOccupantInfo target, out int refilledAmmo)
+    private bool RefillWeaponAmmo(BattleGridKey targetGrid, BattleOccupantInfo target, int available, out int refilledAmmo)
     {
         refilledAmmo = 0;
         if (!TryGetCurrentOccupantAtGrid(targetGrid, target, out var currentTarget))
@@ -481,7 +481,7 @@ public partial class BattleSceneController
         }
 
         target = currentTarget;
-        if (!BattleSupplySystem.TryRefillWeaponAmmo(target, out var updatedTarget, out refilledAmmo))
+        if (!BattleSupplySystem.TryRefillWeaponAmmo(target, out var updatedTarget, out refilledAmmo, available))
         {
             return false;
         }
