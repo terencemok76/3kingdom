@@ -1,8 +1,122 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
 using Godot;
+using ThreeKingdom.Core;
 
 namespace ThreeKingdom.UI;
 
 public partial class HudController : CanvasLayer
 {
-    // Command dialog behavior is split by feature into focused partial files.
+    private readonly Dictionary<Control, FloatingOverlayController> _floatingDialogs = new();
+    private readonly Dictionary<Action, List<Control>> _commandDrafts = new();
+    private Action? _activeCommand;
+
+    internal void RegisterFloatingDialog(Control root, FloatingOverlayController controller) =>
+        _floatingDialogs.Add(root, controller);
+
+    // Root children are reordered by MoveToFront, including when dragging a panel.
+    private IEnumerable<Control> VisibleDialogs()
+    {
+        return _floatingDialogs.Keys.Append(_selectOfficerDialog).Append(_monthlyEconomyReportDialog)
+            .OfType<Control>().Where(control => control.IsVisibleInTree())
+            .OrderBy(control => control.GetIndex());
+    }
+
+    private static bool IsSystemDialog(FloatingOverlayController dialog) =>
+        dialog is OptionDialogController or SaveLoadDialogController or SaveLoadConfirmDialogController or TestToolsDialogController;
+
+    // Closing a proposal with X can reject it. Never turn Esc or navigation into a decision.
+    private static bool RequiresDecision(FloatingOverlayController dialog) =>
+        dialog is DiplomacyProposalDialogController or CapturedOfficerDialogController
+            or CapturedOfficerSpeechDialogController or PrisonerRecruitAcceptedDialogController;
+
+    private bool CloseFrontDialog()
+    {
+        var front = VisibleDialogs().LastOrDefault();
+        if (front == null) return false;
+        if (front == _monthlyEconomyReportDialog) CloseMonthlyEconomyReport();
+        else if (front == _selectOfficerDialog) _selectOfficerDialog.OnCloseRequested();
+        else if (!RequiresDecision(_floatingDialogs[front])) _floatingDialogs[front].RequestClose();
+        return true;
+    }
+
+    private void SwitchCommand(Action open)
+    {
+        var visible = VisibleDialogs().ToList();
+        if (visible.Any(root => _floatingDialogs.TryGetValue(root, out var dialog) &&
+            (RequiresDecision(dialog) || IsSystemDialog(dialog)))) return;
+
+        if (_activeCommand == open && visible.Any(root => root != _monthlyEconomyReportDialog))
+            return; // Do not reinitialize the current form on a second click.
+
+        if (_monthlyEconomyReportDialog != null) CloseMonthlyEconomyReport();
+        // Pickers and advice are shared by several commands. Release their callbacks
+        // before parking the actual forms, so they cannot target another draft.
+        if (_selectOfficerDialog?.Visible == true) _selectOfficerDialog.OnCloseRequested();
+        foreach (var root in visible.AsEnumerable().Reverse())
+        {
+            if (!_floatingDialogs.TryGetValue(root, out var dialog)) continue;
+            if (dialog is StrategicMapDialogController or AdvisorDialogController or OfficerDetailDialogController or OfficerListDialogController)
+                dialog.RequestClose();
+        }
+
+        var forms = VisibleDialogs().Where(root => _floatingDialogs.ContainsKey(root)).ToList();
+        if (_activeCommand != null && forms.Count > 0)
+        {
+            foreach (var form in forms) form.Hide();
+            _commandDrafts[_activeCommand] = forms;
+        }
+        _activeCommand = open;
+        if (_commandDrafts.Remove(open, out var draft))
+        {
+            foreach (var form in draft) ShowOverlay(form);
+        }
+        else open();
+    }
+
+    private void ResetCommandNavigation()
+    {
+        _activeCommand = null;
+        _commandDrafts.Clear();
+    }
+
+    private void OnCommandCityChanged()
+    {
+        _commandDrafts.Clear();
+        // Browsing cities is the purpose of these two commands. Other forms
+        // contain source-city officer IDs and resource limits that cannot travel.
+        if (_activeCommand == null || _activeCommand == OnStrategicMapPressed || _activeCommand == OnViewPressed)
+            return;
+        if (_selectOfficerDialog?.Visible == true) _selectOfficerDialog.OnCloseRequested();
+        foreach (var root in VisibleDialogs().Reverse())
+        {
+            if (_floatingDialogs.TryGetValue(root, out var dialog) && !IsSystemDialog(dialog) && !RequiresDecision(dialog))
+                dialog.RequestClose();
+        }
+        _activeCommand = null;
+    }
+
+    // Handle Esc before Godot consumes it for a hover tooltip. Give actual
+    // popup menus and editable fields their normal keyboard handling first.
+    public override void _Input(InputEvent @event)
+    {
+        if (@event is not InputEventKey { Keycode: Key.Escape, Pressed: true, Echo: false }) return;
+        var viewport = GetViewport();
+        if (viewport.GuiGetFocusOwner() is LineEdit or TextEdit || viewport.GuiIsDragging() ||
+            viewport.GetEmbeddedSubwindows().Any(window => window is PopupMenu && window.Visible)) return;
+        if (HandleMapNavigation(Key.Escape)) viewport.SetInputAsHandled();
+    }
+
+    private bool HandleMapNavigation(Key key)
+    {
+        if (!Visible || _isEndTurnTransitionUiActive || _eventPresentationUiSuppressed ||
+            _gameEnded || _authorityBlockDialog != null || _factionOutcomeDialog?.Visible == true) return false;
+        if (key == Key.Escape) return CloseFrontDialog();
+        if (key != Key.Home || VisibleDialogs().Any() || _turnManager?.World is not { } world) return false;
+        var city = MainCityRules.FindMainCity(world, _turnManager.GetPlayerFactionId());
+        if (city == null) return false;
+        _mapController?.FocusCityById(city.Id);
+        return true;
+    }
 }

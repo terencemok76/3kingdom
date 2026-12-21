@@ -66,18 +66,18 @@ public partial class HudController
     internal bool MainHudIsGodModeEnabled() => _turnManager?.World?.ViewAllInformationEnabled ?? false;
     internal void MainHudEndTurn() => OnEndTurnPressed();
     internal void MainHudOpenTestDialog() => _mainHudUiController?.ShowTestToolsDialog();
-    internal void MainHudOpenInternalAffairs() => OnDevelopPressed();
-    internal void MainHudOpenMilitary() => OnRecruitPressed();
-    internal void MainHudOpenMove() => OnMovePressed();
-    internal void MainHudOpenSearch() => OnSearchPressed();
-    internal void MainHudOpenMerchant() => OnMerchantPressed();
-    internal void MainHudOpenDiplomacy() => OnDiplomacyPressed();
-    internal void MainHudOpenSpy() => OnSpyPressed();
-    internal void MainHudOpenPersonnel() => OnPersonnelPressed();
-    internal void MainHudOpenAdvisor() => OnAdvisorPressed();
-    internal void MainHudOpenCivil() => OnCivilPressed();
-    internal void MainHudOpenAttack() => OnAttackPressed();
-    internal void MainHudOpenView() => OnViewPressed();
+    internal void MainHudOpenInternalAffairs() => SwitchCommand(OnDevelopPressed);
+    internal void MainHudOpenMilitary() => SwitchCommand(OnRecruitPressed);
+    internal void MainHudOpenMove() => SwitchCommand(OnMovePressed);
+    internal void MainHudOpenSearch() => SwitchCommand(OnSearchPressed);
+    internal void MainHudOpenMerchant() => SwitchCommand(OnMerchantPressed);
+    internal void MainHudOpenDiplomacy() => SwitchCommand(OnDiplomacyPressed);
+    internal void MainHudOpenSpy() => SwitchCommand(OnSpyPressed);
+    internal void MainHudOpenPersonnel() => SwitchCommand(OnPersonnelPressed);
+    internal void MainHudOpenAdvisor() => SwitchCommand(OnAdvisorPressed);
+    internal void MainHudOpenCivil() => SwitchCommand(OnCivilPressed);
+    internal void MainHudOpenAttack() => SwitchCommand(OnAttackPressed);
+    internal void MainHudOpenView() => SwitchCommand(OnViewPressed);
     internal bool MainHudCanClaimExiledCity => !_gameEnded && !_isEndTurnTransitionUiActive &&
         _turnManager?.World is { IsBattleResolutionPhase: false } world && _selectedCity != null &&
         FreeOfficerMovement.CanClaimPlayerExiledCity(world, _selectedCity.Id);
@@ -102,7 +102,7 @@ public partial class HudController
         UpdateGameplayButtonStates();
         EvaluateWinLose();
     }
-    internal void MainHudOpenStrategicMap() => OnStrategicMapPressed();
+    internal void MainHudOpenStrategicMap() => SwitchCommand(OnStrategicMapPressed);
     internal void MainHudApplyCommandButtonTheme(Button button)
     {
         if (MainHudViewButton != null)

@@ -243,9 +243,9 @@ internal sealed class CityInfoPanelController
         var localization = _context.Localization;
         if (button == null || localization == null) return;
         var target = world == null ? null : MainCityRules.FindMainCity(world, _context.PlayerFactionId);
-        button.Disabled = target == null || _context.SelectedCity?.Id == target.Id;
+        button.Disabled = target == null;
         button.TooltipText = target == null ? localization.T("ui.return_main_city_unavailable") :
-            localization.Format("fmt.return_main_city_tooltip", localization.GetCityName(target));
+            localization.Format("fmt.return_main_city_tooltip", localization.GetCityName(target)) + "  [Home]";
     }
 
     private void OnReturnMainCityPressed()

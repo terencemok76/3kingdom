@@ -58,6 +58,11 @@ internal sealed class MainHudUiController
     }
 
     public void ShowTestToolsDialog() => _testToolsDialogController.Show();
+    public void HideDialogs()
+    {
+        _testToolsDialogController.OverlayControl?.Hide();
+        _strategicMapDialogController.OverlayControl?.Hide();
+    }
     public void ShowStrategicMapDialog(System.Action? onClosed = null) => _strategicMapDialogController.Show(onClosed);
     public void ShowStrategicMapSelection(StrategicMapSelectionRequest request) =>
         _strategicMapDialogController.ShowSelection(request);

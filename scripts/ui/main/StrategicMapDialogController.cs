@@ -212,10 +212,11 @@ internal sealed class StrategicMapDialogController : FloatingOverlayController
 
         if (_confirmSelectionButton != null)
         {
-            _confirmSelectionButton.Visible = selecting;
-            _confirmSelectionButton.Text = T("ui.strategic_map.confirm_selection");
-            _confirmSelectionButton.Disabled = !selecting ||
-                                               !_selectionRequest!.SelectableCityIds.Contains(_pendingSelectedCityId);
+            _confirmSelectionButton.Visible = true;
+            _confirmSelectionButton.Text = T(selecting ? "ui.strategic_map.confirm_selection" : "ui.strategic_map.locate");
+            _confirmSelectionButton.Disabled = _selectionRequest is { } request
+                ? !request.SelectableCityIds.Contains(_pendingSelectedCityId)
+                : _context.SelectedCity == null;
         }
     }
 
@@ -476,7 +477,13 @@ internal sealed class StrategicMapDialogController : FloatingOverlayController
     private void OnConfirmSelectionPressed()
     {
         var request = _selectionRequest;
-        if (request == null || !request.SelectableCityIds.Contains(_pendingSelectedCityId))
+        if (request == null)
+        {
+            if (_context.SelectedCity is { } city) _context.MapController?.CenterOnCity(city.Id);
+            OnOverlayCloseRequested();
+            return;
+        }
+        if (!request.SelectableCityIds.Contains(_pendingSelectedCityId))
         {
             return;
         }

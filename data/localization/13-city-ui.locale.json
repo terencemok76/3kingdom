@@ -1,4 +1,9 @@
 {
+  "ui.city_command.own_city": { "zhHant": "請先選擇己方城市。按 Home 返回主城。", "en": "Select a city you own. Press Home to return to your main city." },
+  "ui.city_command.battle": { "zhHant": "戰役結算中，暫時無法下達城市指令。", "en": "City orders are unavailable while battles are being resolved." },
+  "ui.city_command.no_merchant": { "zhHant": "本城目前沒有商人。", "en": "There is no merchant in this city." },
+  "ui.city_command.military": { "zhHant": "徵兵、移動部隊、運輸物資或攻擊。運輸請選「移動」。", "en": "Recruit, move troops, transport supplies or attack. Choose Move for transport." },
+  "ui.city_command.strategy": { "zhHant": "查看勢力與路線。選取城市後按「定位城市」返回大地圖。", "en": "View factions and routes. Select a city and choose Locate City to return to the map." },
   "ui.city_panel_title": {
     "zhHant": "城市資訊",
     "en": "City Info"

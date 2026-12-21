@@ -34,6 +34,8 @@ internal sealed class SaveLoadConfirmDialogController : FloatingOverlayControlle
 
     public void Hide() => HideOverlay();
 
+    protected override void OnOverlayCloseRequested() => Cancel();
+
     public void Cancel()
     {
         _pendingConfirmedAction = null;

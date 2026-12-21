@@ -14,6 +14,7 @@ public partial class HudController : CanvasLayer
 {
     private void OnLanguageChanged()
     {
+        _commandDrafts.Clear();
         RefreshAllText();
     }
 

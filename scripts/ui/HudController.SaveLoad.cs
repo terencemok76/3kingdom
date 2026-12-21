@@ -15,6 +15,12 @@ public partial class HudController
             return;
         }
 
+        if (HandleMapNavigation(keyEvent.Keycode))
+        {
+            GetViewport().SetInputAsHandled();
+            return;
+        }
+
         if (keyEvent.Keycode == Key.F5)
         {
             QuickSaveGame();
@@ -107,6 +113,10 @@ public partial class HudController
 
     private void HideTransientDialogs()
     {
+        ResetCommandNavigation();
+        _selectOfficerDialog?.OnCloseRequested();
+        CloseMonthlyEconomyReport();
+        _mainHudUiController?.HideDialogs();
         _targetCityMenu?.Hide();
         _merchantUiController?.HideDialogs();
         _militaryUiController?.HideDialogs();

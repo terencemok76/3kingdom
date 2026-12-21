@@ -41,7 +41,7 @@ internal sealed class LogPanelController
     private const float LogPanelContentGap = 8.0f;
     private const float FloatingPanelViewportMargin = 8.0f;
     private const float FloatingPanelTopClamp = 8.0f;
-    private const float LogPanelMinimizedWidth = 450.0f;
+    private const float LogPanelMinimizedWidth = 156.0f;
     private const float LogPanelMinimumWidth = 320.0f;
     private const float LogPanelMinimumHeight = 140.0f;
     private const float ResizeHandleSize = 30.0f;
@@ -76,6 +76,9 @@ internal sealed class LogPanelController
     private StyleBox? _expandedHeaderStyle;
     private StyleBox? _minimizedHeaderStyle;
     private bool _minimized;
+    // An empty log takes only its title bar, without saving this as a player preference.
+    private bool _expandEmpty;
+    private bool IsCompact => _minimized || (!_expandEmpty && _entries.Count == 0);
     private bool _temporarilyHidden;
     private bool _isResizing;
     private LogFilterMode _filterMode = LogFilterMode.SelfFaction;
@@ -184,6 +187,7 @@ internal sealed class LogPanelController
             return;
         }
 
+        var wasCompact = IsCompact;
         _entries.Add(new LogEntry
         {
             Message = message,
@@ -193,27 +197,30 @@ internal sealed class LogPanelController
         });
         UpdateCopyButtonText();
         RebuildLogView();
+        if (wasCompact != IsCompact) ApplyLayout();
     }
 
-    public Vector2 GetHeaderPosition() => _minimized
-        ? _headerPosition
+    private Vector2 CompactOffset => new(_backgroundSize.X - LogPanelMinimizedWidth, 0);
+
+    public Vector2 GetHeaderPosition() => IsCompact
+        ? _headerPosition + CompactOffset
         : _headerPosition + new Vector2(LogPanelInnerMargin, LogPanelHeaderTopInset);
 
-    public float GetHeaderWidth() => _minimized
+    public float GetHeaderWidth() => IsCompact
         ? LogPanelMinimizedWidth
         : Mathf.Max(LogPanelMinimumWidth - (LogPanelInnerMargin * 2.0f), _backgroundSize.X - (LogPanelInnerMargin * 2.0f));
 
     public float GetTotalHeight()
     {
-        return _minimized
+        return IsCompact
             ? FloatingPanelHeaderHeight
             : _backgroundSize.Y;
     }
 
     public void SetDraggedPosition(Vector2 targetPosition)
     {
-        _headerPosition = _minimized
-            ? ClampPosition(targetPosition, GetHeaderWidth(), FloatingPanelHeaderHeight)
+        _headerPosition = IsCompact
+            ? ClampPosition(targetPosition, GetHeaderWidth(), FloatingPanelHeaderHeight) - CompactOffset
             : ClampPosition(
                 targetPosition - new Vector2(LogPanelInnerMargin, LogPanelHeaderTopInset),
                 _backgroundSize.X,
@@ -223,7 +230,8 @@ internal sealed class LogPanelController
 
     public void ToggleMinimized()
     {
-        _minimized = !_minimized;
+        _minimized = !IsCompact;
+        _expandEmpty = !_minimized && _entries.Count == 0;
         ApplyLayout();
     }
 
@@ -285,18 +293,16 @@ internal sealed class LogPanelController
         }
 
         var headerWidth = GetHeaderWidth();
-        _headerPosition = _minimized
-            ? ClampPosition(_headerPosition, headerWidth, FloatingPanelHeaderHeight)
+        var compact = IsCompact;
+        _headerPosition = compact
+            ? ClampPosition(_headerPosition + CompactOffset, headerWidth, FloatingPanelHeaderHeight) - CompactOffset
             : ClampPosition(_headerPosition, _backgroundSize.X, _backgroundSize.Y);
-        _header.Position = _minimized
-            ? _headerPosition
-            : _headerPosition + new Vector2(LogPanelInnerMargin, LogPanelHeaderTopInset);
-        _header.Size = new Vector2(headerWidth, FloatingPanelHeaderHeight);
+        _header.GrowHorizontal = Control.GrowDirection.End;
         _header.AddThemeStyleboxOverride(
             "panel",
-            _minimized ? _minimizedHeaderStyle! : _expandedHeaderStyle!);
+            compact ? _minimizedHeaderStyle! : _expandedHeaderStyle!);
         _minimizeButton.Text = string.Empty;
-        _minimizeButton.Icon = _minimized ? _maximizeButtonIcon : _minimizeButtonIcon;
+        _minimizeButton.Icon = compact ? _maximizeButtonIcon : _minimizeButtonIcon;
         _minimizeButton.IconAlignment = HorizontalAlignment.Center;
         _minimizeButton.Alignment = HorizontalAlignment.Center;
         _minimizeButton.AddThemeConstantOverride("icon_max_width", 24);
@@ -305,7 +311,7 @@ internal sealed class LogPanelController
         var requiredHeaderWidth = godModeEnabled
             ? DeveloperHeaderActionsMinimumWidth
             : StandardHeaderActionsMinimumWidth;
-        var showHeaderActions = !_minimized && headerWidth >= requiredHeaderWidth;
+        var showHeaderActions = !compact && headerWidth >= requiredHeaderWidth;
         foreach (var actionButton in new[] { _selfFactionButton, _allLogButton, _clearLogButton })
         {
             if (actionButton != null)
@@ -317,15 +323,18 @@ internal sealed class LogPanelController
         {
             _copyLogButton.Visible = showHeaderActions && godModeEnabled;
         }
+        // Let the container shrink after the action buttons leave the layout.
+        _header.Size = new Vector2(headerWidth, FloatingPanelHeaderHeight);
+        _header.Position = GetHeaderPosition();
 
-        _background.Visible = !_temporarilyHidden && !_minimized;
-        logText.Visible = !_temporarilyHidden && !_minimized;
+        _background.Visible = !_temporarilyHidden && !compact;
+        logText.Visible = !_temporarilyHidden && !compact;
         if (_resizeHandle != null)
         {
-            _resizeHandle.Visible = !_temporarilyHidden && !_minimized;
+            _resizeHandle.Visible = !_temporarilyHidden && !compact;
         }
 
-        if (_temporarilyHidden || _minimized)
+        if (_temporarilyHidden || compact)
         {
             return;
         }
@@ -379,6 +388,7 @@ internal sealed class LogPanelController
 
     public void RestoreDefaultLayout()
     {
+        _expandEmpty = false;
         _minimized = false;
         _headerPosition = _defaultHeaderPosition;
         _backgroundSize = _defaultBackgroundSize;
@@ -618,6 +628,8 @@ internal sealed class LogPanelController
     private void OnClearLogPressed()
     {
         _entries.Clear();
+        _expandEmpty = false;
+        ApplyLayout();
         UpdateCopyButtonText();
         RebuildLogView();
     }

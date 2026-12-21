@@ -43,6 +43,8 @@ internal abstract class FloatingOverlayController
     protected void InitializeOverlay()
     {
         OverlayRoot = _overlayContext.CreateOverlay(_scenePath, HideOverlay);
+        if (OverlayRoot.GetParent()?.GetParent() is HudController hud)
+            hud.RegisterFloatingDialog(OverlayRoot, this);
         EnsureOverlayReady();
         _hasPositionInitialized = false;
         if (OverlayPanel != null)
@@ -163,6 +165,8 @@ internal abstract class FloatingOverlayController
 
     protected abstract void OnOverlayContentReady(VBoxContainer root);
     protected virtual void OnOverlayCloseRequested() => HideOverlay();
+
+    internal void RequestClose() => OnClosePressed();
 
     private void OnClosePressed()
     {

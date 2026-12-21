@@ -262,6 +262,10 @@ public partial class HudController : CanvasLayer
     internal UiEventHub UiEventHub => _uiEventHub;
     public override void _Ready()
     {
+        _uiEventHub.CityStateChanged += _ => _commandDrafts.Clear();
+        _uiEventHub.OfficerStateChanged += _ => _commandDrafts.Clear();
+        _uiEventHub.OfficerAppointmentsChanged += _ => _commandDrafts.Clear();
+        _uiEventHub.FactionLeadershipChanged += _ => _commandDrafts.Clear();
         var languageButton = MainHudLanguageButton;
         var godModeButton = MainHudGodModeButton;
         var topBarTestButton = MainHudTopBarTestButton;
@@ -473,6 +477,7 @@ public partial class HudController : CanvasLayer
 
     public void OnCitySelected(CityData city)
     {
+        if (_selectedCity?.Id != city.Id) OnCommandCityChanged();
         GameAudioController.Instance?.PlayCityClickSfx();
         _selectedCity = city;
         RefreshSelectedCity();

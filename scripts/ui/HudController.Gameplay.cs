@@ -80,6 +80,7 @@ public partial class HudController : CanvasLayer
         };
 
         var result = _commandResolver.Execute(request);
+        if (result.Success) _commandDrafts.Clear();
         AddLog(GetLocalizedResultMessage(result), isPlayerRelated: true);
 
         var refreshed = _turnManager.World.GetCity(_selectedCity.Id);
@@ -273,6 +274,7 @@ public partial class HudController : CanvasLayer
         }
 
         _isEndTurnTransitionUiActive = true;
+        ResetCommandNavigation();
         HideNonTopBarUiForEndTurn();
         _mainHudUiController?.SetCityInfoTemporarilyHidden(true);
         _mainHudUiController?.SetLogTemporarilyHidden(true);
@@ -708,14 +710,10 @@ public partial class HudController : CanvasLayer
         var hasSelectedCity = _selectedCity != null;
         var isPlayerCity = hasSelectedCity && _selectedCity!.OwnerFactionId == playerFactionId;
         var canControlSelectedCity = isPlayerCity && world?.IsBattleResolutionPhase != true;
-        var hasUsedRecruit = false;
         var hasUsedSearch = false;
 
         if (world != null && _selectedCity != null)
         {
-            hasUsedRecruit =
-                _selectedCity.LastRecruitYear == world.Year &&
-                _selectedCity.LastRecruitMonth == world.Month;
             hasUsedSearch =
                 _selectedCity.LastSearchYear == world.Year &&
                 _selectedCity.LastSearchMonth == world.Month;
@@ -726,59 +724,36 @@ public partial class HudController : CanvasLayer
             MainHudEndTurnButton.Disabled = !baseEnabled;
         }
 
-        if (MainHudDevelopButton != null)
+        void SetCityCommand(Button? button, string? hint = null, bool unavailable = false)
         {
-            MainHudDevelopButton.Disabled = !baseEnabled || !canControlSelectedCity;
+            if (button == null) return;
+            button.Disabled = !baseEnabled || !canControlSelectedCity || unavailable;
+            var key = !isPlayerCity ? "ui.city_command.own_city"
+                : !canControlSelectedCity ? "ui.city_command.battle" : hint;
+            button.TooltipText = key == null ? string.Empty : _localization?.T(key) ?? string.Empty;
         }
 
-        if (MainHudRecruitButton != null)
-        {
-            MainHudRecruitButton.Disabled = !baseEnabled || !canControlSelectedCity;
-        }
+        SetCityCommand(MainHudDevelopButton);
+        SetCityCommand(MainHudRecruitButton, "ui.city_command.military");
+        var noMerchant = _selectedCity?.HasMerchant != true;
+        SetCityCommand(MainHudMerchantButton, noMerchant ? "ui.city_command.no_merchant" : null, noMerchant);
+        SetCityCommand(MainHudDiplomacyButton);
+        SetCityCommand(MainHudSpyButton);
+        SetCityCommand(MainHudPersonnelButton);
+        SetCityCommand(_advisorButton);
+        SetCityCommand(MainHudCivilButton);
+        SetCityCommand(MainHudMoveButton);
+        SetCityCommand(MainHudAttackButton);
 
         if (MainHudSearchButton != null)
         {
             MainHudSearchButton.Disabled = !baseEnabled || !canControlSelectedCity || hasUsedSearch;
         }
 
-        if (MainHudMerchantButton != null)
+        if (MainHudStrategicMapButton is { } strategy)
         {
-            MainHudMerchantButton.Disabled = !baseEnabled || !canControlSelectedCity || _selectedCity?.HasMerchant != true;
-        }
-
-        if (MainHudDiplomacyButton != null)
-        {
-            MainHudDiplomacyButton.Disabled = !baseEnabled || !canControlSelectedCity;
-        }
-
-        if (MainHudSpyButton != null)
-        {
-            MainHudSpyButton.Disabled = !baseEnabled || !canControlSelectedCity;
-        }
-
-        if (MainHudPersonnelButton != null)
-        {
-            MainHudPersonnelButton.Disabled = !baseEnabled || !canControlSelectedCity;
-        }
-
-        if (_advisorButton != null)
-        {
-            _advisorButton.Disabled = !baseEnabled || !canControlSelectedCity;
-        }
-
-        if (MainHudCivilButton != null)
-        {
-            MainHudCivilButton.Disabled = !baseEnabled || !canControlSelectedCity;
-        }
-
-        if (MainHudMoveButton != null)
-        {
-            MainHudMoveButton.Disabled = !baseEnabled || !canControlSelectedCity;
-        }
-
-        if (MainHudAttackButton != null)
-        {
-            MainHudAttackButton.Disabled = !baseEnabled || !canControlSelectedCity;
+            strategy.Disabled = !baseEnabled;
+            strategy.TooltipText = _localization?.T("ui.city_command.strategy") ?? string.Empty;
         }
 
         if (MainHudViewButton != null)

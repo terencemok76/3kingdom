@@ -70,6 +70,7 @@
   "ui.strategic_map.select_title": { "zhHant": "選擇城市", "en": "Select City" },
   "ui.strategic_map.select_prompt": { "zhHant": "請從地圖選擇一座可用城市。", "en": "Choose an available city from the map." },
   "ui.strategic_map.confirm_selection": { "zhHant": "確認選擇", "en": "Confirm" },
+  "ui.strategic_map.locate": { "zhHant": "定位城市", "en": "Locate City" },
   "ui.strategic_map.cancel_selection": { "zhHant": "取消", "en": "Cancel" },
   "ui.strategic_map.open_selector": { "zhHant": "地圖", "en": "Map" },
   "ui.strategic_map.select_attack_title": { "zhHant": "選擇攻擊目標", "en": "Select Attack Target" },

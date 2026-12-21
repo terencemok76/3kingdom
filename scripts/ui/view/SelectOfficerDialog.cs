@@ -518,7 +518,7 @@ public sealed partial class SelectOfficerDialog : Control
         Hide();
     }
 
-    private void OnCloseRequested()
+    internal void OnCloseRequested()
     {
         _resizing = false;
         _confirmedAction = null;

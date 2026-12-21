@@ -279,6 +279,7 @@ public partial class MapController : Node2D
         }
 
         _cityNodes.Clear();
+        _selectedCityId = -1;
 
         var centerOffset = CalculateCenterOffset();
         _worldRoot.Position = centerOffset;
@@ -317,7 +318,7 @@ public partial class MapController : Node2D
         var initialCityId = GetInitialSelectedCityId(world);
         if (initialCityId > 0)
         {
-            SelectCity(initialCityId);
+            FocusCityById(initialCityId);
         }
     }
 
@@ -497,10 +498,16 @@ public partial class MapController : Node2D
 
     public void FocusCityById(int cityId)
     {
+        if (_world?.GetCity(cityId) == null) return;
+        if (_selectedCityId != cityId) SelectCity(cityId);
+        CenterOnCity(cityId);
+    }
+
+    public void CenterOnCity(int cityId)
+    {
         if (_worldRoot == null) return;
         var entry = _cityNodes.FirstOrDefault(item => item.City.Id == cityId);
         if (entry.Node == null) return;
-        SelectCity(cityId);
         _springVelocity = Vector2.Zero;
         _worldRoot.Position = GetClampedWorldRootPosition(_worldRoot.Position + GetMapViewportRect().GetCenter() - entry.Node.GlobalPosition);
     }
@@ -593,36 +600,8 @@ public partial class MapController : Node2D
 
     private static int GetInitialSelectedCityId(WorldState world)
     {
-        var playerFactionId = -1;
-        foreach (var faction in world.Factions)
-        {
-            if (faction.IsPlayer)
-            {
-                playerFactionId = faction.Id;
-                break;
-            }
-        }
-
-        if (playerFactionId > 0)
-        {
-            foreach (var city in world.Cities)
-            {
-                if (city.OwnerFactionId == playerFactionId && city.OfficerIds.Count > 0)
-                {
-                    return city.Id;
-                }
-            }
-
-            foreach (var city in world.Cities)
-            {
-                if (city.OwnerFactionId == playerFactionId)
-                {
-                    return city.Id;
-                }
-            }
-        }
-
-        return world.Cities.Count > 0 ? world.Cities[0].Id : -1;
+        var playerId = world.Factions.FirstOrDefault(faction => faction.IsPlayer)?.Id ?? -1;
+        return MainCityRules.FindMainCity(world, playerId)?.Id ?? world.Cities.FirstOrDefault()?.Id ?? -1;
     }
 
     private void OnLanguageChanged()

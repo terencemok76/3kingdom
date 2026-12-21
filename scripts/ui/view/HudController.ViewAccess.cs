@@ -491,7 +491,7 @@ public partial class HudController
 
         _selectedCity = city;
         RefreshSelectedCity();
-        _mapController?.SelectCityById(city.Id);
+        _mapController?.FocusCityById(city.Id);
         return true;
     }
 

@@ -207,7 +207,14 @@ public partial class CityNode : Node2D
 
     public void SetSelected(bool isSelected)
     {
+        if (_isSelected == isSelected) return;
         _isSelected = isSelected;
+        if (_labelOverlay != null)
+        {
+            _labelOverlay.Selected = isSelected;
+            _labelOverlay.ZIndex = isSelected ? 12 : 10;
+            _labelOverlay.QueueRedraw();
+        }
         _selectionArrowOverlay?.QueueRedraw();
         QueueRedraw();
     }
@@ -492,6 +499,7 @@ public partial class CityNode : Node2D
 
     private sealed partial class CityLabelOverlay : Node2D
     {
+        public bool Selected { get; set; }
         private string _label = string.Empty;
         private string _eventLabel = string.Empty;
         private string _strategicDetailLabel = string.Empty;
@@ -520,8 +528,20 @@ public partial class CityNode : Node2D
             {
                 if (!string.IsNullOrWhiteSpace(line))
                 {
-                    var lineWidth = font.GetStringSize(line).X;
-                    DrawString(font, new Vector2(-lineWidth * 0.5f, y), line, modulate: new Color("f5f1e8"));
+                    var size = Selected ? 19 : 16;
+                    var width = font.GetStringSize(line, fontSize: size).X;
+                    var origin = new Vector2(-width * 0.5f, y);
+                    if (Selected)
+                    {
+                        var plaque = new Rect2(origin.X - 7, y - 19, width + 14, 26);
+                        DrawRect(plaque, new Color("211a12"));
+                        DrawRect(plaque, new Color("e4bd72"), false, 1.5f);
+                    }
+                    else
+                    {
+                        DrawStringOutline(font, origin, line, fontSize: size, size: 3, modulate: new Color("211a12dc"));
+                    }
+                    DrawString(font, origin, line, fontSize: size, modulate: new Color(Selected ? "ffe3a0" : "f5f1e8"));
                 }
 
                 y += LabelLineHeight;
