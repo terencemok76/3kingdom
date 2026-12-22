@@ -16,7 +16,7 @@ internal enum CityInfoDataTab
     Domestic
 }
 
-internal sealed class CityInfoPanelController
+internal sealed partial class CityInfoPanelController
 {
     private const int CityNameEnglishFontSize = 14;
     private const int CityStatsEnglishFontSize = 12;
@@ -89,6 +89,7 @@ internal sealed class CityInfoPanelController
         ConnectButtons();
         if (_context.ViewButton?.GetParent() is Container commandButtons)
         {
+            InitializeCityShortcuts(commandButtons);
             _exileMoveButton = new Button { Visible = false, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
             commandButtons.AddChild(_exileMoveButton);
             _context.ApplyCommandButtonTheme(_exileMoveButton);
@@ -108,6 +109,9 @@ internal sealed class CityInfoPanelController
     public void Shutdown()
     {
         DisconnectButtons();
+        _previousCity?.QueueFree();
+        _nextCity?.QueueFree();
+        _citySupply?.QueueFree();
         if (_exileMoveButton != null)
         {
             _exileMoveButton.Pressed -= _context.MoveExiledRuler;
@@ -266,6 +270,7 @@ internal sealed class CityInfoPanelController
 
         var selectedCity = _context.SelectedCity;
         UpdateExileCommands(world, selectedCity);
+        RefreshCityShortcuts(world, selectedCity, localization);
         if (selectedCity == null)
         {
             if (_context.CityNameLabel != null)

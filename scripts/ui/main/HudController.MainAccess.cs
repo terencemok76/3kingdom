@@ -110,6 +110,18 @@ public partial class HudController
             CopyButtonTheme(MainHudViewButton, button);
         }
     }
+    internal void MainHudFocusOwnedCity(int cityId)
+    {
+        if (_gameEnded || _isEndTurnTransitionUiActive || _turnManager?.World is not { } world ||
+            world.GetCity(cityId)?.OwnerFactionId != _turnManager.GetPlayerFactionId() || _localization == null) return;
+        if (OpenCommandForms().Count > 0)
+        {
+            AddLog(_localization.T("city.finish_forms"), isPlayerRelated: true);
+            return;
+        }
+        _mapController?.FocusCityById(cityId);
+    }
+
     internal bool MainHudSelectCityById(int cityId)
     {
         if (_turnManager?.World?.GetCity(cityId) == null || _mapController == null)

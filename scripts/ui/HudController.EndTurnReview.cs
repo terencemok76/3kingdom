@@ -56,16 +56,22 @@ public partial class HudController
         _endTurnReview = null;
     }
 
-    private bool TryReviewEndTurn()
+    private List<string> OpenCommandForms()
     {
-        var world = _turnManager!.World!;
-        var locale = _localization!;
-        var rows = EndTurnReview.Collect(world, _turnManager.GetPlayerFactionId());
         var forms = _commandDrafts.Keys.Select(ReviewFormName).OfType<string>().ToList();
         if (_activeCommand != null && ReviewFormName(_activeCommand) is { } current &&
             VisibleDialogs().Any(root => root == _selectOfficerDialog || (_floatingDialogs.TryGetValue(root, out var dialog) &&
                 dialog is not (AdvisorDialogController or OfficerDetailDialogController or StrategicMapDialogController))))
             forms.Add(current);
+        return forms;
+    }
+
+    private bool TryReviewEndTurn()
+    {
+        var world = _turnManager!.World!;
+        var locale = _localization!;
+        var rows = EndTurnReview.Collect(world, _turnManager.GetPlayerFactionId());
+        var forms = OpenCommandForms();
         if (!EndTurnReview.ShouldShow(rows, forms.Count > 0, _skipRoutineTurnReview)) return false;
 
         var overlay = new ColorRect

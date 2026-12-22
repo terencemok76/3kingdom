@@ -1,0 +1,16 @@
+{
+    "city.prev": {"zhHant":"上一城","en":"Prev city"},
+    "city.next": {"zhHant":"下一城","en":"Next city"},
+    "city.focus": {"zhHant":"定位我方城池「{0}」，保留目前分頁。","en":"Focus on {0} and keep this tab."},
+    "city.finish_forms": {"zhHant":"請先完成或關閉命令表單，再切換城池。","en":"Finish or close your orders before switching cities."},
+    "city.work": {"zhHant":"內政月支 {0:N0} 金","en":"Work {0:N0} gold/mo"},
+    "city.work_short": {"zhHant":"金不足　缺 {0:N0}","en":"Gold short {0:N0}"},
+    "city.upkeep": {"zhHant":"駐軍月耗 {0:N0} 糧","en":"Upkeep {0:N0} food/mo"},
+    "city.low_food": {"zhHant":"存糧僅夠 {0} 個月","en":"Food for {0} mo"},
+    "city.food_short": {"zhHant":"糧不足　缺 {0:N0}","en":"Food short {0:N0}"},
+    "city.work_hint": {"zhHant":"預留待執行命令後餘金 {0:N0}，本月進行中的內政需金 {1:N0}。\n點擊查看內政安排。","en":"Gold after pending orders: {0:N0}. Active projects need {1:N0} this month.\nOpen internal affairs."},
+    "city.food_hint": {"zhHant":"預留待執行命令後餘糧 {0:N0}，目前駐軍每月需糧 {1:N0}。\n估算未計收成、運入或兵力變動。","en":"Food after pending orders: {0:N0}. Current garrison uses {1:N0} per month.\nExcludes harvests, incoming supplies and troop changes."},
+    "city.open": {"zhHant":"點擊查看{0}。","en":"Open {0}."},
+    "city.storage": {"zhHant":"{0}　{1}","en":"{0}  {1}"},
+    "city.health": {"zhHant":"{0} 完好度 {1}%","en":"{0} condition {1}%"}
+}

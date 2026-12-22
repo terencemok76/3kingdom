@@ -92,6 +92,7 @@ internal sealed class MainHudUiContext : IFloatingOverlayContext
     public bool CanMoveExiledRuler => _owner.MainHudCanMoveExiledRuler;
     public void MoveExiledRuler() => _owner.MainHudMoveExiledRuler();
     public void OpenStrategicMap() => _owner.MainHudOpenStrategicMap();
+    public void FocusOwnedCity(int cityId) => _owner.MainHudFocusOwnedCity(cityId);
     public bool SelectCityById(int cityId) => _owner.MainHudSelectCityById(cityId);
     public void ShowStrategicMapSelection(StrategicMapSelectionRequest request) =>
         _owner.MainHudShowStrategicMapSelection(request);

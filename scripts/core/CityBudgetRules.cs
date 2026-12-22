@@ -7,11 +7,8 @@ namespace ThreeKingdom.Core;
 // Orders already paid for are reflected in the city balance. Only deduct outstanding costs here.
 internal readonly record struct CityBudget(int FreeGold, int FreeFood, int DiscretionaryGold, int RecruitmentFood)
 {
-    internal static CityBudget Calculate(WorldState world, CityData city, FactionPolicy policy)
+    internal static (int Gold, int Food) AfterPendingOrders(WorldState world, CityData city)
     {
-        // The month-end charges precede April tax and August harvest income.
-        int Until(int month) => (month - world.Month + 11) % 12 + 1;
-        var months = Until(4);
         var gold = city.Gold;
         var food = city.Food;
         foreach (var order in world.PendingCommands.Where(c => c.SourceCityId == city.Id &&
@@ -30,6 +27,15 @@ internal readonly record struct CityBudget(int FreeGold, int FreeFood, int Discr
                 food -= order.FoodToSend;
             }
         }
+        return (gold, food);
+    }
+
+    internal static CityBudget Calculate(WorldState world, CityData city, FactionPolicy policy)
+    {
+        // The month-end charges precede April tax and August harvest income.
+        int Until(int month) => (month - world.Month + 11) % 12 + 1;
+        var months = Until(4);
+        var (gold, food) = AfterPendingOrders(world, city);
         var committed = 0;
         var scheduled = false;
         foreach (var job in world.InternalAffairsSchedules.Where(s => s.CityId == city.Id &&

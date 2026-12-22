@@ -304,9 +304,41 @@ internal static partial class Program
             $"switched={switched}, owner={city.OwnerFactionId}, previous={previousFactionId}, next={nextFactionId}, schedules={world.InternalAffairsSchedules.Count}");
     }
 
+    private static void RunCityPanelTests()
+    {
+        var world = TestHelpers.World(month: 3);
+        var city = TestHelpers.City(1, "Home", 1, 120, 85, 2400, [], []);
+        var enemy = TestHelpers.City(2, "Foreign", 2, 10, 10, 100, [], []);
+        var other = TestHelpers.City(3, "Other", 1, 0, 0, 0, [], []);
+        world.Cities.AddRange([other, enemy, city]);
+        Assert(CityPanelRules.AdjacentOwnedCity(world, 1, city, false) == other &&
+            CityPanelRules.AdjacentOwnedCity(world, 1, other, true) == city &&
+            CityPanelRules.AdjacentOwnedCity(world, 1, enemy, true) == city, "Cycle cities", "wrap and skip foreign cities");
+        Assert(CityPanelRules.Budget(world, enemy, 1) == null && CityPanelRules.Budget(world, city, 0) == null &&
+            CityPanelRules.AdjacentOwnedCity(world, 2, enemy, true) == null, "City panel visibility", "no enemy budget or single-city loop");
+        Assert(CityPanelRules.Budget(world, city, 1) is { Upkeep: 60, LowFood: true } &&
+            CityPanelRules.Budget(world, other, 1) is { LowFood: false, MissingFood: 0 }, "Garrison coverage", "one month and no garrison");
+        world.PendingCommands.Add(new() { ActorFactionId = 1, SourceCityId = 1, Type = CommandType.Move, GoldToSend = 50, FoodToSend = 30 });
+        world.InternalAffairsSchedules.Add(new() { CityId = 1, InvestedGold = 100, TotalMonths = 3, RemainingMonths = 2 });
+        var budget = CityPanelRules.Budget(world, city, 1);
+        Assert(budget is { MissingGold: 30, MissingFood: 5, LowFood: false } && city.Gold == 120 && city.Food == 85,
+            "Pending resources", "shortfalls after reservations without mutating stock");
+        world.PendingCommands[0].IsTraveling = true;
+        world.InternalAffairsSchedules[0].SkipExecutionYear = world.Year;
+        world.InternalAffairsSchedules[0].SkipExecutionMonth = world.Month;
+        city.Food = 180;
+        Assert(CityPanelRules.Budget(world, city, 1) is { WorkCost: 0, Gold: 120, Food: 180, LowFood: false },
+            "No double charge", "skip dispatched cargo, skipped work and three-month food warning");
+        city.Food = 3749;
+        var below = CityPanelRules.NearCapacity(city, MarketProductType.Food);
+        city.Food = 3750;
+        Assert(!below && CityPanelRules.NearCapacity(city, MarketProductType.Food), "Capacity threshold", "75 percent");
+    }
+
     private static void RunCityBudgetTests()
     {
         var world = TestHelpers.World(month: 3);
+        RunCityPanelTests();
         var city = TestHelpers.City(1, "Budget", 1, 800, 1400, 1500, [101], []);
         world.Cities.Add(city);
         world.Officers.Add(TestHelpers.Officer(101, "Ruler", 1));
