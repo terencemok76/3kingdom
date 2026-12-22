@@ -111,14 +111,19 @@ public partial class HudController : CanvasLayer
 
     private void OnEndTurnPressed()
     {
-        if (_gameEnded || _turnManager?.World == null || _localization == null || _aiController == null)
-        {
-            return;
-        }
+        if (_gameEnded || _turnManager?.World == null || _localization == null || _aiController == null ||
+            _isEndTurnTransitionUiActive || _endTurnReview != null || _authorityBlockDialog != null ||
+            _factionOutcomeDialog?.Visible == true || VisibleDialogs().Any(root =>
+                _floatingDialogs.TryGetValue(root, out var dialog) && (RequiresDecision(dialog) || IsSystemDialog(dialog)))) return;
 
         if (TryShowPendingAiCampaignSupport(OnEndTurnPressed)) return;
+        if (!_turnManager.World.IsBattleResolutionPhase && TryReviewEndTurn()) return;
+        CommitEndTurn();
+    }
 
-        var world = _turnManager.World;
+    private void CommitEndTurn()
+    {
+        if (_gameEnded || _isEndTurnTransitionUiActive || _turnManager?.World is not { } world || _localization == null) return;
         BeginEndTurnTransitionUi();
         AddLog(_localization.T("log.player_end_turn"), isPlayerRelated: true);
         if (world.IsBattleResolutionPhase)

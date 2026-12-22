@@ -5,8 +5,86 @@ namespace AiHarness;
 
 internal static partial class Program
 {
+    private static void RunDelegatedReviewTests()
+    {
+        var world = new WorldState { Year = 185, Month = 1 };
+        var direct = new CityData { Id = 1, OwnerFactionId = 1, OfficerIds = [1] };
+        var half = new CityData { Id = 2, OwnerFactionId = 1, OfficerIds = [2], PrefectAuthorizationType = PrefectAuthorizationType.Half };
+        var full = new CityData { Id = 3, OwnerFactionId = 1, OfficerIds = [3], PrefectAuthorizationType = PrefectAuthorizationType.Full };
+        world.Cities.AddRange([direct, half, full]);
+        foreach (var c in world.Cities) world.Officers.Add(new OfficerData { Id = c.Id, CityId = c.Id });
+        var rows = EndTurnReview.Collect(world, 1);
+        Assert(rows.Count == 1 && rows[0].Idle.Single().Id == 1, "Direct rule only", "half and full authorization omit idle officers");
+        direct.PrefectAuthorizationType = PrefectAuthorizationType.Half;
+        Assert(!EndTurnReview.ShouldShow(EndTurnReview.Collect(world, 1), false, false),
+            "All cities delegated", "no idle-only prompt");
+        AuthorityBlockTrackingRules.Record(half, 184, 11, "plan");
+        AuthorityBlockTrackingRules.Record(half, 184, 12, "plan");
+        rows = EndTurnReview.Collect(world, 1);
+        Assert(rows.Count == 1 && rows[0].AuthorityBlocked && rows[0].Idle.Count == 0 &&
+            EndTurnReview.ShouldShow(rows, false, true), "Delegated interruption across years", "previous settlement is December");
+        world.Month = 2;
+        Assert(EndTurnReview.Collect(world, 1).Count == 0, "Expired interruption", "no stale delegation warning");
+        world.Month = 1;
+        half.PrefectAuthorizationType = PrefectAuthorizationType.None;
+        rows = EndTurnReview.Collect(world, 1);
+        Assert(rows.Single().Idle.Single().Id == 2 && !rows.Single().AuthorityBlocked,
+            "Revocation", "idle reminders restored without prior authority warnings");
+        half.PrefectAuthorizationType = PrefectAuthorizationType.Half;
+        AuthorityBlockTrackingRules.Reset(half);
+        world.PendingCommands.Add(new() { ActorFactionId = 1, SourceCityId = 2, Type = CommandType.Attack, TroopsToSend = 1200 });
+        world.InternalAffairsSchedules.Add(new() { CityId = 3, State = InternalAffairsScheduleState.Paused });
+        rows = EndTurnReview.Collect(world, 1);
+        Assert(rows.Count == 2 && rows.All(r => r.NeedsAttention && r.Idle.Count == 0) && EndTurnReview.ShouldShow(rows, false, true),
+            "Delegated exceptions", "paused project and attack without food survive routine suppression");
+        world.PendingCommands.Single().FoodToSend = 50;
+        world.InternalAffairsSchedules.Clear();
+        rows = EndTurnReview.Collect(world, 1);
+        Assert(rows.Single().Orders.Count == 1 && !EndTurnReview.ShouldShow(rows, false, true) &&
+            EndTurnReview.ShouldShow(rows, true, true), "Delegated orders", "orders retained and open forms still warn");
+    }
+
+    private static void RunEndTurnReviewTests()
+    {
+        var world = new WorldState { Year = 184, Month = 4 };
+        var home = new CityData { Id = 1, OwnerFactionId = 1, OfficerIds = [1,2,3,4,5,6,7,8,9,9] };
+        world.Cities.Add(home);
+        world.Cities.Add(new CityData { Id = 2, OwnerFactionId = 1 });
+        world.Cities.Add(new CityData { Id = 3, OwnerFactionId = 2, OfficerIds = [10] });
+        for (var i = 1; i <= 10; i++) world.Officers.Add(new OfficerData { Id = i, CityId = i == 10 ? 3 : 1 });
+        CommandOfficerAssignmentRules.MarkOfficerAssigned(world, world.GetOfficer(2)!, CommandType.Recruit);
+        world.InternalAffairsSchedules.Add(new() { CityId = 1, OfficerId = 3 });
+        world.PrewarAllianceRequests.Add(new() { EnvoyOfficerId = 4, IsPending = true });
+        world.GetOfficer(5)!.CaptiveFactionId = 2;
+        world.GetOfficer(6)!.CityId = 2;
+        world.PendingCommands.Add(new() { ActorFactionId = 1, SourceCityId = 1, Type = CommandType.Move, IsTraveling = true, OfficerIds = [7] });
+        world.PendingCommands.Add(new() { ActorFactionId = 1, SourceCityId = 1, Type = CommandType.Diplomacy, OfficerIds = [8] });
+        world.PendingCommands.Add(new() { ActorFactionId = 1, SourceCityId = 1, Type = CommandType.Attack, Withdrawn = true, OfficerIds = [9] });
+        world.PendingCommands.Add(new() { ActorFactionId = 2, SourceCityId = 3, TargetCityId = 1, Type = CommandType.Attack });
+        var rows = EndTurnReview.Collect(world, 1);
+        Assert(rows.Count == 1 && rows[0].Idle.Select(o => o.Id).SequenceEqual(new[] { 1, 9 }) && rows[0].Orders.Count == 2,
+            "End turn availability", "only uncommitted serving officers and own non-withdrawn orders");
+        Assert(EndTurnReview.ShouldShow(rows, false, false) && !EndTurnReview.ShouldShow(rows, false, true) &&
+            EndTurnReview.ShouldShow(rows, true, true), "Routine review preference", "open forms always warn");
+        world.InternalAffairsSchedules.Add(new() { CityId = 2, State = InternalAffairsScheduleState.Paused });
+        rows = EndTurnReview.Collect(world, 1);
+        Assert(rows[0].City.Id == 2 && EndTurnReview.ShouldShow(rows, false, true), "Paused work", "priority over routine orders");
+        world.InternalAffairsSchedules.Last().State = InternalAffairsScheduleState.Completed;
+        world.PendingCommands.Add(new() { ActorFactionId = 1, SourceCityId = 2, Type = CommandType.Attack, TroopsToSend = 1200 });
+        rows = EndTurnReview.Collect(world, 1);
+        Assert(rows[0].City.Id == 2 && rows[0].Paused.Count == 0 && EndTurnReview.ShouldShow(rows, false, true) &&
+            world.PendingCommands.Count == 5 && world.Month == 4, "Unsupplied attack", "warn without modifying orders or advancing time");
+        world.PendingCommands.Last().FoodToSend = 100;
+        Assert(!EndTurnReview.ShouldShow(EndTurnReview.Collect(world, 1), false, true), "Supplied attack", "routine reminder");
+        world.IsBattleResolutionPhase = true;
+        Assert(EndTurnReview.Collect(world, 1).Count == 0 && !EndTurnReview.ShouldShow(new(), false, false),
+            "No review", "battle resolution or nothing to review");
+    }
+
     private static void RunCommandHelperRulesTests()
     {
+        RunEndTurnReviewTests();
+        RunDelegatedReviewTests();
         var city = new CityData { InfantryTroops = 7, SpearmanTroops = 4, ArcherTroops = 3, EngineerTroops = 2 };
         var allocation = CommandTroopAllocationRules.CreateTroopAllocationFromTotal(city, 9);
         Assert(allocation.Infantry == 7 && allocation.Spearman == 2 && allocation.Total == 9, "command allocation", "troop allocation order");

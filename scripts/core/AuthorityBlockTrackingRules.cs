@@ -26,6 +26,12 @@ internal static class AuthorityBlockTrackingRules
         return true;
     }
 
+    // Internal affairs resolve before AdvanceMonth. Read the existing two-month
+    // warning without incrementing its counter or issuing another monthly notice.
+    internal static bool WasBlockedLastSettlement(CityData city, int year, int month) =>
+        city.AuthorityBlockedNotified && city.AuthorityBlockedOwnerFactionId == city.OwnerFactionId &&
+        (long)city.AuthorityBlockedLastYear * 12 + city.AuthorityBlockedLastMonth == (long)year * 12 + month - 1;
+
     internal static void Reset(CityData city)
     {
         city.AuthorityBlockedMonths = 0;

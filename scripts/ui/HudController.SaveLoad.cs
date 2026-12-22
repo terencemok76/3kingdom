@@ -113,6 +113,7 @@ public partial class HudController
 
     private void HideTransientDialogs()
     {
+        CloseTurnReview();
         ResetCommandNavigation();
         _selectOfficerDialog?.OnCloseRequested();
         CloseMonthlyEconomyReport();

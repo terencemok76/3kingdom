@@ -34,10 +34,7 @@ internal static class CommandOfficerAssignmentRules
         foreach (var officerId in requestedOfficerIds)
         {
             var officer = world.GetOfficer(officerId);
-            if (officer == null ||
-                IsOfficerAssignedThisMonth(world, officer) ||
-                BattleCampaignService.IsOfficerCommitted(world, officerId) ||
-                HasActiveInternalAffairsSchedule(world, officerId))
+            if (officer == null || !CanReceiveOrder(world, officer))
             {
                 return false;
             }
@@ -60,16 +57,18 @@ internal static class CommandOfficerAssignmentRules
         }
 
         var officer = world.GetOfficer(officerId);
-        if (officer == null ||
-            IsOfficerAssignedThisMonth(world, officer) ||
-            BattleCampaignService.IsOfficerCommitted(world, officerId) ||
-            HasActiveInternalAffairsSchedule(world, officerId))
+        if (officer == null || !CanReceiveOrder(world, officer))
         {
             return null;
         }
 
         return officer;
     }
+
+    internal static bool CanReceiveOrder(WorldState world, OfficerData officer) =>
+        !IsOfficerAssignedThisMonth(world, officer) &&
+        !BattleCampaignService.IsOfficerCommitted(world, officer.Id) &&
+        !HasActiveInternalAffairsSchedule(world, officer.Id);
 
     internal static bool IsOfficerAssignedThisMonth(WorldState world, OfficerData officer)
     {

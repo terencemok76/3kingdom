@@ -1,0 +1,18 @@
+{
+    "turn.review": {"zhHant":"回合結束前檢查","en":"Review turn"},
+    "turn.summary": {"zhHant":"直轄城閒置武將 {0} 人　已下令 {1} 筆　內政暫停 {2} 項","en":"Idle in directly managed cities {0}    Orders issued {1}    Paused projects {2}"},
+    "turn.authority_blocked": {"zhHant":"太守內政連續兩次月結受阻，請檢查授權計畫。","en":"Delegated work stalled at the last two settlements. Review the prefect’s plan."},
+    "turn.forms": {"zhHant":"尚未關閉的操作　{0}。結束回合會捨棄未確認的內容。","en":"Open forms: {0}. Ending the turn discards unconfirmed changes."},
+    "turn.idle": {"zhHant":"可派遣 {0} 人　{1}","en":"Available ({0})  {1}"},
+    "turn.paused": {"zhHant":"內政暫停　{0}","en":"Paused  {0}"},
+    "turn.orders": {"zhHant":"已下令　{0}","en":"Issued  {0}"},
+    "turn.no_food": {"zhHant":"出征未帶糧　{0}","en":"Attacking without food  {0}"},
+    "turn.travel": {"zhHant":"運送中","en":"In transit"},
+    "turn.support": {"zhHant":"等候援軍回覆","en":"Awaiting support"},
+    "turn.contact": {"zhHant":"接觸武將","en":"Contact officer"},
+    "turn.goto": {"zhHant":"前往此城","en":"Go to city"},
+    "turn.back": {"zhHant":"返回安排","en":"Go back"},
+    "turn.confirm": {"zhHant":"確認結束回合","en":"End turn"},
+    "turn.skip": {"zhHant":"本次遊玩略過例行提醒","en":"Skip routine reminders this session"},
+    "turn.skip_hint": {"zhHant":"確認結束後，僅有閒置武將或一般命令時不再詢問。未確認的操作、太守內政受阻、暫停內政與缺糧出征仍會提醒。","en":"After confirming, skip reviews with only idle officers or ordinary orders. Open forms, blocked delegation, paused work and attacks without food still trigger a review."}
+}

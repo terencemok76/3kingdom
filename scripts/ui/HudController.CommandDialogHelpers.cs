@@ -230,50 +230,13 @@ public partial class HudController : CanvasLayer
             return new HashSet<int>();
         }
 
-        var result = new HashSet<int>();
-        foreach (var officerId in _selectedCity.OfficerIds)
-        {
-            var officer = _turnManager.World.GetOfficer(officerId);
-            if (officer == null)
-            {
-                continue;
-            }
-
-            if (OfficerAvailabilityRules.IsTravelingWithLogistics(_turnManager.World, officerId) ||
-                (officer.LastAssignedYear == _turnManager.World.Year &&
-                 officer.LastAssignedMonth == _turnManager.World.Month))
-            {
-                continue;
-            }
-
-            if (HasActiveInternalAffairsSchedule(officer.Id))
-            {
-                continue;
-            }
-
-            if (BattleCampaignService.IsOfficerCommitted(_turnManager.World, officerId))
-            {
-                continue;
-            }
-
-            result.Add(officerId);
-        }
-
-        return result;
+        var world = _turnManager.World;
+        return _selectedCity.OfficerIds.Where(id => world.GetOfficer(id) is { } officer &&
+            CommandOfficerAssignmentRules.CanReceiveOrder(world, officer)).ToHashSet();
     }
 
-    private bool HasActiveInternalAffairsSchedule(int officerId)
-    {
-        var world = _turnManager?.World;
-        if (world == null)
-        {
-            return false;
-        }
-
-        return world.InternalAffairsSchedules.Any(schedule =>
-            schedule.State == InternalAffairsScheduleState.Active &&
-            schedule.OfficerId == officerId);
-    }
+    private bool HasActiveInternalAffairsSchedule(int officerId) =>
+        _turnManager?.World is { } world && CommandOfficerAssignmentRules.HasActiveInternalAffairsSchedule(world, officerId);
 
     private void ShowOfficerCommandDialog(CommandType commandType)
     {

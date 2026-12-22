@@ -49,6 +49,8 @@ internal static partial class Program
         Assert(notice != null && notice.AuthorityNoticeOfficerId == 101 && notice.MessageZhHant.Contains("測試城") && notice.MessageZhHant.Contains("金錢不足"),
             "Delegated plan reports city and insufficient gold", $"notice={notice?.MessageZhHant}");
         world.Month = 4;
+        Assert(EndTurnReview.Collect(world, 1).Any(r => r.AuthorityBlocked && r.Idle.Count == 0),
+            "Prefect blockage visible in turn review", "two consecutive months of insufficient gold");
         var repeated = services.Resolver.ResolveInternalAffairsSchedules();
         Assert(!repeated.Any(item => item.IsAuthorityBlockedNotice), "Unchanged blockage is not repeated", $"notices={repeated.Count(item => item.IsAuthorityBlockedNotice)}");
         city.Gold = 1000;
@@ -57,6 +59,8 @@ internal static partial class Program
         Assert(!recovered.Any(item => item.IsAuthorityBlockedNotice), "Recovered delegated work clears blockage", $"notices={recovered.Count(item => item.IsAuthorityBlockedNotice)}");
         city.Gold = 0;
         world.Month = 6;
+        Assert(!EndTurnReview.Collect(world, 1).Any(r => r.AuthorityBlocked),
+            "Prefect recovery clears turn review warning", "normal work resumed");
         var blockedAgain = services.Resolver.ResolveInternalAffairsSchedules();
         Assert(!blockedAgain.Any(item => item.IsAuthorityBlockedNotice), "A new interruption starts a new count", $"months={city.AuthorityBlockedMonths}");
         world.Month = 7;

@@ -101,6 +101,13 @@ public partial class HudController : CanvasLayer
     // popup menus and editable fields their normal keyboard handling first.
     public override void _Input(InputEvent @event)
     {
+        if (_endTurnReview != null && @event is InputEventKey key)
+        {
+            if (key is { Keycode: Key.Escape, Pressed: true, Echo: false }) CloseTurnReview();
+            else if (key.Keycode is Key.Tab or Key.Enter or Key.KpEnter or Key.Space or Key.Up or Key.Down or Key.Left or Key.Right) return;
+            GetViewport().SetInputAsHandled();
+            return;
+        }
         if (@event is not InputEventKey { Keycode: Key.Escape, Pressed: true, Echo: false }) return;
         var viewport = GetViewport();
         if (viewport.GuiGetFocusOwner() is LineEdit or TextEdit || viewport.GuiIsDragging() ||
