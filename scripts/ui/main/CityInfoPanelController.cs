@@ -186,7 +186,9 @@ internal sealed partial class CityInfoPanelController
 
         if (_context.CommandsTitle != null)
         {
-            _context.CommandsTitle.Text = localization.T("ui.commands");
+            _context.CommandsTitle.Text = localization.T("ui.commands") + "  [F2]";
+            _context.CommandsTitle.MouseFilter = Control.MouseFilterEnum.Pass;
+            _context.CommandsTitle.TooltipText = localization.T("map.shortcuts_hint");
         }
 
         SetButtonText(_context.OverviewTab, localization.T("ui.city_tab_overview"));

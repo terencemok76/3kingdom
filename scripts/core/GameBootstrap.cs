@@ -151,6 +151,7 @@ public partial class GameBootstrap : Node
         if (!_mapHudSignalsConnected)
         {
             mapController.CitySelected += hudController.OnCitySelected;
+            mapController.ContextRequested += hudController.ShowMapMenu;
             _mapHudSignalsConnected = true;
         }
 

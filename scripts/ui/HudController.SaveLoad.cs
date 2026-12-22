@@ -15,7 +15,8 @@ public partial class HudController
             return;
         }
 
-        if (HandleMapNavigation(keyEvent.Keycode))
+        if (!keyEvent.CtrlPressed && !keyEvent.AltPressed && !keyEvent.MetaPressed && !keyEvent.ShiftPressed &&
+            HandleMapNavigation(keyEvent.Keycode))
         {
             GetViewport().SetInputAsHandled();
             return;
@@ -119,6 +120,8 @@ public partial class HudController
         CloseMonthlyEconomyReport();
         _mainHudUiController?.HideDialogs();
         _targetCityMenu?.Hide();
+        _mapMenu?.Hide();
+        _menuCity = null;
         _merchantUiController?.HideDialogs();
         _militaryUiController?.HideDialogs();
         _personnelUiController?.HideDialogs();

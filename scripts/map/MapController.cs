@@ -187,12 +187,15 @@ public partial class MapController : Node2D
             : MapPresentationSpeed.Normal;
     }
 
+    private bool _rightHeld;
     private bool _isDragging;
+    private Vector2 _rightOrigin;
     private Vector2 _lastMousePosition;
     private Rect2 _backgroundBounds = new Rect2();
     private Vector2 _springVelocity = Vector2.Zero;
 
     public event Action<CityData>? CitySelected;
+    public event Action<CityData?, Vector2>? ContextRequested;
 
     public override void _Ready()
     {
@@ -227,7 +230,10 @@ public partial class MapController : Node2D
 
     public override void _Process(double delta)
     {
-        if (_isDragging || _worldRoot == null)
+        // The release may have been consumed by a HUD control or a popup.
+        if (_rightHeld && !Input.IsMouseButtonPressed(MouseButton.Right))
+            _rightHeld = _isDragging = false;
+        if (_rightHeld || _worldRoot == null)
         {
             return;
         }
@@ -520,60 +526,66 @@ public partial class MapController : Node2D
         RefreshStrategicMapPresentation();
     }
 
+    private CityData? PickCity(Vector2 position)
+    {
+        var best = CityClickRadius * CityClickRadius;
+        CityData? picked = null;
+        foreach (var entry in _cityNodes)
+        {
+            var distance = entry.Node.GlobalPosition.DistanceSquaredTo(position);
+            if (distance > best) continue;
+            best = distance;
+            picked = entry.City;
+        }
+        return picked;
+    }
+
     private void HandleMouseButton(InputEventMouseButton mouseButton)
     {
         if (mouseButton.ButtonIndex == MouseButton.Right)
         {
             if (mouseButton.Pressed)
             {
-                _isDragging = true;
+                if (!GetMapViewportRect().HasPoint(mouseButton.Position)) return;
+                _rightHeld = true;
+                _isDragging = false;
                 _springVelocity = Vector2.Zero;
-                _lastMousePosition = mouseButton.Position;
-                GetViewport().SetInputAsHandled();
+                _rightOrigin = _lastMousePosition = mouseButton.Position;
             }
             else
             {
-                _isDragging = false;
+                if (!_rightHeld) return;
+                var click = !_isDragging && !MapShortcutRules.IsDrag(_rightOrigin.DistanceSquaredTo(mouseButton.Position));
+                _rightHeld = _isDragging = false;
+                if (click && !mouseButton.Canceled)
+                    ContextRequested?.Invoke(PickCity(_rightOrigin), mouseButton.Position);
             }
-
+            GetViewport().SetInputAsHandled();
             return;
         }
 
-        if (!mouseButton.Pressed || mouseButton.ButtonIndex != MouseButton.Left || _isDragging)
+        if (mouseButton.Pressed && mouseButton.ButtonIndex == MouseButton.Left && !_rightHeld &&
+            PickCity(mouseButton.Position) is { } city)
         {
-            return;
-        }
-
-        var clickPos = mouseButton.Position;
-        CityData? pickedCity = null;
-
-        foreach (var entry in _cityNodes)
-        {
-            if (entry.Node.GlobalPosition.DistanceTo(clickPos) <= CityClickRadius)
-            {
-                pickedCity = entry.City;
-                break;
-            }
-        }
-
-        if (pickedCity != null)
-        {
-            SelectCity(pickedCity.Id);
+            SelectCity(city.Id);
+            if (mouseButton.DoubleClick) CenterOnCity(city.Id);
             GetViewport().SetInputAsHandled();
         }
     }
 
     private void HandleMouseMotion(InputEventMouseMotion mouseMotion)
     {
-        if (!_isDragging || _worldRoot == null)
+        if (!_rightHeld || _worldRoot == null) return;
+        if (!mouseMotion.ButtonMask.HasFlag(MouseButtonMask.Right))
         {
+            _rightHeld = _isDragging = false;
             return;
         }
-
-        var delta = mouseMotion.Position - _lastMousePosition;
-        _worldRoot.Position = ApplyElasticDrag(_worldRoot.Position, delta);
-        _lastMousePosition = mouseMotion.Position;
         GetViewport().SetInputAsHandled();
+        if (!_isDragging && !MapShortcutRules.IsDrag(_rightOrigin.DistanceSquaredTo(mouseMotion.Position))) return;
+        _isDragging = true;
+        _worldRoot.Position = ApplyElasticDrag(_worldRoot.Position, mouseMotion.Position - _lastMousePosition);
+        _lastMousePosition = mouseMotion.Position;
     }
 
     private void SelectCity(int cityId)

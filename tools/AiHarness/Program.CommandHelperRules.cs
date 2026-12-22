@@ -81,8 +81,35 @@ internal static partial class Program
             "No review", "battle resolution or nothing to review");
     }
 
+    private static void RunMapShortcutTests()
+    {
+        var world = TestHelpers.World();
+        var home = TestHelpers.City(1, "Home", 1, 0, 0, 100, [], [2, 3]);
+        var other = TestHelpers.City(2, "Other", 1, 0, 0, 100, [], [1]);
+        var enemy = TestHelpers.City(3, "Enemy", 2, 0, 0, 100, [], [1]);
+        world.Cities.AddRange([home, other, enemy]);
+        home.HasMerchant = false;
+        Assert(!MapShortcutRules.IsDrag(63) && MapShortcutRules.IsDrag(64), "Right mouse threshold", "eight viewport units");
+        Assert(MapShortcutRules.CanCommand(world, home, 1) && !MapShortcutRules.CanCommand(world, enemy, 1) &&
+            !MapShortcutRules.CanCommand(world, null, 1), "Context menu ownership", "own cities only");
+        Assert(MapShortcutRules.Unavailable(world, home, 1, CommandType.Move) == null &&
+            MapShortcutRules.Unavailable(world, home, 1, CommandType.Attack) == null &&
+            MapShortcutRules.Unavailable(world, other, 1, CommandType.Attack) == "ui.no_connected_enemy_city",
+            "Shortcut destinations", "friendly and enemy neighbors");
+        other.OwnerFactionId = 2;
+        Assert(MapShortcutRules.Unavailable(world, home, 1, CommandType.Move) == "ui.no_connected_friendly_city" &&
+            MapShortcutRules.Unavailable(world, home, 1, CommandType.Merchant) == "ui.city_command.no_merchant",
+            "Unavailable shortcuts", "lost neighbor and no merchant");
+        home.HasMerchant = true;
+        Assert(MapShortcutRules.Unavailable(world, home, 1, CommandType.Merchant) == null,
+            "Merchant available", "updated without cached menu state");
+        world.IsBattleResolutionPhase = true;
+        Assert(!MapShortcutRules.CanCommand(world, home, 1), "No shortcuts during battle resolution", "orders locked");
+    }
+
     private static void RunCommandHelperRulesTests()
     {
+        RunMapShortcutTests();
         RunEndTurnReviewTests();
         RunDelegatedReviewTests();
         var city = new CityData { InfantryTroops = 7, SpearmanTroops = 4, ArcherTroops = 3, EngineerTroops = 2 };

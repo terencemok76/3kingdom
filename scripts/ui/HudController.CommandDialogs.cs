@@ -120,10 +120,12 @@ public partial class HudController : CanvasLayer
         if (!Visible || _isEndTurnTransitionUiActive || _eventPresentationUiSuppressed ||
             _gameEnded || _authorityBlockDialog != null || _factionOutcomeDialog?.Visible == true) return false;
         if (key == Key.Escape) return CloseFrontDialog();
-        if (key != Key.Home || VisibleDialogs().Any() || _turnManager?.World is not { } world) return false;
-        var city = MainCityRules.FindMainCity(world, _turnManager.GetPlayerFactionId());
-        if (city == null) return false;
-        _mapController?.FocusCityById(city.Id);
-        return true;
+        if (_mapMenu?.Visible == true) return false;
+        if (key == Key.F2 && MapReady())
+        {
+            ShowMapMenu(_selectedCity, GetViewport().GetMousePosition());
+            return true;
+        }
+        return RunMapShortcut(key, key is Key.Home or Key.Pageup or Key.Pagedown ? null : _selectedCity);
     }
 }
