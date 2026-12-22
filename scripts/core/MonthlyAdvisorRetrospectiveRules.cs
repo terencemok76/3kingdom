@@ -117,8 +117,8 @@ public static class MonthlyAdvisorRetrospectiveRules
         Focus = focus
     };
 
-    private static int TotalStorageLoss(MarketStorageLoss loss) => loss.Food + loss.Horse + loss.Wood + loss.Metal + loss.Stone;
-    private static bool HasNegativeImpact(MonthlyCityEvent item) => item.GoldDelta < 0 || item.FoodDelta < 0 || item.LoyaltyDelta < 0 ||
+    private static int TotalStorageLoss(MarketStorageLoss loss) => loss.Food + loss.Horse + loss.Wood + loss.Metal + loss.Stone + loss.Parts;
+    internal static bool HasNegativeImpact(MonthlyCityEvent item) => item.GoldDelta < 0 || item.FoodDelta < 0 || item.LoyaltyDelta < 0 ||
         item.FarmDelta < 0 || item.DefenseDelta < 0 || item.PopulationDelta < 0 || item.TroopDelta < 0;
     private static int LargestRawMaterialGain(MonthlyCityEconomyReport report) => System.Math.Max(report.WoodDelta, System.Math.Max(report.MetalDelta, report.StoneDelta));
 }

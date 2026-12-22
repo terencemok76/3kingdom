@@ -168,6 +168,7 @@ public class WorldState
     public List<CovertOfficerData> CovertOfficerRecords { get; set; } = new();
     public List<PendingSuccessionData> PendingSuccessionRecords { get; set; } = new();
     public List<PendingCapturedOfficerData> PendingCapturedOfficerRecords { get; set; } = new();
+    public List<MonthlyReportSnapshot> MonthlyReports { get; set; } = new();
     public List<BattleReportData> BattleReports { get; set; } = new();
     public List<ActiveBattleCampaignData> ActiveBattleCampaigns { get; set; } = new();
     public List<PrewarAllianceRequestData> PrewarAllianceRequests { get; set; } = new();

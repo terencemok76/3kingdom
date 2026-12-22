@@ -389,6 +389,7 @@ public class WorldRepository
         world.CovertOfficerRecords ??= new List<WorldState.CovertOfficerData>();
         world.PendingSuccessionRecords ??= new List<WorldState.PendingSuccessionData>();
         world.PendingCapturedOfficerRecords ??= new List<WorldState.PendingCapturedOfficerData>();
+        world.MonthlyReports ??= new();
         world.BattleReports ??= new List<WorldState.BattleReportData>();
         foreach (var report in world.BattleReports)
         {

@@ -634,6 +634,8 @@ public partial class HudController : CanvasLayer
         if (MainHudEndTurnButton != null)
         {
             MainHudEndTurnButton.Disabled = !enabled;
+            if (MainHudMonthlyReportButton is { } reports)
+                reports.Disabled = !enabled || !HasMonthlyReportHistory();
         }
 
         if (MainHudDevelopButton != null)
@@ -722,6 +724,8 @@ public partial class HudController : CanvasLayer
         if (MainHudEndTurnButton != null)
         {
             MainHudEndTurnButton.Disabled = !baseEnabled;
+            if (MainHudMonthlyReportButton is { } reports)
+                reports.Disabled = !baseEnabled || !HasMonthlyReportHistory();
         }
 
         void SetCityCommand(Button? button, string? hint = null, bool unavailable = false)

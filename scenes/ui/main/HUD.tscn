@@ -253,6 +253,7 @@ theme_override_constants/outline_size = 3
 theme_override_fonts/font = ExtResource("5_art_font")
 theme_override_font_sizes/font_size = 20
 vertical_alignment = 1
+text_overrun_behavior = 3
 
 [node name="StoryLabel" type="Label" parent="Root/TopBar" unique_id=2127069731]
 custom_minimum_size = Vector2(110, 0)
@@ -266,6 +267,7 @@ theme_override_font_sizes/font_size = 22
 text = "Story"
 horizontal_alignment = 1
 vertical_alignment = 1
+text_overrun_behavior = 3
 
 [node name="PlayerFactionLabel" type="Label" parent="Root/TopBar" unique_id=158993905]
 custom_minimum_size = Vector2(150, 0)
@@ -277,6 +279,7 @@ theme_override_fonts/font = ExtResource("5_art_font")
 theme_override_font_sizes/font_size = 20
 text = "Player: -"
 vertical_alignment = 1
+text_overrun_behavior = 3
 
 [node name="LanguageButton" type="Button" parent="Root/TopBar" unique_id=1428472357]
 visible = false
@@ -292,9 +295,9 @@ text = "God Mode: Off"
 visible = false
 custom_minimum_size = Vector2(60, 42)
 layout_mode = 0
-offset_left = 1057.0
+offset_left = 1003.0
 offset_top = 39.0
-offset_right = 1117.0
+offset_right = 1063.0
 offset_bottom = 81.0
 tooltip_text = "Debug tools"
 focus_mode = 0
@@ -308,6 +311,23 @@ theme_override_styles/hover = SubResource("StyleBoxFlat_end_turn_hover")
 theme_override_styles/disabled = SubResource("StyleBoxFlat_end_turn_disabled")
 theme_override_styles/focus = SubResource("StyleBoxFlat_end_turn_hover")
 text = "Test"
+
+[node name="MonthlyReportButton" type="Button" parent="Root"]
+custom_minimum_size = Vector2(44, 42)
+layout_mode = 0
+offset_left = 1073.0
+offset_top = 39.0
+offset_right = 1117.0
+offset_bottom = 81.0
+disabled = true
+theme_override_constants/icon_max_width = 30
+theme_override_styles/normal = SubResource("StyleBoxFlat_option_normal")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_option_pressed")
+theme_override_styles/hover = SubResource("StyleBoxFlat_option_hover")
+theme_override_styles/disabled = SubResource("StyleBoxFlat_option_disabled")
+theme_override_styles/focus = SubResource("StyleBoxFlat_option_hover")
+icon_alignment = 1
+expand_icon = true
 
 [node name="EndTurnButton" type="Button" parent="Root" unique_id=580274708]
 custom_minimum_size = Vector2(124, 42)

@@ -613,121 +613,16 @@ public partial class HudController
                     _localization.GetCityName(city)),
                 isPlayerRelated: escapeEvent.CaptorFactionId == playerFactionId);
         }
-        var economyMonth = world.Month;
         var economyResult = _turnManager.ApplyMonthlyEconomy();
-        AddLog(_localization.T("log.monthly_economy"), isPlayerRelated: true);
-        AddLog(_localization.T("log.phase5_monthly_report_header"), isPlayerRelated: true);
-        foreach (var report in economyResult.PlayerCityEconomyReports)
-        {
-            var city = world.GetCity(report.CityId);
-            if (city == null)
-            {
-                continue;
-            }
-
-            AddLog(_localization.Format(
-                "log.phase5_monthly_report_line", _localization.GetCityName(city),
-                BuildMonthlyStockLine(report), BuildMonthlyBalances(city, report),
-                BuildMonthlyReportReasons(report, economyResult)), isPlayerRelated: true);
-            if (report.StorageLoss.HasLoss)
-            {
-                AddLog(_localization.Format(
-                    "log.phase5_monthly_storage_loss",
-                    _localization.GetCityName(city),
-                    report.StorageLoss.Food,
-                    report.StorageLoss.Horse,
-                    report.StorageLoss.Metal,
-                    report.StorageLoss.Wood,
-                    report.StorageLoss.Stone, report.StorageLoss.Parts),
-                    isPlayerRelated: true);
-            }
-        }
-        if (economyMonth == 1)
-        {
-            AddLog(_localization.T("log.player_city_horse_birth_header"), isPlayerRelated: true);
-            foreach (var entry in economyResult.PlayerCityHorseBirths)
-            {
-                var city = world.GetCity(entry.CityId);
-                if (city == null)
-                {
-                    continue;
-                }
-
-                AddLog(_localization.Format("log.player_city_income_line", _localization.GetCityName(city), entry.Amount), isPlayerRelated: true);
-            }
-        }
-
-        if (economyMonth == 4)
-        {
-            AddLog(_localization.T("log.player_city_gold_income_header"), isPlayerRelated: true);
-            foreach (var entry in economyResult.PlayerCityGoldIncome)
-            {
-                var city = world.GetCity(entry.CityId);
-                if (city == null)
-                {
-                    continue;
-                }
-
-                AddLog(_localization.Format("log.player_city_income_line", _localization.GetCityName(city), entry.Amount), isPlayerRelated: true);
-            }
-        }
-
-        if (economyMonth == 8)
-        {
-            AddLog(_localization.T("log.player_city_food_income_header"), isPlayerRelated: true);
-            foreach (var entry in economyResult.PlayerCityFoodIncome)
-            {
-                var city = world.GetCity(entry.CityId);
-                if (city == null)
-                {
-                    continue;
-                }
-
-                AddLog(_localization.Format("log.player_city_income_line", _localization.GetCityName(city), entry.Amount), isPlayerRelated: true);
-            }
-        }
-
-        foreach (var cityEvent in economyResult.AllCityEvents)
-        {
-            var city = world.GetCity(cityEvent.CityId);
-            if (city == null)
-            {
-                continue;
-            }
-
-            var eventKey = cityEvent.EventType switch
-            {
-                MonthlyCityEventType.Flooding => "log.city_event_flooding",
-                MonthlyCityEventType.Drought => "log.city_event_drought",
-                MonthlyCityEventType.Earthquake => "log.city_event_earthquake",
-                MonthlyCityEventType.InsectDisaster => "log.city_event_insect_disaster",
-                MonthlyCityEventType.Plague => "log.city_event_plague",
-                MonthlyCityEventType.Rebellion => "log.city_event_rebellion",
-                MonthlyCityEventType.Bandit => "log.city_event_bandit",
-                MonthlyCityEventType.Snow => "log.city_event_snow",
-                MonthlyCityEventType.Typhoon => "log.city_event_typhoon",
-                MonthlyCityEventType.BumperHarvest => "log.city_event_bumper_harvest",
-                MonthlyCityEventType.Fire => "log.city_event_fire",
-                _ => "log.city_disaster"
-            };
-            AddLog(_localization.Format(
-                eventKey,
-                _localization.GetCityName(city),
-                System.Math.Abs(cityEvent.GoldDelta),
-                System.Math.Abs(cityEvent.FoodDelta),
-                System.Math.Abs(cityEvent.LoyaltyDelta),
-                System.Math.Abs(cityEvent.FarmDelta),
-                System.Math.Abs(cityEvent.DefenseDelta),
-                System.Math.Abs(cityEvent.PopulationDelta),
-                System.Math.Abs(cityEvent.TroopDelta)), isPlayerRelated: city.OwnerFactionId == playerFactionId);
-        }
+        var snapshot = MonthlyReportSnapshot.Capture(world, playerFactionId, economyResult);
+        LogMonthlySummary(world, economyResult);
 
         QueueMonthlyCityEventPresentations(economyResult.AllCityEvents);
         if (_pendingEventPresentations.Count == 0)
         {
             CompleteEndTurnTransitionUi();
         }
-        QueueMonthlyEconomyReport(economyResult);
+        QueueMonthlyEconomyReport(snapshot);
 
         AddLog(_localization.FormatMonthAdvanced(world.Year, world.Month), isPlayerRelated: true);
         RefreshMonth();

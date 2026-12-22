@@ -251,11 +251,40 @@ internal static partial class Program
         world.Factions[0].Preparation = new AiPreparationData { SourceCityId = 1, TargetCityId = 2, TargetOwnerId = 2, StartMonth = 2492 };
         world.Factions[0].ForeignPolicy = ForeignPolicy.Assertive;
         sourceCity.Capture(1, 207, 8);
+        for (int i = 0; i <= 12; i++)
+        {
+            world.Year = i < 4 ? 206 : 207;
+            world.Month = (8 + i) % 12 + 1;
+            sourceCity.GranaryLevel = 1;
+            sourceCity.GranaryHealth = 50 + i;
+            var month = new MonthlyEconomyResult();
+            month.PlayerCityEconomyReports.Add(new MonthlyCityEconomyReport
+            {
+                CityId = 1, FoodDelta = -i, FoodAmount = 500 - i,
+                Quotes = { new MarketQuote(MarketProductType.Food, 5, 6, "test") },
+                Trades = { new MarketTrade(1, MarketProductType.Food, true, 10, 50) }
+            });
+            month.PlayerCityGoldIncome.Add((1, 100 + i));
+            month.PlayerCityEvents.Add(new MonthlyCityEvent { CityId = 1, LoyaltyDelta = -i });
+            MonthlyReportSnapshot.Capture(world, 1, month);
+            MonthlyReportSnapshot.Capture(world, 1, month);
+        }
+        sourceCity.GranaryHealth = 100;
+        sourceCity.GranaryLevel = 0;
+        Assert(world.MonthlyReports.Count == 12 && world.MonthlyReports[0].Month == 9 &&
+            world.MonthlyReports[^1].Year == 206 && world.MonthlyReports[^1].Month == 10,
+            "Monthly archive rolls across years and replaces duplicate months", "207/09 through 206/10");
         var saved = repository.SaveGame(savePath, world, "Regression Save", 3);
         var loadedDocument = repository.LoadSaveDocument(savePath);
         var loaded = repository.LoadSavedGame(savePath);
 
         var loadedCity = loaded?.GetCity(1);
+        var oldest = loaded!.MonthlyReports.Last().Read();
+        var report = oldest.Result.PlayerCityEconomyReports.Single();
+        Assert(loaded.MonthlyReports.Count == 12 && oldest.World.GetCity(1)?.GranaryHealth == 51 &&
+            oldest.Result.PlayerCityGoldIncome.Single().Amount == 101 && oldest.Result.PlayerCityEvents.Single().LoyaltyDelta == -1 &&
+            report.FoodAmount == 499 && report.FoodDelta == -1 && report.Quotes.Single().Current == 6 && report.TradeDelta(null) == 50,
+            "Monthly archive survives save/load independently of live city changes", "storage, tax, event, stock, quote and trade");
         Assert(loaded?.GetFaction(1)?.Preparation is { SourceCityId: 1, TargetCityId: 2, TargetOwnerId: 2, StartMonth: 2492 },
             "Preparation survives save and load", savePath);
         Assert(loadedCity is { LastConquerorFactionId: 1 } && loadedCity.LastConquestMonth == 207 * 12 + 8,

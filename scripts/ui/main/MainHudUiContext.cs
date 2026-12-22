@@ -72,6 +72,8 @@ internal sealed class MainHudUiContext : IFloatingOverlayContext
     public void ToggleLanguage() => _owner.MainHudToggleLanguage();
     public void ToggleGodMode() => _owner.MainHudToggleGodMode();
     public void OpenTestDialog() => _owner.MainHudOpenTestDialog();
+    public Button? MonthlyReportButton => _owner.MainHudMonthlyReportButton;
+    public void OpenMonthlyReport() => _owner.OpenMonthlyReportHistory();
     public void EndTurn() => _owner.MainHudEndTurn();
     public void OpenInternalAffairs() => _owner.MainHudOpenInternalAffairs();
     public void OpenMilitary() => _owner.MainHudOpenMilitary();

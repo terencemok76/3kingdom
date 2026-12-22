@@ -9,7 +9,7 @@ internal sealed class TopBarController
     // Keep the strategic top bar horizontally inside the map frame while aligning it to the top edge.
     private const float MapFrameContentInset = 44.0f;
     private const float TopBarTop = 20.0f;
-    private const float TopBarWidth = 750.0f;
+    private const float TopBarWidth = 804.0f;
     private const float TopBarHeight = 80.0f;
     private const float RightControlInset = 30.0f;
     private const float RightControlGap = 10.0f;
@@ -147,6 +147,14 @@ internal sealed class TopBarController
             return;
         }
 
+        if (_context.MonthlyReportButton is { } reports)
+        {
+            var available = world.MonthlyReports.Exists(r => r.FactionId == _context.PlayerFactionId);
+            reports.AccessibilityName = localization.T("ui.monthly_report_title");
+            if (reports.Icon == null) reports.Text = localization.T("ui.monthly_button");
+            reports.TooltipText = localization.T(available ? "ui.monthly_history" : "ui.monthly_empty");
+            reports.Disabled = !available || _displayingAiTurn || _context.EndTurnButton?.Disabled == true;
+        }
         if (_context.DateLabel != null)
         {
             _context.DateLabel.Text = localization.Format("fmt.hud_date", world.Year, world.Month);
@@ -180,6 +188,11 @@ internal sealed class TopBarController
             _context.EndTurnButton.Position = _position + GetEndTurnOffset();
             _context.EndTurnButton.Size = _endTurnSize;
             _context.EndTurnButton.Visible = !_temporarilyHidden;
+        }
+        if (_context.MonthlyReportButton is { } reports)
+        {
+            reports.Position = _position + GetMonthlyReportOffset();
+            reports.Visible = !_temporarilyHidden;
         }
         if (_context.TestButton != null)
         {
@@ -239,6 +252,7 @@ internal sealed class TopBarController
         _context.MoveToFront(_background);
         _context.MoveToFront(_content);
         _context.MoveToFront(_context.TestButton);
+        _context.MoveToFront(_context.MonthlyReportButton);
         _context.MoveToFront(_context.EndTurnButton);
         _context.MoveToFront(_context.OptionButton);
     }
@@ -315,11 +329,18 @@ internal sealed class TopBarController
             _endTurnOffset.Y);
     }
 
+    private Vector2 GetMonthlyReportOffset()
+    {
+        var endTurn = GetEndTurnOffset();
+        var width = _context.MonthlyReportButton?.Size.X ?? 0f;
+        return new Vector2(Mathf.Max(0f, endTurn.X - RightControlGap - width), endTurn.Y);
+    }
+
     private Vector2 GetTestButtonOffset()
     {
-        var endTurnOffset = GetEndTurnOffset();
+        var reportOffset = GetMonthlyReportOffset();
         return new Vector2(
-            Mathf.Max(0.0f, endTurnOffset.X - RightControlGap - _testButtonSize.X),
+            Mathf.Max(0.0f, reportOffset.X - RightControlGap - _testButtonSize.X),
             _testButtonOffset.Y);
     }
 
@@ -352,12 +373,32 @@ internal sealed class TopBarController
         if (_context.EndTurnButton != null && !_endTurnButtonConnected)
         {
             _context.EndTurnButton.Pressed += OnEndTurnButtonPressed;
+            if (_context.MonthlyReportButton is { } reports) reports.Pressed += _context.OpenMonthlyReport;
             _endTurnButtonConnected = true;
         }
     }
 
     private void ApplyButtonThemes()
     {
+        if (_context.MonthlyReportButton is { Icon: null } reports)
+        {
+            // Gold scroll and vermilion seal at twice the displayed size.
+            const string scroll = """
+                <svg xmlns="http://www.w3.org/2000/svg" width="60" height="60" viewBox="0 0 30 30">
+                  <path fill="#f5ce79" d="M7 3h17v21H7z"/>
+                  <path fill="#ffedb4" d="M8 5h14v16H8z"/>
+                  <path fill="#e7a844" stroke="#ffda81" d="M5 2h20a2 2 0 0 1 0 4H5a2 2 0 0 1 0-4zm0 20h20a2 2 0 0 1 0 5H5a2 2 0 0 1 0-5z"/>
+                  <path stroke="#815022" stroke-width="1.8" d="M10 10h10m-10 4h10m-10 4h5"/>
+                  <path fill="#af3323" d="M17 16h5v5h-5z"/>
+                </svg>
+                """;
+            using var image = new Image();
+            if (image.LoadSvgFromString(scroll) == Error.Ok)
+            {
+                reports.Icon = ImageTexture.CreateFromImage(image);
+                reports.Text = string.Empty;
+            }
+        }
         ApplySharedButtonTheme(_context.LanguageButton);
         ApplySharedButtonTheme(_context.GodModeButton);
     }
@@ -421,6 +462,7 @@ internal sealed class TopBarController
         if (_context.EndTurnButton != null && _endTurnButtonConnected)
         {
             _context.EndTurnButton.Pressed -= OnEndTurnButtonPressed;
+            if (_context.MonthlyReportButton is { } reports) reports.Pressed -= _context.OpenMonthlyReport;
             _endTurnButtonConnected = false;
         }
     }

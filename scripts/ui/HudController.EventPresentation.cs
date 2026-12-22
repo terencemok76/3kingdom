@@ -92,6 +92,9 @@ public partial class HudController
                 presentation.MarkerColor,
                 GetEventMapIconPath(presentation.EventType));
 
+            // Foreign events remain on the map and in the full log.
+            if (city.OwnerFactionId != _turnManager.GetPlayerFactionId()) continue;
+
             if (!groupedPresentations.TryGetValue(cityEvent.EventType, out var existingPresentation))
             {
                 groupedPresentations[cityEvent.EventType] = presentation;

@@ -10,21 +10,37 @@ public partial class HudController
 {
     private Control? _monthlyEconomyReportDialog;
     private PanelContainer? _monthlyEconomyReportPanel;
-    private MonthlyEconomyResult? _pendingMonthlyEconomyReport;
+    private MonthlyReportSnapshot? _pendingMonthlyEconomyReport;
     private Vector2 _monthlyReportDragOffset;
     private bool _isDraggingMonthlyReport;
     private bool _monthlyEconomyReportEnabled = true;
     private readonly List<(string Message, int OfficerId, string OfficerName)> _pendingAuthorityBlockNotices = new();
     private Control? _authorityBlockDialog;
 
-    private void ShowMonthlyEconomyReport(MonthlyEconomyResult result)
+    internal Button? MainHudMonthlyReportButton => GetNodeOrNull<Button>("Root/MonthlyReportButton");
+
+    private bool HasMonthlyReportHistory() => _turnManager?.World?.MonthlyReports.Exists(
+        r => r.FactionId == _turnManager.GetPlayerFactionId()) == true;
+
+    internal void OpenMonthlyReportHistory()
     {
-        if (!_monthlyEconomyReportEnabled || _localization == null || _turnManager?.World == null || _monthlyEconomyReportDialog != null)
+        if (_turnManager?.World == null || _isResolvingEndTurn || MainHudEndTurnButton?.Disabled == true) return;
+        if (_monthlyEconomyReportDialog != null)
         {
+            CloseMonthlyEconomyReport();
             return;
         }
+        var latest = _turnManager.World.MonthlyReports.FirstOrDefault(r => r.FactionId == _turnManager.GetPlayerFactionId());
+        if (latest != null) ShowMonthlyEconomyReport(latest);
+    }
 
-        var world = _turnManager.World;
+    private void ShowMonthlyEconomyReport(MonthlyReportSnapshot snapshot, Vector2? position = null)
+    {
+        if (_localization == null || _turnManager?.World == null || _monthlyEconomyReportDialog != null) return;
+        var history = _turnManager.World.MonthlyReports.Where(r => r.FactionId == _turnManager.GetPlayerFactionId()).ToList();
+        var index = history.IndexOf(snapshot);
+        if (index < 0) return;
+        var (world, result) = snapshot.Read();
         var root = new Control
         {
             Name = "MonthlyEconomyReportDialog",
@@ -40,7 +56,7 @@ public partial class HudController
         {
             CustomMinimumSize = new Vector2(900, 620),
             Size = new Vector2(900, 620),
-            Position = new Vector2(80, 70),
+            Position = position ?? new Vector2(80, 70),
             MouseFilter = Control.MouseFilterEnum.Stop
         };
         panel.AddThemeStyleboxOverride("panel", CreateMonthlyReportPanelStyle());
@@ -62,11 +78,38 @@ public partial class HudController
         title.AddThemeFontSizeOverride("font_size", 22);
         title.AddThemeColorOverride("font_color", new Color(0.94f, 0.84f, 0.62f));
         header.AddChild(title);
+        void SelectMonth(int next)
+        {
+            if (next == index || next < 0 || next >= history.Count || _monthlyEconomyReportDialog != root) return;
+            var previousPosition = panel.Position;
+            root.Hide();
+            root.QueueFree();
+            _monthlyEconomyReportDialog = null;
+            _isDraggingMonthlyReport = false;
+            // Set the position before adding wrapped labels. Moving the new panel
+            // during its first layout can lock in the labels' unwrapped height.
+            ShowMonthlyEconomyReport(history[next], previousPosition);
+        }
+        var older = new Button { Text = _localization.T("ui.monthly_older"), Disabled = index == history.Count - 1 };
+        older.Pressed += () => SelectMonth(index + 1);
+        header.AddChild(older);
+        var dates = new OptionButton { CustomMinimumSize = new Vector2(178, 36), TooltipText = _localization.T("ui.monthly_history") };
+        foreach (var item in history) dates.AddItem(_localization.FormatYearMonth(item.Year, item.Month));
+        dates.Selected = index;
+        dates.ItemSelected += selected => SelectMonth((int)selected);
+        header.AddChild(dates);
+        var newer = new Button { Text = _localization.T("ui.monthly_newer"), Disabled = index == 0 };
+        newer.Pressed += () => SelectMonth(index - 1);
+        header.AddChild(newer);
         var close = new Button { Text = "×", CustomMinimumSize = new Vector2(38, 32) };
         close.Pressed += CloseMonthlyEconomyReport;
         header.AddChild(close);
 
-        var retrospective = BuildMonthlyAdvisorRetrospective(result, out var advisor);
+        var cityRows = MonthlyRows(world, result);
+        var overview = new Label { Text = MonthlyOverview(cityRows) };
+        overview.AddThemeFontSizeOverride("font_size", 19);
+        content.AddChild(overview);
+        var retrospective = BuildMonthlyAdvisorRetrospective(world, snapshot.Speaker, result, out var advisor);
         if (!string.IsNullOrEmpty(retrospective))
         {
             var reviewRow = new HBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
@@ -116,21 +159,10 @@ public partial class HudController
                 rows.AddChild(new Label { Text = line, AutowrapMode = TextServer.AutowrapMode.WordSmart });
             cities.AddChild(aidPanel);
         }
-        if (result.PlayerCityEconomyReports.Count == 0)
-        {
+        if (cityRows.Count == 0)
             cities.AddChild(new Label { Text = _localization.T("ui.monthly_report_no_cities") });
-        }
-        else
-        {
-            foreach (var report in result.PlayerCityEconomyReports)
-            {
-                var city = world.GetCity(report.CityId);
-                if (city != null)
-                {
-                    cities.AddChild(CreateMonthlyReportCityCard(world, city, report, result));
-                }
-            }
-        }
+        foreach (var row in cityRows)
+            cities.AddChild(CreateMonthlyReportCityCard(world, row, result, scroll));
 
         var buttonRow = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.End };
         var dontShowAgain = new CheckBox
@@ -139,6 +171,7 @@ public partial class HudController
             SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
             CustomMinimumSize = new Vector2(0, 34)
         };
+        dontShowAgain.ButtonPressed = !_monthlyEconomyReportEnabled;
         ConfigureMonthlyReportCheckbox(dontShowAgain);
         dontShowAgain.Toggled += OnMonthlyEconomyReportDontShowAgainToggled;
         buttonRow.AddChild(dontShowAgain);
@@ -155,7 +188,7 @@ public partial class HudController
         _monthlyEconomyReportDialog = root;
     }
 
-    private void QueueMonthlyEconomyReport(MonthlyEconomyResult result)
+    private void QueueMonthlyEconomyReport(MonthlyReportSnapshot result)
     {
         _pendingMonthlyEconomyReport = result;
         TryShowQueuedMonthlyEconomyReport();
@@ -171,59 +204,166 @@ public partial class HudController
 
         var report = _pendingMonthlyEconomyReport;
         _pendingMonthlyEconomyReport = null;
-        ShowMonthlyEconomyReport(report);
+        if (_monthlyEconomyReportEnabled) ShowMonthlyEconomyReport(report);
         if (_monthlyEconomyReportDialog == null) ShowAuthorityBlockNotices();
     }
 
-    private Control CreateMonthlyReportCityCard(WorldState world, CityData city, MonthlyCityEconomyReport report, MonthlyEconomyResult monthlyResult)
+    internal enum MonthlyPriority { Shortage, Disruption, LossOrDisaster, Storage, Routine }
+
+    internal static MonthlyPriority GetMonthlyPriority(MonthlyCityEconomyReport report, MonthlyEconomyResult result, bool storageWarning)
     {
+        if (report.FoodShortage > 0) return MonthlyPriority.Shortage;
+        if (report.Disruption.Percent < 100) return MonthlyPriority.Disruption;
+        if (report.StorageLoss.HasLoss || result.PlayerCityEvents.Any(e =>
+            e.CityId == report.CityId && MonthlyAdvisorRetrospectiveRules.HasNegativeImpact(e)))
+            return MonthlyPriority.LossOrDisaster;
+        return storageWarning ? MonthlyPriority.Storage : MonthlyPriority.Routine;
+    }
+
+    private record MonthlyRow(CityData City, MonthlyCityEconomyReport Report, MonthlyPriority Priority, string Notices);
+
+    private List<MonthlyRow> MonthlyRows(WorldState world, MonthlyEconomyResult result)
+    {
+        var rows = new List<MonthlyRow>();
+        var locale = _localization!;
+        foreach (var report in result.PlayerCityEconomyReports)
+        {
+            if (world.GetCity(report.CityId) is not { } city) continue;
+            var notices = new List<string>();
+            if (report.FoodShortage > 0)
+                notices.Add(locale.Format("fmt.garrison_shortage", report.FoodShortage));
+            if (report.Disruption.Percent < 100)
+                notices.Add(locale.Format(report.Disruption.Besieged ? "fmt.report_siege" : "fmt.report_raid", report.Disruption.Percent));
+            if (report.StorageLoss.HasLoss)
+                notices.Add(locale.Format("fmt.monthly_loss", BuildStorageLossList(report.StorageLoss)));
+            var status = BuildStorageStatus(report);
+            var damaged = StorageConditionRules.Facilities.Any(p => StorageConditionRules.Health(city, p) < 100);
+            if (damaged) notices.Add(locale.T("ui.storage_damaged"));
+            if (status != null) notices.Add(status);
+            var priority = GetMonthlyPriority(report, result, damaged || status != null);
+            rows.Add(new(city, report, priority, string.Join(" · ", notices)));
+        }
+        return rows.OrderBy(row => row.Priority).ToList();
+    }
+
+    private string MonthlyOverview(List<MonthlyRow> rows) =>
+        _localization!.Format("fmt.monthly_overview", rows.Count,
+            FormatSignedNumber(rows.Sum(r => r.Report.GoldDelta)), FormatSignedNumber(rows.Sum(r => r.Report.FoodDelta)),
+            rows.Count(r => r.Priority != MonthlyPriority.Routine));
+
+    private string MonthlyChanges(params (string Key, int Delta)[] changes) =>
+        string.Join(" · ", changes.Where(c => c.Delta != 0).Select(c => $"{_localization!.T(c.Key)} {FormatSignedNumber(c.Delta)}"));
+
+    private string MonthlyDelta(MonthlyCityEconomyReport r) => MonthlyChanges(
+        ("ui.gold", r.GoldDelta), ("ui.monthly_report_food", r.FoodDelta), ("ui.monthly_report_horse", r.HorseDelta),
+        ("ui.monthly_report_wood", r.WoodDelta), ("ui.monthly_report_metal", r.MetalDelta),
+        ("ui.monthly_report_stone", r.StoneDelta), ("ui.monthly_report_parts", r.PartsDelta));
+
+    private string MonthlyEventText(MonthlyCityEvent e) =>
+        (GetEventDisplayName(e.EventType) + "  " + MonthlyChanges(("ui.gold", e.GoldDelta), ("ui.monthly_report_food", e.FoodDelta),
+            ("ui.monthly_loyalty", e.LoyaltyDelta), ("ui.farm", e.FarmDelta), ("ui.defense", e.DefenseDelta),
+            ("ui.population", e.PopulationDelta), ("ui.troops", e.TroopDelta))).TrimEnd();
+
+    private void LogMonthlySummary(WorldState world, MonthlyEconomyResult result)
+    {
+        var rows = MonthlyRows(world, result);
+        AddLog(_localization!.T("ui.monthly_report_title") + "  " + MonthlyOverview(rows), isPlayerRelated: true);
+        var receipts = MonthlyChanges(("ui.gold", result.PlayerCityGoldIncome.Sum(i => i.Amount)),
+            ("ui.monthly_report_food", result.PlayerCityFoodIncome.Sum(i => i.Amount)),
+            ("ui.monthly_report_horse", result.PlayerCityHorseBirths.Sum(i => i.Amount)));
+        if (receipts.Length > 0)
+            AddLog(_localization.Format("fmt.monthly_receipts", receipts), isPlayerRelated: true);
+        foreach (var row in rows)
+        {
+            var lines = new List<string>();
+            if (row.Notices.Length > 0) lines.Add(row.Notices);
+            if (!_monthlyEconomyReportEnabled)
+            {
+                var delta = MonthlyDelta(row.Report);
+                if (delta.Length > 0) lines.Add(delta);
+                var reasons = BuildMonthlyReportReasons(row.Report, result);
+                if (reasons.Length > 0) lines.Add(reasons);
+                if (lines.Count == 0) lines.Add(_localization.T("ui.monthly_report_no_change"));
+            }
+            if (lines.Count > 0)
+                AddLog(_localization.GetCityName(row.City) + "  " + string.Join(" | ", lines), isPlayerRelated: true);
+        }
+        foreach (var item in result.AllCityEvents)
+        {
+            if (world.GetCity(item.CityId) is not { } city) continue;
+            AddLog(_localization.GetCityName(city) + "  " + MonthlyEventText(item),
+                isPlayerRelated: city.OwnerFactionId == _turnManager!.GetPlayerFactionId());
+        }
+    }
+
+    internal static bool HasPriceChange(MarketQuote quote) => quote.Previous > 0 && quote.Previous != quote.Current;
+
+    private Control CreateMonthlyReportCityCard(WorldState world, MonthlyRow row, MonthlyEconomyResult monthlyResult, ScrollContainer scroll)
+    {
+        var city = row.City;
+        var report = row.Report;
+        var locale = _localization!;
         var card = new PanelContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         card.AddThemeStyleboxOverride("panel", CreateMonthlyReportCardStyle());
         var content = new VBoxContainer();
         content.AddThemeConstantOverride("separation", 5);
         card.AddChild(content);
-        var status = BuildStorageStatus(city);
-        var damaged = StorageConditionRules.Facilities.Any(project => StorageConditionRules.Health(city, project) < 100);
-        var warning = damaged || status == _localization!.T("ui.storage_full");
-        if (damaged)
+        var header = new HBoxContainer();
+        content.AddChild(header);
+        var delta = MonthlyDelta(report);
+        var cityLabel = new Label
         {
-            var damageText = _localization!.T("ui.storage_damaged");
-            status = status == _localization.T("ui.storage_normal") ? damageText : $"{status}｜{damageText}";
-        }
-        var cityLabel = new Label { Text = $"{_localization!.GetCityName(city)}｜{status}" };
-        cityLabel.AddThemeFontSizeOverride("font_size", 18);
-        cityLabel.AddThemeColorOverride("font_color", warning ? new Color(0.96f, 0.5f, 0.4f) : new Color(0.94f, 0.84f, 0.62f));
-        content.AddChild(cityLabel);
-        content.AddChild(new Label
-        {
+            Text = locale.GetCityName(city) + "   " + (delta.Length > 0 ? delta : locale.T("ui.monthly_report_no_change")),
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
             AutowrapMode = TextServer.AutowrapMode.WordSmart,
-            Text = BuildMonthlyStockLine(report)
-        });
-        var reasons = new Label
-        {
-            Text = BuildMonthlyReportReasons(report, monthlyResult),
-            AutowrapMode = TextServer.AutowrapMode.WordSmart
+            VerticalAlignment = VerticalAlignment.Center
         };
-        reasons.AddThemeColorOverride("font_color", new Color(0.76f, 0.76f, 0.7f));
-        content.AddChild(reasons);
-        void Detail(string text) => content.AddChild(new Label
+        cityLabel.AddThemeFontSizeOverride("font_size", 18);
+        cityLabel.AddThemeColorOverride("font_color", new Color(0.94f, 0.84f, 0.62f));
+        header.AddChild(cityLabel);
+        var details = new VBoxContainer { Visible = false };
+        var toggle = new Button { Text = locale.T("ui.monthly_details"), ToggleMode = true, CustomMinimumSize = new Vector2(144, 34) };
+        if (MainHudViewButton != null) CopyButtonTheme(MainHudViewButton, toggle);
+        toggle.Toggled += open =>
+        {
+            details.Visible = open;
+            toggle.Text = locale.T(open ? "ui.monthly_collapse" : "ui.monthly_details");
+            if (open) Callable.From(() =>
+            {
+                if (GodotObject.IsInstanceValid(scroll) && details.IsInsideTree())
+                    scroll.ScrollVertical = (int)card.Position.Y;
+            }).CallDeferred();
+        };
+        header.AddChild(toggle);
+        void Summary(string text, bool warning = false)
+        {
+            if (text.Length == 0) return;
+            var line = new Label { Text = text, AutowrapMode = TextServer.AutowrapMode.WordSmart };
+            line.AddThemeColorOverride("font_color", warning ? new Color(1f, 0.62f, 0.45f) : new Color(0.84f, 0.84f, 0.78f));
+            content.AddChild(line);
+        }
+        Summary(row.Notices, true);
+        foreach (var item in monthlyResult.PlayerCityEvents.Where(e => e.CityId == report.CityId))
+            Summary(MonthlyEventText(item), MonthlyAdvisorRetrospectiveRules.HasNegativeImpact(item));
+        Summary(BuildMonthlyReportReasons(report, monthlyResult));
+        string Product(MarketProductType type) => locale.T("ui.monthly_report_" + type.ToString().ToLowerInvariant());
+        var changes = report.Quotes.Where(HasPriceChange).Select(q => $"{Product(q.Product)} {q.Previous}→{q.Current}").ToList();
+        if (changes.Count > 0) Summary(locale.Format("fmt.monthly_prices_changed", string.Join(" · ", changes)));
+        content.AddChild(details);
+        void Detail(string text) => details.AddChild(new Label
         {
             Text = text, AutowrapMode = TextServer.AutowrapMode.WordSmart
         });
-        string Product(MarketProductType type) => _localization.T("ui.monthly_report_" + type.ToString().ToLowerInvariant());
+        Detail(BuildMonthlyStockLine(report));
         Detail(BuildMonthlyBalances(city, report));
-        if (report.FoodShortage > 0)
-            Detail(_localization.Format("fmt.garrison_shortage", report.FoodShortage));
         if (report.Commerce.Total > 0)
-            Detail(_localization.Format("fmt.commerce_bonus", report.Commerce.Total, report.Commerce.Governor,
+            Detail(locale.Format("fmt.commerce_bonus", report.Commerce.Total, report.Commerce.Governor,
                 report.Commerce.Specialist, report.Commerce.Treaties));
-        if (report.Disruption.Percent < 100)
-            Detail(_localization.Format(report.Disruption.Besieged ? "fmt.report_siege" : "fmt.report_raid", report.Disruption.Percent));
         foreach (var trade in report.Trades)
-            Detail(_localization.Format(trade.Sold ? "fmt.report_sale" : "fmt.report_purchase",
+            Detail(locale.Format(trade.Sold ? "fmt.report_sale" : "fmt.report_purchase",
                 Product(trade.Product), trade.Quantity, trade.Gold / trade.Quantity, trade.Gold));
         if (report.Quotes.Count == 0)
-            Detail(_localization.T("ui.report_no_market"));
+            Detail(locale.T("ui.report_no_market"));
         else
         {
             string Prices(bool sale)
@@ -231,14 +371,14 @@ public partial class HudController
                 string Price(int price) => price <= 0 ? "—" : (sale ? MarketRules.SellPrice(price) : price).ToString();
                 return string.Join(" · ", report.Quotes.Select(q =>
                     $"{Product(q.Product)} {Price(q.Previous)}→{Price(q.Current)}" +
-                    (sale ? string.Empty : $" ({_localization.T(q.ReasonKey)})")));
+                    (sale ? string.Empty : $" ({locale.T(q.ReasonKey)})")));
             }
-            Detail(_localization.Format("fmt.report_quotes", Prices(false)));
-            Detail(_localization.Format("fmt.report_sell_quotes", Prices(true)));
+            Detail(locale.Format("fmt.report_quotes", Prices(false)));
+            Detail(locale.Format("fmt.report_sell_quotes", Prices(true)));
         }
-        content.AddChild(new Label
+        details.AddChild(new Label
         {
-            Text = _localization.Format(
+            Text = locale.Format(
                 "fmt.monthly_report_facilities",
                 city.GranaryLevel,
                 city.HorseStableLevel,
@@ -249,36 +389,24 @@ public partial class HudController
             var health = StorageConditionRules.Health(city, project);
             if (health == 100) continue;
             var cost = StorageConditionRules.Cost(city, project);
-            content.AddChild(new Label
+            details.AddChild(new Label
             {
-                Text = _localization.Format("fmt.storage_report_status", _localization.StorageName(project), health,
-                    _localization.StorageStatus(world, city, project), cost.Wood, cost.Metal, cost.Stone),
-                TooltipText = _localization.FormatFacilityTooltip(city, project),
+                Text = locale.Format("fmt.storage_report_status", locale.StorageName(project), health,
+                    locale.StorageStatus(world, city, project), cost.Wood, cost.Metal, cost.Stone),
+                TooltipText = locale.FormatFacilityTooltip(city, project),
                 MouseFilter = Control.MouseFilterEnum.Pass,
                 AutowrapMode = TextServer.AutowrapMode.WordSmart
             });
         }
-        if (report.StorageLoss.HasLoss)
-        {
-            content.AddChild(new Label
-            {
-                Text = _localization.Format(
-                    "log.phase5_monthly_storage_loss",
-                    _localization.GetCityName(city), report.StorageLoss.Food, report.StorageLoss.Horse,
-                    report.StorageLoss.Metal, report.StorageLoss.Wood, report.StorageLoss.Stone, report.StorageLoss.Parts),
-                AutowrapMode = TextServer.AutowrapMode.WordSmart
-            });
-        }
-
         return card;
     }
 
-    private string BuildMonthlyAdvisorRetrospective(MonthlyEconomyResult result, out OfficerData? advisor)
+    private string BuildMonthlyAdvisorRetrospective(WorldState world, MonthlyAdvisorSpeakerSelection speakerSelection,
+        MonthlyEconomyResult result, out OfficerData? advisor)
     {
         advisor = null;
-        var world = _turnManager?.World;
         var summary = MonthlyAdvisorRetrospectiveRules.SelectPriority(result);
-        if (world == null || summary == null)
+        if (summary == null)
         {
             return string.Empty;
         }
@@ -290,7 +418,6 @@ public partial class HudController
             return string.Empty;
         }
 
-        var speakerSelection = MonthlyAdvisorSpeakerRules.Select(world, city.OwnerFactionId);
         advisor = world.GetOfficer(speakerSelection.OfficerId);
         var speaker = advisor != null ? _localization!.GetOfficerName(advisor) : _localization!.T("ui.chief_strategist");
         var speakerTitle = GetMonthlyAdvisorTitle(speakerSelection.Role);
@@ -428,30 +555,22 @@ public partial class HudController
         Explain(MarketProductType.Stone, report.StoneDelta, report.StoneProduced, report.StoneUsed, loss.Stone);
         Explain(MarketProductType.Parts, report.PartsDelta, report.PartsProduced, report.PartsUsed, loss.Parts,
             "fmt.report_processed", "fmt.report_assembled");
-        return locale.Format("fmt.monthly_report_reasons", groups.Count == 0
-            ? locale.T("ui.monthly_report_no_change") : string.Join(" | ", groups));
+        return groups.Count == 0 ? string.Empty : locale.Format("fmt.monthly_report_reasons", string.Join(" | ", groups));
     }
 
-    private string BuildStorageStatus(CityData city)
+    private string? BuildStorageStatus(MonthlyCityEconomyReport report)
     {
-        var products = new[] { MarketProductType.Food, MarketProductType.Horse, MarketProductType.Wood, MarketProductType.Metal, MarketProductType.Stone, MarketProductType.Parts };
-        foreach (var product in products)
+        var nearFull = false;
+        foreach (var (amount, capacity) in new[] {
+            (report.FoodAmount, report.FoodCapacity), (report.HorseAmount, report.HorseCapacity),
+            (report.WoodAmount, report.WoodCapacity), (report.MetalAmount, report.MetalCapacity),
+            (report.StoneAmount, report.StoneCapacity), (report.PartsAmount, ConstructionRules.GetMaximumLevel(ConstructionProjectType.Parts)) })
         {
-            if (MarketRules.GetAmount(city, product) >= MarketRules.GetCapacity(city, product))
-            {
-                return _localization!.T("ui.storage_full");
-            }
+            if (amount <= 0) continue;
+            if (amount >= capacity) return _localization!.T("ui.storage_full");
+            if (amount * 4L >= capacity * 3L) nearFull = true;
         }
-
-        foreach (var product in products)
-        {
-            if (MarketRules.GetAmount(city, product) * 4 >= MarketRules.GetCapacity(city, product) * 3)
-            {
-                return _localization!.T("ui.storage_near_full");
-            }
-        }
-
-        return _localization!.T("ui.storage_normal");
+        return nearFull ? _localization!.T("ui.storage_near_full") : null;
     }
 
     private void CloseMonthlyEconomyReport()
@@ -512,12 +631,7 @@ public partial class HudController
 
     private void OnMonthlyEconomyReportDontShowAgainToggled(bool pressed)
     {
-        if (!pressed)
-        {
-            return;
-        }
-
-        _monthlyEconomyReportEnabled = false;
+        _monthlyEconomyReportEnabled = !pressed;
         SaveOptionSettings();
     }
 

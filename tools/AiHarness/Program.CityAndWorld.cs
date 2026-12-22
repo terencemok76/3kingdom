@@ -1021,6 +1021,22 @@ internal static partial class Program
 
     private static void RunMonthlyAdvisorRetrospectiveTest()
     {
+        var month = new MonthlyEconomyResult();
+        month.PlayerCityEvents.Add(new MonthlyCityEvent { CityId = 2, PopulationDelta = -1 });
+        month.PlayerCityEvents.Add(new MonthlyCityEvent { CityId = 3, FoodDelta = 100 });
+        var order = new[] {
+            new MonthlyCityEconomyReport { CityId = 3 },
+            new MonthlyCityEconomyReport { CityId = 2 },
+            new MonthlyCityEconomyReport { CityId = 4, Disruption = new CityDisruption(false, true) },
+            new MonthlyCityEconomyReport { CityId = 1, FoodShortage = 5 },
+            new MonthlyCityEconomyReport { CityId = 5 },
+            new MonthlyCityEconomyReport { CityId = 6, StorageLoss = new MarketStorageLoss(0, 0, 0, 0, 0, 3) }
+        }.OrderBy(r => HudController.GetMonthlyPriority(r, month, r.CityId == 5)).Select(r => r.CityId).ToArray();
+        Assert(order.SequenceEqual(new[] { 1, 4, 2, 6, 5, 3 }), "Monthly report prioritizes shortage, raids, losses and storage", string.Join(",", order));
+        var quote = new MarketQuote(MarketProductType.Food, 10, 11, "");
+        Assert(HudController.HasPriceChange(quote) && HudController.HasPriceChange(quote with { Current = 9 }) &&
+            !HudController.HasPriceChange(quote with { Previous = 0 }) && !HudController.HasPriceChange(quote with { Previous = 11 }),
+            "Monthly summary excludes first and unchanged quotes", "buy prices");
         MonthlyAdvisorRetrospectiveSummary? Select(MonthlyCityEconomyReport report, MonthlyCityEvent? cityEvent = null)
         {
             var result = new MonthlyEconomyResult();
