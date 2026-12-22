@@ -95,7 +95,14 @@ public static class AiPlayerCampaignSupportRules
 
     public static void CancelDeferredAttack(WorldState world, PendingCommandData attack)
     {
-        if (!attack.IsAwaitingPrebattleSupport || !world.PendingCommands.Remove(attack)) return;
+        if (attack.IsAwaitingPrebattleSupport) WithdrawPendingAttack(world, attack);
+    }
+
+    // Remove first: a stale resolution queue must never refund the same reservation twice.
+    internal static void WithdrawPendingAttack(WorldState world, PendingCommandData attack)
+    {
+        if (attack.Type != CommandType.Attack || !world.PendingCommands.Remove(attack)) return;
+        attack.Withdrawn = true;
         var city = world.GetCity(attack.SourceCityId);
         if (city?.OwnerFactionId != attack.ActorFactionId)
             city = world.Cities.Where(item => item.OwnerFactionId == attack.ActorFactionId).OrderBy(item => item.Id).FirstOrDefault();

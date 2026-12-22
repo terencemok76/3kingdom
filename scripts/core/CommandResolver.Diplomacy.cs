@@ -449,7 +449,7 @@ public partial class CommandResolver
         DiplomacyScoreRules.AdjustTrust(relation, targetFaction.Id, treatyTrustGain);
         OfficerProgressionRules.AwardDiplomacyExperience(officer, GetDiplomacyExperienceReward(pendingCommand.DiplomacyActionType, success: true));
 
-        return LocalizedResult(
+        var result = LocalizedResult(
             true,
             "cmd.diplomacy.resolved",
             new object[]
@@ -466,6 +466,41 @@ public partial class CommandResolver
                     GetFactionName(targetFaction, GameLanguage.English),
                     pendingCommand.DurationMonths
                 });
+        WithdrawTreatyOrders(world, pendingCommand.ActorFactionId, targetFaction.Id, result);
+        return result;
+    }
+
+    private void WithdrawTreatyOrders(WorldState world, int first, int second, CommandResult result)
+    {
+        bool AgainstPartner(int actor, int targetCityId) =>
+            actor == first && TargetsFaction(world, targetCityId, second) ||
+            actor == second && TargetsFaction(world, targetCityId, first);
+
+        var player = _turnManager?.GetPlayerFactionId() ?? -1;
+        var attacks = world.PendingCommands.Where(order => order.Type == CommandType.Attack &&
+            AgainstPartner(order.ActorFactionId, order.TargetCityId)).ToArray();
+        foreach (var attack in attacks)
+            AiPlayerCampaignSupportRules.WithdrawPendingAttack(world, attack);
+
+        // Prewar invitations only reserve the envoy. Removing them releases the commitment.
+        var invitations = world.PrewarAllianceRequests.Where(request =>
+            AgainstPartner(request.InviterFactionId, request.TargetCityId) ||
+            AgainstPartner(request.AllyFactionId, request.TargetCityId)).ToArray();
+        foreach (var request in invitations) world.PrewarAllianceRequests.Remove(request);
+
+        var own = attacks.Where(order => order.ActorFactionId == player).ToArray();
+        var released = invitations.Count(request => request.InviterFactionId == player || request.AllyFactionId == player);
+        result.PlayerOrdersWithdrawn = own.Length > 0 || released > 0;
+        if (!result.PlayerOrdersWithdrawn || _localization == null) return;
+        string Summary(GameLanguage language)
+        {
+            var text = own.Length == 0 ? string.Empty : _localization.FormatForLanguage(language, "fmt.pact_refund",
+                own.Length, own.Sum(order => order.TroopAllocation.Total), own.Sum(order => order.GoldToSend),
+                own.Sum(order => order.FoodToSend), own.Sum(order => order.SiegeEngineAllocation.Total + (order.BattleSupport.SupplyCart ? 1 : 0)));
+            if (released > 0) text += " " + _localization.FormatForLanguage(language, "fmt.pact_invitations", released);
+            return text.Trim();
+        }
+        AppendLocalizedText(result, Summary(GameLanguage.TraditionalChinese), Summary(GameLanguage.English));
     }
 
     private static int CalculateDiplomacySuccessChance(

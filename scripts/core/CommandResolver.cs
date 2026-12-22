@@ -86,6 +86,12 @@ public partial class CommandResolver
         }
 
         var world = _turnManager.World;
+        if (pendingCommand.Withdrawn) return LocalizedResult(false, "cmd.attack.withdrawn");
+        if (CommandDiplomacyRules.IsAttackBlockedByTreaty(world, pendingCommand))
+        {
+            AiPlayerCampaignSupportRules.WithdrawPendingAttack(world, pendingCommand);
+            return LocalizedResult(false, "cmd.attack.withdrawn");
+        }
         if (pendingCommand.IsAwaitingPrebattleSupport && !AiPlayerCampaignSupportRules.IsDeferredAttackValid(world, pendingCommand))
         {
             AiPlayerCampaignSupportRules.CancelDeferredAttack(world, pendingCommand);

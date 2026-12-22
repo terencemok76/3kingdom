@@ -182,6 +182,8 @@ public static class BattleCampaignService
             world.InternalAffairsSchedules.Any(schedule => schedule.State == InternalAffairsScheduleState.Active && schedule.OfficerId == envoy.Id) ||
             target == null || target.OwnerFactionId <= 0 ||
             target.OwnerFactionId == request.InviterFactionId || target.OwnerFactionId == request.AllyFactionId ||
+            CommandDiplomacyRules.HasActiveDiplomacyBlock(world, request.InviterFactionId, target.OwnerFactionId) ||
+            CommandDiplomacyRules.HasActiveDiplomacyBlock(world, request.AllyFactionId, target.OwnerFactionId) ||
             relation is not { Status: DiplomacyStatusType.Alliance, RemainingMonths: > 0 } ||
             (request.RequestedTroops <= 0 && request.RequestedGold <= 0 && request.RequestedFood <= 0) ||
             !HasPrewarSource(world, request) ||

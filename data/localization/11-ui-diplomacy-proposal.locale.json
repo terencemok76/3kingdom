@@ -1,4 +1,18 @@
 {
+    "fmt.pact_relation": { "zhHant": "目前關係　{0}　｜　關係值 {1}", "en": "Current status · {0}    Relations {1}" },
+    "fmt.pact_remaining": { "zhHant": "（剩 {0} 個月）", "en": " ({0} months left)" },
+    "ui.pact_resolution": { "zhHant": "接受後仍須判定。締約成功會撤回雙方對彼此的待發攻擊及相關戰前聯攻邀請。", "en": "Acceptance requires a success roll. A treaty cancels pending attacks and joint attack invitations against each other." },
+    "fmt.pact_attacks": { "zhHant": "我方對該勢力有 {0} 筆待執行攻擊", "en": "Your pending attacks against this faction · {0}" },
+    "fmt.pact_order": { "zhHant": "{0} → {1}　兵 {2:N0}　金 {3:N0}　糧 {4:N0}", "en": "{0} → {1} · Troops {2:N0} · Gold {3:N0} · Food {4:N0}" },
+    "ui.pact_consequence": { "zhHant": "成功時退還兵力、金糧及器械。失敗、拒絕或關閉視窗會保留攻擊。", "en": "Success returns troops, gold, food and equipment. Failure, rejection or closing keeps the orders." },
+    "ui.pact_outbound": { "zhHant": "締約成功會撤回以下攻擊並退還兵力及物資。", "en": "A successful treaty cancels these attacks and returns troops and supplies." },
+    "fmt.pact_pending": { "zhHant": "我方已向該勢力提出「{0}」，尚待結算。", "en": "Your {0} proposal to this faction is still pending." },
+    "ui.pact_attack_pending": { "zhHant": "若締約成功，將撤回本次攻擊並退還兵力及物資。", "en": "If the treaty succeeds, this attack is canceled and troops and supplies are returned." },
+    "fmt.pact_retained": { "zhHant": "我方對「{0}」的 {1} 筆攻擊仍待結算。", "en": "Your {1} attack order(s) against {0} remain pending." },
+    "ui.pact_result": { "zhHant": "外交結果與命令處置", "en": "Treaty result and orders" },
+    "fmt.pact_refund": { "zhHant": "我方撤回 {0} 筆攻擊，退還兵力 {1:N0}、金 {2:N0}、糧 {3:N0}、器械與補給車共 {4:N0} 件。", "en": "Withdrew {0} of your attacks. Returned {1:N0} troops, {2:N0} gold, {3:N0} food and {4:N0} equipment items including supply carts." },
+    "fmt.pact_invitations": { "zhHant": "已取消 {0} 筆相關戰前聯攻邀請。", "en": "Canceled {0} related prewar joint attack invitation(s)." },
+    "cmd.attack.withdrawn": { "zhHant": "攻擊命令已撤回，不再出兵。", "en": "Attack withdrawn. No troops will depart." },
     "ui.diplomacy_proposal": {
         "zhHant": "外交提案",
         "en": "Diplomacy Proposal"

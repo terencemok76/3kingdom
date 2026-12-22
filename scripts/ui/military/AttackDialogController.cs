@@ -629,6 +629,13 @@ internal sealed partial class AttackDialogController : FloatingOverlayController
         if (_dialogMode == DialogMode.Attack && _context.TurnManager?.World is { } world)
         {
             var policy = FactionPolicyRules.Resolve(world, dialogCity.OwnerFactionId);
+            if (GetSelectedTargetCity() is { } target && !IsReinforcementTarget())
+            {
+                var pending = DiplomacyUiHelpers.PendingTreaties(world, _context.Localization,
+                    _context.TurnManager.GetPlayerFactionId(), target.OwnerFactionId);
+                if (pending.Length > 0)
+                    _deploymentSummaryLabel.Text += "\n" + pending + " " + _context.Localization.T("ui.pact_attack_pending");
+            }
             var remaining = dialogCity.Troops - allocation.Total - support.TotalEngineerCount;
             if (remaining < policy.Garrison)
                 _deploymentSummaryLabel.Text += "\n" + _context.Localization.Format("policy.garrison",

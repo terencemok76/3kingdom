@@ -10,6 +10,9 @@ internal sealed class DiplomacyProposalDialogController : FloatingOverlayControl
     private readonly System.Func<bool> _hasPendingPlayerSuccession;
     private readonly System.Action _showSuccessionDialog;
     private Label? _summaryLabel;
+    private Label _impact = null!;
+    private ScrollContainer _orders = null!;
+    private Label _details = null!;
     private Button? _acceptButton;
     private Button? _rejectButton;
     protected override Vector2 MinimumOverlaySize => new(700.0f, 280.0f);
@@ -77,6 +80,9 @@ internal sealed class DiplomacyProposalDialogController : FloatingOverlayControl
     protected override void OnOverlayContentReady(VBoxContainer root)
     {
         _summaryLabel = root.GetNodeOrNull<Label>("SummaryLabel");
+        _impact = root.GetNode<Label>("Impact");
+        _orders = root.GetNode<ScrollContainer>("Orders");
+        _details = _orders.GetNode<Label>("Details");
         _acceptButton = root.GetNodeOrNull<Button>("FooterRow/AcceptButton");
         _rejectButton = root.GetNodeOrNull<Button>("FooterRow/RejectButton");
 
@@ -112,6 +118,27 @@ internal sealed class DiplomacyProposalDialogController : FloatingOverlayControl
         }
 
         _summaryLabel.Text = BuildSummary();
+        _orders.Visible = _impact.Visible = false;
+        if (PendingProposalCommand is not { } proposal || !DiplomacyUiHelpers.IsTreaty(proposal.DiplomacyActionType) ||
+            _context.TurnManager?.World is not { } world || _context.Localization is not { } loc) return;
+
+        var player = _context.TurnManager.GetPlayerFactionId();
+        var other = proposal.ActorFactionId;
+        var relation = world.GetDiplomacyRelation(player, other);
+        var status = _context.GetStatusText(relation?.Status ?? DiplomacyStatusType.Neutral);
+        if (relation is { RemainingMonths: > 0, Status: not DiplomacyStatusType.Neutral })
+            status += loc.Format("fmt.pact_remaining", relation.RemainingMonths);
+        _summaryLabel.Text += "\n" + loc.Format("fmt.pact_relation", status, relation?.RelationScore ?? 0);
+        _summaryLabel.Text += "\n" + loc.T("ui.pact_resolution");
+        var pending = DiplomacyUiHelpers.PendingTreaties(world, loc, player, other);
+        if (pending.Length > 0) _summaryLabel.Text += "\n" + pending;
+
+        var attacks = DiplomacyUiHelpers.PendingAttacks(world, player, other);
+        if (attacks.Count == 0) return;
+        _impact.Text = loc.Format("fmt.pact_attacks", attacks.Count) + "\n" + loc.T("ui.pact_consequence");
+        _details.Text = DiplomacyUiHelpers.AttackDetails(world, loc, attacks);
+        _orders.ScrollVertical = 0;
+        _orders.Visible = _impact.Visible = true;
     }
 
     private string BuildSummary()
@@ -168,7 +195,7 @@ internal sealed class DiplomacyProposalDialogController : FloatingOverlayControl
         _context.TurnManager.World.PendingCommands.Remove(pendingCommand);
         PendingProposalCommand = null;
         HideOverlay();
-        _context.AddLog(_context.GetLocalizedResultMessage(result), isPlayerRelated: true);
+        LogDecision(pendingCommand, result, showConflictResult: true);
         _context.CheckFactionEliminations();
         if (_hasPendingPlayerSuccession())
         {
@@ -203,8 +230,24 @@ internal sealed class DiplomacyProposalDialogController : FloatingOverlayControl
         var result = BuildRejectedResult(pendingCommand);
         PendingProposalCommand = null;
         HideOverlay();
-        _context.AddLog(_context.GetLocalizedResultMessage(result), isPlayerRelated: true);
+        LogDecision(pendingCommand, result);
         _context.ContinuePendingNonAttackResolution();
+    }
+
+    private void LogDecision(PendingCommandData proposal, CommandResult result, bool showConflictResult = false)
+    {
+        var message = _context.GetLocalizedResultMessage(result);
+        if (DiplomacyUiHelpers.IsTreaty(proposal.DiplomacyActionType) && _context.TurnManager?.World is { } world &&
+            _context.Localization is { } loc)
+        {
+            var count = DiplomacyUiHelpers.PendingAttacks(world, _context.TurnManager.GetPlayerFactionId(), proposal.ActorFactionId).Count;
+            if (count > 0)
+                message += "\n" + loc.Format("fmt.pact_retained", loc.GetFactionName(world, proposal.ActorFactionId), count);
+            // Portrait outcomes wait until after the end-turn transition, which is paused here.
+            if (showConflictResult && (result.PlayerOrdersWithdrawn || count > 0))
+                _context.ShowInvitationResult(loc.T("ui.pact_result"), message, portraitOfficerId: 0);
+        }
+        _context.AddLog(message, isPlayerRelated: true);
     }
 
     private CommandResult BuildRejectedResult(PendingCommandData pendingCommand)

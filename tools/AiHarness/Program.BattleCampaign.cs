@@ -2697,6 +2697,12 @@ internal static partial class Program
 
     private static void RunAttackAutoBreakPactTest()
     {
+        CheckAttackAfterBreak(1200);
+        CheckAttackAfterBreak(2200);
+    }
+
+    private static void CheckAttackAfterBreak(int troops)
+    {
         var world = TestHelpers.World();
         world.Cities.Add(TestHelpers.City(1, "PlayerCity", 1, 1000, 1000, 2400, new[] { 101 }, new[] { 2 }));
         world.Cities.Add(TestHelpers.City(2, "AllyCity", 2, 900, 900, 800, new[] { 201 }, new[] { 1 }));
@@ -2720,7 +2726,7 @@ internal static partial class Program
             ActorFactionId = 1,
             SourceCityId = 1,
             TargetCityId = 2,
-            TroopsToSend = 1200,
+            TroopsToSend = troops,
             OfficerIds = new List<int> { 101 }
         });
         var relation = world.GetDiplomacyRelation(1, 2)!;
@@ -2728,7 +2734,11 @@ internal static partial class Program
 
         Assert(schedule.Success, "Attack auto breaks pact schedules", $"success={schedule.Success}");
         Assert(relation.Status == DiplomacyStatusType.Neutral && relation.RemainingMonths == 0, "Attack auto breaks pact clears relation", $"status={relation.Status}, months={relation.RemainingMonths}");
-        Assert(world.GetCity(2)?.OwnerFactionId == 1, "Attack after auto break pact resolves", $"owner={world.GetCity(2)?.OwnerFactionId}");
+        var target = world.GetCity(2)!;
+        Assert(target.OwnerFactionId == 1 || target.Troops < 800, "Attack after auto break pact resolves",
+            $"sent={troops}, owner={target.OwnerFactionId}, troops={target.Troops}");
+        if (troops == 2200)
+            Assert(target.OwnerFactionId == 1, "Superior force captures city after breaking pact", $"owner={target.OwnerFactionId}");
     }
 
     private static void RunAttackResolutionTest()

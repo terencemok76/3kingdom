@@ -451,6 +451,8 @@ internal sealed class DiplomacyDialogController : FloatingOverlayController
         foreach (var target in world.Cities.Where(c =>
                      world.PrewarAllianceRequests.Any(request => request.InviterFactionId == city.OwnerFactionId && request.AllyFactionId == allyId && request.TargetCityId == c.Id) ||
                      (c.OwnerFactionId > 0 && c.OwnerFactionId != city.OwnerFactionId && c.OwnerFactionId != allyId &&
+                      !CommandDiplomacyRules.HasActiveDiplomacyBlock(world, city.OwnerFactionId, c.OwnerFactionId) &&
+                      !CommandDiplomacyRules.HasActiveDiplomacyBlock(world, allyId, c.OwnerFactionId) &&
                       world.Cities.Any(own => own.OwnerFactionId == city.OwnerFactionId && own.ConnectedCityIds.Contains(c.Id)))).OrderBy(c => c.Id))
         {
             _inviteCampaign.AddItem(loc.GetCityName(target));
@@ -601,6 +603,15 @@ internal sealed class DiplomacyDialogController : FloatingOverlayController
             DiplomacyActionType.Surrender => _context.Localization.Format(summaryKey, targetFactionName),
             _ => _context.Localization.Format(summaryKey, actionName, targetFactionName, duration)
         };
+        if (DiplomacyUiHelpers.IsTreaty(actionType))
+        {
+            var world = _context.TurnManager.World;
+            var loc = _context.Localization;
+            var attacks = DiplomacyUiHelpers.PendingAttacks(world, _context.TurnManager.GetPlayerFactionId(), targetFactionId);
+            if (attacks.Count > 0)
+                _summaryLabel.Text = loc.Format("fmt.pact_attacks", attacks.Count) + " · " + loc.T("ui.pact_outbound") +
+                    "\n" + DiplomacyUiHelpers.AttackDetails(world, loc, attacks) + "\n" + _summaryLabel.Text;
+        }
     }
 
     private void UpdateRelationInfo()

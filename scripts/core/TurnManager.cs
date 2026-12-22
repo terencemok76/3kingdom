@@ -670,7 +670,8 @@ public class TurnManager
                 continue;
             }
 
-            if (pendingCommand.IsAwaitingPrebattleSupport && pendingCommand.PlayerSupportRequest?.Status == BattleInvitationStatus.Pending)
+            if (pendingCommand.IsAwaitingPrebattleSupport && pendingCommand.PlayerSupportRequest?.Status == BattleInvitationStatus.Pending &&
+                !CommandDiplomacyRules.IsAttackBlockedByTreaty(World, pendingCommand))
                 continue;
 
             results.Add(resolver.ResolvePendingCommand(pendingCommand));

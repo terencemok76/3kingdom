@@ -141,6 +141,23 @@ size_flags_vertical = 3
 autowrap_mode = 3
 theme_override_colors/font_color = Color(0.93, 0.89, 0.82, 1)
 
+[node name="Impact" type="Label" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot"]
+visible = false
+layout_mode = 2
+autowrap_mode = 3
+theme_override_colors/font_color = Color(1, 0.78, 0.43, 1)
+
+[node name="Orders" type="ScrollContainer" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot"]
+visible = false
+layout_mode = 2
+custom_minimum_size = Vector2(0, 56)
+horizontal_scroll_mode = 0
+
+[node name="Details" type="Label" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot/Orders"]
+layout_mode = 2
+size_flags_horizontal = 3
+autowrap_mode = 3
+
 [node name="FooterRow" type="HBoxContainer" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot"]
 layout_mode = 2
 alignment = 1

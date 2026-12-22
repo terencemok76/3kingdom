@@ -33,6 +33,8 @@ internal static partial class Program
             RunDiplomacyGiftScheduleTest();
             RunDiplomacyDemandScheduleTest();
             RunDiplomacyBreakPactResolutionTest();
+            RunTreatyOrderTests();
+            RunAttackAutoBreakPactTest();
             PrintSummary();
             return;
         }
@@ -416,6 +418,7 @@ internal static partial class Program
         RunDiplomacyGiftScheduleTest();
         RunDiplomacyDemandScheduleTest();
         RunDiplomacyBreakPactResolutionTest();
+        RunTreatyOrderTests();
         RunSpyAssassinationResolutionTest();
         RunSpyAssassinationDesignatedTargetTest();
         RunSpySowDiscordTest();

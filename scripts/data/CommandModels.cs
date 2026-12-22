@@ -220,6 +220,8 @@ public class CommandRequest
 
 public class PendingCommandData
 {
+    // Removed orders may still be referenced by a snapshot of this turn's queue.
+    internal bool Withdrawn { get; set; }
     public ConstructionProjectType RepairAidProject { get; set; }
     public CommandType Type { get; set; }
     public int ActorFactionId { get; set; }
@@ -300,6 +302,7 @@ public class DefenseReinforcementRequestData
 
 public class CommandResult
 {
+    internal bool PlayerOrdersWithdrawn { get; set; }
     public bool Success { get; set; }
     public bool IsLogisticsOrder { get; set; }
     // Transient notice for player-owned, automatically managed city plans.

@@ -237,7 +237,8 @@ public partial class HudController
     {
         if (_localization == null ||
             pendingCommand.Type != CommandType.Diplomacy ||
-            pendingCommand.DiplomacyActionType != DiplomacyActionType.Alliance ||
+            (pendingCommand.DiplomacyActionType != DiplomacyActionType.Alliance &&
+             !(pendingCommand.DiplomacyActionType == DiplomacyActionType.Truce && result.PlayerOrdersWithdrawn)) ||
             pendingCommand.ActorFactionId != playerFactionId)
         {
             return false;
@@ -259,7 +260,7 @@ public partial class HudController
         var overlayRoot = GetNodeOrNull<Control>("Root") as Node ?? this;
         overlayRoot.AddChild(_playerAllianceResultDialog);
         _playerAllianceResultDialog.GetNode<Label>("Center/OutcomePanel/Root/Header/TitleLabel").Text =
-            _localization?.T("ui.diplomacy_alliance_result_title") ?? "Alliance Result";
+            _localization?.T("ui.pact_result") ?? "Treaty result";
         _playerAllianceResultDialog.GetNode<Label>("Center/OutcomePanel/Root/Body/Content/MessageLabel").Text =
             _playerAllianceResultQueue.Dequeue();
         var acknowledgeButton = _playerAllianceResultDialog.GetNode<Button>("Center/OutcomePanel/Root/Body/Content/ButtonRow/AcknowledgeButton");
@@ -311,6 +312,15 @@ public partial class HudController
             if (!world.PendingCommands.Contains(pendingCommand))
             {
                 _pendingAttackResolutionQueue.RemoveAt(0);
+                continue;
+            }
+
+            if (CommandDiplomacyRules.IsAttackBlockedByTreaty(world, pendingCommand))
+            {
+                _pendingAttackResolutionQueue.RemoveAt(0);
+                var withdrawn = _commandResolver.ResolvePendingCommand(pendingCommand);
+                if (pendingCommand.ActorFactionId == _turnManager.GetPlayerFactionId())
+                    AddLog(GetLocalizedResultMessage(withdrawn), true);
                 continue;
             }
 

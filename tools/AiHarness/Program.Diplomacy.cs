@@ -296,6 +296,136 @@ internal static partial class Program
         Assert(sourceCity.Gold == 1000 && sourceCity.Food == 1700 && sourceCity.Horses == 90, "Diplomacy gift reserves resources", $"gold={sourceCity.Gold}, food={sourceCity.Food}, horses={sourceCity.Horses}");
     }
 
+    private sealed class TreatyRoll(int roll) : Random
+    {
+        public override int Next(int maxValue) => Math.Min(roll, maxValue - 1);
+    }
+
+    private static void RunTreatyOrderTests()
+    {
+        foreach (var action in new[] { DiplomacyActionType.Alliance, DiplomacyActionType.Truce })
+        foreach (var roll in new[] { -1, 0, 99 })
+        {
+            var world = TestHelpers.World();
+            world.InteractiveBattlesEnabled = true;
+            world.Cities.Add(TestHelpers.City(1, "Home", 1, 1000, 1000, 2400, new[] { 101 }, new[] { 2 }));
+            world.Cities.Add(TestHelpers.City(2, "Target", 2, 900, 900, 800, new[] { 201 }, new[] { 1 }));
+            world.Officers.Add(TestHelpers.Officer(101, "Attacker", 1));
+            world.Officers.Add(TestHelpers.Officer(201, "Envoy", 2));
+            world.Factions.Add(TestHelpers.Faction(1, "Player", true, 101, new[] { 101 }));
+            world.Factions.Add(TestHelpers.Faction(2, "Other", false, 201, new[] { 201 }));
+            var services = CreateServices(world);
+            var scheduled = services.Resolver.Execute(new CommandRequest
+            {
+                Type = CommandType.Attack, ActorFactionId = 1, SourceCityId = 1, TargetCityId = 2,
+                TroopsToSend = 1200, OfficerIds = new List<int> { 101 }, GoldToSend = 50, FoodToSend = 200
+            });
+            var proposal = new PendingCommandData
+            {
+                Type = CommandType.Diplomacy, ActorFactionId = 2, SourceCityId = 2, TargetFactionId = 1,
+                DiplomacyActionType = action, DurationMonths = 4, OfficerIds = new List<int> { 201 }
+            };
+            world.PendingCommands.Add(proposal);
+            var scenario = $"{action} / {(roll < 0 ? "reject" : roll == 0 ? "success" : "failed roll")}";
+            var attacks = DiplomacyUiHelpers.PendingAttacks(world, 1, 2);
+            Assert(scheduled.Success && attacks.Count == 1 && attacks[0].TroopsToSend == 1200 &&
+                DiplomacyUiHelpers.PendingAttacks(world, 1, 3).Count == 0 &&
+                DiplomacyUiHelpers.PendingAttacks(world, 2, 1).Count == 0, "Treaty filters own orders", scenario);
+            if (attacks.Count != 1) continue;
+            if (roll >= 0)
+            {
+                typeof(CommandResolver).GetField("_random", BindingFlags.Instance | BindingFlags.NonPublic)!
+                    .SetValue(services.Resolver, new TreatyRoll(roll));
+                var result = services.Resolver.ResolvePendingCommand(proposal);
+                Assert(result.Success == (roll == 0) && result.PlayerOrdersWithdrawn == result.Success, "Treaty roll", scenario);
+            }
+            world.PendingCommands.Remove(proposal);
+            if (roll == 0)
+            {
+                var home = world.GetCity(1)!;
+                Assert(CommandDiplomacyRules.HasActiveDiplomacyBlock(world, 1, 2) && world.PendingCommands.Count == 0 &&
+                    home.Troops == 2400 && home.Gold == 1000 && home.Food == 1000, "Treaty refunds attack", scenario);
+                var stale = services.Resolver.ResolvePendingCommand(attacks[0]);
+                Assert(!stale.Success && world.ActiveBattleCampaigns.Count == 0 && home.Troops == 2400 &&
+                    home.Gold == 1000 && home.Food == 1000, "Stale queue cannot launch or refund twice", scenario);
+                continue;
+            }
+            Assert(!CommandDiplomacyRules.HasActiveDiplomacyBlock(world, 1, 2) &&
+                world.PendingCommands.Single() == attacks[0] && world.GetCity(1)!.Troops == 1200,
+                "Treaty decision retains reserved attack", scenario);
+            var attack = services.Resolver.ResolvePendingCommand(attacks[0]);
+            Assert(attack.ActiveBattleCampaignId > 0, "Earlier attack reaches campaign", scenario);
+        }
+        RunMutualWithdrawalTest();
+    }
+
+    private static void RunMutualWithdrawalTest()
+    {
+        var world = TestHelpers.World();
+        var home = TestHelpers.City(1, "Home", 1, 600, 800, 1000, new[] { 101, 102 }, new[] { 2 });
+        home.EngineerTroops = 200;
+        home.SupplyCartCount = home.RamCount = home.LadderCount = home.CatapultCount = 1;
+        var other = TestHelpers.City(2, "Other", 2, 300, 500, 700, new[] { 201 }, new[] { 1 });
+        world.Cities.AddRange(new[] { home, other, TestHelpers.City(3, "Third", 3, 0, 0, 300, Array.Empty<int>(), new[] { 1 }) });
+        world.Officers.AddRange(new[] { TestHelpers.Officer(101, "General", 1), TestHelpers.Officer(102, "Envoy", 1),
+            TestHelpers.Officer(201, "Opponent", 2) });
+        world.Factions.Add(TestHelpers.Faction(1, "Player", true, 101, home.OfficerIds));
+        world.Factions.Add(TestHelpers.Faction(2, "Other", false, 201, other.OfficerIds));
+        var services = CreateServices(world);
+        var support = new BattleSupportDeploymentData { SupplyCart = true, Ram = true, Ladder = true, Catapult = true, EngineerTeamCount = 20 };
+        var sent = services.Resolver.Execute(new CommandRequest
+        {
+            Type = CommandType.Attack, ActorFactionId = 1, SourceCityId = 1, TargetCityId = 2,
+            OfficerIds = new List<int> { 101 }, GoldToSend = 60, FoodToSend = 180, BattleSupport = support,
+            AttackOfficerDeployments = new List<AttackOfficerDeploymentData>
+                { new() { OfficerId = 101, TroopType = TroopType.Infantry, TroopCount = 400 } }
+        });
+        Assert(sent.Success && home.Troops == 630 && home.RamCount + home.CatapultCount + home.LadderCount + home.SupplyCartCount == 0,
+            "Attack reserves troop types and four equipment items", sent.Message);
+        var reverse = new PendingCommandData { Type = CommandType.Attack, ActorFactionId = 2, SourceCityId = 2,
+            TargetCityId = 1, TroopsToSend = 123, TroopAllocation = new() { Cavalry = 123 }, IsAwaitingPrebattleSupport = true,
+            OfficerIds = new List<int> { 201 }, PrebattleSupportTargetFactionId = 1, PlayerSupportRequest = new() };
+        var unrelated = new PendingCommandData { Type = CommandType.Attack, ActorFactionId = 1, SourceCityId = 1, TargetCityId = 3 };
+        world.PendingCommands.AddRange(new[] { reverse, unrelated });
+        world.PrewarAllianceRequests.Add(new() { InviterFactionId = 1, AllyFactionId = 3, TargetCityId = 2, IsPending = true });
+        world.PrewarAllianceRequests.Add(new() { InviterFactionId = 2, AllyFactionId = 3, TargetCityId = 1 });
+        world.PrewarAllianceRequests.Add(new() { InviterFactionId = 1, AllyFactionId = 2, TargetCityId = 3 });
+        typeof(CommandResolver).GetField("_random", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .SetValue(services.Resolver, new TreatyRoll(0));
+        world.PendingCommands.Add(new PendingCommandData { Type = CommandType.Diplomacy, ActorFactionId = 1,
+            SourceCityId = 1, TargetFactionId = 2, DiplomacyActionType = DiplomacyActionType.Alliance,
+            DurationMonths = 4, OfficerIds = new List<int> { 102 } });
+        var result = services.Turn.ResolvePendingCommandsExceptAttack(services.Resolver).Single();
+        Assert(result.Success && result.PlayerOrdersWithdrawn && home.InfantryTroops == 1000 && home.EngineerTroops == 200 &&
+            home.Gold == 600 && home.Food == 800 && home.SupplyCartCount == 1 && home.RamCount == 1 &&
+            home.LadderCount == 1 && home.CatapultCount == 1, "Restore all resources by type", result.Message);
+        Assert(other.CavalryTroops == 123 && !BattleCampaignService.IsOfficerCommitted(world, 201) &&
+            world.PendingCommands.SingleOrDefault() == unrelated && world.PrewarAllianceRequests.Count == 1 &&
+            world.PrewarAllianceRequests[0].TargetCityId == 3, "Both directions withdrawn, third party preserved", result.Message);
+        Assert(result.MessageZhHant.Contains("570") && result.MessageEn.Contains("570") && !result.MessageEn.Contains("123"),
+            "Report only own refunds", result.Message);
+
+        // A saved order may predate the rule. Never send the refund to an occupied source.
+        world.PendingCommands.Remove(unrelated);
+        var occupied = TestHelpers.City(4, "Lost", 3, 100, 100, 50, Array.Empty<int>(), new[] { 2 });
+        world.Cities.Add(occupied);
+        var legacy = new PendingCommandData { Type = CommandType.Attack, ActorFactionId = 1,
+            SourceCityId = 4, TargetCityId = 2, TroopsToSend = 75, TroopAllocation = new() { Archer = 75 },
+            GoldToSend = 10, FoodToSend = 20, IsAwaitingPrebattleSupport = true,
+            PlayerSupportRequest = new() { Status = BattleInvitationStatus.Pending } };
+        world.PendingCommands.Add(legacy);
+        services.Turn.ResolvePendingCommands(services.Resolver);
+        Assert(legacy.Withdrawn && world.PendingCommands.Count == 0 && home.ArcherTroops == 75 &&
+               home.Gold == 610 && home.Food == 820 && occupied.Gold == 100 && occupied.Troops == 50,
+               "Active pact stops legacy deferred orders and uses a friendly fallback", "75 archers");
+        world.DiplomacyRelations.Add(new DiplomacyRelationData { FactionAId = 1, FactionBId = 3,
+            Status = DiplomacyStatusType.Alliance, RemainingMonths = 4 });
+        occupied.ConnectedCityIds.Add(2);
+        Assert(!BattleCampaignService.TrySchedulePrewarAlliance(world, new PrewarAllianceRequestData
+            { InviterFactionId = 1, AllyFactionId = 3, TargetCityId = 2, EnvoyOfficerId = 102, RequestedTroops = 100 }),
+            "No joint invitation against the treaty partner", "protected target");
+    }
+
     private static void RunDiplomacyBreakPactResolutionTest()
     {
         var world = TestHelpers.World();

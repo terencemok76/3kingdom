@@ -44,6 +44,13 @@ internal static class CommandDiplomacyRules
                relation.RemainingMonths > 0;
     }
 
+    internal static bool IsAttackBlockedByTreaty(WorldState world, PendingCommandData order) =>
+        order.Type == CommandType.Attack && world.GetCity(order.TargetCityId) is { OwnerFactionId: > 0 } target &&
+        HasActiveDiplomacyBlock(world, order.ActorFactionId, target.OwnerFactionId);
+
+    internal static bool TargetsFaction(WorldState world, int cityId, int factionId) =>
+        factionId > 0 && world.GetCity(cityId)?.OwnerFactionId == factionId;
+
     internal static bool TryBreakDiplomacyBlockForAttack(WorldState world, int attackerFactionId, int defenderFactionId)
     {
         var relation = FindDiplomacyRelation(world, attackerFactionId, defenderFactionId);
