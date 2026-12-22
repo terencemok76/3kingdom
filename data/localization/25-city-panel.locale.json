@@ -1,4 +1,7 @@
 {
+    "map.shortcuts_hint": {"zhHant":"F2 開啟所選城市的指令。右鍵點城或空白處開啟選單，按住右鍵拖曳地圖。\n雙擊城市置中。Page Up／Page Down 巡城，Home 返回主城。","en":"F2 opens the selected city's menu. Right-click a city or the map for shortcuts. Drag with the right button to pan.\nDouble-click to center. Page Up/Down cycles cities. Home returns to your main city."},
+    "map.center": {"zhHant":"定位此城","en":"Center on city"},
+    "map.navigation": {"zhHant":"大地圖","en":"World map"},
     "city.prev": {"zhHant":"上一城","en":"Prev city"},
     "city.next": {"zhHant":"下一城","en":"Next city"},
     "city.focus": {"zhHant":"定位我方城池「{0}」，保留目前分頁。","en":"Focus on {0} and keep this tab."},
