@@ -1135,6 +1135,7 @@ public partial class BattleSceneController
     private void SetTurnBannerActionLocked(bool locked)
     {
         _isTurnBannerActionLocked = locked;
+        if (IsStandaloneBattleAiTest) ConfigureFieldAiTestControls();
         if (_turnInputBlocker == null)
         {
             return;

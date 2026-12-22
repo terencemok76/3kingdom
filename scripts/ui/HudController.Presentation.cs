@@ -511,11 +511,16 @@ public partial class HudController : CanvasLayer
             Number(city?.OfficerIds.Count ?? 0),
             _localization.T("ui.free_officers"),
             Number(freeOfficerCount));
+        var pendingRecruits = canViewCity && city != null && _turnManager?.World is { } world
+            ? RecruitRules.PendingRequests(world, city, _turnManager.GetPlayerFactionId()) : 0;
+        var troopText = Number(city?.Troops ?? 0);
+        if (pendingRecruits > 0) troopText += "\n" + _localization.Format("fmt.recruit_pending", pendingRecruits);
         var troopsDefenseRow = new CityStatRowDefinition(
             _localization.T("ui.troops"),
-            Number(city?.Troops ?? 0),
+            troopText,
             _localization.T("ui.defense"),
-            Number(city?.Defense ?? 0));
+            Number(city?.Defense ?? 0),
+            pendingRecruits > 0 ? _localization.Format("fmt.recruit_pending_hint", pendingRecruits) : "");
         var farmCommercialRow = new CityStatRowDefinition(
             _localization.T("ui.farm"),
             Number(city?.Farm ?? 0),

@@ -33,6 +33,9 @@ internal sealed class AdvisorDialogController : FloatingOverlayController
     private ItemList? _adviceHistoryList;
     private string _activeContextualAdvice = string.Empty;
     private string _activeAdviceTopic = "general";
+    private Button _applyCandidateButton = null!;
+    private System.Action? _applyCandidate;
+    private AdviceEntry? _currentRecommendation;
     private bool _signalsConnected;
 
     public AdvisorDialogController(AdvisorUiContext context)
@@ -56,19 +59,23 @@ internal sealed class AdvisorDialogController : FloatingOverlayController
             return;
         }
 
+        _applyCandidate = null;
+        _currentRecommendation = null;
         _activeContextualAdvice = string.Empty;
         _activeAdviceTopic = "general";
         RefreshText();
         ShowOverlay();
     }
 
-    public void ShowContextualAdvice(OfficerData? advisor, string speakerRole, string advice, string adviceTopic = "general")
+    public void ShowContextualAdvice(OfficerData? advisor, string speakerRole, string advice, string adviceTopic = "general", System.Action? applyCandidate = null)
     {
         if (_context.SelectedCity == null || _context.TurnManager?.World == null || _context.Localization == null)
         {
             return;
         }
 
+        _applyCandidate = applyCandidate;
+        _currentRecommendation = null;
         _activeContextualAdvice = advice;
         _activeAdviceTopic = adviceTopic;
         RefreshText();
@@ -86,6 +93,7 @@ internal sealed class AdvisorDialogController : FloatingOverlayController
             return;
         }
 
+        _applyCandidateButton.Text = _context.Localization.T("ui.apply_candidate");
         SetOverlayTitleText(_context.Localization.T("ui.advisor_menu"));
         SetLabelText("AdviceButtonsLabel", _context.Localization.T("ui.ask_for_advice"));
         SetLabelText("AdviceHistoryLabel", _context.Localization.T("ui.past_advice"));
@@ -129,6 +137,16 @@ internal sealed class AdvisorDialogController : FloatingOverlayController
         _speechLabel = root.GetNodeOrNull<RichTextLabel>("ActiveAdvicePanel/ActiveAdviceRow/SpeechLabel");
         _adviceHistoryList = root.GetNodeOrNull<ItemList>("AdviceHistoryList");
 
+        _applyCandidateButton = root.GetNode<Button>("ApplyCandidate");
+        _context.ApplyCommandButtonTheme(_applyCandidateButton);
+        _applyCandidateButton.Pressed += () =>
+        {
+            var apply = _applyCandidate;
+            _applyCandidate = null;
+            _currentRecommendation = null;
+            Hide();
+            apply?.Invoke();
+        };
         ApplyButtonThemes();
         ConnectAdvisorSignals();
     }
@@ -234,6 +252,7 @@ internal sealed class AdvisorDialogController : FloatingOverlayController
 
     private void UpdateActiveAdviceDisplay(AdviceEntry? entry)
     {
+        _applyCandidateButton.Visible = _applyCandidate != null && entry != null && entry == _currentRecommendation;
         if (_speechLabel != null)
         {
             _speechLabel.Text = entry?.SpeechText ?? (_context.Localization?.T("ui.no_advice") ?? "No advice.");
@@ -272,6 +291,8 @@ internal sealed class AdvisorDialogController : FloatingOverlayController
             entry.AdviceText == advice);
         if (existingEntry != null)
         {
+            _currentRecommendation = existingEntry;
+            _adviceHistoryList?.Select(_adviceHistory.IndexOf(existingEntry));
             UpdateActiveAdviceDisplay(existingEntry);
             return;
         }
@@ -287,6 +308,7 @@ internal sealed class AdvisorDialogController : FloatingOverlayController
             OfficerId = officerId
         };
 
+        _currentRecommendation = newEntry;
         _adviceHistory.Insert(0, newEntry);
         RefreshAdviceHistoryList();
         UpdateActiveAdviceDisplay(newEntry);

@@ -20,6 +20,14 @@
     "ui.appointment_summary_rear_general": { "zhHant": "受部隊傷害 -5%", "en": "Troop damage received -5%" },
     "ui.appointment_summary_strategist": { "zhHant": "混亂、滅火 +5 個百分點；上限 90%", "en": "Confusion and extinguish +5 points; cap 90%" },
     "ui.appointment_summary_chief": { "zhHant": "混亂、滅火本人 +8、同場 +3 個百分點；不疊加", "en": "Confusion and extinguish: own +8, allies +3; no stacking" },
+    "ui.apply_candidate": { "zhHant": "帶入人選", "en": "Use candidate" },
+    "ui.appointment_current": { "zhHant": "現職（已生效）", "en": "Current posts" },
+    "ui.appointment_select": { "zhHant": "選擇職位", "en": "Choose a post" },
+    "ui.appointment_actions": { "zhHant": "選人或帶入建言後，按確認才會任命或解除職位。", "en": "Select a candidate, then confirm to appoint or remove." },
+    "ui.appointment_fit": { "zhHant": "適任分", "en": "Fit" },
+    "ui.appointment_stale": { "zhHant": "人選或職位已變更，請重新選擇。", "en": "Candidate or post changed. Please choose again." },
+    "ui.appointment_local": { "zhHant": "太守依武將所在城任命。", "en": "Governors serve in their own city." },
+    "ui.appointment_military": { "zhHant": "軍職重視統率，其次為武力與戰鬥。", "en": "Military posts favor leadership, then strength and combat." },
     "ui.appointment_explanation": {
         "zhHant": "任命職位由君主指派；武將身分不會因此改變。",
         "en": "Appointments are assigned by the ruler and do not change an officer's identity."

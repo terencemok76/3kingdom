@@ -47,6 +47,8 @@ public partial class BattleSceneController
         if (label != null)
         {
             label.Text = text;
+            if (IsStandaloneBattleAiTest && labelName == "FactionLabel")
+                label.AddThemeFontSizeOverride("font_size", _localization.IsTraditionalChinese ? 16 : 14);
         }
     }
 
@@ -252,8 +254,17 @@ public partial class BattleSceneController
         teamBLabel?.Hide();
         if (battleTypeLabel != null) battleTypeLabel.Text = GetBattleHudWarType();
         if (battlePlaceLabel != null) battlePlaceLabel.Text = GetBattleHudPlace();
-        if (battleDateLabel != null) battleDateLabel.Text = FormatBattleHudDate();
-        if (battleDayLabel != null) battleDayLabel.Text = FormatBattleHudDay();
+        if (battleDateLabel != null && battleDayLabel != null)
+        {
+            // Reserve room for the drill prompt even alongside long English place names.
+            bool compact = IsStandaloneBattleAiTest;
+            battleDayLabel.Visible = !compact;
+            battleDayLabel.GetNode<Label>("../HeaderSeparatorB").Visible = !compact;
+            battleDayLabel.Text = FormatBattleHudDay();
+            battleDateLabel.Text = compact
+                ? BattleFormat("ui.battle.drill_date", "{0}/{1:00}", _battleDateYear, _battleDateMonth) + "\n" + battleDayLabel.Text
+                : FormatBattleHudDate();
+        }
         if (weatherIconLabel != null) weatherIconLabel.Text = GetBattleWeatherIcon(GetCurrentBattleWeather());
         if (timeSlotLabel != null) timeSlotLabel.Text = FormatBattleTimeOfDay(GetCurrentBattleTimeOfDay());
         if (climateLabel != null) climateLabel.Text = FormatBattleWeather(GetCurrentBattleWeather());
@@ -520,6 +531,7 @@ public partial class BattleSceneController
         {
             _endTurnButton.MouseFilter = Control.MouseFilterEnum.Stop;
         }
+        ApplyBattleHudButtonStyle(_drillAction, new Color("154742"), new Color("edc16a"));
         ApplyBattleHudButtonStyle(_endTurnButton, new Color(0.38f, 0.06f, 0.045f, 0.98f), new Color(0.9f, 0.67f, 0.28f, 1.0f));
     }
 

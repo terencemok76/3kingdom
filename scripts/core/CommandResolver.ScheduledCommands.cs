@@ -149,11 +149,14 @@ public partial class CommandResolver
         });
     }
 
+    internal static int RecruitCharm(WorldState world, OfficerData officer) =>
+        GetEffectiveStat(world, officer, o => o.Charm, item => item.CharmBonus, OfficerProgressionStat.Charm);
+
     private CommandResult ResolveRecruit(WorldState world, CityData city, PendingCommandData pendingCommand)
     {
         var assignedOfficer = pendingCommand.OfficerIds.Count > 0 ? world.GetOfficer(pendingCommand.OfficerIds[0]) : null;
         var charm = assignedOfficer != null
-            ? GetEffectiveStat(world, assignedOfficer, officer => officer.Charm, item => item.CharmBonus, OfficerProgressionStat.Charm)
+            ? RecruitCharm(world, assignedOfficer)
             : GetAverageEffectiveStat(world, city, officer => officer.Charm, item => item.CharmBonus, OfficerProgressionStat.Charm);
         var requestedTroops = Math.Max(0, pendingCommand.TroopsToSend);
         var recruits = RecruitRules.CalculateRecruitResult(requestedTroops, charm, city.Loyalty, pendingCommand.RecruitTroopType, _random);

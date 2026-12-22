@@ -24,8 +24,8 @@ public partial class HudController
     internal void PersonnelAddLog(string message, bool isPlayerRelated = false) => AddLog(message, isPlayerRelated);
     internal void PersonnelQueueFactionOutcome(string title, string message) => QueueFactionOutcome(title, message);
 
-    internal void PersonnelShowAdvisorMessage(OfficerData? advisor, string speakerRole, string advice, string adviceTopic = "general") =>
-        _advisorUiController?.ShowContextualAdvice(advisor, speakerRole, advice, adviceTopic);
+    internal void PersonnelShowAdvisorMessage(OfficerData? advisor, string speakerRole, string advice, string adviceTopic = "general", System.Action? applyCandidate = null) =>
+        _advisorUiController?.ShowContextualAdvice(advisor, speakerRole, advice, adviceTopic, applyCandidate);
 
     internal void PersonnelRefreshSelectedCity() => RefreshSelectedCity();
     internal void PersonnelRefreshMapVisuals() => _mapController?.RefreshVisuals();
@@ -91,14 +91,32 @@ public partial class HudController
         }
     }
 
-    internal OfficerSelectorDisplayConfig PersonnelBuildAssignRoleOfficerSelectorDisplayConfig()
-        => BuildAssignRoleOfficerSelectorDisplayConfig();
+    internal OfficerSelectorDisplayConfig PersonnelBuildAssignRoleOfficerSelectorDisplayConfig(string post = "")
+        => BuildAssignRoleOfficerSelectorDisplayConfig(post);
 
     internal OfficerSelectorDisplayConfig PersonnelBuildPrisonerOfficerSelectorDisplayConfig()
         => BuildPrisonerOfficerSelectorDisplayConfig();
 
-    private OfficerSelectorDisplayConfig BuildAssignRoleOfficerSelectorDisplayConfig()
+    private OfficerSelectorDisplayConfig BuildAssignRoleOfficerSelectorDisplayConfig(string post = "")
     {
+        if (post.Length > 0)
+        {
+            var standard = BuildAssignRoleOfficerSelectorDisplayConfig();
+            int Fit(OfficerData officer) => OfficerAppointmentRules.GetAppointmentFit(officer, post);
+            return new OfficerSelectorDisplayConfig
+            {
+                Columns = [standard.Columns[0], new OfficerSelectorColumnDefinition
+                    { Title = _localization?.T("ui.appointment_fit") ?? "Fit", MinWidth = 80 }, .. standard.Columns.Skip(1)],
+                BuildRowTexts = officer =>
+                {
+                    var cells = standard.BuildRowTexts(officer).ToList();
+                    cells.Insert(1, Fit(officer).ToString());
+                    return cells;
+                },
+                CandidateRank = officer => (Fit(officer), officer.Loyalty, -officer.Id),
+                PanelSize = standard.PanelSize
+            };
+        }
         return new OfficerSelectorDisplayConfig
         {
             Columns =

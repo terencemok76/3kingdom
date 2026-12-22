@@ -14,6 +14,10 @@ internal sealed class MoveDialogController : FloatingOverlayController
     private OptionButton? _targetCityOption;
     private Button? _targetCityMapButton;
     private Label? _roadRiskLabel;
+    private Label _dispatchSummary = null!;
+    private Label _escortStatus = null!;
+    private Button _escortButton = null!;
+    private int _travelMonths;
     private Button? _confirmButton;
     private ScrollContainer? _contentScroll;
     private VBoxContainer? _content;
@@ -133,7 +137,8 @@ internal sealed class MoveDialogController : FloatingOverlayController
         }
 
         var cityName = _context.SelectedCity == null ? string.Empty : _context.Localization.GetCityName(_context.SelectedCity);
-        SetOverlayTitleText(_context.Localization.Format("fmt.command_city_title", _context.Localization.T("ui.move"), cityName));
+        SetOverlayTitleText(_context.Localization.Format("fmt.command_city_title", _context.Localization.T("ui.military_move"), cityName));
+        _escortButton.Text = _context.Localization.Format("fmt.dispatch_fill", CaravanRoadRiskRules.MinimumEscortTroops);
         if (_confirmButton != null)
         {
             _confirmButton.Text = _context.Localization.T("ui.confirm_move");
@@ -162,10 +167,15 @@ internal sealed class MoveDialogController : FloatingOverlayController
         SetLabelText("OfficerListLabel", _context.Localization.T("ui.transfer_officers"));
         RefreshTargetCityOptionTexts();
         RefreshOfficerTableText();
+        RefreshRoadRiskPreview();
     }
 
     protected override void OnOverlayContentReady(VBoxContainer root)
     {
+        _dispatchSummary = root.GetNode<Label>("DispatchSummary");
+        _escortStatus = root.GetNode<Label>("EscortStatus");
+        _escortButton = root.GetNode<Button>("ConfirmRow/EscortButton");
+        _context.ApplyCommandButtonTheme(_escortButton);
         _contentScroll = root.GetNodeOrNull<ScrollContainer>("ContentScroll");
         _content = root.GetNodeOrNull<VBoxContainer>("ContentScroll/Content");
         _targetCityOption = root.GetNodeOrNull<OptionButton>("ContentScroll/Content/TargetCityRow/TargetCityOption");
@@ -248,6 +258,13 @@ internal sealed class MoveDialogController : FloatingOverlayController
         }
 
         _confirmButton.Pressed += OnConfirmPressed;
+        _escortButton.Pressed += FillEscort;
+        foreach (var input in TransferInputs())
+        {
+            if (input == null) continue;
+            input.UpdateOnTextChanged = true;
+            input.ValueChanged += _ => RefreshDispatch();
+        }
         if (_targetCityMapButton != null) _targetCityMapButton.Pressed += OnTargetCityMapPressed;
         if (_targetCityOption != null) _targetCityOption.ItemSelected += _ => RefreshRoadRiskPreview();
         ConnectMaxButton(_supplyCartMaxButton, _supplyCartSpinBox);
@@ -341,17 +358,14 @@ internal sealed class MoveDialogController : FloatingOverlayController
             return;
         }
 
-        var targetCity = _context.TurnManager.World.GetCity(GetSelectedTargetCityId());
-        if (targetCity == null)
+        var route = CaravanRouteRules.FindFriendlyRoute(_context.TurnManager.World, _context.SelectedCity.Id,
+            GetSelectedTargetCityId(), _context.SelectedCity.OwnerFactionId);
+        _travelMonths = route.Count - 1;
+        RefreshDispatch();
+        if (_travelMonths < 1)
         {
-            _roadRiskLabel.Text = string.Empty;
-            return;
-        }
-
-        var route = CaravanRouteRules.FindFriendlyRoute(_context.TurnManager.World, _context.SelectedCity.Id, targetCity.Id, _context.SelectedCity.OwnerFactionId);
-        if (route.Count < 2)
-        {
-            _roadRiskLabel.Visible = false;
+            _roadRiskLabel.Visible = true;
+            _roadRiskLabel.Text = _context.Localization.T("ui.no_connected_friendly_city");
             return;
         }
 
@@ -361,6 +375,80 @@ internal sealed class MoveDialogController : FloatingOverlayController
         _roadRiskLabel.Text += "\n" + _context.Localization.Format("policy.reserves",
             _context.Localization.T($"policy.{policy.Domestic}"), policy.GoldReserve, policy.FoodReserve, policy.Garrison);
         _roadRiskLabel.Visible = true;
+    }
+
+    private void FillEscort()
+    {
+        CommitMoveInputEdits();
+        var draft = BuildTroopAllocation();
+        if (_context.SelectedCity is not { } city || !CaravanRoadRiskRules.TryFillEscort(city, draft)) return;
+        _infantrySpinBox!.Value = draft.Infantry;
+        _spearmanSpinBox!.Value = draft.Spearman;
+        _cavalrySpinBox!.Value = draft.Cavalry;
+        _archerSpinBox!.Value = draft.Archer;
+        _crossbowSpinBox!.Value = draft.Crossbow;
+        _engineerSpinBox!.Value = draft.Siege;
+    }
+
+    private void RefreshDispatch()
+    {
+        if (_context.SelectedCity is not { } city || _context.TurnManager?.World is not { } world ||
+            _context.Localization is not { } loc || _confirmButton == null) return;
+
+        _confirmButton.Disabled = true;
+        _escortButton.Visible = false;
+        _escortStatus.Text = string.Empty;
+        _dispatchSummary.Text = string.Empty;
+        if (_travelMonths < 1 || world.GetCity(GetSelectedTargetCityId()) is not { } target) return;
+
+        var troops = BuildTroopAllocation().Total;
+        var cargo = new List<string>();
+        void Add(string key, SpinBox? input)
+        {
+            var amount = GetTransferValue(input);
+            if (amount > 0) cargo.Add($"{loc.T(key)} {amount:N0}");
+        }
+        Add("ui.gold", _goldSpinBox);
+        Add("ui.food", _foodSpinBox);
+        Add("ui.horse", _horseSpinBox);
+        Add("ui.wood", _woodSpinBox);
+        Add("ui.metal", _metalSpinBox);
+        Add("ui.stone", _stoneSpinBox);
+        Add("ui.parts", _partsSpinBox);
+        Add("ui.supply_cart", _supplyCartSpinBox);
+        Add("ui.ram", _ramSpinBox);
+        Add("ui.catapult", _catapultSpinBox);
+        Add("ui.ladder", _ladderSpinBox);
+        var hasCargo = cargo.Count > 0;
+        var people = _context.GetCheckedTreeMetadataIds(_officerList);
+        if (people.Count > 0)
+        {
+            var prisoners = GetSelectedCaptiveOfficerIds(people).Count;
+            cargo.Add(loc.Format("fmt.dispatch_people", people.Count - prisoners, prisoners));
+        }
+        if (troops > 0) cargo.Insert(0, $"{loc.T("ui.troops")} {troops:N0}");
+
+        var lines = new List<string>
+        {
+            loc.Format("fmt.dispatch_route", loc.GetCityName(city), loc.GetCityName(target), _travelMonths),
+            cargo.Count == 0 ? loc.T("ui.dispatch_empty") : string.Join(" · ", cargo),
+            loc.Format("fmt.dispatch_left", city.Troops - troops, city.Gold - GetTransferValue(_goldSpinBox),
+                city.Food - GetTransferValue(_foodSpinBox))
+        };
+        var queued = world.PendingCommands.Count(order => order.Type == CommandType.Move && !order.IsTraveling &&
+            order.ActorFactionId == city.OwnerFactionId && order.SourceCityId == city.Id);
+        if (queued > 0) lines.Add(loc.Format("fmt.dispatch_queued", queued));
+        _dispatchSummary.Text = string.Join("\n", lines);
+        _confirmButton.Disabled = cargo.Count == 0;
+        var missing = CaravanRoadRiskRules.EscortShortfall(troops);
+        // Keep Schedule stationary after filling so a second click cannot dispatch the draft.
+        _escortButton.Visible = hasCargo;
+        _escortButton.Disabled = missing == 0 || city.GetTotalTroops() < CaravanRoadRiskRules.MinimumEscortTroops;
+        _escortStatus.Text = !hasCargo ? (cargo.Count == 0 ? "" : loc.T("ui.dispatch_people_only"))
+            : missing == 0 ? loc.Format("fmt.dispatch_escort", troops)
+            : loc.Format("fmt.dispatch_short", troops, missing) +
+                (_escortButton.Disabled ? " " + loc.T("ui.dispatch_insufficient") : "");
+        _escortStatus.Modulate = hasCargo && missing > 0 ? new Color(1f, 0.73f, 0.38f) : Colors.White;
     }
 
     private void OnConfirmPressed()
@@ -448,14 +536,16 @@ internal sealed class MoveDialogController : FloatingOverlayController
 
     private static int GetTransferValue(SpinBox? input) => input == null ? 0 : (int)input.Value;
 
+    private SpinBox?[] TransferInputs() =>
+    [
+        _infantrySpinBox, _spearmanSpinBox, _cavalrySpinBox, _archerSpinBox, _crossbowSpinBox, _engineerSpinBox,
+        _goldSpinBox, _foodSpinBox, _horseSpinBox, _woodSpinBox, _metalSpinBox, _stoneSpinBox, _partsSpinBox,
+        _supplyCartSpinBox, _ramSpinBox, _catapultSpinBox, _ladderSpinBox
+    ];
+
     private void CommitMoveInputEdits()
     {
-        foreach (var input in new[]
-                 {
-                     _infantrySpinBox, _spearmanSpinBox, _cavalrySpinBox, _archerSpinBox, _crossbowSpinBox, _engineerSpinBox,
-                     _goldSpinBox, _foodSpinBox, _horseSpinBox, _woodSpinBox, _metalSpinBox, _stoneSpinBox, _partsSpinBox,
-                     _supplyCartSpinBox, _ramSpinBox, _catapultSpinBox, _ladderSpinBox
-                 })
+        foreach (var input in TransferInputs())
         {
             CommitSpinBoxEdit(input);
         }
@@ -690,6 +780,7 @@ internal sealed class MoveDialogController : FloatingOverlayController
 
     private void UpdateOfficerCheckHighlights()
     {
+        RefreshDispatch();
         if (_officerList == null)
         {
             return;

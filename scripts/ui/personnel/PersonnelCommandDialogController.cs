@@ -77,6 +77,7 @@ internal sealed class PersonnelCommandDialogController : FloatingOverlayControll
         }
 
         SetOverlayTitleText(_context.Localization.T("ui.personnel"));
+        GetOverlayContentNode<Button>("ConfirmRow/AssignShortcut")!.Text = _context.Localization.T("command.personnel.assign_title");
         var label = GetOverlayContentNode<Label>("CommandLabel");
         if (label != null) label.Text = _context.Localization.T("ui.personnel_command");
         if (_confirmButton != null)
@@ -90,6 +91,9 @@ internal sealed class PersonnelCommandDialogController : FloatingOverlayControll
 
     protected override void OnOverlayContentReady(VBoxContainer root)
     {
+        var shortcut = root.GetNode<Button>("ConfirmRow/AssignShortcut");
+        _context.ApplyCommandButtonTheme(shortcut);
+        shortcut.Pressed += () => Callable.From(_showAssignRoleDialog).CallDeferred();
         _commandOption = root.GetNode<OptionButton>("CommandOption");
         _policyPanel = root.GetNode<VBoxContainer>("Policy");
         _domestic = _policyPanel.GetNode<OptionButton>("Domestic");

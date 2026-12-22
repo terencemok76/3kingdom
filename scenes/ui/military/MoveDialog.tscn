@@ -544,9 +544,21 @@ column_titles_visible = true
 select_mode = 1
 custom_minimum_size = Vector2(0, 150)
 
+[node name="DispatchSummary" type="Label" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot"]
+layout_mode = 2
+autowrap_mode = 3
+
+[node name="EscortStatus" type="Label" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot"]
+layout_mode = 2
+autowrap_mode = 3
+
 [node name="ConfirmRow" type="HBoxContainer" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot"]
 layout_mode = 2
 alignment = 1
+
+[node name="EscortButton" type="Button" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot/ConfirmRow"]
+layout_mode = 2
+focus_mode = 0
 
 [node name="ConfirmButton" type="Button" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot/ConfirmRow"]
 layout_mode = 2

@@ -180,7 +180,7 @@ public partial class CommandResolver
 
     private static bool CanRecruitTroopType(CityData city, TroopType troopType) => RecruitRules.CanRecruitTroopType(city, troopType);
 
-    private static bool HasActiveInternalAffairsJob(WorldState world, int cityId, InternalAffairsJobType jobType, ConstructionProjectType constructionProjectType = ConstructionProjectType.None)
+    internal static bool HasActiveInternalAffairsJob(WorldState world, int cityId, InternalAffairsJobType jobType, ConstructionProjectType constructionProjectType = ConstructionProjectType.None)
     {
         return world.InternalAffairsSchedules.Any(schedule =>
         {
@@ -888,21 +888,12 @@ public partial class CommandResolver
         int constructionPoints,
         int remainingParts)
     {
-        var intelligence = GetEffectiveStat(world, officer, data => data.Intelligence, item => item.IntelligenceBonus, OfficerProgressionStat.Intelligence);
-        var politics = GetEffectiveStat(world, officer, data => data.Politics, item => item.PoliticsBonus, OfficerProgressionStat.Politics);
-        var charm = GetEffectiveStat(world, officer, data => data.Charm, item => item.CharmBonus, OfficerProgressionStat.Charm);
-        var officerBonus = Math.Max(0, (intelligence + politics + charm) / 90);
-        var progressionBonus = OfficerProgressionRules.GetInternalAffairsOutputBonus(officer, jobType);
-        var monthlyInvestment = investedGold;
-        var goldBonus = 1 + Math.Min(4, Math.Max(0, (monthlyInvestment - 50) / 100));
-        var primaryGain = 2 + officerBonus + progressionBonus + goldBonus;
-        var secondaryGain = 1 + Math.Max(0, progressionBonus / 2);
+        var (primaryGain, secondaryGain) = MonthlyDomesticGains(world, officer, jobType, investedGold);
         if (jobType == InternalAffairsJobType.Manufacturing)
         {
-            constructionPoints = ConstructionRules.ApplySiegeWorkshopManufacturingBonus(city, constructionPoints);
+            constructionPoints = ManufacturingPoints(world, city, constructionProjectType, constructionPoints);
             if (constructionProjectType == ConstructionProjectType.Parts)
             {
-                constructionPoints = constructionPoints * CityDisruption.Get(world, city).Percent / 100;
                 if (remainingParts > 0)
                 {
                     var perPart = ConstructionRules.GetRequiredPointsForNextValue(constructionProjectType, city.Parts);
@@ -1092,6 +1083,24 @@ public partial class CommandResolver
         }
 
         return movedOfficerCount;
+    }
+
+    internal static int ManufacturingPoints(WorldState world, CityData city, ConstructionProjectType project, int points)
+    {
+        points = ConstructionRules.ApplySiegeWorkshopManufacturingBonus(city, points);
+        return project == ConstructionProjectType.Parts ? points * CityDisruption.Get(world, city).Percent / 100 : points;
+    }
+
+    internal static (int Primary, int Secondary) MonthlyDomesticGains(WorldState world, OfficerData officer,
+        InternalAffairsJobType jobType, int investedGold)
+    {
+        var intelligence = GetEffectiveStat(world, officer, data => data.Intelligence, item => item.IntelligenceBonus, OfficerProgressionStat.Intelligence);
+        var politics = GetEffectiveStat(world, officer, data => data.Politics, item => item.PoliticsBonus, OfficerProgressionStat.Politics);
+        var charm = GetEffectiveStat(world, officer, data => data.Charm, item => item.CharmBonus, OfficerProgressionStat.Charm);
+        var officerBonus = Math.Max(0, (intelligence + politics + charm) / 90);
+        var progressionBonus = OfficerProgressionRules.GetInternalAffairsOutputBonus(officer, jobType);
+        var goldBonus = 1 + Math.Min(4, Math.Max(0, (investedGold - 50) / 100));
+        return (2 + officerBonus + progressionBonus + goldBonus, 1 + Math.Max(0, progressionBonus / 2));
     }
 
     private static int GetEffectiveStat(

@@ -53,6 +53,7 @@ internal sealed class MilitaryCommandDialogController : FloatingOverlayControlle
         }
 
         SetOverlayTitleText(_context.Localization.T("ui.military"));
+        GetOverlayContentNode<Button>("ConfirmRow/MoveShortcut")!.Text = _context.Localization.T("ui.military_move");
         var label = GetOverlayContentNode<Label>("CommandLabel");
         if (label != null)
         {
@@ -74,6 +75,9 @@ internal sealed class MilitaryCommandDialogController : FloatingOverlayControlle
 
     protected override void OnOverlayContentReady(VBoxContainer root)
     {
+        var shortcut = root.GetNode<Button>("ConfirmRow/MoveShortcut");
+        _context.ApplyCommandButtonTheme(shortcut);
+        shortcut.Pressed += () => Callable.From(() => CompleteConfirm(CommandType.Move)).CallDeferred();
         _commandOption = root.GetNodeOrNull<OptionButton>("CommandOption");
         _warningLabel = root.GetNodeOrNull<Label>("WarningLabel");
         _confirmButton = root.GetNodeOrNull<Button>("ConfirmRow/ConfirmButton");

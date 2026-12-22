@@ -7,6 +7,33 @@ namespace ThreeKingdom.Core;
 
 public static class OfficerAppointmentRules
 {
+    internal static int GetAppointmentFit(OfficerData officer, string appointment) => appointment switch
+    {
+        Governor => officer.Politics * 3 + officer.Intelligence + officer.Charm,
+        Strategist => officer.Intelligence * 3 + officer.Politics + officer.Charm,
+        Chancellor => officer.Politics * 3 + officer.Intelligence * 2 + officer.Charm,
+        ChiefStrategist => officer.Intelligence * 3 + officer.Leadership + officer.Combat,
+        GrandGeneral or VanguardGeneral or RearGeneral => officer.Leadership * 2 + officer.Strength + officer.Combat,
+        _ => 0
+    };
+
+    internal static bool CanRecommend(WorldState world, FactionData faction, OfficerData officer, string post, int governorCityId)
+    {
+        var city = world.GetCity(officer.CityId);
+        if (city == null || city.OwnerFactionId != faction.Id || !city.OfficerIds.Contains(officer.Id) ||
+            !faction.OfficerIds.Contains(officer.Id) || faction.RulerOfficerId == officer.Id ||
+            officer.CaptiveFactionId > 0 || !OfficerSuccessionAndPrefectRules.IsOfficerAlive(world, officer) ||
+            HasAppointment(officer, post) || BattleCampaignService.IsOfficerCommitted(world, officer.Id) ||
+            OfficerAvailabilityRules.IsTravelingWithLogistics(world, officer.Id)) return false;
+        return post switch
+        {
+            Governor => officer.CityId == governorCityId,
+            Strategist => CountStrategists(world, faction) < GetStrategistQuota(world, faction),
+            Chancellor or ChiefStrategist => true,
+            _ => IsMilitaryAppointment(post)
+        };
+    }
+
     public const string Lord = "Lord";
     public const string Governor = "Governor";
     public const string Strategist = "Strategist";

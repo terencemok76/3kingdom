@@ -26,6 +26,8 @@ internal sealed class InternalAffairsDialogController : FloatingOverlayControlle
     private Button? _cancelCurrentMonthButton;
     private Button? _terminateButton;
     private Label? _warningLabel;
+    private Label? _budgetPreview;
+    private int _latestScheduleId = -1;
     private int _selectedOfficerId = -1;
     private bool _isUpdatingGoldSpinBox;
     private bool _goldValueManuallyEdited;
@@ -54,6 +56,7 @@ internal sealed class InternalAffairsDialogController : FloatingOverlayControlle
             return;
         }
 
+        _latestScheduleId = -1;
         RefreshText();
         Populate();
         SetWarning(string.Empty);
@@ -126,6 +129,7 @@ internal sealed class InternalAffairsDialogController : FloatingOverlayControlle
 
     protected override void OnOverlayContentReady(VBoxContainer root)
     {
+        _budgetPreview = root.GetNode<Label>("BudgetPreview");
         _jobOption = root.GetNodeOrNull<OptionButton>("JobRow/JobOption");
         _durationSpinBox = root.GetNodeOrNull<SpinBox>("DurationRow/DurationSpinBox");
         _goldSpinBox = root.GetNodeOrNull<SpinBox>("GoldRow/GoldSpinBox");
@@ -167,10 +171,12 @@ internal sealed class InternalAffairsDialogController : FloatingOverlayControlle
                 };
             if (_durationSpinBox != null)
             {
+                _durationSpinBox.UpdateOnTextChanged = true;
                 _durationSpinBox.ValueChanged += OnDurationValueChanged;
             }
             if (_goldSpinBox != null)
             {
+                _goldSpinBox.UpdateOnTextChanged = true;
                 _goldSpinBox.ValueChanged += OnGoldValueChanged;
             }
             if (_terminateButton != null)
@@ -529,6 +535,14 @@ internal sealed class InternalAffairsDialogController : FloatingOverlayControlle
                     ? localization.Format("fmt.internal_affairs_schedule_row_with_source", jobText, officerName, schedule.RemainingMonths, schedule.InvestedGold, stateText, sourceText)
                     : localization.Format("fmt.internal_affairs_schedule_row", jobText, officerName, schedule.RemainingMonths, schedule.InvestedGold, stateText));
             _scheduleList.SetItemMetadata(itemIndex, schedule.Id);
+            if (schedule.Id == _latestScheduleId)
+            {
+                _scheduleList.SetItemText(itemIndex, localization.T("ui.plan_added") + "  " + _scheduleList.GetItemText(itemIndex));
+                _scheduleList.SetItemCustomFgColor(itemIndex, new Color("ffdb82"));
+                _scheduleList.SetItemTooltip(itemIndex, _scheduleList.GetItemText(itemIndex));
+                _scheduleList.MoveItem(itemIndex, 0);
+                _scheduleList.GetVScrollBar().Value = 0;
+            }
         }
     }
 
@@ -643,10 +657,11 @@ internal sealed class InternalAffairsDialogController : FloatingOverlayControlle
 
         var months = Math.Max(1, (int)(_durationSpinBox?.Value ?? 1));
         var investedGold = Math.Max(0, (int)(_goldSpinBox?.Value ?? 0));
+        int officerId = _selectedOfficerId;
         var result = commandResolver.ScheduleInternalAffairs(
             _context.TurnManager!.GetPlayerFactionId(),
             city.Id,
-            _selectedOfficerId,
+            officerId,
             GetSelectedJobType(),
             months,
             GetSelectedConstructionProjectType(),
@@ -655,11 +670,12 @@ internal sealed class InternalAffairsDialogController : FloatingOverlayControlle
         _context.AddLog(_context.GetLocalizedResultMessage(result), isPlayerRelated: true);
         if (result.Success)
         {
+            _latestScheduleId = world.InternalAffairsSchedules.Last(s => s.CityId == city.Id && s.OfficerId == officerId).Id;
             _context.UiEventHub.PublishCityStateChanged(city.Id, city.OwnerFactionId);
-            _context.UiEventHub.PublishOfficerStateChanged(_selectedOfficerId, city.Id, city.OwnerFactionId);
+            _context.UiEventHub.PublishOfficerStateChanged(officerId, city.Id, city.OwnerFactionId);
             _selectedOfficerId = -1;
             ResetGoldSuggestionState();
-            Populate();
+            Populate(keepSelection: true);
             _context.RefreshMapVisuals();
             SetWarning(string.Empty);
         }
@@ -720,10 +736,12 @@ internal sealed class InternalAffairsDialogController : FloatingOverlayControlle
         {
             SetGoldSpinBoxValue(GetSuggestedInvestmentGold());
         }
+        RefreshBudgetPreview();
     }
 
     private void OnGoldValueChanged(double _value)
     {
+        RefreshBudgetPreview();
         if (_isUpdatingGoldSpinBox)
         {
             return;
@@ -884,6 +902,7 @@ internal sealed class InternalAffairsDialogController : FloatingOverlayControlle
         var officer = _selectedOfficerId > 0 ? _context.TurnManager?.World?.GetOfficer(_selectedOfficerId) : null;
         var officerName = officer != null ? localization.GetOfficerName(officer) : localization.T("ui.unassigned");
         _selectedOfficerLabel.Text = $"{localization.T("ui.internal_affairs_officer")}: {officerName}";
+        RefreshBudgetPreview();
     }
 
     private void SyncSelectedOfficerWithScheduleSelection()
@@ -1162,6 +1181,81 @@ internal sealed class InternalAffairsDialogController : FloatingOverlayControlle
                 _durationSpinBox.Value = 1;
             }
         }
+        RefreshBudgetPreview();
+    }
+
+    private void RefreshBudgetPreview()
+    {
+        if (_budgetPreview == null || _context.Localization is not { } text ||
+            _context.SelectedCity is not { } city || _context.TurnManager?.World is not { } world) return;
+        var job = GetSelectedJobType();
+        var project = GetSelectedConstructionProjectType();
+        bool existing = CommandResolver.HasActiveInternalAffairsJob(world, city.Id, job, project);
+        if (_confirmButton != null) _confirmButton.Disabled = existing;
+        if (existing)
+        {
+            _budgetPreview.Text = text.T("ui.plan_existing");
+            _budgetPreview.AddThemeColorOverride("font_color", new Color("ffdb82"));
+            return;
+        }
+        var officer = world.GetOfficer(_selectedOfficerId);
+        bool repair = job == InternalAffairsJobType.Construction && StorageConditionRules.Health(city, project) < 100;
+        int months = repair || job == InternalAffairsJobType.Survey ? 1 : Math.Clamp((int)(_durationSpinBox?.Value ?? 1), 1, 24);
+        int gold = (int)(_goldSpinBox?.Value ?? 0);
+        if (repair || gold <= 0) gold = InternalAffairsPlanningRules.GetRecommendedInternalAffairsGold(job, months);
+        int monthly = InternalAffairsPlanningRules.GetInternalAffairsMonthlyGoldCost(gold, months, months);
+        long total = (long)monthly * months;
+        var lines = new System.Collections.Generic.List<string>
+        {
+            text.Format("fmt.plan_gold", monthly, months, total, city.Gold)
+        };
+        if (city.Gold < total) lines.Add(text.Format("fmt.plan_gap", total - city.Gold));
+
+        var cost = ConstructionRules.StrategicResourceCost.None;
+        bool shortTerm = false;
+        if (project != ConstructionProjectType.None)
+        {
+            cost = StorageConditionRules.Cost(city, project);
+            if (repair) lines.Add(text.T("ui.plan_repair"));
+            else if (officer != null)
+            {
+                int points = CommandResolver.MonthlyConstructionPoints(world, officer,
+                    new InternalAffairsScheduleData { JobType = job, InvestedGold = monthly });
+                if (job == InternalAffairsJobType.Manufacturing)
+                    points = CommandResolver.ManufacturingPoints(world, city, project, points);
+                int progress = ConstructionRules.GetProjectProgress(city, project);
+                int required = ConstructionRules.GetRequiredPointsForNextValue(project, ConstructionRules.GetProjectValue(city, project));
+                int eta = points > 0 ? Math.Max(1, (required - progress + points - 1) / points) : 0;
+                shortTerm = eta > months;
+                if (eta > 0) lines.Add(text.Format("fmt.plan_progress", progress, required, points, eta)
+                    + (shortTerm ? text.T("ui.plan_extend") : ""));
+            }
+        }
+        else if (officer != null && job is InternalAffairsJobType.Defend or InternalAffairsJobType.WaterControl
+            or InternalAffairsJobType.Farm or InternalAffairsJobType.Commercial)
+        {
+            int gain = CommandResolver.MonthlyDomesticGains(world, officer, job, monthly).Primary;
+            if (job == InternalAffairsJobType.Defend)
+                cost = new(0, 0, ConstructionRules.GetDefenseStoneCost(gain + ConstructionRules.GetSiegeWorkshopDefenseRepairBonus(city)));
+            else if (job == InternalAffairsJobType.WaterControl)
+                cost = ConstructionRules.GetDisasterPreventionResourceCost(gain + ConstructionRules.GetSiegeWorkshopDisasterPreventionBonus(city));
+            else
+            {
+                int current = job == InternalAffairsJobType.Farm ? city.Farm : city.Commercial;
+                lines.Add(text.Format("fmt.plan_gain", GetJobName(job), current, Math.Min(100, current + gain)));
+            }
+        }
+        var shortage = !ConstructionRules.CanAffordResourceCost(city, cost);
+        if (!cost.IsEmpty)
+        {
+            var materials = text.Format(project == ConstructionProjectType.None ? "fmt.plan_month_materials" : "fmt.plan_materials",
+                city.Wood, cost.Wood, city.Metal, cost.Metal, city.Stone, cost.Stone);
+            if (cost.Parts > 0) materials += text.Format("fmt.plan_parts", city.Parts, cost.Parts);
+            lines.Add(materials);
+            if (shortage) lines.Add(text.T(project == ConstructionProjectType.None ? "ui.plan_reduced" : "ui.plan_missing"));
+        }
+        _budgetPreview.Text = string.Join("\n", lines);
+        _budgetPreview.AddThemeColorOverride("font_color", new Color(shortage || city.Gold < total || shortTerm ? "ffb580" : "eed6a3"));
     }
 
     private void RefreshConstructionProjectLabel()

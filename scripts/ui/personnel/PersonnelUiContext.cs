@@ -64,7 +64,7 @@ internal sealed class PersonnelUiContext : IFloatingOverlayContext
 
     public void AddLog(string message, bool isPlayerRelated = false) => _owner.PersonnelAddLog(message, isPlayerRelated);
     public void QueueFactionOutcome(string title, string message) => _owner.PersonnelQueueFactionOutcome(title, message);
-    public void ShowAdvisorMessage(OfficerData? advisor, string speakerRole, string advice, string adviceTopic = "general") => _owner.PersonnelShowAdvisorMessage(advisor, speakerRole, advice, adviceTopic);
+    public void ShowAdvisorMessage(OfficerData? advisor, string speakerRole, string advice, string adviceTopic = "general", System.Action? applyCandidate = null) => _owner.PersonnelShowAdvisorMessage(advisor, speakerRole, advice, adviceTopic, applyCandidate);
 
     public OfficerData? FindPersonnelAdvisor()
     {
@@ -287,8 +287,8 @@ internal sealed class PersonnelUiContext : IFloatingOverlayContext
         option.SetItemMetadata(option.ItemCount - 1, appointment);
     }
 
-    public HudController.OfficerSelectorDisplayConfig BuildAssignRoleOfficerSelectorDisplayConfig()
-        => _owner.PersonnelBuildAssignRoleOfficerSelectorDisplayConfig();
+    public HudController.OfficerSelectorDisplayConfig BuildAssignRoleOfficerSelectorDisplayConfig(string post)
+        => _owner.PersonnelBuildAssignRoleOfficerSelectorDisplayConfig(post);
 
     public HudController.OfficerSelectorDisplayConfig BuildPrisonerOfficerSelectorDisplayConfig()
         => _owner.PersonnelBuildPrisonerOfficerSelectorDisplayConfig();

@@ -154,6 +154,10 @@ theme_override_colors/font_color = Color(0.9, 0.68, 0.38, 1)
 layout_mode = 2
 alignment = 1
 
+[node name="MoveShortcut" type="Button" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot/ConfirmRow"]
+layout_mode = 2
+focus_mode = 0
+
 [node name="ConfirmButton" type="Button" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot/ConfirmRow"]
 layout_mode = 2
 focus_mode = 0

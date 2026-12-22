@@ -41,6 +41,30 @@ public static class CaravanRoadRiskRules
     public const int LoyaltySafetyThreshold = 65;
     public const int MinimumEscortTroops = 100;
 
+    public static int EscortShortfall(int troops) => Math.Max(0, MinimumEscortTroops - troops);
+
+    // Preserve the player's draft and add only the missing escort, in the order shown in the dialog.
+    internal static bool TryFillEscort(CityData city, TroopAllocationData draft)
+    {
+        var missing = EscortShortfall(draft.Total);
+        if (missing == 0 || city.GetTotalTroops() < MinimumEscortTroops) return false;
+
+        int Fill(int selected, int stock)
+        {
+            var added = Math.Min(missing, Math.Max(0, stock - selected));
+            missing -= added;
+            return selected + added;
+        }
+
+        draft.Infantry = Fill(draft.Infantry, city.InfantryTroops);
+        draft.Spearman = Fill(draft.Spearman, city.SpearmanTroops);
+        draft.Cavalry = Fill(draft.Cavalry, city.CavalryTroops);
+        draft.Archer = Fill(draft.Archer, city.ArcherTroops);
+        draft.Crossbow = Fill(draft.Crossbow, city.CrossbowTroops);
+        draft.Siege = Fill(draft.Siege, city.EngineerTroops);
+        return true;
+    }
+
     public static CaravanRoadRiskAssessment Assess(WorldState world, CityData sourceCity, CityData targetCity)
     {
         var sourceWeakness = GetCityWeakness(sourceCity);
@@ -92,7 +116,7 @@ public static class CaravanRoadRiskRules
         bool forceEncounterForDebug = false)
     {
         var risk = Assess(world, sourceCity, targetCity);
-        var hasEscort = escort.Total >= MinimumEscortTroops;
+        var hasEscort = EscortShortfall(escort.Total) == 0;
         if (cargoValue <= 0 || (risk.EncounterChancePercent <= 0 && !forceEncounterForDebug))
         {
             return new CaravanAmbushResolution { Risk = risk, HasEscort = hasEscort };

@@ -90,6 +90,7 @@ public partial class HudController : CanvasLayer
     {
         public required IReadOnlyList<OfficerSelectorColumnDefinition> Columns { get; init; }
         public required Func<OfficerData, IReadOnlyList<string>> BuildRowTexts { get; init; }
+        public Func<OfficerData, (int Fit, int Loyalty, int TieBreak)>? CandidateRank { get; init; }
         public Vector2 PanelSize { get; init; } = new(620.0f, 320.0f);
     }
 

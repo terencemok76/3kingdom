@@ -41,6 +41,18 @@ internal static partial class Program
         world.Cities.Add(target);
         world.Factions.Add(TestHelpers.Faction(1, "Player", true, 0, Array.Empty<int>()));
         var services = CreateServices(world);
+        var draft = new TroopAllocationData { Archer = 35 };
+        Assert(CaravanRoadRiskRules.TryFillEscort(source, draft) && draft.Infantry == 65 &&
+               draft.Archer == 35 && source.InfantryTroops == 400 &&
+               !CaravanRoadRiskRules.TryFillEscort(source, draft), "Escort preserves picks and city stock", "35 + 65");
+        var small = new CityData { InfantryTroops = 42, SpearmanTroops = 57 };
+        var mixed = new TroopAllocationData();
+        Assert(!CaravanRoadRiskRules.TryFillEscort(small, mixed) && mixed.Total == 0 &&
+               CaravanRoadRiskRules.EscortShortfall(99) == 1, "Insufficient escort leaves draft unchanged", "99");
+        small.EngineerTroops = 10;
+        Assert(CaravanRoadRiskRules.TryFillEscort(small, mixed) && mixed.Infantry == 42 &&
+               mixed.Spearman == 57 && mixed.Siege == 1 && CaravanRoadRiskRules.EscortShortfall(mixed.Total) == 0,
+               "Mixed escort reaches threshold", "100");
         var requested = new TroopAllocationData
         {
             Infantry = 120,

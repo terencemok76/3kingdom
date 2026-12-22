@@ -119,7 +119,8 @@ public partial class BattleSceneController
         _debugNoLossOfficer ??= GetNodeOrNull<OptionButton>("UiLayer/BattleDebugOverlay/Center/Panel/Margin/DebugRoot/NoLossRow/Officer");
         _debugNoLossToggle ??= GetNodeOrNull<Button>("UiLayer/BattleDebugOverlay/Center/Panel/Margin/DebugRoot/NoLossRow/Toggle");
         _debugAddCityGuard ??= GetNodeOrNull<Button>("UiLayer/BattleDebugOverlay/Center/Panel/Margin/DebugRoot/DebugAddCityGuard");
-        _aiRoundStatusLabel ??= GetNodeOrNull<Label>("UiLayer/TopBar/AiRoundStatusLabel");
+        _aiRoundStatusLabel ??= GetNodeOrNull<Label>("UiLayer/TopBar/TopBorder/TopHeaderRow/HeaderSpacer");
+        _drillAction ??= GetNodeOrNull<Button>("UiLayer/TopBar/TopBorder/TopHeaderRow/DrillAction");
         _timeButton ??= GetNodeOrNull<Button>("UiLayer/BattleDebugOverlay/Center/Panel/Margin/DebugRoot/EnvironmentControlsRow/TimeButton");
         _weatherButton ??= GetNodeOrNull<Button>("UiLayer/BattleDebugOverlay/Center/Panel/Margin/DebugRoot/EnvironmentControlsRow/WeatherButton");
         _windButton ??= GetNodeOrNull<Button>("UiLayer/BattleDebugOverlay/Center/Panel/Margin/DebugRoot/EnvironmentControlsRow/WindButton");
@@ -308,7 +309,15 @@ public partial class BattleSceneController
             return false;
         }
 
-        if (_battleOptionButton?.Visible == true &&
+        if (IsStandaloneBattleAiTest && (_battleOptionOverlay?.Visible == true ||
+            _battleDebugOverlay?.Visible == true || _battleResultOverlay?.Visible == true))
+            return false;
+
+        if (_drillAction?.Visible == true && _drillAction.GetGlobalRect().HasPoint(mouseButton.GlobalPosition))
+        {
+            if (!_drillAction.Disabled) OnDrillActionPressed();
+        }
+        else if (_battleOptionButton?.Visible == true &&
             !_battleOptionButton.Disabled &&
             _battleOptionButton.GetGlobalRect().HasPoint(mouseButton.GlobalPosition))
         {

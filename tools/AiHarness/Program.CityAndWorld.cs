@@ -393,6 +393,18 @@ internal static partial class Program
         var expectedGold = 600 - RecruitRules.GetRecruitGoldCost(TroopType.Infantry, 200);
         var expectedFood = 1500 - RecruitRules.GetRecruitFoodCost(TroopType.Infantry, 200);
         Assert(city.Gold == expectedGold && city.Food == expectedFood, "AI core action immediate costs", $"gold={city.Gold}/{expectedGold}, food={city.Food}/{expectedFood}");
+        Assert(RecruitRules.PendingRequests(world, city, 2) == 200 && RecruitRules.PendingRequests(world, city, 1) == 0,
+            "Pending recruits visible only to owner", "200 requested");
+        var recruit = world.PendingCommands.Single(x => x.Type == CommandType.Recruit);
+        var officer = world.GetOfficer(recruit.OfficerIds.Single())!;
+        var estimate = RecruitRules.Estimate(200, CommandResolver.RecruitCharm(world, officer), city, recruit.RecruitTroopType);
+        int before = city.Troops;
+        services.Turn.ResolvePendingCommands(services.Resolver);
+        int added = city.Troops - before;
+        Assert(added >= estimate.Min && added <= estimate.Max && RecruitRules.PendingRequests(world, city, 2) == 0,
+            "Month end replaces pending count with actual recruits", $"{added} within {estimate}");
+        city.Horses = 5;
+        Assert(RecruitRules.Estimate(100, 70, city, TroopType.Cavalry) == (5, 5), "Recruit forecast respects horses", "5 mounts");
     }
 
     private static void RunMainCityRulesTest()
@@ -1239,6 +1251,7 @@ internal static partial class Program
 
     private static void RunInternalAffairsScheduleTest()
     {
+        RunConstructionPreviewTest();
         var world = TestHelpers.World(month: 2);
         world.Cities.Add(TestHelpers.City(1, "PlayerCity", 1, 1000, 1000, 1000, new[] { 101 }, Array.Empty<int>()));
         world.Officers.Add(TestHelpers.Officer(101, "P1", 1, intelligence: 80, charm: 70));
@@ -1246,6 +1259,8 @@ internal static partial class Program
         var services = CreateServices(world);
 
         var scheduled = services.Resolver.ScheduleInternalAffairs(1, 1, 101, InternalAffairsJobType.Farm, 2);
+        int gain = CommandResolver.MonthlyDomesticGains(world, world.GetOfficer(101)!, InternalAffairsJobType.Farm,
+            world.InternalAffairsSchedules.Single().InvestedGold).Primary;
         var firstResolve = services.Turn.ResolvePendingCommands(services.Resolver);
         var city = world.GetCity(1)!;
         var remaining = world.InternalAffairsSchedules.FirstOrDefault()?.RemainingMonths ?? -1;
@@ -1253,9 +1268,41 @@ internal static partial class Program
 
         Assert(scheduled.Success, "Internal affairs scheduling", $"success={scheduled.Success}");
         Assert(city.Farm > 50, "Internal affairs monthly effect", $"farm={city.Farm}");
+        Assert(city.Farm == 50 + gain, "Domestic forecast equals first settlement", $"farm={city.Farm}");
         Assert(firstResolve.Any(result => result.Success), "Internal affairs month-end result", $"results={firstResolve.Count}");
         Assert(remaining == 1, "Internal affairs remaining month", $"remaining={remaining}");
         Assert(terminated.Success && world.InternalAffairsSchedules.First().State == InternalAffairsScheduleState.Terminated, "Internal affairs termination", $"state={world.InternalAffairsSchedules.First().State}");
+    }
+
+    private static void RunConstructionPreviewTest()
+    {
+        var world = TestHelpers.World(month: 2);
+        var city = TestHelpers.City(1, "Bow", 1, 1200, 1000, 1000, new[] { 101 }, Array.Empty<int>());
+        city.Wood = 35;
+        city.Metal = 15;
+        world.Cities.Add(city);
+        var officer = TestHelpers.Officer(101, "Builder", 1);
+        world.Officers.Add(officer);
+        world.Factions.Add(TestHelpers.Faction(1, "Player", true, 101, new[] { 101 }));
+        var services = CreateServices(world);
+        const ConstructionProjectType bow = ConstructionProjectType.BowWorkshop;
+        const InternalAffairsJobType build = InternalAffairsJobType.Construction;
+        var result = services.Resolver.ScheduleInternalAffairs(1, 1, 101, build, 3, bow, 100);
+        var plan = world.InternalAffairsSchedules.Single();
+        var monthly = InternalAffairsPlanningRules.GetInternalAffairsMonthlyGoldCost(plan);
+        var points = CommandResolver.MonthlyConstructionPoints(world, officer, plan);
+        Assert(result.Success && monthly * plan.TotalMonths == 300 && city.Gold == 1200 && city.Wood == 35 && city.Metal == 15,
+            "Budget is scheduled, not paid upfront", "100 x 3");
+        Assert(CommandResolver.HasActiveInternalAffairsJob(world, 1, build, bow) &&
+            !CommandResolver.HasActiveInternalAffairsJob(world, 1, build, ConstructionProjectType.Market),
+            "Duplicate check distinguishes projects", "bow only");
+        services.Resolver.ResolveInternalAffairsSchedules();
+        Assert(city.BowWorkshopProgress == points && city.Gold == 1100 && city.Wood == 35 && city.Metal == 15,
+            "Monthly progress and cost match preview", $"points={points}");
+        var cost = StorageConditionRules.Cost(city, bow);
+        ConstructionRules.ApplyProgress(city, bow, ConstructionRules.GetRequiredPointsForNextLevel(0) - points);
+        Assert(city.BowWorkshopLevel == 1 && city.Wood == 35 - cost.Wood && city.Metal == 15 - cost.Metal,
+            "Completion uses preview materials", $"wood={cost.Wood} metal={cost.Metal}");
     }
 
     private static void RunCivilReliefTest()

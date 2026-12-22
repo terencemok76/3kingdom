@@ -234,9 +234,21 @@ internal static partial class Program
         world.Factions.Add(faction);
         var services = CreateServices(world);
         var resolver = services.Resolver;
+        var candidate = world.GetOfficer(102)!;
+        Assert(OfficerAppointmentRules.CanRecommend(world, faction, candidate, OfficerAppointmentRules.Governor, 1) &&
+               !OfficerAppointmentRules.CanRecommend(world, faction, candidate, OfficerAppointmentRules.Governor, 2) &&
+               !OfficerAppointmentRules.CanRecommend(world, faction, world.GetOfficer(101)!, OfficerAppointmentRules.Governor, 1),
+            "Governor advice excludes other cities and the ruler", "local non-ruler");
+        Assert(OfficerAppointmentRules.GetAppointmentFit(candidate, OfficerAppointmentRules.Strategist) ==
+               candidate.Intelligence * 3 + candidate.Politics + candidate.Charm &&
+               OfficerAppointmentRules.GetAppointmentFit(candidate, OfficerAppointmentRules.Governor) ==
+               candidate.Politics * 3 + candidate.Intelligence + candidate.Charm, "Role-specific fit", "INT / POL");
         Assert(resolver.ExecuteAssignOfficerAppointment(1, 1, 102, OfficerAppointmentRules.Strategist).Success &&
                resolver.ExecuteAssignOfficerAppointment(1, 1, 103, OfficerAppointmentRules.Strategist).Success,
             "Two strategists can be assigned", "2/2");
+        Assert(!OfficerAppointmentRules.CanRecommend(world, faction, world.GetOfficer(104)!, OfficerAppointmentRules.Strategist, 1) &&
+               OfficerAppointmentRules.CanRecommend(world, faction, candidate, OfficerAppointmentRules.ChiefStrategist, 2),
+            "Full strategist quota still allows chief advice across cities", "chief only");
         Assert(!resolver.ExecuteAssignOfficerAppointment(1, 1, 104, OfficerAppointmentRules.Strategist).Success &&
                OfficerAppointmentRules.CountStrategists(world, faction) == 2, "Strategist quota enforced", "2/2");
         Assert(OfficerAppointmentRules.GetStrategySuccessBonus(world.GetOfficer(102), faction) == 5, "Strategist success bonus", "+5 points");
@@ -244,6 +256,9 @@ internal static partial class Program
                !OfficerAppointmentRules.HasAppointment(world.GetOfficer(102)!, OfficerAppointmentRules.Strategist) &&
                OfficerAppointmentRules.GetStrategySuccessBonus(world.GetOfficer(102), faction) == 8,
             "Chief replaces strategist and grants chief bonus", "+8 points");
+        Assert(!OfficerAppointmentRules.CanRecommend(world, faction, candidate, OfficerAppointmentRules.ChiefStrategist, 1) &&
+               OfficerAppointmentRules.CanRecommend(world, faction, world.GetOfficer(104)!, OfficerAppointmentRules.Strategist, 1),
+            "Advice skips incumbent and sees released quota", "1/2");
         var activeChief = new[] { (OfficerId: 102, TeamName: "A", TroopCount: 100) };
         var present = OfficerAppointmentRules.IsChiefStrategistPresent(faction, "A", activeChief);
         Assert(present && OfficerAppointmentRules.GetStrategySuccessBonus(world.GetOfficer(105), faction, present) == 3 &&

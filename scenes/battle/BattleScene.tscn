@@ -1496,9 +1496,14 @@ text = "SE Breeze"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="HeaderSpacer" type="Control" parent="UiLayer/TopBar/TopBorder/TopHeaderRow" unique_id=1939701524]
+[node name="HeaderSpacer" type="Label" parent="UiLayer/TopBar/TopBorder/TopHeaderRow" unique_id=1939701524]
 layout_mode = 2
 size_flags_horizontal = 3
+horizontal_alignment = 1
+vertical_alignment = 1
+clip_text = true
+theme_override_colors/font_color = Color(1, 0.88, 0.55, 1)
+theme_override_font_sizes/font_size = 17
 
 [node name="BattleOptionButton" type="Button" parent="UiLayer/TopBar/TopBorder/TopHeaderRow" unique_id=1227366411]
 custom_minimum_size = Vector2(92, 36)
@@ -1507,6 +1512,13 @@ size_flags_vertical = 4
 text = "Option"
 icon = ExtResource("30_battle_option_icon")
 theme_override_constants/icon_max_width = 28
+
+[node name="DrillAction" type="Button" parent="UiLayer/TopBar/TopBorder/TopHeaderRow"]
+visible = false
+custom_minimum_size = Vector2(126, 36)
+layout_mode = 2
+size_flags_vertical = 4
+focus_mode = 0
 
 [node name="EndTurnButton" type="Button" parent="UiLayer/TopBar/TopBorder/TopHeaderRow" unique_id=1103344127]
 custom_minimum_size = Vector2(112, 36)
@@ -1730,22 +1742,6 @@ theme_override_colors/font_outline_color = Color(0.06, 0.035, 0.01, 1)
 theme_override_constants/outline_size = 3
 theme_override_font_sizes/font_size = 20
 text = "Attacker Acting"
-horizontal_alignment = 1
-vertical_alignment = 1
-autowrap_mode = 2
-
-[node name="AiRoundStatusLabel" type="Label" parent="UiLayer/TopBar" unique_id=1549381396]
-visible = false
-layout_mode = 0
-offset_left = 680.0
-offset_top = 245.0
-offset_right = 920.0
-offset_bottom = 283.0
-theme_override_colors/font_color = Color(1, 0.88, 0.45, 1)
-theme_override_colors/font_outline_color = Color(0.04, 0.025, 0.01, 1)
-theme_override_constants/outline_size = 2
-theme_override_font_sizes/font_size = 14
-text = "ABC Action"
 horizontal_alignment = 1
 vertical_alignment = 1
 autowrap_mode = 2

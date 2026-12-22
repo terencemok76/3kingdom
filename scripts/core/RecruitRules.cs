@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using ThreeKingdom.Data;
 
 namespace ThreeKingdom.Core;
@@ -49,6 +50,24 @@ internal static class RecruitRules
 
     internal static int CalculateRecruitResult(int requestedCount, int charm, int loyalty, TroopType troopType, Random random)
     {
+        if (requestedCount <= 0) return 0;
+        return RecruitCount(requestedCount, charm, loyalty, troopType, (float)(random.NextDouble() * 0.18 - 0.09));
+    }
+
+    internal static (int Min, int Max) Estimate(int requested, int charm, CityData city, TroopType type)
+    {
+        int limit = Math.Max(0, type == TroopType.Cavalry ? Math.Min(city.Population, city.Horses) : city.Population);
+        int WithRoll(float roll) => Math.Min(limit, RecruitCount(requested, charm, city.Loyalty, type, roll));
+        return (WithRoll(-0.09f), WithRoll(0.09f));
+    }
+
+    internal static int PendingRequests(WorldState world, CityData city, int viewerFactionId) =>
+        viewerFactionId <= 0 || city.OwnerFactionId != viewerFactionId ? 0 :
+        world.PendingCommands.Where(c => c.Type == CommandType.Recruit && c.SourceCityId == city.Id &&
+            c.ActorFactionId == viewerFactionId).Sum(c => Math.Max(0, c.TroopsToSend));
+
+    private static int RecruitCount(int requestedCount, int charm, int loyalty, TroopType troopType, float randomModifier)
+    {
         if (requestedCount <= 0)
         {
             return 0;
@@ -66,7 +85,6 @@ internal static class RecruitRules
             TroopType.Engineer => -0.12f,
             _ => 0.0f
         };
-        var randomModifier = (float)(random.NextDouble() * 0.18 - 0.09);
         var ratio = Math.Clamp(0.72f + charmBonus + loyaltyBonus + troopTypeModifier + randomModifier, 0.45f, 1.0f);
         return Math.Clamp((int)Math.Round(requestedCount * ratio), 1, requestedCount);
     }

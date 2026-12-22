@@ -398,7 +398,7 @@ public partial class CommandResolver
             new object[] { GetCityName(city, GameLanguage.English), GetInternalAffairsJobName(schedule.JobType, GameLanguage.English) });
     }
 
-    private static int MonthlyConstructionPoints(WorldState world, OfficerData officer, InternalAffairsScheduleData schedule)
+    internal static int MonthlyConstructionPoints(WorldState world, OfficerData officer, InternalAffairsScheduleData schedule)
     {
         if (!IsConstructionProjectJob(schedule.JobType)) return 0;
         var intelligence = GetEffectiveStat(world, officer, data => data.Intelligence, item => item.IntelligenceBonus, OfficerProgressionStat.Intelligence);

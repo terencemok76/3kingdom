@@ -3,6 +3,7 @@ using System.Linq;
 using Godot;
 using ThreeKingdom.Core;
 using ThreeKingdom.Data;
+using static ThreeKingdom.Core.OfficerAppointmentRules;
 
 namespace ThreeKingdom.UI;
 
@@ -23,7 +24,7 @@ internal sealed class AssignRoleDialogController : FloatingOverlayController
     private int _selectedOfficerId = -1;
     private bool _signalsConnected;
     private bool _layoutRefreshPending;
-    private string _pendingMilitaryConfirmation = string.Empty;
+    private string _pendingReplacement = string.Empty;
     protected override Vector2 MinimumOverlaySize => new(500.0f, 360.0f);
     protected override bool AutoFitOverlayHeight => true;
 
@@ -48,7 +49,7 @@ internal sealed class AssignRoleDialogController : FloatingOverlayController
         }
 
         _lastResultMessage = string.Empty;
-        _pendingMilitaryConfirmation = string.Empty;
+        _pendingReplacement = string.Empty;
         Populate();
         RefreshText();
         ShowOverlay();
@@ -62,9 +63,9 @@ internal sealed class AssignRoleDialogController : FloatingOverlayController
         }
 
         SetOverlayTitleText(_context.Localization.T("command.personnel.assign_title"));
-        SetLabelText("OfficerListLabel", _context.Localization.T("ui.assign_role_officer"));
-        SetLabelText("AppointmentExplanationLabel", _context.Localization.T("ui.appointment_explanation"));
-        SetLabelText("CurrentAppointmentsLabel", _context.Localization.T("ui.appointed_titles"));
+        SetLabelText("OfficerListLabel", (_context.SelectedCity is { } city ? _context.Localization.GetCityName(city) : string.Empty) + " · " + _context.Localization.T("ui.appointment_local"));
+        SetLabelText("AppointmentExplanationLabel", _context.Localization.T("ui.appointment_actions"));
+        SetLabelText("CurrentAppointmentsLabel", _context.Localization.T("ui.appointment_current"));
         SetLabelText("AssignRoleLabel", _context.Localization.T("ui.assign_appointment"));
         SetLabelText("RemoveRoleLabel", _context.Localization.T("ui.clear_appointment"));
         if (_selectOfficerButton != null)
@@ -130,11 +131,11 @@ internal sealed class AssignRoleDialogController : FloatingOverlayController
             }
             if (_assignRoleOption != null)
             {
-                _assignRoleOption.ItemSelected += _ => { _pendingMilitaryConfirmation = string.Empty; UpdateSelectedOfficerSummary(); };
+                _assignRoleOption.ItemSelected += _ => ResetFeedback();
             }
             if (_removeRoleOption != null)
             {
-                _removeRoleOption.ItemSelected += _ => UpdateSelectedOfficerSummary();
+                _removeRoleOption.ItemSelected += _ => ResetFeedback();
             }
             if (_assignButton != null)
             {
@@ -166,6 +167,7 @@ internal sealed class AssignRoleDialogController : FloatingOverlayController
     {
         _selectedOfficerId = -1;
         PopulateAssignRoleOptions();
+        SelectRoleOption(_assignRoleOption, Governor);
         PopulateRemoveRoleOptions();
         UpdateSelectedOfficerSummary();
     }
@@ -178,22 +180,15 @@ internal sealed class AssignRoleDialogController : FloatingOverlayController
         }
 
         _assignRoleOption.Clear();
+        _assignRoleOption.AddItem(_context.Localization.T("ui.appointment_select"));
+        _assignRoleOption.SetItemMetadata(0, string.Empty);
         var officer = _selectedOfficerId > 0 ? _context.TurnManager?.World?.GetOfficer(_selectedOfficerId) : null;
         foreach (var appointment in GetAssignableAppointments(officer))
         {
             AddRoleOption(_assignRoleOption, appointment);
         }
 
-        if (_assignRoleOption.ItemCount == 0)
-        {
-            _assignRoleOption.AddItem(_context.Localization.T("ui.none"));
-            _assignRoleOption.SetItemMetadata(0, string.Empty);
-        }
-
-        if (_assignRoleOption.ItemCount > 0)
-        {
-            _assignRoleOption.Select(0);
-        }
+        _assignRoleOption.Select(0);
     }
 
     private void PopulateRemoveRoleOptions()
@@ -214,6 +209,8 @@ internal sealed class AssignRoleDialogController : FloatingOverlayController
             return;
         }
 
+        _removeRoleOption.AddItem(_context.Localization.T("ui.appointment_select"));
+        _removeRoleOption.SetItemMetadata(0, string.Empty);
         foreach (var appointment in removableAppointments)
         {
             AddRoleOption(_removeRoleOption, appointment);
@@ -308,20 +305,36 @@ internal sealed class AssignRoleDialogController : FloatingOverlayController
         var role = advisor?.Id == world.GetFaction(_context.SelectedCity?.OwnerFactionId ?? 0)?.ChancellorOfficerId ? localization.T("ui.chancellor") : localization.T("ui.local_place");
         var appointmentKey = GetSelectedAppointmentKey();
         var appointment = GetRoleDisplayName(appointmentKey);
-        var candidates = _context.GetNonRulerFactionOfficerIds()
-            .Select(world.GetOfficer)
-            .Where(candidate => candidate != null && GetAssignableAppointments(candidate).Contains(appointmentKey))
-            .Cast<OfficerData>()
+        var city = _context.SelectedCity;
+        var faction = world.GetFaction(_context.TurnManager!.GetPlayerFactionId());
+        if (city == null || faction == null || city.OwnerFactionId != faction.Id || appointmentKey.Length == 0) return;
+        var targetCityId = officer?.CityId ?? city.Id;
+        var recommended = faction.OfficerIds.Select(world.GetOfficer).OfType<OfficerData>()
+            .Where(candidate => CanRecommend(world, faction, candidate, appointmentKey, targetCityId))
             .OrderByDescending(candidate => GetAppointmentFit(candidate, appointmentKey))
             .ThenByDescending(candidate => candidate.Loyalty)
-            .ToList();
-        var recommended = candidates.FirstOrDefault();
+            .ThenBy(candidate => candidate.Id)
+            .FirstOrDefault();
         var message = recommended == null
             ? localization.T("ui.personnel_advice_no_appointment_candidate")
             : officer == null
                 ? localization.Format("fmt.personnel_advice_appointment_recommend", appointment, localization.GetOfficerName(recommended), GetAppointmentFit(recommended, appointmentKey), BuildAppointmentReason(appointmentKey, localization))
                 : localization.Format("fmt.personnel_advice_appointment_compare", appointment, localization.GetOfficerName(officer), GetAppointmentFit(officer, appointmentKey), localization.GetOfficerName(recommended), GetAppointmentFit(recommended, appointmentKey), officer.Id == recommended.Id ? localization.T("ui.personnel_advice_good_choice") : localization.T("ui.personnel_advice_weaker_choice"), BuildAppointmentReason(appointmentKey, localization));
-        _context.ShowAdvisorMessage(advisor, role, message);
+        if (recommended != null && world.GetCity(recommended.CityId) is { } location)
+            message = $"{localization.GetCityName(location)} · {message}";
+        _context.ShowAdvisorMessage(advisor, role, message, applyCandidate: recommended == null ? null : () =>
+        {
+            if (!IsOverlayVisible) return;
+            if (_context.TurnManager?.World != world || _context.SelectedCity?.Id != city.Id ||
+                _context.TurnManager.GetPlayerFactionId() != faction.Id || GetSelectedAppointmentKey() != appointmentKey ||
+                !CanRecommend(world, faction, recommended, appointmentKey, targetCityId))
+            {
+                _lastResultMessage = localization.T("ui.appointment_stale");
+                UpdateSelectedOfficerSummary();
+                return;
+            }
+            SelectOfficer(recommended.Id, appointmentKey);
+        });
     }
 
     private string GetSelectedAppointmentKey()
@@ -331,15 +344,6 @@ internal sealed class AssignRoleDialogController : FloatingOverlayController
         return metadata.VariantType == Variant.Type.String ? metadata.AsString() : OfficerAppointmentRules.Governor;
     }
 
-    private static int GetAppointmentFit(OfficerData officer, string appointment) => appointment switch
-    {
-        OfficerAppointmentRules.Governor => officer.Politics * 3 + officer.Intelligence + officer.Charm,
-        OfficerAppointmentRules.Strategist => officer.Intelligence * 3 + officer.Politics + officer.Charm,
-        OfficerAppointmentRules.Chancellor => officer.Politics * 3 + officer.Intelligence * 2 + officer.Charm,
-        OfficerAppointmentRules.ChiefStrategist => officer.Intelligence * 3 + officer.Leadership + officer.Combat,
-        OfficerAppointmentRules.GrandGeneral or OfficerAppointmentRules.VanguardGeneral or OfficerAppointmentRules.RearGeneral => officer.Leadership * 2 + officer.Strength + officer.Combat,
-        _ => officer.Politics + officer.Intelligence
-    };
 
     private static string BuildAppointmentReason(string appointment, LocalizationService localization) => appointment switch
     {
@@ -347,6 +351,7 @@ internal sealed class AssignRoleDialogController : FloatingOverlayController
         OfficerAppointmentRules.Strategist => localization.T("ui.personnel_advice_strategist_reason"),
         OfficerAppointmentRules.Chancellor => localization.T("ui.personnel_advice_chancellor_reason"),
         OfficerAppointmentRules.ChiefStrategist => localization.T("ui.personnel_advice_chief_strategist_reason"),
+        _ when IsMilitaryAppointment(appointment) => localization.T("ui.appointment_military"),
         _ => string.Empty
     };
 
@@ -368,27 +373,34 @@ internal sealed class AssignRoleDialogController : FloatingOverlayController
             return;
         }
 
-        var roleMetadata = _assignRoleOption?.GetItemMetadata(_assignRoleOption.Selected);
-        var role = roleMetadata?.VariantType == Variant.Type.String ? roleMetadata.Value.AsString() : OfficerAppointmentRules.Governor;
+        var role = GetSelectedAppointmentKey();
+        if (string.IsNullOrEmpty(role)) return;
         var officer = world.GetOfficer(_selectedOfficerId);
-        if (officer != null && (OfficerAppointmentRules.IsMilitaryAppointment(role) || role == OfficerAppointmentRules.ChiefStrategist || role == OfficerAppointmentRules.Strategist))
+        if (officer != null)
         {
             var faction = world.GetFaction(turnManager.GetPlayerFactionId());
-            var holder = role == OfficerAppointmentRules.ChiefStrategist
-                ? world.GetOfficer(faction?.ChiefStrategistOfficerId ?? 0)
-                : OfficerAppointmentRules.IsMilitaryAppointment(role)
-                    ? faction?.OfficerIds.Select(world.GetOfficer).FirstOrDefault(candidate => candidate != null && candidate.Id != officer.Id && OfficerAppointmentRules.HasAppointment(candidate, role))
-                    : null;
-            if (holder?.Id == officer.Id) holder = null;
-            var previous = role == OfficerAppointmentRules.ChiefStrategist
-                ? officer.Appointments.FirstOrDefault(item => item.Equals(OfficerAppointmentRules.Strategist, System.StringComparison.OrdinalIgnoreCase))
-                : role == OfficerAppointmentRules.Strategist
-                    ? (faction?.ChiefStrategistOfficerId == officer.Id ? OfficerAppointmentRules.ChiefStrategist : null)
-                    : officer.Appointments.FirstOrDefault(OfficerAppointmentRules.IsMilitaryAppointment);
-            var fingerprint = $"{officer.Id}:{role}:{holder?.Id ?? 0}:{previous}";
-            if ((holder != null || previous != null) && _pendingMilitaryConfirmation != fingerprint)
+            var holder = role switch
             {
-                _pendingMilitaryConfirmation = fingerprint;
+                ChiefStrategist => world.GetOfficer(faction?.ChiefStrategistOfficerId ?? 0),
+                Chancellor => world.GetOfficer(faction?.ChancellorOfficerId ?? 0),
+                Governor => world.GetCity(officer.CityId)?.OfficerIds.Select(world.GetOfficer)
+                    .FirstOrDefault(candidate => candidate != null && HasAppointment(candidate, Governor)),
+                _ when IsMilitaryAppointment(role) => faction?.OfficerIds.Select(world.GetOfficer)
+                    .FirstOrDefault(candidate => candidate != null && HasAppointment(candidate, role)),
+                _ => null
+            };
+            if (holder?.Id == officer.Id) holder = null;
+            var previous = role switch
+            {
+                ChiefStrategist when HasAppointment(officer, Strategist) => Strategist,
+                Strategist when faction?.ChiefStrategistOfficerId == officer.Id => ChiefStrategist,
+                _ when IsMilitaryAppointment(role) => officer.Appointments.FirstOrDefault(IsMilitaryAppointment),
+                _ => null
+            };
+            var fingerprint = $"{officer.Id}:{role}:{holder?.Id ?? 0}:{previous}";
+            if ((holder != null || previous != null) && _pendingReplacement != fingerprint)
+            {
+                _pendingReplacement = fingerprint;
                 var holderName = holder != null ? _context.Localization?.GetOfficerName(holder) ?? holder.Name : _context.Localization?.T("ui.none") ?? "-";
                 var oldName = previous != null ? GetRoleDisplayName(previous) : _context.Localization?.T("ui.none") ?? "-";
                 _lastResultMessage = _context.Localization?.Format("ui.appointment_replace_confirm", holderName, oldName) ?? "Confirm replacement by pressing Assign again.";
@@ -396,7 +408,7 @@ internal sealed class AssignRoleDialogController : FloatingOverlayController
                 return;
             }
         }
-        _pendingMilitaryConfirmation = string.Empty;
+        _pendingReplacement = string.Empty;
         var sourceCityId = officer?.CityId ?? city.Id;
         var result = role switch
         {
@@ -448,6 +460,7 @@ internal sealed class AssignRoleDialogController : FloatingOverlayController
 
         var officer = world.GetOfficer(_selectedOfficerId);
         var sourceCityId = officer?.CityId ?? city.Id;
+        _pendingReplacement = string.Empty;
         var result = commandResolver.ExecuteClearOfficerAppointment(turnManager.GetPlayerFactionId(), sourceCityId, _selectedOfficerId, role);
         _lastResultMessage = _context.GetLocalizedResultMessage(result);
         _context.AddLog(_lastResultMessage, isPlayerRelated: true);
@@ -482,18 +495,13 @@ internal sealed class AssignRoleDialogController : FloatingOverlayController
             return;
         }
 
+        var post = GetSelectedAppointmentKey();
+        string Title() => string.IsNullOrEmpty(post) ? localization.T("ui.assign_role_officer")
+            : $"{localization.T("ui.assign_role_officer")} · {GetRoleDisplayName(post)}";
         _context.ShowAssignRoleOfficerSelectorDialog(
-            localization.T("ui.assign_role_officer"),
+            Title(),
             localCandidateOfficerIds.Count > 0 ? localCandidateOfficerIds : factionCandidateOfficerIds,
-            officerId =>
-            {
-                _selectedOfficerId = officerId;
-                _pendingMilitaryConfirmation = string.Empty;
-                _lastResultMessage = string.Empty;
-                PopulateAssignRoleOptions();
-                PopulateRemoveRoleOptions();
-                UpdateSelectedOfficerSummary();
-            },
+            officerId => SelectOfficer(officerId, post),
             scopeOptions: new[]
             {
                 new HudController.OfficerSelectorScopeOption
@@ -510,7 +518,7 @@ internal sealed class AssignRoleDialogController : FloatingOverlayController
                 }
             },
             initialScopeKey: localCandidateOfficerIds.Count > 0 ? "local" : "faction",
-            titleFactory: () => _context.Localization?.T("ui.assign_role_officer") ?? localization.T("ui.assign_role_officer"),
+            titleFactory: Title,
             scopeOptionsFactory: () => new[]
             {
                 new HudController.OfficerSelectorScopeOption
@@ -526,16 +534,24 @@ internal sealed class AssignRoleDialogController : FloatingOverlayController
                     CandidateOfficerIds = factionCandidateOfficerIds
                 }
             },
-            displayConfigFactory: () => _context.BuildAssignRoleOfficerSelectorDisplayConfig());
+            displayConfigFactory: () => _context.BuildAssignRoleOfficerSelectorDisplayConfig(post));
     }
 
-    private void OnClearOfficerPressed()
+    private void OnClearOfficerPressed() => SelectOfficer(-1, GetSelectedAppointmentKey());
+
+    private void SelectOfficer(int id, string post)
     {
-        _selectedOfficerId = -1;
-        _pendingMilitaryConfirmation = string.Empty;
-        _lastResultMessage = string.Empty;
+        _selectedOfficerId = id;
         PopulateAssignRoleOptions();
+        SelectRoleOption(_assignRoleOption, post);
         PopulateRemoveRoleOptions();
+        ResetFeedback();
+    }
+
+    private void ResetFeedback()
+    {
+        _pendingReplacement = string.Empty;
+        _lastResultMessage = string.Empty;
         UpdateSelectedOfficerSummary();
     }
 
@@ -549,19 +565,20 @@ internal sealed class AssignRoleDialogController : FloatingOverlayController
         var world = _context.TurnManager?.World;
         var officer = _selectedOfficerId > 0 ? world?.GetOfficer(_selectedOfficerId) : null;
         var officerName = officer != null ? _context.Localization.GetOfficerName(officer) : _context.Localization.T("ui.unassigned");
-        _selectedOfficerLabel.Text = $"{_context.Localization.T("ui.assign_role_officer")}: {officerName}";
+        var loc = _context.Localization;
+        var post = GetSelectedAppointmentKey();
+        var location = officer != null ? world?.GetCity(officer.CityId) : null;
+        var factionData = world?.GetFaction(_context.TurnManager!.GetPlayerFactionId());
+        var full = post == Strategist && factionData != null && CountStrategists(world!, factionData) >= GetStrategistQuota(world!, factionData);
+        var fit = officer != null && post.Length > 0 ? $" · {loc.T("ui.appointment_fit")} {GetAppointmentFit(officer, post)}" : "";
+        _selectedOfficerLabel.Text = location == null ? officerName : $"{officerName} · {loc.GetCityName(location)}{fit}";
         if (_currentAppointmentsValueLabel != null)
-        {
             _currentAppointmentsValueLabel.Text = BuildCurrentAppointmentsText(officer);
-        }
-        if (_assignButton != null)
-        {
-            _assignButton.Disabled = officer == null || !HasAssignableAppointment(officer);
-        }
-        if (_removeButton != null)
-        {
-            _removeButton.Disabled = officer == null || !HasRemovableAppointment(officer);
-        }
+        if (_assignButton != null) _assignButton.Disabled = officer == null || post.Length == 0 || full;
+        if (_removeButton != null) _removeButton.Disabled = officer == null || _removeRoleOption is not { Selected: > 0 };
+        if (_removeRoleOption != null) _removeRoleOption.Disabled = _removeRoleOption.ItemCount < 2;
+        if (_advisorButton != null) _advisorButton.Disabled = post.Length == 0 || full;
+        if (_clearOfficerButton != null) _clearOfficerButton.Disabled = officer == null;
 
         if (_summaryLabel == null || world == null || _context.SelectedCity == null)
         {
@@ -579,7 +596,6 @@ internal sealed class AssignRoleDialogController : FloatingOverlayController
         var chiefStrategist = world.GetOfficer(faction.ChiefStrategistOfficerId);
         var chancellorName = chancellor != null ? _context.Localization.GetOfficerName(chancellor) : _context.Localization.T("ui.unassigned");
         var chiefStrategistName = chiefStrategist != null ? _context.Localization.GetOfficerName(chiefStrategist) : _context.Localization.T("ui.unassigned");
-        var assignRole = GetSelectedRoleName(_assignRoleOption, OfficerAppointmentRules.Governor);
         var effectKey = GetSelectedAppointmentKey() switch
         {
             OfficerAppointmentRules.GrandGeneral => "ui.military_effect_grand_general",
@@ -589,44 +605,11 @@ internal sealed class AssignRoleDialogController : FloatingOverlayController
             OfficerAppointmentRules.ChiefStrategist => "ui.chief_strategist_effect",
             _ => string.Empty
         };
-        var removeRole = GetSelectedRoleName(_removeRoleOption, string.Empty);
-        var pendingAssignText = officer == null
-            ? _context.Localization.T("ui.none")
-            : $"{officerName} -> {assignRole}";
-        var pendingRemoveText = officer == null || string.IsNullOrWhiteSpace(removeRole) || removeRole == _context.Localization.T("ui.none")
-            ? _context.Localization.T("ui.none")
-            : $"{officerName} -> {removeRole}";
-
         _summaryLabel.Text =
-            $"{_context.Localization.T("ui.chancellor")}: {chancellorName}\n" +
-            $"{_context.Localization.T("ui.chief_strategist")}: {chiefStrategistName}\n" +
-            $"{_context.Localization.T("ui.pending_assign_appointment")}: {pendingAssignText}\n" +
-            $"{_context.Localization.T("ui.pending_clear_appointment")}: {pendingRemoveText}" +
-            (string.IsNullOrEmpty(effectKey) ? string.Empty : $"\n{_context.Localization.T(effectKey)}") +
+            $"{loc.T("ui.chancellor")} · {chancellorName}　{loc.T("ui.chief_strategist")} · {chiefStrategistName}" +
+            (full ? $"\n{loc.T("cmd.assign_role.strategist_quota_full")}" :
+                string.IsNullOrEmpty(effectKey) ? string.Empty : $"\n{loc.T(effectKey)}") +
             (string.IsNullOrWhiteSpace(_lastResultMessage) ? string.Empty : $"\n{_lastResultMessage}");
-    }
-
-    private string GetSelectedRoleName(OptionButton? option, string fallbackRole)
-    {
-        if (option == null || option.ItemCount == 0 || option.Selected < 0)
-        {
-            return string.IsNullOrWhiteSpace(fallbackRole)
-                ? _context.Localization?.T("ui.none") ?? string.Empty
-                : GetRoleDisplayName(fallbackRole);
-        }
-
-        var roleMetadata = option.GetItemMetadata(option.Selected);
-        if (roleMetadata.VariantType == Variant.Type.String)
-        {
-            var role = roleMetadata.AsString();
-            return string.IsNullOrWhiteSpace(role)
-                ? _context.Localization?.T("ui.none") ?? string.Empty
-                : GetRoleDisplayName(role);
-        }
-
-        return string.IsNullOrWhiteSpace(fallbackRole)
-            ? _context.Localization?.T("ui.none") ?? string.Empty
-            : GetRoleDisplayName(fallbackRole);
     }
 
     private static void SelectRoleOption(OptionButton? option, string role)
@@ -663,15 +646,6 @@ internal sealed class AssignRoleDialogController : FloatingOverlayController
             : _context.Localization.T("ui.none");
     }
 
-    private static bool HasRemovableAppointment(OfficerData officer)
-    {
-        return GetRemovableAppointments(officer).Count > 0;
-    }
-
-    private static bool HasAssignableAppointment(OfficerData officer)
-    {
-        return GetAssignableAppointments(officer).Count > 0;
-    }
 
     private static List<string> GetAssignableAppointments(OfficerData? officer)
     {

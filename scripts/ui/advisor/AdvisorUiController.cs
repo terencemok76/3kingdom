@@ -49,9 +49,9 @@ public sealed class AdvisorUiController
         _dialogController.Show();
     }
 
-    public void ShowContextualAdvice(OfficerData? advisor, string speakerRole, string advice, string adviceTopic = "general")
+    public void ShowContextualAdvice(OfficerData? advisor, string speakerRole, string advice, string adviceTopic = "general", System.Action? applyCandidate = null)
     {
-        _dialogController.ShowContextualAdvice(advisor, speakerRole, advice, adviceTopic);
+        _dialogController.ShowContextualAdvice(advisor, speakerRole, advice, adviceTopic, applyCandidate);
     }
 
     private void OnWorldStateChanged(UiEventHub.CityStateChangedEvent _)

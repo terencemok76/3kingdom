@@ -462,8 +462,8 @@
 								"en":  "Confirm Military"
 							},
 	"ui.confirm_move":  {
-							"zhHant":  "確認移動",
-							"en":  "Confirm Move"
+							"zhHant":  "排定移動／運輸",
+							"en":  "Schedule Transfer"
 						},
 	"ui.confirm_personnel":  {
 								 "zhHant":  "確認人事",
@@ -786,6 +786,25 @@
 										 "en":  "Align construction with long-term military and city needs; avoid too many projects when the treasury is tight."
 									 },
 	"ui.personnel_advice_half_extraction_reason": { "zhHant": "本城有可採集的資源點，宜先取得戰略原料。", "en": "This city has extractable deposits; secure strategic materials first." },
+	"fmt.plan_gold": { "zhHant": "新計畫 · 每月扣金 {0:N0} × {1} 月　預計共 {2:N0} 金　現有 {3:N0} 金", "en": "New plan · {0:N0} gold/month × {1} months · Est. {2:N0} total · Stock {3:N0}" },
+	"fmt.plan_gap": { "zhHant": "按現有庫存，全期尚差 {0:N0} 金。未計其他收支。", "en": "Stock falls {0:N0} gold short over the term, before other income and expenses." },
+	"fmt.plan_gain": { "zhHant": "首月預估 · {0} {1} → {2}", "en": "First month estimate · {0} {1} → {2}" },
+	"fmt.plan_progress": { "zhHant": "進度 {0}/{1}　每月約 +{2}　材料充足時約 {3} 個月完成下一項", "en": "Progress {0}/{1} · +{2}/month · Next completion in ~{3} months with materials" },
+	"ui.plan_extend": { "zhHant": "（超出本期）", "en": " (beyond term)" },
+	"ui.plan_repair": { "zhHant": "修復需 1 個月，材料充足才可完成。", "en": "Repairs take one month if materials are available." },
+	"fmt.plan_materials": { "zhHant": "下次完工（持有／需求）　木 {0}/{1}　金屬 {2}/{3}　石 {4}/{5}", "en": "Next completion (stock/need) · Wood {0}/{1} · Metal {2}/{3} · Stone {4}/{5}" },
+	"fmt.plan_month_materials": { "zhHant": "首月足額施工（持有／需求）　木 {0}/{1}　金屬 {2}/{3}　石 {4}/{5}", "en": "First month at full output (stock/need) · Wood {0}/{1} · Metal {2}/{3} · Stone {4}/{5}" },
+	"fmt.plan_parts": { "zhHant": "　機件 {0}/{1}", "en": " · Parts {0}/{1}" },
+	"ui.plan_missing": { "zhHant": "材料不足，完工前須補足。", "en": "Replenish missing materials to finish." },
+	"ui.plan_reduced": { "zhHant": "材料不足，本月施工成效會降低。", "en": "Insufficient materials will reduce output." },
+	"ui.plan_existing": { "zhHant": "此項目已排定。請在下方管理計畫，或切換項目新增計畫。", "en": "Already scheduled. Manage the plan below or choose another project." },
+	"ui.plan_added": { "zhHant": "已新增", "en": "Added" },
+	"fmt.recruit_now": { "zhHant": "立即扣款　金 {0:N0} − {1:N0} → {2:N0}　糧 {3:N0} − {4:N0} → {5:N0}", "en": "Pay now · Gold {0:N0} − {1:N0} → {2:N0} · Food {3:N0} − {4:N0} → {5:N0}" },
+	"fmt.recruit_later": { "zhHant": "月底入伍　{0} 申請 {1:N0} 人，按現況估計 {2:N0}–{3:N0} 人", "en": "Month end · {0} requested {1:N0} · Estimated recruits {2:N0}–{3:N0}" },
+	"fmt.recruit_effect": { "zhHant": "每入伍 1 人扣 1 人口，預估民忠下降 {0} 點。", "en": "One population per recruit. Estimated loyalty loss {0}." },
+	"fmt.recruit_mounts": { "zhHant": "戰馬現有 {0:N0} 匹，月底按實際入伍人數扣除，預估 {1:N0}–{2:N0} 匹。", "en": "{0:N0} horses available. Month end uses one per recruit, about {1:N0}–{2:N0}." },
+	"fmt.recruit_pending": { "zhHant": "待徵 {0:N0}", "en": "Req. {0:N0}" },
+	"fmt.recruit_pending_hint": { "zhHant": "已扣金糧，申請徵兵 {0:N0} 人。月底依魅力、民忠及兵種結算，尚未計入兵力。", "en": "Paid for {0:N0} requested recruits. Actual strength changes at month end based on charm, loyalty and troop type." },
 	"ui.internal_affairs_active_schedules":  {
 												 "zhHant":  "進行中內政",
 												 "en":  "Active Internal Affairs"
@@ -863,8 +882,8 @@
 							   "en":  "Attack"
 						   },
 	"ui.military_move":  {
-							 "zhHant":  "移動",
-							 "en":  "Move"
+							 "zhHant":  "移動／運輸",
+							 "en":  "Move / Transport"
 						 },
 	"ui.military_recruit":  {
 								"zhHant":  "徵兵",
@@ -902,6 +921,16 @@
 					"zhHant":  "道路風險：{0}（盜賊伏擊 {1}%）；護衛至少 {2} 人可進入道路野戰。",
 					"en":  "Road risk: {0} ({1}% bandit ambush); an escort of {2}+ enters the road field battle."
 				},
+	"fmt.dispatch_route": { "zhHant": "{0} → {1}　預計 {2} 個月抵達", "en": "{0} → {1} · ETA {2} month(s)" },
+	"fmt.dispatch_left": { "zhHant": "本單出發後預估留城　兵 {0:N0}　金 {1:N0}　糧 {2:N0}", "en": "Left after this order · Troops {0:N0} · Gold {1:N0} · Food {2:N0}" },
+	"fmt.dispatch_people": { "zhHant": "武將 {0}　俘虜 {1}", "en": "Officers {0} · Captives {1}" },
+	"fmt.dispatch_queued": { "zhHant": "另有 {0} 筆待出發，未計入餘量。", "en": "{0} other pending transfer(s) excluded." },
+	"fmt.dispatch_escort": { "zhHant": "護衛 {0:N0} 人，可迎戰。遇襲仍可能損失物資。", "en": "{0:N0} escorts can fight. Cargo may still be lost." },
+	"fmt.dispatch_short": { "zhHant": "護衛 {0:N0} 人，尚差 {1} 人。遇襲無法迎戰，可能損失物資。", "en": "{0:N0} escorts, {1} short. Cannot fight off a raid. Cargo at risk." },
+	"fmt.dispatch_fill": { "zhHant": "補足 {0} 人護衛", "en": "Fill to {0} escorts" },
+	"ui.dispatch_empty": { "zhHant": "請輸入兵力、物資或勾選人員。可單獨運糧。", "en": "Choose troops, cargo or people. Food alone is allowed." },
+	"ui.dispatch_people_only": { "zhHant": "未攜帶物資，不觸發商隊伏擊。", "en": "No cargo. Caravan ambushes do not apply." },
+	"ui.dispatch_insufficient": { "zhHant": "城內兵力不足。", "en": "Insufficient troops in the city." },
 	"fmt.road_route_preview":  {
 									"zhHant":  "全程 {0} 個月，護衛至少 {1} 人可迎戰。各段遇襲率於出發時重算。",
 									"en":  "Travel time {0} month(s). Escorts of {1}+ can fight. Risk is recalculated at the start of each leg."

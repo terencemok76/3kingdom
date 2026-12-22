@@ -13,6 +13,7 @@ public partial class BattleSceneController
 
     private void ConnectBattleTurnAndDebugSignals()
     {
+        if (_drillAction != null) _drillAction.Pressed += OnDrillActionPressed;
         if (_endTurnButton != null)
         {
             _endTurnButton.Pressed += OnEndTurnButtonPressed;

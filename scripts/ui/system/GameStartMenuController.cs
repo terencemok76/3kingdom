@@ -64,6 +64,9 @@ public partial class GameStartMenuController : CanvasLayer
     private ColorRect? _battlePrototypeDialogBackdrop;
     private CenterContainer? _battlePrototypeDialogCenter;
     private Label? _battlePrototypeDialogTitleLabel;
+    private Label _battleGuide = null!;
+    private Label _fieldTitle = null!;
+    private Label _siegeTitle = null!;
     private Button? _battlePrototypeFieldBattleButton;
     private Button? _battlePrototypeHanzhongFieldBattleButton;
     private Button? _battlePrototypeYeFieldBattleButton;
@@ -132,20 +135,24 @@ public partial class GameStartMenuController : CanvasLayer
         ApplyButtonTheme(_galleryButton);
         _battlePrototypeDialogBackdrop = GetNodeOrNull<ColorRect>("Root/BattlePrototypeDialogBackdrop");
         _battlePrototypeDialogCenter = GetNodeOrNull<CenterContainer>("Root/BattlePrototypeDialogCenter");
-        _battlePrototypeDialogTitleLabel = GetNodeOrNull<Label>("Root/BattlePrototypeDialogCenter/BattlePrototypeDialogPanel/BattlePrototypeDialogRoot/BattlePrototypeDialogTitleLabel");
-        _battlePrototypeFieldBattleButton = GetNodeOrNull<Button>("Root/BattlePrototypeDialogCenter/BattlePrototypeDialogPanel/BattlePrototypeDialogRoot/BattlePrototypeFieldBattleButton");
-        _battlePrototypeHanzhongFieldBattleButton = GetNodeOrNull<Button>("Root/BattlePrototypeDialogCenter/BattlePrototypeDialogPanel/BattlePrototypeDialogRoot/BattlePrototypeHanzhongFieldBattleButton");
-        _battlePrototypeYeFieldBattleButton = GetNodeOrNull<Button>("Root/BattlePrototypeDialogCenter/BattlePrototypeDialogPanel/BattlePrototypeDialogRoot/BattlePrototypeYeFieldBattleButton");
-        _battlePrototypeJinyangFieldBattleButton = GetNodeOrNull<Button>("Root/BattlePrototypeDialogCenter/BattlePrototypeDialogPanel/BattlePrototypeDialogRoot/BattlePrototypeJinyangFieldBattleButton");
-        _battlePrototypeXiapiFieldBattleButton = GetNodeOrNull<Button>("Root/BattlePrototypeDialogCenter/BattlePrototypeDialogPanel/BattlePrototypeDialogRoot/BattlePrototypeXiapiFieldBattleButton");
-        _battlePrototypeJianyeFieldBattleButton = GetNodeOrNull<Button>("Root/BattlePrototypeDialogCenter/BattlePrototypeDialogPanel/BattlePrototypeDialogRoot/BattlePrototypeJianyeFieldBattleButton");
-        _battlePrototypeXiangyangFieldBattleButton = GetNodeOrNull<Button>("Root/BattlePrototypeDialogCenter/BattlePrototypeDialogPanel/BattlePrototypeDialogRoot/BattlePrototypeXiangyangFieldBattleButton");
-        _battlePrototypeJianglingFieldBattleButton = GetNodeOrNull<Button>("Root/BattlePrototypeDialogCenter/BattlePrototypeDialogPanel/BattlePrototypeDialogRoot/BattlePrototypeJianglingFieldBattleButton");
-        _battlePrototypeNorthEastSiegeButton = GetNodeOrNull<Button>("Root/BattlePrototypeDialogCenter/BattlePrototypeDialogPanel/BattlePrototypeDialogRoot/BattlePrototypeNorthEastSiegeButton");
-        _battlePrototypeNorthEastMoatButton = GetNodeOrNull<Button>("Root/BattlePrototypeDialogCenter/BattlePrototypeDialogPanel/BattlePrototypeDialogRoot/BattlePrototypeNorthEastMoatButton");
-        _battlePrototypeNorthWestSiegeButton = GetNodeOrNull<Button>("Root/BattlePrototypeDialogCenter/BattlePrototypeDialogPanel/BattlePrototypeDialogRoot/BattlePrototypeNorthWestSiegeButton");
-        _battlePrototypeNorthWestMoatButton = GetNodeOrNull<Button>("Root/BattlePrototypeDialogCenter/BattlePrototypeDialogPanel/BattlePrototypeDialogRoot/BattlePrototypeNorthWestMoatButton");
-        _battlePrototypeDialogCloseButton = GetNodeOrNull<Button>("Root/BattlePrototypeDialogCenter/BattlePrototypeDialogPanel/BattlePrototypeDialogRoot/BattlePrototypeDialogCloseButton");
+        var battleMenu = GetNode<VBoxContainer>("Root/BattlePrototypeDialogCenter/BattlePrototypeDialogPanel/BattlePrototypeDialogRoot");
+        _battleGuide = battleMenu.GetNode<Label>("Guide");
+        _fieldTitle = battleMenu.GetNode<Label>("FieldsTitle");
+        _siegeTitle = battleMenu.GetNode<Label>("SiegesTitle");
+        _battlePrototypeDialogTitleLabel = battleMenu.GetNode<Label>("BattlePrototypeDialogTitleLabel");
+        _battlePrototypeFieldBattleButton = battleMenu.GetNode<Button>("Fields/BattlePrototypeFieldBattleButton");
+        _battlePrototypeHanzhongFieldBattleButton = battleMenu.GetNode<Button>("Fields/BattlePrototypeHanzhongFieldBattleButton");
+        _battlePrototypeYeFieldBattleButton = battleMenu.GetNode<Button>("Fields/BattlePrototypeYeFieldBattleButton");
+        _battlePrototypeJinyangFieldBattleButton = battleMenu.GetNode<Button>("Fields/BattlePrototypeJinyangFieldBattleButton");
+        _battlePrototypeXiapiFieldBattleButton = battleMenu.GetNode<Button>("Fields/BattlePrototypeXiapiFieldBattleButton");
+        _battlePrototypeJianyeFieldBattleButton = battleMenu.GetNode<Button>("Fields/BattlePrototypeJianyeFieldBattleButton");
+        _battlePrototypeXiangyangFieldBattleButton = battleMenu.GetNode<Button>("Fields/BattlePrototypeXiangyangFieldBattleButton");
+        _battlePrototypeJianglingFieldBattleButton = battleMenu.GetNode<Button>("Fields/BattlePrototypeJianglingFieldBattleButton");
+        _battlePrototypeNorthEastSiegeButton = battleMenu.GetNode<Button>("Sieges/BattlePrototypeNorthEastSiegeButton");
+        _battlePrototypeNorthEastMoatButton = battleMenu.GetNode<Button>("Sieges/BattlePrototypeNorthEastMoatButton");
+        _battlePrototypeNorthWestSiegeButton = battleMenu.GetNode<Button>("Sieges/BattlePrototypeNorthWestSiegeButton");
+        _battlePrototypeNorthWestMoatButton = battleMenu.GetNode<Button>("Sieges/BattlePrototypeNorthWestMoatButton");
+        _battlePrototypeDialogCloseButton = battleMenu.GetNode<Button>("BattlePrototypeDialogCloseButton");
         _storySectionLabel = GetNodeOrNull<Label>("Root/CenterContainer/MenuPanel/MenuRoot/StoryPanel/StoryLabel");
         _storyList = GetNodeOrNull<ItemList>("Root/CenterContainer/MenuPanel/MenuRoot/StoryPanel/StoryList");
         _storySummaryLabel = GetNodeOrNull<RichTextLabel>("Root/CenterContainer/MenuPanel/MenuRoot/StoryPanel/StorySummaryLabel");
@@ -569,6 +576,9 @@ public partial class GameStartMenuController : CanvasLayer
             _battlePrototypeButton.Text = _localization.T("ui.prototype_battle");
         if (_battlePrototypeDialogTitleLabel != null)
             _battlePrototypeDialogTitleLabel.Text = _localization.T("ui.choose_battle_mode");
+        _battleGuide.Text = _localization.T("ui.drill_guide");
+        _fieldTitle.Text = _localization.T("ui.drill_fields");
+        _siegeTitle.Text = _localization.T("ui.drill_sieges");
 
         SetBattleButtonText(_battlePrototypeFieldBattleButton, "ui.battle.scenario.field_luoyang");
         SetBattleButtonText(_battlePrototypeHanzhongFieldBattleButton, "ui.battle.scenario.field_hanzhong");

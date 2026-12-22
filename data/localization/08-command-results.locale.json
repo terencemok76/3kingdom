@@ -824,7 +824,7 @@
                                     "en":  " Captives+{0} were also transferred."
                                 },
     "cmd.move.scheduled":  {
-                               "zhHant":  "「{0}」已排定移動命令：{2}；月末將轉移至「{1}」。",
+                               "zhHant":  "已排定月底從「{0}」出發前往「{1}」。{2}。",
                                "en":  "\"{0}\" scheduled a Move to \"{1}\": {2}."
                            },
     "cmd.move.caravan_risk": {

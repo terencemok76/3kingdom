@@ -91,9 +91,12 @@ public partial class HudController
 
     private void SaveOptionSettings()
     {
+        // The hidden map HUD can finish a deferred layout pass while still in
+        // the main menu. Only a bound campaign HUD owns the current settings.
+        if (_localization == null) return;
         var settings = new OptionSettingsData
         {
-            Language = _localization?.CurrentLanguage ?? GameLanguage.TraditionalChinese,
+            Language = _localization.CurrentLanguage,
             BgmEnabled = _bgmEnabled,
             SfxEnabled = _sfxEnabled,
             BgmVolume = _bgmVolume,

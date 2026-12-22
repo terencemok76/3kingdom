@@ -31,7 +31,7 @@ internal sealed class RecruitTroopDialogController : FloatingOverlayController
     private int _selectedOfficerId = -1;
     private bool _signalsConnected;
     private bool _isUpdatingTroopCount;
-    protected override Vector2 MinimumOverlaySize => new(420.0f, 310.0f);
+    protected override Vector2 MinimumOverlaySize => new(560.0f, 400.0f);
     protected override bool AutoFitOverlayHeight => true;
 
     public RecruitTroopDialogController(MilitaryUiContext context)
@@ -143,6 +143,7 @@ internal sealed class RecruitTroopDialogController : FloatingOverlayController
 
             if (_troopCountSpinBox != null)
             {
+                _troopCountSpinBox.UpdateOnTextChanged = true;
                 _troopCountSpinBox.ValueChanged += _ => OnTroopCountChanged();
             }
             if (_maxButton != null)
@@ -220,6 +221,7 @@ internal sealed class RecruitTroopDialogController : FloatingOverlayController
             {
                 _selectedOfficerId = officerId;
                 UpdateSelectedOfficerSummary();
+                UpdateRecruitSummary();
             },
             () => _context.Localization?.T("ui.military_recruit") ?? localization.T("ui.military_recruit"));
     }
@@ -426,7 +428,6 @@ internal sealed class RecruitTroopDialogController : FloatingOverlayController
         var selectedCount = Math.Clamp(GetSelectedRecruitCount(), 0, maxRecruitCount);
         var goldCost = RecruitRules.GetRecruitGoldCost(troopType, selectedCount);
         var foodCost = RecruitRules.GetRecruitFoodCost(troopType, selectedCount);
-        var horseCost = troopType == TroopType.Cavalry ? selectedCount : 0;
 
         if (_maxTroopsLabel != null)
         {
@@ -435,11 +436,23 @@ internal sealed class RecruitTroopDialogController : FloatingOverlayController
 
         if (_costSummaryLabel != null)
         {
-            _costSummaryLabel.Text = troopType == TroopType.Cavalry
-                ? localization.Format("ui.recruit_cost_summary_with_horse_value", goldCost, foodCost, horseCost)
-                : localization.Format("ui.recruit_cost_summary_value", goldCost, foodCost);
+            _costSummaryLabel.Text = string.Empty;
             if (city != null && _context.TurnManager?.World is { } world && city.OwnerFactionId == _context.TurnManager.GetPlayerFactionId())
             {
+                _costSummaryLabel.Text = localization.Format("fmt.recruit_now",
+                    city.Gold, goldCost, city.Gold - goldCost, city.Food, foodCost, city.Food - foodCost);
+                if (selectedCount > 0 && world.GetOfficer(_selectedOfficerId) is { } officer)
+                {
+                    var range = RecruitRules.Estimate(selectedCount, CommandResolver.RecruitCharm(world, officer), city, troopType);
+                    _costSummaryLabel.Text += "\n" + localization.Format("fmt.recruit_later",
+                        _context.GetTroopTypeDisplayName(troopType), selectedCount, range.Min, range.Max);
+                    int low = Math.Min(city.Loyalty, RecruitRules.GetRecruitLoyaltyPenalty(range.Min));
+                    int high = Math.Min(city.Loyalty, RecruitRules.GetRecruitLoyaltyPenalty(range.Max));
+                    _costSummaryLabel.Text += "\n" + localization.Format("fmt.recruit_effect",
+                        low == high ? low.ToString() : $"{low}–{high}");
+                    if (troopType == TroopType.Cavalry)
+                        _costSummaryLabel.Text += "\n" + localization.Format("fmt.recruit_mounts", city.Horses, range.Min, range.Max);
+                }
                 var policy = FactionPolicyRules.Resolve(world, city.OwnerFactionId);
                 var budget = CityBudget.Calculate(world, city, policy);
                 var key = goldCost > budget.DiscretionaryGold || foodCost > budget.RecruitmentFood

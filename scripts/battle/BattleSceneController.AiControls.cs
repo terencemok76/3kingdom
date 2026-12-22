@@ -119,28 +119,34 @@ public partial class BattleSceneController
             _endTurnButton.Disabled = !_isFieldAiRoundStarted || _isBattleFinished || turnActionsLocked;
         }
 
-        if (_aiRoundStatusLabel == null)
-        {
-            return;
-        }
+        if (_drillAction == null || _aiRoundStatusLabel == null) return;
+        _drillAction.Visible = IsStandaloneBattleAiTest && !_isBattleFinished;
+        _aiRoundStatusLabel.Text = string.Empty;
+        if (!_drillAction.Visible) return;
 
-        // The center card already communicates the active side. Keep test-only
-        // workflow text out of the player-facing battle HUD.
-        _aiRoundStatusLabel.Visible = false;
+        var started = _isFieldAiRoundStarted;
+        _drillAction.Text = started
+            ? BattleText("ui.battle.next_ai", "Next")
+            : BattleText("ui.battle.start_round", "Start Round");
+        _drillAction.Disabled = turnActionsLocked || (started && (!isAiSide || allActed));
+        var hint = turnActionsLocked ? BattleText("ui.battle.drill_wait", "AI drill · Preparing turn…")
+            : !started ? BattleText("ui.battle.drill_start", "AI drill · Press Start Round")
+            : !isAiSide ? BattleText("ui.battle.drill_manual", "Manual · Select your unit")
+            : allActed ? BattleText("ui.battle.drill_end", "Done · Press End Turn")
+            : BattleText("ui.battle.drill_step", "AI drill · Next runs one action");
+        _aiRoundStatusLabel.Text = hint;
+        _drillAction.TooltipText = hint;
     }
 
-    private void SetFieldAiRoundStatus(string status)
-    {
-        if (_aiRoundStatusLabel == null)
-        {
-            return;
-        }
+    private Button? _drillAction;
 
-        _aiRoundStatusLabel.Text = BattleFormat(
-            "ui.battle.ai_status_active_turn",
-            "Active turn: {0} — {1}",
-            FormatTeamName(GetCurrentTurnSideName()),
-            status);
+    private void OnDrillActionPressed()
+    {
+        if (!IsStandaloneBattleAiTest || _drillAction?.Disabled != false ||
+            _battleDebugOverlay?.Visible == true || _battleOptionOverlay?.Visible == true ||
+            _battleResultOverlay?.Visible == true) return;
+        if (_isFieldAiRoundStarted) OnNextAiButtonPressed();
+        else OnStartRoundButtonPressed();
     }
 
     private void OnBattleDebugButtonPressed()

@@ -18,7 +18,8 @@ public partial class BattleSceneController
             {
                 _battleResultOverlay.Visible = false;
             }
-            if (_endTurnButton != null)
+            // Step controls own the button state until a drill or debug turn starts.
+            if (_endTurnButton != null && !IsStandaloneBattleAiTest && !IsDebugAiStepMode)
             {
                 _endTurnButton.Disabled = false;
             }
@@ -27,6 +28,8 @@ public partial class BattleSceneController
 
         var wasFinished = _isBattleFinished;
         _isBattleFinished = true;
+        if (_drillAction != null) _drillAction.Visible = false;
+        if (_aiRoundStatusLabel != null) _aiRoundStatusLabel.Text = string.Empty;
         HideCommandMenu();
         CancelCommandAction(clearSelection: false);
         if (_battleResultLabel != null)

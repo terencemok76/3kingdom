@@ -370,7 +370,7 @@ public partial class BattleSceneController
 
         if (IsStandaloneBattleAiTest && !_isFieldAiRoundStarted)
         {
-            AppendBattleLog(GetCurrentTurnSideName(), "Round", "Start Round before ending this field-battle test round.");
+            AppendBattleLog(GetCurrentTurnSideName(), "Round", BattleText("ui.battle.next_ai_start_round_hint", "Start the round first."));
             RefreshBattleLogPanel();
             return;
         }

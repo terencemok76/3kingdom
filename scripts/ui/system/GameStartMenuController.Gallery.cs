@@ -60,6 +60,12 @@ public partial class GameStartMenuController
 
     public override void _Input(InputEvent input)
     {
+        if (Visible && _battlePrototypeDialogCenter?.Visible == true && input.IsActionPressed("ui_cancel"))
+        {
+            HideBattlePrototypeDialog();
+            GetViewport().SetInputAsHandled();
+            return;
+        }
         if (Visible && _gallery != null && input.IsActionPressed("ui_cancel"))
         {
             CloseGallery();
