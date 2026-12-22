@@ -403,6 +403,21 @@ internal static partial class Program
         world.Officers.Add(TestHelpers.Officer(101, "Ruler", 8));
         world.Factions.Add(TestHelpers.Faction(1, "Player", true, 101, new[] { 101 }));
         Assert(MainCityRules.FindMainCity(world, 1)?.Id == 8, "Main city follows ruler", "ruler present");
+        world.Cities.Add(TestHelpers.City(9, "Border", 2, 500, 100, 5000, Array.Empty<int>(), new[] { 4, 8 }));
+        world.Cities.Add(TestHelpers.City(10, "Vacant", 0, 500, 100, 5000, Array.Empty<int>(), new[] { 4, 8 }));
+        world.GetCity(4)!.ConnectedCityIds.AddRange(new[] { 8, 9, 10 });
+        world.GetCity(8)!.ConnectedCityIds.AddRange(new[] { 4, 9, 10 });
+        world.GetCity(4)!.Gold = 800;
+        world.GetCity(8)!.Food = 1200;
+        var preview = LordPreview.Create(world, world.GetFaction(1)!);
+        Assert(preview.MainCity?.Id == 8 && preview.Cities.Length == 2 && preview.Cities[0].Id == 8 &&
+            preview.Gold == 800 && preview.Food == 1200 && preview.Troops == 0, "Lord preview owned totals", "two cities");
+        Assert(preview.VacantCities == 1 && preview.Neighbors.Length == 1 && preview.Neighbors[0] == 2 &&
+            preview.KeyOfficers.Length == 0, "Lord preview unique borders and ruler exclusion", "shared roads");
+        world.GetCity(4)!.Troops = 8000;
+        var reinforced = LordPreview.Create(world, world.GetFaction(1)!);
+        Assert(reinforced.Difficulty >= 1 && reinforced.Difficulty < preview.Difficulty && preview.Difficulty <= 5,
+            "Lord preview difficulty decreases with reinforcements", "border pressure");
         world.GetOfficer(101)!.CaptiveFactionId = 2;
         Assert(MainCityRules.FindMainCity(world, 1)?.Id == 4, "Main city falls back when ruler captive", "captive");
         world.GetCity(4)!.OwnerFactionId = 2;

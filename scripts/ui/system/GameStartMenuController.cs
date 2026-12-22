@@ -89,6 +89,8 @@ public partial class GameStartMenuController : CanvasLayer
     private TextureRect? _lordPortraitRect;
     private Label? _lordPortraitPlaceholderLabel;
     private RichTextLabel? _lordSummaryLabel;
+    private RichTextLabel _territory = null!;
+    private LordPreviewMap _previewMap = null!;
     private Button? _lordConfirmButton;
     private Button? _lordBackButton;
     private ItemList? _loadSlotList;
@@ -149,12 +151,17 @@ public partial class GameStartMenuController : CanvasLayer
         _storySummaryLabel = GetNodeOrNull<RichTextLabel>("Root/CenterContainer/MenuPanel/MenuRoot/StoryPanel/StorySummaryLabel");
         _storyBackButton = GetNodeOrNull<Button>("Root/CenterContainer/MenuPanel/MenuRoot/StoryPanel/StoryButtonRow/StoryBackButton");
         _storyConfirmButton = GetNodeOrNull<Button>("Root/CenterContainer/MenuPanel/MenuRoot/StoryPanel/StoryButtonRow/StoryConfirmButton");
-        _lordSectionLabel = GetNodeOrNull<Label>("Root/CenterContainer/MenuPanel/MenuRoot/LordPanel/LordLabel");
-        _selectedStoryLabel = GetNodeOrNull<Label>("Root/CenterContainer/MenuPanel/MenuRoot/LordPanel/SelectedStoryLabel");
-        _lordList = GetNodeOrNull<ItemList>("Root/CenterContainer/MenuPanel/MenuRoot/LordPanel/LordList");
-        _lordPortraitRect = GetNodeOrNull<TextureRect>("Root/CenterContainer/MenuPanel/MenuRoot/LordPanel/LordInfoRow/LordPortraitPanel/LordPortraitCenter/LordPortraitRect");
-        _lordPortraitPlaceholderLabel = GetNodeOrNull<Label>("Root/CenterContainer/MenuPanel/MenuRoot/LordPanel/LordInfoRow/LordPortraitPanel/LordPortraitCenter/LordPortraitPlaceholder");
-        _lordSummaryLabel = GetNodeOrNull<RichTextLabel>("Root/CenterContainer/MenuPanel/MenuRoot/LordPanel/LordInfoRow/LordSummaryLabel");
+        _lordSectionLabel = GetNodeOrNull<Label>("Root/CenterContainer/MenuPanel/MenuRoot/LordPanel/Header/LordLabel");
+        _selectedStoryLabel = GetNodeOrNull<Label>("Root/CenterContainer/MenuPanel/MenuRoot/LordPanel/Header/SelectedStoryLabel");
+        _lordList = GetNodeOrNull<ItemList>("Root/CenterContainer/MenuPanel/MenuRoot/LordPanel/Body/Details/LordList");
+        _lordPortraitRect = GetNodeOrNull<TextureRect>("Root/CenterContainer/MenuPanel/MenuRoot/LordPanel/Body/Details/LordInfoRow/LordPortraitPanel/LordPortraitCenter/LordPortraitRect");
+        _lordPortraitPlaceholderLabel = GetNodeOrNull<Label>("Root/CenterContainer/MenuPanel/MenuRoot/LordPanel/Body/Details/LordInfoRow/LordPortraitPanel/LordPortraitCenter/LordPortraitPlaceholder");
+        _lordSummaryLabel = GetNodeOrNull<RichTextLabel>("Root/CenterContainer/MenuPanel/MenuRoot/LordPanel/Body/Details/LordInfoRow/LordSummaryLabel");
+        var body = GetNode<HBoxContainer>("Root/CenterContainer/MenuPanel/MenuRoot/LordPanel/Body");
+        _territory = body.GetNode<RichTextLabel>("Details/Territory");
+        _previewMap = new LordPreviewMap { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        body.AddChild(_previewMap);
+        _previewMap.FactionSelected += SelectFactionFromMap;
         _lordBackButton = GetNodeOrNull<Button>("Root/CenterContainer/MenuPanel/MenuRoot/LordPanel/LordButtonRow/LordBackButton");
         _lordConfirmButton = GetNodeOrNull<Button>("Root/CenterContainer/MenuPanel/MenuRoot/LordPanel/LordButtonRow/LordConfirmButton");
         _loadSectionLabel = GetNodeOrNull<Label>("Root/CenterContainer/MenuPanel/MenuRoot/LoadPanel/LoadLabel");
@@ -856,6 +863,7 @@ public partial class GameStartMenuController : CanvasLayer
         }
 
         _selectedLordFactionId = -1;
+        if (_lordConfirmButton != null) _lordConfirmButton.Disabled = true;
         _lordList.Clear();
         var world = LoadScenarioPreview(scenarioPath);
         if (world == null)
@@ -866,7 +874,7 @@ public partial class GameStartMenuController : CanvasLayer
 
         if (_selectedStoryLabel != null)
         {
-            _selectedStoryLabel.Text = _localization.Format("fmt.selected_story", GetStoryDisplayName(world));
+            _selectedStoryLabel.Text = _localization.Format("fmt.preview_story", GetStoryDisplayName(world), world.Year, world.Month);
         }
 
         foreach (var faction in world.Factions)
@@ -884,7 +892,11 @@ public partial class GameStartMenuController : CanvasLayer
                 _localization.GetFactionName(world, faction.Id),
                 cityCount,
                 faction.OfficerIds.Count);
-            _lordList.AddItem(text);
+            var color = ThreeKingdom.Map.MapController.GetFactionColor(world, faction.Id);
+            _lordList.AddItem(text, new GradientTexture2D
+            {
+                Width = 14, Height = 14, Gradient = new Gradient { Colors = new[] { color, color } }
+            });
             _lordList.SetItemMetadata(_lordList.ItemCount - 1, faction.Id);
         }
 
@@ -896,6 +908,19 @@ public partial class GameStartMenuController : CanvasLayer
         else
         {
             RefreshLordSummary();
+        }
+    }
+
+    private void SelectFactionFromMap(int id)
+    {
+        if (_lordList == null) return;
+        for (int i = 0; i < _lordList.ItemCount; i++)
+        {
+            if (_lordList.GetItemMetadata(i).AsInt32() != id) continue;
+            _lordList.Select(i);
+            _lordList.EnsureCurrentIsVisible();
+            OnLordSelected(i);
+            return;
         }
     }
 
@@ -1016,39 +1041,32 @@ public partial class GameStartMenuController : CanvasLayer
         }
 
         var world = string.IsNullOrWhiteSpace(_selectedScenarioPath) ? null : LoadScenarioPreview(_selectedScenarioPath);
-        if (world == null || _selectedLordFactionId <= 0)
+        if (world == null || _selectedLordFactionId <= 0 || world.GetFaction(_selectedLordFactionId) is not { } faction)
         {
             RefreshLordPortrait(null, string.Empty);
             _lordSummaryLabel.Text = _localization.T("ui.select_lord_hint");
+            _territory.Text = "";
+            _previewMap.ShowSelection(null, _localization, -1, -1);
             return;
         }
 
-        var faction = world.GetFaction(_selectedLordFactionId);
-        if (faction == null)
-        {
-            RefreshLordPortrait(null, string.Empty);
-            _lordSummaryLabel.Text = _localization.T("ui.select_lord_hint");
-            return;
-        }
-
+        var preview = LordPreview.Create(world, faction);
+        _previewMap.ShowSelection(world, _localization, faction.Id, preview.MainCity?.Id ?? -1);
         var ruler = world.GetOfficer(faction.RulerOfficerId);
-        var cityCount = 0;
-        foreach (var city in world.Cities)
-        {
-            if (city.OwnerFactionId == faction.Id)
-            {
-                cityCount += 1;
-            }
-        }
-
-        var rulerName = ruler != null ? _localization.GetOfficerName(ruler) : _localization.T("ui.unknown");
+        var rulerName = ruler == null ? _localization.T("ui.unknown") : _localization.GetOfficerName(ruler);
         RefreshLordPortrait(ruler, rulerName);
-        _lordSummaryLabel.Text = _localization.Format(
-            "fmt.lord_summary",
-            _localization.GetFactionName(world, faction.Id),
-            rulerName,
-            cityCount,
-            faction.OfficerIds.Count);
+        var stars = new string('★', preview.Difficulty) + new string('☆', 5 - preview.Difficulty);
+        _lordSummaryLabel.Text = _localization.Format("fmt.preview_summary",
+            rulerName, preview.MainCity == null ? "—" : _localization.GetCityName(preview.MainCity),
+            preview.Cities.Length, faction.OfficerIds.Count, preview.Troops, preview.Gold, preview.Food, stars);
+        _lordSummaryLabel.TooltipText = _localization.T("ui.preview_difficulty");
+        string Join(IEnumerable<string> names) =>
+            string.Join(_localization.IsTraditionalChinese ? "、" : ", ", names.DefaultIfEmpty("—"));
+        _territory.Text = _localization.Format("fmt.preview_territory",
+            Join(preview.Cities.Select(_localization.GetCityName)),
+            Join(preview.KeyOfficers.Select(_localization.GetOfficerName)),
+            Join(preview.Neighbors.Select(id => _localization.GetFactionName(world, id))), preview.VacantCities);
+        _territory.ScrollToLine(0);
     }
 
     private void RefreshLoadSummary()
@@ -1136,6 +1154,12 @@ public partial class GameStartMenuController : CanvasLayer
         CloseGallery();
         HideOptionDialog();
         HideBattlePrototypeDialog();
+
+        bool choosingLord = screen == MenuScreen.Lord;
+        GetNode<PanelContainer>("Root/CenterContainer/MenuPanel").CustomMinimumSize =
+            choosingLord ? new Vector2(1360, 850) : new Vector2(720, 560);
+        if (_titleLabel != null) _titleLabel.Visible = !choosingLord;
+        if (_statusLabel != null) _statusLabel.Visible = !choosingLord;
 
         if (_mainMenuPanel != null)
         {

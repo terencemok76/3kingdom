@@ -73,8 +73,29 @@
     "zhHant": "{0} | 城池 {1} | 武將 {2}",
     "en": "{0} | Cities {1} | Officers {2}"
   },
-  "fmt.lord_summary": {
-    "zhHant": "勢力：{0}\n君主：{1}\n持有城池：{2}\n所屬武將：{3}",
-    "en": "Faction: {0}\nRuler: {1}\nCities: {2}\nOfficers: {3}"
+  "fmt.preview_story": {
+    "zhHant": "{0}　{1} 年 {2} 月　　　從名單選擇君主，或點選地圖上的勢力城池。滑鼠停留可查看城防與兵力。",
+    "en": "{0}   {1}/{2}      Choose a lord or click an occupied city. Hover over a city for defenses and troops."
+  },
+  "ui.preview_legend": {
+    "zhHant": "★ 主城　　　金環  所屬城池　　　彩色  其他勢力　　　灰色  空城",
+    "en": "★ Main city      Gold ring  Your cities      Color  Other factions      Gray  Vacant"
+  },
+  "ui.preview_vacant": { "zhHant": "空城", "en": "Vacant" },
+  "fmt.preview_city": {
+    "zhHant": "{0} · {1}\n兵力 {2:N0}　城防 {3}",
+    "en": "{0} · {1}\nTroops {2:N0}    Defense {3}"
+  },
+  "ui.preview_difficulty": {
+    "zhHant": "星數越多，開局越難。依城池、人才、兵力、錢糧、城防及鄰近勢力與空城估計。",
+    "en": "More stars mean a harder start. Based on cities, officers, troops, supplies, defenses and nearby factions and vacant cities."
+  },
+  "fmt.preview_summary": {
+    "zhHant": "君主　{0}\n主城　{1}\n城池　{2}　　 武將　{3}\n兵力　{4:N0}\n金錢　{5:N0}　 兵糧　{6:N0}\n開局難度（估計） {7}",
+    "en": "Lord   {0}\nCapital   {1}\nCities   {2}       Officers   {3}\nTroops   {4:N0}\nGold   {5:N0}     Food   {6:N0}\nEst. difficulty   {7}"
+  },
+  "fmt.preview_territory": {
+    "zhHant": "所屬城池　{0}\n代表武將　{1}\n相鄰勢力　{2}\n相鄰空城　{3}",
+    "en": "Cities   {0}\nKey officers   {1}\nNeighbors   {2}\nAdjacent vacant cities   {3}"
   }
 }

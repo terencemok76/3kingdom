@@ -709,19 +709,22 @@ public partial class MapController : Node2D
     }
 
     private Color GetCityFillColor(CityData city)
+        => GetFactionColor(_world, city.OwnerFactionId);
+
+    internal static Color GetFactionColor(WorldState? world, int factionId)
     {
-        if (_world == null || city.OwnerFactionId <= 0)
+        if (world == null || factionId <= 0)
         {
             return new Color("6d6d6d");
         }
 
-        var faction = _world.GetFaction(city.OwnerFactionId);
+        var faction = world.GetFaction(factionId);
         if (faction != null && !string.IsNullOrWhiteSpace(faction.MapColorHex))
         {
             return new Color(faction.MapColorHex);
         }
 
-        var paletteIndex = Mathf.PosMod(city.OwnerFactionId - 1, FallbackFactionColorPalette.Length);
+        var paletteIndex = Mathf.PosMod(factionId - 1, FallbackFactionColorPalette.Length);
         return new Color(FallbackFactionColorPalette[paletteIndex]);
     }
 
