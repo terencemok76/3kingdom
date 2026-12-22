@@ -295,6 +295,20 @@
 								  "zhHant":  "武將配兵",
 								  "en":  "Officer Deployments"
 							  },
+	"fmt.sortie_zero": {
+		"zhHant": "零糧出征 · 預估每日需糧 {0:N0}，缺糧可能引發逃兵。\n行動力回復上限 {1}，連續兩日結算無糧後降至 {2}。",
+		"en": "No food · Est. {0:N0}/day. Shortages risk desertion.\nEnergy recovery cap {1}, dropping to {2} after two consecutive days ending without food."
+	},
+	"fmt.sortie_short": {
+		"zhHant": "出征糧 {0:N0} · 預估每日需糧 {1:N0}，不足一日。糧盡後行動力回復上限降至 {2}，缺糧可能引發逃兵。",
+		"en": "Food {0:N0} · Est. {1:N0}/day. Less than one day. Running out caps energy recovery at {2} and risks desertion."
+	},
+	"fmt.sortie_days": {
+		"zhHant": "出征糧 {0:N0} · 預估每日需糧 {1:N0} · 可供 {2:N0} 個完整戰鬥日",
+		"en": "Food {0:N0} · Est. {1:N0}/day · {2:N0} full battle days"
+	},
+	"ui.sortie_adjust": { "zhHant": "返回調整兵糧", "en": "Adjust food" },
+	"ui.sortie_proceed": { "zhHant": "仍要零糧出征", "en": "Depart without food" },
 	"ui.attack_food":  {
 						   "zhHant":  "出征糧",
 						   "en":  "Food To Carry"

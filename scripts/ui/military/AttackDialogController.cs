@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
+using ThreeKingdom.Battle;
 using ThreeKingdom.Core;
 using ThreeKingdom.Data;
 using ThreeKingdom.Map;
@@ -45,6 +46,11 @@ internal sealed partial class AttackDialogController : FloatingOverlayController
     private Label? _defenseResponseEstimate;
     private SpinBox? _goldSpinBox;
     private SpinBox? _foodSpinBox;
+    private Label _foodForecast = null!;
+    private HBoxContainer _foodDecision = null!;
+    private HBoxContainer _confirmRow = null!;
+    private Button _adjustFood = null!;
+    private Button _proceedWithoutFood = null!;
     private Tree? _officerList;
     private VBoxContainer? _deploymentList;
     private Label? _deploymentSummaryLabel;
@@ -273,6 +279,7 @@ internal sealed partial class AttackDialogController : FloatingOverlayController
 
     public void ResetState()
     {
+        if (_foodDecision != null) SetFoodDecision(false);
         _pendingDefenseCommand = null;
         _warningAcknowledgedTargetCityId = -1;
         _dialogContextCity = null;
@@ -312,6 +319,20 @@ internal sealed partial class AttackDialogController : FloatingOverlayController
         _defenseResponseEstimate = body.GetNodeOrNull<Label>("DefenseResponseEstimate");
         _goldSpinBox = body.GetNodeOrNull<SpinBox>("GoldRow/GoldSpinBox");
         _foodSpinBox = body.GetNodeOrNull<SpinBox>("FoodRow/FoodSpinBox");
+        _foodForecast = root.GetNode<Label>("FoodForecast");
+        _foodDecision = root.GetNode<HBoxContainer>("FoodDecision");
+        _confirmRow = root.GetNode<HBoxContainer>("ConfirmRow");
+        _adjustFood = _foodDecision.GetNode<Button>("Adjust");
+        _proceedWithoutFood = _foodDecision.GetNode<Button>("Proceed");
+        _context.ApplyCommandButtonTheme(_adjustFood);
+        _context.ApplyCommandButtonTheme(_proceedWithoutFood);
+        _adjustFood.Pressed += AdjustFood;
+        _proceedWithoutFood.Pressed += () => OnConfirmPressed(true);
+        if (_foodSpinBox != null)
+        {
+            _foodSpinBox.UpdateOnTextChanged = true;
+            _foodSpinBox.ValueChanged += _ => RefreshFoodForecast();
+        }
         _officerList = body.GetNodeOrNull<Tree>("OfficerTable");
         _deploymentList = body.GetNodeOrNull<VBoxContainer>("DeploymentScroll/DeploymentList");
         _deploymentSummaryLabel = body.GetNodeOrNull<Label>("DeploymentSummaryLabel");
@@ -358,7 +379,7 @@ internal sealed partial class AttackDialogController : FloatingOverlayController
 
         if (!_confirmButtonSignalsConnected && _confirmButton != null)
         {
-            _confirmButton.Pressed += OnConfirmPressed;
+            _confirmButton.Pressed += () => OnConfirmPressed(false);
             _confirmButtonSignalsConnected = true;
         }
         if (_defenseSupportAddButton != null)
@@ -399,6 +420,11 @@ internal sealed partial class AttackDialogController : FloatingOverlayController
 
     protected override void OnOverlayCloseRequested()
     {
+        if (_foodDecision.Visible)
+        {
+            AdjustFood();
+            return;
+        }
         if (_dialogMode == DialogMode.Defense)
         {
             ShowOverlay();
@@ -573,6 +599,7 @@ internal sealed partial class AttackDialogController : FloatingOverlayController
 
     private void UpdateDeploymentSummary()
     {
+        RefreshFoodForecast();
         var dialogCity = GetDialogCityContext();
         if (_deploymentSummaryLabel == null || dialogCity == null || _context.Localization == null)
         {
@@ -619,8 +646,46 @@ internal sealed partial class AttackDialogController : FloatingOverlayController
         }
     }
 
-    private void OnConfirmPressed()
+    private void SetFoodDecision(bool deciding)
     {
+        _foodDecision.Visible = deciding;
+        _confirmRow.Visible = !deciding;
+    }
+
+    private void AdjustFood()
+    {
+        SetFoodDecision(false);
+        if (_foodSpinBox == null) return;
+        var edit = _foodSpinBox.GetLineEdit();
+        edit.GrabFocus();
+        edit.SelectAll();
+        OverlayContentRoot?.GetNode<ScrollContainer>("BodyScroll").EnsureControlVisible(_foodSpinBox);
+    }
+
+    private void RefreshFoodForecast()
+    {
+        if (_foodForecast == null) return;
+        SetFoodDecision(false);
+        _foodForecast.Visible = false;
+        var text = _context.Localization;
+        if (text == null || _dialogMode != DialogMode.Attack || IsReinforcementTarget()) return;
+        int daily = BattleSupplySystem.DailyFood(_draft.TotalTroops + _draft.Support.EngineerTeamCount);
+        if (daily == 0) return;
+        int food = (int)(_foodSpinBox?.Value ?? 0);
+        int cap = BattleSupplySystem.EnergyCap(0, 1);
+        _foodForecast.Text = food == 0
+            ? text.Format("fmt.sortie_zero", daily, cap, BattleSupplySystem.EnergyCap(0, 2))
+            : food < daily ? text.Format("fmt.sortie_short", food, daily, cap)
+            : text.Format("fmt.sortie_days", food, daily, food / daily);
+        _foodForecast.AddThemeColorOverride("font_color", new Color(food == 0 ? "ff9584" : food < daily ? "ffda76" : "bde6bf"));
+        _foodForecast.Visible = true;
+        _adjustFood.Text = text.T("ui.sortie_adjust");
+        _proceedWithoutFood.Text = text.T("ui.sortie_proceed");
+    }
+
+    private void OnConfirmPressed(bool acceptZeroFood = false)
+    {
+        SetFoodDecision(false);
         // A button press can arrive before a SpinBox applies its edited text.
         // Commit it before taking the deployment snapshot or reading supplies.
         _goldSpinBox?.Apply();
@@ -675,7 +740,7 @@ internal sealed partial class AttackDialogController : FloatingOverlayController
             return;
         }
 
-        ConfirmAttack(attackDeployments, battleSupport, allocation);
+        ConfirmAttack(attackDeployments, battleSupport, allocation, acceptZeroFood);
     }
 
     private void ConfirmDefense(List<AttackOfficerDeploymentData> deployments, BattleSupportDeploymentData support)
@@ -695,7 +760,7 @@ internal sealed partial class AttackDialogController : FloatingOverlayController
         _context.ContinuePendingAttackResolution();
     }
 
-    private void ConfirmAttack(List<AttackOfficerDeploymentData> attackDeployments, BattleSupportDeploymentData battleSupport, TroopAllocationData allocation)
+    private void ConfirmAttack(List<AttackOfficerDeploymentData> attackDeployments, BattleSupportDeploymentData battleSupport, TroopAllocationData allocation, bool acceptZeroFood)
     {
         if (_targetCityOption == null) return;
         var selectedIndex = _targetCityOption.Selected;
@@ -719,11 +784,20 @@ internal sealed partial class AttackDialogController : FloatingOverlayController
             return;
         }
 
+        int food = (int)(_foodSpinBox?.Value ?? 0);
+        if (!acceptZeroFood && food == 0 && !IsReinforcementTarget())
+        {
+            SetWarning(string.Empty);
+            RefreshFoodForecast();
+            SetFoodDecision(true);
+            return;
+        }
+
         var result = _context.ExecuteAttackCommand(
             targetCityId,
             allocation.Total,
             _goldSpinBox != null ? (int)_goldSpinBox.Value : 0,
-            _foodSpinBox != null ? (int)_foodSpinBox.Value : 0,
+            food,
             attackDeployments,
             battleSupport,
             attackDeployments.Select(item => item.OfficerId).Distinct().ToList(),

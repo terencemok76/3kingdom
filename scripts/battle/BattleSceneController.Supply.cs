@@ -146,7 +146,7 @@ public partial class BattleSceneController
 
     private static int CalculateDailyFoodNeed(int activeTroops)
     {
-        return CalculateScaledResourceNeed(activeTroops, DailyFoodPer100ActiveTroops);
+        return BattleSupplySystem.DailyFood(activeTroops);
     }
 
     private static int CalculateDailyGoldNeed(int activeTroops)
@@ -315,17 +315,7 @@ public partial class BattleSceneController
 
     private int GetTeamEnergyCap(string teamName)
     {
-        if (GetTeamFood(teamName) > 0)
-        {
-            return DefaultUnitEnergy;
-        }
-
-        return Math.Max(1, GetTeamZeroFoodDays(teamName)) switch
-        {
-            1 => FirstZeroFoodEnergyCap,
-            2 => SecondZeroFoodEnergyCap,
-            _ => SustainedZeroFoodEnergyCap
-        };
+        return BattleSupplySystem.EnergyCap(GetTeamFood(teamName), GetTeamZeroFoodDays(teamName));
     }
 
     private int GetTeamActiveTroops(string teamName)

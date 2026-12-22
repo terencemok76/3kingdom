@@ -108,7 +108,10 @@ public partial class BattleSceneController
                     : canCommandSelectedUnit
                         ? BattleText("ui.battle.ready", "Ready")
                         : BattleFormat("ui.battle.not_acting_side", "Not Acting Side ({0})", FormatTeamName(GetCurrentTurnSideName()))));
-                infoLines.Add(BattleFormat("ui.battle.menu_energy", "Energy: {0}/{1}", _selectedUnit.Energy, GetTeamEnergyCap(_selectedUnit.TeamName)));
+                var recoveryCap = GetTeamEnergyCap(_selectedUnit.TeamName);
+                infoLines.Add(recoveryCap < DefaultUnitEnergy
+                    ? BattleFormat("ui.battle.menu_energy_rationed", "Energy {0} · Recovery cap {1}", _selectedUnit.Energy, recoveryCap)
+                    : BattleFormat("ui.battle.menu_energy", "Energy: {0}/{1}", _selectedUnit.Energy, recoveryCap));
                 infoLines.Add(BattleFormat("ui.battle.menu_move_range", "Move Range: {0}/{1}", _selectedUnit.RemainingMoveRange, GetTeamMoveRangeCap(_selectedUnit)));
                 if (_selectedUnit.Category != CategorySiegeEngine)
                 {

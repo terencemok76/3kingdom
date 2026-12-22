@@ -17,6 +17,18 @@ internal readonly record struct BattlePeriodSupplyResult(
 
 internal static class BattleSupplySystem
 {
+    internal static int EnergyCap(int food, int zeroFoodDays) => food > 0
+        ? DefaultUnitEnergy
+        : zeroFoodDays switch
+        {
+            <= 1 => FirstZeroFoodEnergyCap,
+            2 => SecondZeroFoodEnergyCap,
+            _ => SustainedZeroFoodEnergyCap
+        };
+
+    internal static int DailyFood(int activeTroops) =>
+        CalculateScaledResourceNeed(activeTroops, DailyFoodPer100ActiveTroops);
+
     internal static BattlePeriodSupplyResult ResolvePeriodUpkeep(
         int gold,
         int food,
@@ -24,7 +36,7 @@ internal static class BattleSupplySystem
         int goldRemainder,
         int foodRemainder)
     {
-        var dailyFoodNeed = CalculateScaledResourceNeed(activeTroops, DailyFoodPer100ActiveTroops);
+        var dailyFoodNeed = DailyFood(activeTroops);
         var dailyGoldNeed = CalculateScaledResourceNeed(activeTroops, DailyGoldPer100ActiveTroops);
         var foodNumerator = dailyFoodNeed + Mathf.Clamp(foodRemainder, 0, BattleTimePeriodsPerDay - 1);
         var goldNumerator = dailyGoldNeed + Mathf.Clamp(goldRemainder, 0, BattleTimePeriodsPerDay - 1);

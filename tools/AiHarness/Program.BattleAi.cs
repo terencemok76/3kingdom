@@ -110,6 +110,11 @@ internal static partial class Program
 
     private static void RunBattlePeriodSupplyTest()
     {
+        Assert(BattleSupplySystem.DailyFood(0) == 0 && BattleSupplySystem.DailyFood(1200) == 60 &&
+            BattleSupplySystem.DailyFood(1201) == 61, "Sortie daily forecast", "empty, full and partial hundreds");
+        Assert(BattleSupplySystem.EnergyCap(0, 0) == 7 && BattleSupplySystem.EnergyCap(0, 1) == 7 &&
+            BattleSupplySystem.EnergyCap(0, 2) == 5 && BattleSupplySystem.EnergyCap(0, 3) == 5 &&
+            BattleSupplySystem.EnergyCap(1, 3) == 10, "Sortie energy recovery", "zero food, prolonged shortage and resupply");
         const int activeTroops = 4200;
         var gold = 1000;
         var food = 1000;

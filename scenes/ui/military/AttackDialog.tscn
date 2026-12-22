@@ -372,6 +372,26 @@ layout_mode = 2
 text = "Deployment Summary"
 autowrap_mode = 3
 
+[node name="FoodForecast" type="Label" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot"]
+visible = false
+layout_mode = 2
+autowrap_mode = 3
+
+[node name="FoodDecision" type="HBoxContainer" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot"]
+visible = false
+layout_mode = 2
+custom_minimum_size = Vector2(0, 46)
+alignment = 1
+theme_override_constants/separation = 10
+
+[node name="Proceed" type="Button" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot/FoodDecision"]
+layout_mode = 2
+focus_mode = 0
+
+[node name="Adjust" type="Button" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot/FoodDecision"]
+layout_mode = 2
+focus_mode = 0
+
 [node name="ConfirmRow" type="HBoxContainer" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot"]
 custom_minimum_size = Vector2(0, 46)
 layout_mode = 2
