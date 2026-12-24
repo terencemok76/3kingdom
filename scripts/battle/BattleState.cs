@@ -70,7 +70,8 @@ internal enum BattleCommandMode
     ChargeSelect,
     HireOfficerSelect,
     AllyCooperationTargetSelect,
-    AllyCooperationProtectSelect
+    AllyCooperationProtectSelect,
+    UnionSelect
 }
 
 internal enum BattleStrategyAction

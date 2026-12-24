@@ -162,6 +162,9 @@ public partial class BattleSceneController
         return updatedUnit;
     }
 
+    private static float LowMoraleMessChance(int morale) =>
+        Mathf.Clamp(45.0f + (MessMoraleThreshold - morale) * 3.0f, 45.0f, 75.0f);
+
     private bool TryApplyLowMoraleMessAtTurnStart(BattleGridKey grid, BattleOccupantInfo unit)
     {
         if (IsMessed(unit) ||
@@ -179,7 +182,7 @@ public partial class BattleSceneController
             return false;
         }
 
-        var chance = Mathf.Clamp(45.0f + (MessMoraleThreshold - morale) * 3.0f, 45.0f, 75.0f);
+        var chance = LowMoraleMessChance(morale);
         if (GD.Randf() * 100.0f > chance)
         {
             return false;
@@ -261,6 +264,7 @@ public partial class BattleSceneController
         if (unit.Marker != null)
         {
             _actedByMarkerThisRound.Add(unit.Marker);
+            _patrolDirty = true;
         }
     }
 
@@ -282,7 +286,7 @@ public partial class BattleSceneController
                 return occupant;
             }
 
-            return occupant with
+            var refreshed = occupant with
             {
                 Energy = energyCap,
                 HasAttackedThisTurn = false,
@@ -291,6 +295,8 @@ public partial class BattleSceneController
                 GuardCounterAvailable = false,
                 GuardDamageReductionCount = 0
             };
+            UpdateMarkerStatusIndicator(refreshed);
+            return refreshed;
         });
 
         if (energyCap < DefaultUnitEnergy)
@@ -363,6 +369,7 @@ public partial class BattleSceneController
 
     private void OnEndTurnButtonPressed()
     {
+        if (_turnReview != null || BattleOverlayOpen()) return;
         if (_isBattleFinished || IsTurnBannerInputLocked() || _isResolvingAlliedAiTurn || _isResolvingCampaignAiTurn)
         {
             return;
@@ -375,6 +382,16 @@ public partial class BattleSceneController
             return;
         }
 
+        if (IsManualBattleTurn() && IdleUnits() is { Count: > 0 } idle)
+        {
+            ShowTurnReview(idle);
+            return;
+        }
+        FinishBattleSide();
+    }
+
+    private void FinishBattleSide()
+    {
         if (HasPendingAlliedAiActions())
         {
             ResolveAutomaticAiTurnThenEndTurn(alliedOnly: true);
@@ -502,6 +519,7 @@ public partial class BattleSceneController
         _supplyUsedByMarkerThisTurn.Clear();
         _chargeUsedByMarkerThisTurn.Clear();
         _actedByMarkerThisRound.Clear();
+        _orderedThisTurn.Clear();
         if (_activeCampaign != null && _isFieldAiRoundStarted) RestoreCampaignAiControlledSides();
         _isFieldAiRoundStarted = false;
 
@@ -637,6 +655,7 @@ public partial class BattleSceneController
         {
             BattleCommandMode.MoveSelect => BattleText("ui.battle.command_move_select", "Select Move Target"),
             BattleCommandMode.AttackSelect => BattleText("ui.battle.command_attack_select", "Select Attack Target"),
+            BattleCommandMode.UnionSelect => BattleText("ui.battle.union_attack", "Union Attack"),
             BattleCommandMode.WorkSelect => BattleText("ui.battle.command_work_select", "Select Work Target"),
             BattleCommandMode.StrategySelect => BattleText("ui.battle.command_strategy_select", "Strategy Pending"),
             BattleCommandMode.DuelSelect => BattleText("ui.battle.command_duel_select", "Select Duel Target"),

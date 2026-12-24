@@ -28,6 +28,7 @@ public partial class BattleSceneController
 
         var wasFinished = _isBattleFinished;
         _isBattleFinished = true;
+        CloseTurnReview();
         if (_drillAction != null) _drillAction.Visible = false;
         if (_aiRoundStatusLabel != null) _aiRoundStatusLabel.Text = string.Empty;
         HideCommandMenu();

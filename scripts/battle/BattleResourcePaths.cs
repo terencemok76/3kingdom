@@ -3,7 +3,6 @@ namespace ThreeKingdom.Battle;
 internal static class BattleResourcePaths
 {
     internal const string OfficerSpeechCatalogPath = "res://data/battle/officer_speeches.json";
-    internal const string CatapultStoneTexturePath = "res://assets/battle/object/catapult_stone.png";
     internal const string NorthEastScenePath = "res://scenes/battle/BattleScene.tscn";
     internal const string NorthWestScenePath = "res://scenes/battle/BattleSceneNorthWest.tscn";
     internal const string NorthEastSiegeScenarioPath = "res://data/scenarios/battle/siege_ne.tres";

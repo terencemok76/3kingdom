@@ -347,21 +347,14 @@ public partial class BattleSceneController
         ApplyTargetHurtAnimation(attackerGrid, targetGrid, attacker);
     }
 
-    private async void PlayAttackProjectileAfterDelay(double delaySeconds, BattleGridKey sourceGrid, BattleGridKey targetGrid, BattleOccupantInfo attacker)
+    private async void PlayArrowAfterDelay(double delaySeconds, BattleGridKey sourceGrid, BattleGridKey targetGrid)
     {
         if (delaySeconds > 0.0)
         {
             await ToSignal(GetTree().CreateTimer(delaySeconds), SceneTreeTimer.SignalName.Timeout);
         }
 
-        if (IsArrowProjectileAttacker(attacker))
-        {
-            PlayArrowProjectileEffect(sourceGrid, targetGrid);
-        }
-        else if (attacker.Category == CategorySiegeEngine && attacker.TroopType == TroopCatapult)
-        {
-            PlayCatapultProjectileEffect(sourceGrid, targetGrid);
-        }
+        PlayArrowProjectileEffect(sourceGrid, targetGrid);
     }
 
     private async void ResolveProjectileAttackImpactAfterDelay(
@@ -1135,7 +1128,7 @@ public partial class BattleSceneController
     private void SetTurnBannerActionLocked(bool locked)
     {
         _isTurnBannerActionLocked = locked;
-        if (IsStandaloneBattleAiTest) ConfigureFieldAiTestControls();
+        if (IsStandaloneBattleAiTest || IsManualBattleTurn()) ConfigureFieldAiTestControls();
         if (_turnInputBlocker == null)
         {
             return;
@@ -1407,65 +1400,22 @@ public partial class BattleSceneController
         return PourOilEffectDurationSeconds;
     }
 
-    private double PlayCatapultProjectileEffect(BattleGridKey sourceGrid, BattleGridKey targetGrid)
+    private double PlayCatapultProjectileEffect(BattleGridKey sourceGrid, BattleGridKey targetGrid, double windup)
     {
-        if (_battleDepthLayer == null)
-        {
-            return 0.0;
-        }
+        if (_battleDepthLayer == null) return 0.0;
 
-        var sourcePosition = GetMarkerPosition(sourceGrid) + new Vector2(0.0f, -20.0f);
-        var targetPosition = GetMarkerPosition(targetGrid) + new Vector2(0.0f, -18.0f);
-        var arcPeakPosition = sourcePosition.Lerp(targetPosition, 0.5f) + new Vector2(0.0f, -84.0f);
-        _catapultStoneTexture ??= GD.Load<Texture2D>(CatapultStoneTexturePath);
-        if (_catapultStoneTexture == null)
-        {
-            return 0.0;
-        }
-
-        var projectile = new Sprite2D
-        {
-            Texture = _catapultStoneTexture,
-            Position = sourcePosition,
-            Rotation = 0.25f,
-            Scale = new Vector2(0.68f, 1.18f),
-            ZIndex = 520
-        };
-        _battleDepthLayer.AddChild(projectile);
-
-        var projectileMovementTween = projectile.CreateTween();
-        projectileMovementTween.TweenProperty(projectile, "position", arcPeakPosition, CatapultProjectileEffectDurationSeconds * 0.5);
-        projectileMovementTween.TweenProperty(projectile, "position", targetPosition, CatapultProjectileEffectDurationSeconds * 0.5);
-        projectileMovementTween.TweenCallback(Callable.From(() => projectile.QueueFree()));
-
-        var projectileRotationTween = projectile.CreateTween();
-        projectileRotationTween.SetParallel(true);
-        projectileRotationTween.TweenProperty(projectile, "rotation", projectile.Rotation + 8.0f, CatapultProjectileEffectDurationSeconds);
-        projectileRotationTween.TweenProperty(projectile, "scale", new Vector2(0.92f, 1.48f), CatapultProjectileEffectDurationSeconds);
-
-        var impact = new ColorRect
-        {
-            Color = new Color(1.0f, 0.76f, 0.30f, 1.0f),
-            Modulate = new Color(1.0f, 1.0f, 1.0f, 0.0f),
-            Position = targetPosition - new Vector2(32.0f, 5.0f),
-            Size = new Vector2(64.0f, 10.0f),
-            PivotOffset = new Vector2(32.0f, 5.0f),
-            Rotation = 0.18f,
-            ZIndex = 519,
-            MouseFilter = Control.MouseFilterEnum.Ignore
-        };
-        _battleDepthLayer.AddChild(impact);
-
-        var impactTween = impact.CreateTween();
-        impactTween.TweenInterval(CatapultProjectileEffectDurationSeconds * 0.78);
-        impactTween.SetParallel(true);
-        impactTween.TweenProperty(impact, "modulate:a", 1.0f, 0.06);
-        impactTween.TweenProperty(impact, "scale", new Vector2(1.6f, 1.6f), 0.16);
-        impactTween.SetParallel(false);
-        impactTween.TweenProperty(impact, "modulate:a", 0.0f, 0.16);
-        impactTween.TweenCallback(Callable.From(() => impact.QueueFree()));
-
-        return CatapultProjectileEffectDurationSeconds;
+        // The fifth frame is the first empty sling in all four attack sheets.
+        var direction = GetInfantryDirection(sourceGrid.Grid, targetGrid.Grid);
+        var east = direction is BattleSpriteDirection.SouthEast or BattleSpriteDirection.NorthEast;
+        var north = direction is BattleSpriteDirection.NorthEast or BattleSpriteDirection.NorthWest;
+        var release = GetMarkerPosition(sourceGrid) + new Vector2(east ? -18 : 18, north ? -55 : -69);
+        var hit = GetMarkerPosition(targetGrid) + Vector2.Up * 18;
+        var duration = windup + CatapultProjectileEffectDurationSeconds;
+        var shot = new CatapultShot { ZIndex = 520 };
+        shot.Setup(release, hit, GetHighlightPosition(sourceGrid), GetHighlightPosition(targetGrid),
+            Math.Min(windup, 4.0 / 8.5), duration);
+        _battleDepthLayer.AddChild(shot);
+        return duration;
     }
 
     private double PlayArrowProjectileEffect(BattleGridKey sourceGrid, BattleGridKey targetGrid)

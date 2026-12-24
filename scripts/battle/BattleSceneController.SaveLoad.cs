@@ -415,6 +415,8 @@ public partial class BattleSceneController
                     continue;
                 }
 
+                if (HasUnitActed(occupant) || _orderedThisTurn.Contains(occupant.Marker))
+                    saveData.OrderedUnitIds.Add(occupantSave.UnitId);
                 if (_strategyUsedByMarkerThisTurn.Contains(occupant.Marker))
                 {
                     saveData.StrategyUsedUnitIds.Add(occupantSave.UnitId);
@@ -545,6 +547,9 @@ public partial class BattleSceneController
 
     private void ResetBattleRuntimeStateForLoad()
     {
+        CloseTurnReview();
+        _actedByMarkerThisRound.Clear();
+        _orderedThisTurn.Clear();
         HideCommandMenu();
         _isBattleFinished = false;
         _attackerOutpostVictorySecured = false;
@@ -808,6 +813,9 @@ public partial class BattleSceneController
 
     private void RestoreBattleTurnUsage(BattleSaveData saveData, Dictionary<string, BattlePieceMarker> markersByUnitId)
     {
+        foreach (var id in saveData.OrderedUnitIds ?? new List<string>())
+            if (markersByUnitId.TryGetValue(id, out var ordered)) _orderedThisTurn.Add(ordered);
+
         foreach (var unitId in saveData.StrategyUsedUnitIds ?? new List<string>())
         {
             if (markersByUnitId.TryGetValue(unitId, out var marker))
@@ -914,6 +922,7 @@ public partial class BattleSceneController
         public List<BattleCellSaveData> Cells { get; set; } = new();
         public List<BattleOccupantSaveData> Occupants { get; set; } = new();
         public List<string> StrategyUsedUnitIds { get; set; } = new();
+        public List<string> OrderedUnitIds { get; set; } = new();
         public List<string> SupplyUsedUnitIds { get; set; } = new();
         public List<string> ChargeUsedUnitIds { get; set; } = new();
         public List<BattleWallTopAmmoSaveData> WallTopAmmo { get; set; } = new();

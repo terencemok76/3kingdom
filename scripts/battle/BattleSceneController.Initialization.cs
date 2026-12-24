@@ -165,7 +165,7 @@ public partial class BattleSceneController
 
         if (_unionAttackButton != null)
         {
-            _unionAttackButton.Pressed += OnUnionAttackButtonPressed;
+            _unionAttackButton.Pressed += BeginUnionPreview;
         }
 
         if (_guardButton != null)

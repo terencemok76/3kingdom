@@ -150,6 +150,27 @@ public partial class BattleHighlightRenderer : Node2D
                 DrawDiamond(54.0f, 27.0f, new Color(1.0f, 0.93f, 0.45f, 0.22f), new Color(1.0f, 0.98f, 0.72f, 0.95f), 3.0f);
                 break;
         }
+        if (_visualKind is BattleHighlightVisualKind.MoveCanAttack or BattleHighlightVisualKind.WallTopMoveCanAttack)
+            DrawMoveMark(true);
+        else if (_visualKind is BattleHighlightVisualKind.MoveCannotAttack or BattleHighlightVisualKind.WallTopMoveCannotAttack)
+            DrawMoveMark(false);
+    }
+
+    private void DrawMoveMark(bool enough)
+    {
+        var center = new Vector2(0, 9);
+        var ink = new Color("171511");
+        if (enough)
+        {
+            DrawArc(center, 5, 0, Mathf.Tau, 20, ink, 5, true);
+            DrawArc(center, 5, 0, Mathf.Tau, 20, new Color("afffc4"), 2.5f, true);
+        }
+        else
+        {
+            var half = new Vector2(7, 0);
+            DrawLine(center - half, center + half, ink, 6, true);
+            DrawLine(center - half, center + half, new Color("fff095"), 3, true);
+        }
     }
 
     private void DrawDiamond(float halfWidth, float halfHeight, Color fillColor, Color borderColor, float borderWidth)

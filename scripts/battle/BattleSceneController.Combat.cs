@@ -53,15 +53,7 @@ public partial class BattleSceneController
 
         var isWeakCloseAttack = CanUseAmmoDepletedWeakAttack(_selectedUnit);
         var isHiddenAmbush = IsHiddenAmbushAttack(_selectedUnitGrid.Value, _selectedUnit);
-        var attackDamage = isClosedGateTarget
-            ? GetStructureAttackDamage(_selectedUnit)
-            : target == null
-                ? GetAttackDamage(_selectedUnit)
-                : GetAttackDamageAgainst(_selectedUnit, target);
-        if (isHiddenAmbush)
-        {
-            attackDamage = Mathf.Max(1, Mathf.RoundToInt(attackDamage * HiddenAmbushDamageMultiplier));
-        }
+        var attackDamage = NormalHitDamage(_selectedUnit, target, isHiddenAmbush, isClosedGateTarget);
         var attackingUnit = _selectedUnit with
         {
             FacingDirection = attackDirection,
@@ -126,9 +118,12 @@ public partial class BattleSceneController
         {
             PlayTargetHurtAnimationAfterDelay(targetHurtDelaySeconds, _selectedUnitGrid.Value, targetGrid, attackingUnit);
         }
-        if (projectileDuration > 0.0)
+        if (isProjectileAttack)
         {
-            PlayAttackProjectileAfterDelay(attackAnimationDuration, _selectedUnitGrid.Value, targetGrid, attackingUnit);
+            if (IsArrowProjectileAttacker(attackingUnit))
+                PlayArrowAfterDelay(attackAnimationDuration, _selectedUnitGrid.Value, targetGrid);
+            else
+                PlayCatapultProjectileEffect(_selectedUnitGrid.Value, targetGrid, attackAnimationDuration);
         }
 
         var effectDelaySeconds = attackAnimationDuration + Math.Max(hurtAnimationDuration, projectileDuration);
@@ -215,9 +210,26 @@ public partial class BattleSceneController
         }
     }
 
+    private int NormalHitDamage(BattleOccupantInfo attacker, BattleOccupantInfo? target, bool ambush, bool gate = false)
+    {
+        var damage = gate ? GetStructureAttackDamage(attacker)
+            : target == null ? GetAttackDamage(attacker) : GetAttackDamageAgainst(attacker, target);
+        return ambush ? Mathf.Max(1, Mathf.RoundToInt(damage * HiddenAmbushDamageMultiplier)) : damage;
+    }
+
+    private static bool CanGuardCounter(BattleOccupantInfo defender, BattleOccupantInfo attacker) =>
+        defender.IsGuarding && defender.GuardCounterAvailable && IsMeleeAttack(attacker) && defender.HitPoints > 0;
+
+    private int CounterDamage(BattleOccupantInfo defender, BattleOccupantInfo attacker, bool charge)
+    {
+        var damage = GetAttackDamageAgainst(defender, attacker);
+        if (!charge) damage = Mathf.Max(1, Mathf.RoundToInt(damage * GuardCounterAttackRatio));
+        return CapUnitCasualties(attacker, damage, charge ? ChargeCasualtyCapRatio : NormalAttackCasualtyCapRatio);
+    }
+
     private void TryExecuteGuardCounterAttack(BattleOccupantInfo defender, BattleGridKey defenderGrid, BattleOccupantInfo attacker, BattleGridKey? attackerGrid)
     {
-        if (attackerGrid == null || !defender.IsGuarding || !defender.GuardCounterAvailable || !IsMeleeAttack(attacker) || defender.HitPoints <= 0)
+        if (attackerGrid == null || !CanGuardCounter(defender, attacker))
         {
             return;
         }
@@ -235,8 +247,7 @@ public partial class BattleSceneController
             return;
         }
 
-        var counterDamage = Mathf.Max(1, Mathf.RoundToInt(GetAttackDamageAgainst(defenderAfterCounter, currentAttacker) * GuardCounterAttackRatio));
-        counterDamage = CapUnitCasualties(currentAttacker, counterDamage, NormalAttackCasualtyCapRatio);
+        var counterDamage = CounterDamage(defenderAfterCounter, currentAttacker, charge: false);
         var counterResult = ApplyUnitCasualties(attackerGrid.Value, currentAttacker, counterDamage, NormalDamageKilledRatio);
         ShowDamagePopup(attackerGrid.Value, counterResult.ActualDamage);
         AppendBattleLog(defenderAfterCounter, "Counter", $"{FormatLogUnit(defenderAfterCounter)} counterattacks {FormatLogUnit(currentAttacker)} for {counterResult.ActualDamage:N0}.{FormatTroopTypeAdvantageLog(defenderAfterCounter, currentAttacker)}");
@@ -390,6 +401,34 @@ public partial class BattleSceneController
         bool ignoresBuildingCover = false,
         bool isGuardReducibleAttack = false)
     {
+        var result = CalculateCasualties(targetGrid, target, damage, killedRatio, out var reduced,
+            ignoresBuildingCover, isGuardReducibleAttack);
+        if (reduced.Before > reduced.After)
+        {
+            AppendBattleLog(target, "Guard", BattleFormat("ui.battle.log_guard_damage_reduction",
+                "{0} guards: damage {1:N0} -> {2:N0} (-{3:N0}).", FormatLogUnit(target),
+                reduced.Before, reduced.After, reduced.Before - reduced.After,
+                GetGuardDamageReductionRatio(target.GuardDamageReductionCount) * 100.0f));
+        }
+        if (ReferenceEquals(result.UpdatedTarget, target)) return result;
+        if (target.Category == CategoryUnit) ApplyTeamTroopLoss(target, result.ActualDamage);
+        UpdateMarkerStrengthBar(result.UpdatedTarget);
+        ReplaceOccupantAtGrid(targetGrid, target, result.UpdatedTarget);
+        if (_selectedUnit == target) _selectedUnit = result.UpdatedTarget;
+        return result;
+    }
+
+    // This projection is also used by hover previews. Only ApplyUnitCasualties commits it.
+    private BattleCasualtyResult CalculateCasualties(
+        BattleGridKey targetGrid,
+        BattleOccupantInfo target,
+        int damage,
+        float killedRatio,
+        out (int Before, int After) reduced,
+        bool ignoresBuildingCover = false,
+        bool isGuardReducibleAttack = false)
+    {
+        reduced = default;
         if (target.Category == CategoryUnit && _debugNoLossOfficers.Contains((target.FactionId, target.OfficerName)))
             return new BattleCasualtyResult(target, 0, 0, 0);
 
@@ -404,22 +443,8 @@ public partial class BattleSceneController
             var damageBeforeGuard = damage;
             var guardReductionRatio = GetGuardDamageReductionRatio(target.GuardDamageReductionCount);
             damage = Mathf.Max(1, Mathf.RoundToInt(damage * (1.0f - guardReductionRatio)));
-            var reducedDamage = damageBeforeGuard - damage;
+            reduced = (damageBeforeGuard, damage);
             guardReductionApplied = true;
-            if (reducedDamage > 0)
-            {
-                AppendBattleLog(
-                    target,
-                    "Guard",
-                    BattleFormat(
-                        "ui.battle.log_guard_damage_reduction",
-                        "{0} guards: damage {1:N0} -> {2:N0} (-{3:N0}).",
-                        FormatLogUnit(target),
-                        damageBeforeGuard,
-                        damage,
-                        reducedDamage,
-                        guardReductionRatio * 100.0f));
-            }
         }
 
         var actualDamage = Mathf.Min(target.HitPoints, damage);
@@ -436,13 +461,6 @@ public partial class BattleSceneController
                 HitPoints = remainingHp,
                 GuardDamageReductionCount = target.GuardDamageReductionCount + (guardReductionApplied ? 1 : 0)
             };
-            UpdateMarkerStrengthBar(updatedTarget);
-            ReplaceOccupantAtGrid(targetGrid, target, updatedTarget);
-            if (_selectedUnit == target)
-            {
-                _selectedUnit = updatedTarget;
-            }
-
             return new BattleCasualtyResult(updatedTarget, actualDamage, actualDamage, 0);
         }
 
@@ -450,7 +468,6 @@ public partial class BattleSceneController
         var killedTroops = Mathf.Clamp(Mathf.RoundToInt(activeLoss * killedRatio), 0, activeLoss);
         var woundedTroops = activeLoss - killedTroops;
         var remainingTroops = Mathf.Max(0, target.TroopCount - activeLoss);
-        ApplyTeamTroopLoss(target, activeLoss);
         var updatedUnit = target with
         {
             TroopCount = remainingTroops,
@@ -458,13 +475,6 @@ public partial class BattleSceneController
             WoundedTroops = target.WoundedTroops + woundedTroops,
             GuardDamageReductionCount = target.GuardDamageReductionCount + (guardReductionApplied ? 1 : 0)
         };
-        UpdateMarkerStrengthBar(updatedUnit);
-        ReplaceOccupantAtGrid(targetGrid, target, updatedUnit);
-        if (_selectedUnit == target)
-        {
-            _selectedUnit = updatedUnit;
-        }
-
         return new BattleCasualtyResult(updatedUnit, activeLoss, killedTroops, woundedTroops);
     }
 
@@ -856,7 +866,7 @@ public partial class BattleSceneController
             new[] { GetMarkerPosition(targetGrid), GetMarkerPosition(destinationGrid) });
         if (target.TroopType == TroopSpearman)
         {
-            var counterDamage = CapUnitCasualties(movedCavalry, GetAttackDamageAgainst(target, movedCavalry), ChargeCasualtyCapRatio);
+            var counterDamage = CounterDamage(target, movedCavalry, charge: true);
             var counterResult = ApplyUnitCasualties(destinationGrid, movedCavalry, counterDamage, NormalDamageKilledRatio);
             ShowDamagePopup(destinationGrid, counterResult.ActualDamage);
             AppendBattleLog(
@@ -1085,8 +1095,9 @@ public partial class BattleSceneController
             return false;
         }
 
-        ExecuteDuel(_selectedUnitGrid.Value, _selectedUnit, targetGrid, opponent);
-        MarkUnitActed(_selectedUnit);
+        var challenger = _selectedUnit;
+        ExecuteDuel(_selectedUnitGrid.Value, challenger, targetGrid, opponent);
+        MarkUnitActed(challenger);
         _commandMode = BattleCommandMode.None;
         _selectedStrategyAction = BattleStrategyAction.None;
         _movableGrids.Clear();
@@ -1101,14 +1112,33 @@ public partial class BattleSceneController
         return true;
     }
 
+    private enum DuelOutcome { Refused, Draw, Win, Loss }
+
+    private static (int Challenger, int Opponent) DuelMorale(DuelOutcome outcome) => outcome switch
+    {
+        DuelOutcome.Refused => (2, -5),
+        DuelOutcome.Draw => (3, 3),
+        DuelOutcome.Win => (10, 0),
+        _ => (0, 10)
+    };
+
+    private static DuelOutcome PredictDuel(int challenger, int opponent)
+    {
+        if (!DoesOpponentAcceptDuel(challenger, opponent)) return DuelOutcome.Refused;
+        if (Math.Abs(challenger - opponent) <= 5) return DuelOutcome.Draw;
+        return challenger > opponent ? DuelOutcome.Win : DuelOutcome.Loss;
+    }
+
     private void ExecuteDuel(BattleGridKey challengerGrid, BattleOccupantInfo challenger, BattleGridKey opponentGrid, BattleOccupantInfo opponent)
     {
         var challengerScore = GetDuelBattleScore(challenger);
         var opponentScore = GetDuelBattleScore(opponent);
-        if (!DoesOpponentAcceptDuel(challengerScore, opponentScore))
+        var outcome = PredictDuel(challengerScore, opponentScore);
+        var (own, enemy) = DuelMorale(outcome);
+        if (outcome == DuelOutcome.Refused)
         {
-            UpdateUnitMorale(challengerGrid, challenger, 2, out _);
-            UpdateUnitMorale(opponentGrid, opponent, -5, out _);
+            UpdateUnitMorale(challengerGrid, challenger, own, out _);
+            UpdateUnitMorale(opponentGrid, opponent, enemy, out _);
             AppendBattleLog(
                 challenger,
                 "Duel",
@@ -1117,20 +1147,20 @@ public partial class BattleSceneController
         }
 
         AppendBattleLog(challenger, "Duel", $"{FormatLogUnit(challenger)} duels {FormatLogUnit(opponent)} ({challengerScore} vs {opponentScore})");
-        var scoreDelta = challengerScore - opponentScore;
-        if (Mathf.Abs(scoreDelta) <= 5)
+        if (outcome == DuelOutcome.Draw)
         {
-            UpdateUnitMorale(challengerGrid, challenger, 3, out _);
-            UpdateUnitMorale(opponentGrid, opponent, 3, out _);
+            UpdateUnitMorale(challengerGrid, challenger, own, out _);
+            UpdateUnitMorale(opponentGrid, opponent, enemy, out _);
             AppendBattleLog(challenger, "Duel", $"Draw: {FormatLogUnit(challenger)} and {FormatLogUnit(opponent)} both keep battle team. Morale +3");
             return;
         }
 
-        var winnerGrid = scoreDelta > 0 ? challengerGrid : opponentGrid;
-        var winner = scoreDelta > 0 ? challenger : opponent;
-        var loserGrid = scoreDelta > 0 ? opponentGrid : challengerGrid;
-        var loser = scoreDelta > 0 ? opponent : challenger;
-        UpdateUnitMorale(winnerGrid, winner, 10, out _);
+        var won = outcome == DuelOutcome.Win;
+        var winnerGrid = won ? challengerGrid : opponentGrid;
+        var winner = won ? challenger : opponent;
+        var loserGrid = won ? opponentGrid : challengerGrid;
+        var loser = won ? opponent : challenger;
+        UpdateUnitMorale(winnerGrid, winner, won ? own : enemy, out _);
         AppendBattleLog(winner, "Duel", $"{FormatLogUnit(winner)} wins. {FormatLogUnit(loser)} captured; losing team leaves battle. Winner morale +10");
         ApplyRetreatTroopLoss(loser);
         RemoveOccupant(loserGrid, loser);
@@ -1166,15 +1196,46 @@ public partial class BattleSceneController
     }
 
 
-    private void OnUnionAttackButtonPressed()
+    private void BeginUnionPreview()
     {
-        if (!TryGetBestUnionAttackCandidate(out var candidate) ||
-            _selectedUnit == null ||
-            !_selectedUnitGrid.HasValue)
-        {
-            return;
-        }
+        if (_selectedUnit == null || !IsPlayerControllableCurrentTurnPiece(_selectedUnit) ||
+            !TryGetBestUnionAttackCandidate(out var candidate)) return;
+        CancelCommandAction(clearSelection: false);
+        _commandMode = BattleCommandMode.UnionSelect;
+        _attackableGrids.Add(candidate.TargetGrid);
+        RefreshInfoPanel();
+        RefreshHighlights();
+    }
 
+    private void ConfirmUnionTarget(BattleGridKey? selected)
+    {
+        if (_commandMode != BattleCommandMode.UnionSelect) return;
+        if (selected is { } grid && _attackableGrids.Contains(grid) &&
+            _selectedUnit != null && IsPlayerControllableCurrentTurnPiece(_selectedUnit) &&
+            TryGetBestUnionAttackCandidate(out var candidate) && candidate.TargetGrid == grid)
+            ExecuteUnionAttack(candidate);
+        else
+            CancelCommandAction(clearSelection: true);
+    }
+
+    private bool ProjectUnionParticipant(UnionAttackParticipant participant, BattleGridKey target,
+        BattleGridKey lead, bool ambush, out BattleOccupantInfo updated)
+    {
+        var initiator = participant.Grid == lead;
+        var unit = participant.Occupant;
+        updated = unit with
+        {
+            FacingDirection = GetInfantryDirection(participant.Grid.Grid, target.Grid),
+            Energy = unit.Energy - (initiator ? NormalAttackEnergyCost : UnionAttackSupportEnergyCost),
+            HasAttackedThisTurn = initiator,
+            IsHidden = !(initiator && ambush) && unit.IsHidden
+        };
+        return TrySpendNormalAttackWeaponAmmo(updated, out updated);
+    }
+
+    private void ExecuteUnionAttack(UnionAttackCandidate candidate)
+    {
+        if (_selectedUnit == null || !_selectedUnitGrid.HasValue) return;
         var shouldTemporarilyRevealOccludedUnits =
             IsUnitOccludedByCastleVisual(candidate.TargetGrid) ||
             candidate.Participants.Any(participant => IsUnitOccludedByCastleVisual(participant.Grid));
@@ -1189,19 +1250,9 @@ public partial class BattleSceneController
         var isHiddenAmbush = IsHiddenAmbushAttack(_selectedUnitGrid.Value, _selectedUnit);
         foreach (var participant in candidate.Participants)
         {
-            var attackDirection = GetInfantryDirection(participant.Grid.Grid, candidate.TargetGrid.Grid);
             var isWeakCloseAttack = CanUseAmmoDepletedWeakAttack(participant.Occupant);
-            var isInitiator = participant.Grid == _selectedUnitGrid.Value;
-            var isInitiatorAmbush = isInitiator && isHiddenAmbush;
-            var energyCost = isInitiator ? NormalAttackEnergyCost : UnionAttackSupportEnergyCost;
-            var attackingUnit = participant.Occupant with
-            {
-                FacingDirection = attackDirection,
-                Energy = participant.Occupant.Energy - energyCost,
-                HasAttackedThisTurn = isInitiator,
-                IsHidden = !isInitiatorAmbush && participant.Occupant.IsHidden
-            };
-            if (!TrySpendNormalAttackWeaponAmmo(attackingUnit, out attackingUnit))
+            if (!ProjectUnionParticipant(participant, candidate.TargetGrid, _selectedUnitGrid.Value,
+                    isHiddenAmbush, out var attackingUnit))
             {
                 continue;
             }
@@ -1210,7 +1261,7 @@ public partial class BattleSceneController
             updatedParticipants.Add(new UnionAttackParticipant(participant.Grid, attackingUnit));
             if (!isWeakCloseAttack)
             {
-                maxAttackAnimationDuration = Math.Max(maxAttackAnimationDuration, ApplyAttackAnimation(attackingUnit, attackDirection));
+                maxAttackAnimationDuration = Math.Max(maxAttackAnimationDuration, ApplyAttackAnimation(attackingUnit, attackingUnit.FacingDirection));
             }
             if (participant.Grid == _selectedUnitGrid.Value)
             {

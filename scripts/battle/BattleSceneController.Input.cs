@@ -77,6 +77,15 @@ public partial class BattleSceneController
                 return;
             }
 
+            if (_commandMode == BattleCommandMode.UnionSelect)
+            {
+                ConfirmUnionTarget(_selectedGridKey);
+                RefreshCoordinateLabel();
+                RefreshInfoPanel();
+                RefreshHighlights();
+                return;
+            }
+
             if (_commandMode == BattleCommandMode.AttackSelect)
             {
                 if (!TryExecuteSelectedBattleAction(BattleActionKind.Attack))
@@ -383,7 +392,7 @@ public partial class BattleSceneController
         var activeGrids = _commandMode switch
         {
             BattleCommandMode.MoveSelect => _movableGrids,
-            BattleCommandMode.AttackSelect => _attackableGrids,
+            BattleCommandMode.AttackSelect or BattleCommandMode.UnionSelect => _attackableGrids,
             BattleCommandMode.WorkSelect => _workableGrids,
             BattleCommandMode.StrategySelect => _strategyTargetGrids,
             BattleCommandMode.DuelSelect => _duelTargetGrids,
@@ -458,7 +467,7 @@ public partial class BattleSceneController
 
     private BattleGridKey? ResolvePointerOccludedUnitSilhouetteGridKey(Vector2 localMouse)
     {
-        if (_commandMode is BattleCommandMode.MoveSelect or BattleCommandMode.AttackSelect or BattleCommandMode.StrategySelect or BattleCommandMode.DuelSelect or BattleCommandMode.ChargeSelect or BattleCommandMode.HireOfficerSelect)
+        if (_commandMode is BattleCommandMode.MoveSelect or BattleCommandMode.AttackSelect or BattleCommandMode.UnionSelect or BattleCommandMode.StrategySelect or BattleCommandMode.DuelSelect or BattleCommandMode.ChargeSelect or BattleCommandMode.HireOfficerSelect)
         {
             return null;
         }

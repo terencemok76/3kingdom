@@ -107,7 +107,6 @@ public partial class BattleSceneController : Node2D
     private Tween? _timeOfDayOverlayTween;
     private ColorRect? _weatherOverlay;
     private Tween? _weatherOverlayTween;
-    private Texture2D? _catapultStoneTexture;
     private Node2D? _battleDepthLayer;
     private Node2D? _occludedUnitSilhouetteLayer;
     private Control? _commandMenu;
@@ -686,17 +685,25 @@ public partial class BattleSceneController : Node2D
 
         if (IsMessed(occupant))
         {
-            occupant.Marker.SetupStatusIndicator(BattleText("ui.battle.status_mess_badge", "MESS"), new Color(1.0f, 0.34f, 0.16f, 0.92f));
+            occupant.Marker.SetupStatusIndicator(BattleFormat("ui.battle.unit_confbadge", "MESS {0}", occupant.MessTurns), new Color("ff633d"));
             return;
         }
 
         if (occupant.IsHidden)
-        {
-            occupant.Marker.SetupStatusIndicator("HIDE", new Color(0.16f, 0.72f, 0.38f, 0.92f), drawRing: false);
-            return;
-        }
+            occupant.Marker.SetupStatusIndicator(BattleText("ui.battle.unit_hidebadge", "HIDE"), new Color("5ce097"), drawRing: false);
+        else if (occupant.IsGuarding)
+            occupant.Marker.SetupStatusIndicator(BattleText("ui.battle.unit_guardbadge", "GUARD"), new Color("7ac6ff"), drawRing: false);
+        else if (occupant.Category == CategorySiegeEngine && occupant.HitPoints <= occupant.MaxHitPoints * SiegeEngineCriticalHpRatio)
+            occupant.Marker.SetupStatusIndicator(BattleText("ui.battle.unit_damagebadge", "CRIT"), new Color("ff8864"), drawRing: false);
+        else if (occupant.Category == CategoryUnit && occupant.Morale is <= MessMoraleThreshold)
+            occupant.Marker.SetupStatusIndicator(BattleText("ui.battle.unit_lowbadge", "LOW"), new Color("ffb55b"), drawRing: false);
+        else if (CanUseAmmoDepletedWeakAttack(occupant))
+            occupant.Marker.SetupStatusIndicator(BattleText("ui.battle.unit_emptybadge", "EMPTY"), new Color("ffcf70"), drawRing: false);
+        else if (occupant.HasAttackedThisTurn)
+            occupant.Marker.SetupStatusIndicator(BattleText("ui.battle.unit_spentbadge", "DONE"), new Color("b0bbca"), drawRing: false);
+        else
 
-        occupant.Marker.SetupStatusIndicator(string.Empty, Colors.Transparent);
+            occupant.Marker.SetupStatusIndicator(string.Empty, Colors.Transparent);
     }
 
     private static int? GetInitialMorale(string category, string troopType)
@@ -787,6 +794,7 @@ public partial class BattleSceneController : Node2D
         }
 
         HandleCampaignTeamRemoved(occupant);
+        _patrolDirty = true;
 
         ApplyTeamSiegeUnitDelta(occupant.Category, occupant.TeamName, -1);
         ApplyTeamGeneralDelta(occupant.Category, occupant.TeamName, occupant.OfficerName, -1);

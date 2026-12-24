@@ -97,6 +97,12 @@ public partial class BattleSceneController
             }
         }
         UpdateMarkerStatusIndicator(movedOccupant);
+        // A player may continue issuing commands after moving. Only the reminder is cleared.
+        if (movedOccupant.Marker != null && !IsCurrentTurnManagedByAi())
+        {
+            _orderedThisTurn.Add(movedOccupant.Marker);
+            _patrolDirty = true;
+        }
         RegisterBattleDepthEntry(
             movedOccupant.Marker!,
             destinationGrid,
@@ -1335,6 +1341,7 @@ public partial class BattleSceneController
 
     private void RefreshHighlights()
     {
+        RefreshActionGuide();
         ClearHighlightDepthVisuals();
         if (_battleDepthLayer == null || _groundLayer == null)
         {

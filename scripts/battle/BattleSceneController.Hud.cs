@@ -125,14 +125,92 @@ public partial class BattleSceneController
         portrait.Visible = portrait.Texture != null;
     }
 
+    private Label? _actionGuide;
+
+    private void RefreshActionGuide()
+    {
+        if (_commandMode is not (BattleCommandMode.MoveSelect or BattleCommandMode.AttackSelect or BattleCommandMode.ChargeSelect
+                or BattleCommandMode.UnionSelect or BattleCommandMode.StrategySelect or BattleCommandMode.DuelSelect) ||
+            _selectedUnit == null || _selectedUnitGrid == null)
+        {
+            _actionGuide?.Hide();
+            return;
+        }
+
+        if (_actionGuide == null)
+        {
+            _actionGuide = new Label
+            {
+                Name = "ActionGuide",
+                MouseFilter = Control.MouseFilterEnum.Ignore,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center,
+                AutowrapMode = TextServer.AutowrapMode.WordSmart,
+                GrowVertical = Control.GrowDirection.Begin
+            };
+            GetNode<CanvasLayer>("UiLayer").AddChild(_actionGuide);
+            _actionGuide.SetAnchorsPreset(Control.LayoutPreset.BottomLeft);
+            // Leave the bottom centre free for the wall level switch.
+            _actionGuide.OffsetLeft = 22;
+            _actionGuide.OffsetRight = 586;
+            _actionGuide.OffsetTop = -128;
+            _actionGuide.OffsetBottom = -22;
+            _actionGuide.AddThemeFontSizeOverride("font_size", 21);
+            var panel = new StyleBoxFlat
+            {
+                BgColor = new Color("171511ed"), BorderColor = new Color("af8952"),
+                ContentMarginLeft = 10, ContentMarginRight = 10,
+                ContentMarginTop = 8, ContentMarginBottom = 8
+            };
+            panel.SetBorderWidthAll(2);
+            panel.SetCornerRadiusAll(7);
+            _actionGuide.AddThemeStyleboxOverride("normal", panel);
+        }
+        var risk = false;
+        _actionGuide.Text = _commandMode switch
+        {
+            BattleCommandMode.MoveSelect => BuildMoveGuide(),
+            BattleCommandMode.UnionSelect => BuildUnionGuide(_selectedUnit, _selectedUnitGrid.Value, out risk),
+            BattleCommandMode.DuelSelect => BuildDuelGuide(_selectedUnit, out risk),
+            BattleCommandMode.StrategySelect => BuildStrategyGuide(_selectedUnit),
+            _ => BuildAttackGuide(_selectedUnit, _selectedUnitGrid.Value, out risk)
+        };
+        _actionGuide.OffsetTop = -128;
+        _actionGuide.AddThemeColorOverride("font_color", new Color(risk ? "ffb48c" : "f6e7c5"));
+        _actionGuide.Show();
+    }
+
+    private string BuildMoveGuide()
+    {
+        var legend = BattleFormat("ui.battle.move_legend",
+            "Normal attack ({0} energy)   ○ Green: enough   − Gold: short", NormalAttackEnergyCost);
+        string detail;
+        if (IsWallTransitHover())
+            detail = BattleText("ui.battle.wall_transit", "Allied passage only. Choose an empty tile.");
+        else if (TryGetMovePreview(_hoverGridKey, out var cost, out var energy, out var range))
+            detail = BattleFormat("ui.battle.move_budget",
+                "{0}   Cost {1}   Energy {2} → {3}\nMove range {4} → {5}   |   {6}",
+                FormatGrid(_hoverGridKey, _hoverGrid), cost, _selectedUnit!.Energy, energy,
+                _selectedUnit.RemainingMoveRange, range,
+                energy >= NormalAttackEnergyCost
+                    ? BattleText("ui.battle.move_enough", "○ Enough attack energy")
+                    : BattleFormat("ui.battle.move_short", "− Short by {0} energy", NormalAttackEnergyCost - energy));
+        else
+            detail = BattleText("ui.battle.move_choose", "Hover a highlighted tile to preview the cost.");
+        return legend + "\n" + detail;
+    }
+
     private void RefreshCoordinateLabel()
     {
+        RefreshActionGuide();
         var coordinateLabel = GetNodeOrNull<Label>("UiLayer/TopBar/Margin/TopBarContent/CoordinateLabel");
-        if (coordinateLabel != null)
+        if (coordinateLabel?.Visible == true)
         {
             coordinateLabel.Text = BuildCoordinateText();
         }
     }
+
+    private BattleGridKey? _infoPanelGrid;
 
     private void RefreshInfoPanel()
     {
@@ -145,6 +223,12 @@ public partial class BattleSceneController
         }
 
         infoLabel.Text = BuildInfoText();
+        if (_infoPanelGrid != _selectedGridKey)
+        {
+            _infoPanelGrid = _selectedGridKey;
+            var scroll = GetNodeOrNull<ScrollContainer>("UiLayer/SidePanel/Margin/PanelContent/InfoScroll");
+            if (scroll != null) scroll.ScrollVertical = 0;
+        }
     }
 
     private string BuildCoordinateText()
@@ -246,7 +330,6 @@ public partial class BattleSceneController
         var teamBLabel = GetNodeOrNull<Label>("UiLayer/TopBar/Margin/TopBarContent/TeamBLabel");
         var turnLabel = GetNodeOrNull<Label>("UiLayer/TopBar/TurnCard/TurnLabel");
         var actionLabel = GetNodeOrNull<Label>("UiLayer/TopBar/TurnCard/ActionLabel");
-        var coordinateLabel = GetNodeOrNull<Label>("UiLayer/TopBar/Margin/TopBarContent/CoordinateLabel");
 
         // Compact card fields supersede the original multi-line team summaries.
         // Keep these legacy labels hidden even if an older scene override enables them.
@@ -340,11 +423,7 @@ public partial class BattleSceneController
         RefreshTeamHudCards(attackerInfo, defenderInfo);
 
         RefreshTeamHudIdentity();
-
-        if (coordinateLabel != null)
-        {
-            coordinateLabel.Text = BuildCoordinateText();
-        }
+        RefreshCoordinateLabel();
 
         RefreshHiddenUnitVisibility();
         RefreshInfoPanel();

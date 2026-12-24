@@ -33,6 +33,7 @@ public partial class BattleSceneController
         RefreshUnitCommandTitle();
         ConfigureAllyCooperationObjectiveControl();
 
+        var infoLines = new List<string>();
         if (_unitMenuInfoLabel != null)
         {
             if (_selectedUnit != null)
@@ -41,7 +42,6 @@ public partial class BattleSceneController
                     ? BattleFormat("ui.battle.menu_hp", "HP: {0}/{1}", _selectedUnit.HitPoints, _selectedUnit.MaxHitPoints)
                     : BattleFormat("ui.battle.menu_active_wounded", "Troops: {0:N0} ({1})", _selectedUnit.TroopCount, FormatWoundedTroops(_selectedUnit));
                 var officerText = FormatOfficerName(_selectedUnit.OfficerName);
-                var infoLines = new List<string>();
                 if (IsGeneralCountedPiece(_selectedUnit.Category, _selectedUnit.OfficerName))
                 {
                     infoLines.Add(BattleFormat("ui.battle.menu_officer", "Officer: {0}", officerText));
@@ -99,20 +99,14 @@ public partial class BattleSceneController
                 infoLines.Clear();
                 infoLines.Add(BattleFormat("ui.battle.menu_type", "Type: {0}", FormatTroopType(_selectedUnit.TroopType)));
                 infoLines.Add(BattleFormat("ui.battle.menu_status", "Status: {0}", FormatBattleStatus(_selectedUnit)));
-                infoLines.Add(BattleFormat("ui.battle.menu_command", "Command: {0}", isAiAlly
-                    ? BattleText("ui.battle.command_ai_ally", "AI controlled")
-                    : _selectedUnit.HasAttackedThisTurn ||
-                      (_selectedUnit.TeamName == GetCurrentTurnSideName() &&
-                       IsDebugAiStepMode && IsCurrentTurnAiControlled() && HasUnitActed(_selectedUnit))
-                    ? BattleText("ui.battle.already_used_this_turn", "Already used this turn")
-                    : canCommandSelectedUnit
-                        ? BattleText("ui.battle.ready", "Ready")
-                        : BattleFormat("ui.battle.not_acting_side", "Not Acting Side ({0})", FormatTeamName(GetCurrentTurnSideName()))));
+                // Fill the availability line after configuring all action buttons.
+                infoLines.Add(string.Empty);
                 var recoveryCap = GetTeamEnergyCap(_selectedUnit.TeamName);
                 infoLines.Add(recoveryCap < DefaultUnitEnergy
                     ? BattleFormat("ui.battle.menu_energy_rationed", "Energy {0} · Recovery cap {1}", _selectedUnit.Energy, recoveryCap)
                     : BattleFormat("ui.battle.menu_energy", "Energy: {0}/{1}", _selectedUnit.Energy, recoveryCap));
-                infoLines.Add(BattleFormat("ui.battle.menu_move_range", "Move Range: {0}/{1}", _selectedUnit.RemainingMoveRange, GetTeamMoveRangeCap(_selectedUnit)));
+                infoLines.Add(BattleFormat("ui.battle.unit_move", "Move points {0}/{1}",
+                    GetAvailableMoveRange(_selectedUnit), GetTeamMoveRangeCap(_selectedUnit)));
                 if (_selectedUnit.Category != CategorySiegeEngine)
                 {
                     infoLines.Add(BattleFormat("ui.battle.menu_morale", "Morale: {0}", FormatMorale(_selectedUnit)));
@@ -127,12 +121,6 @@ public partial class BattleSceneController
                     var stockLines = FormatCartStock(_selectedUnit, "\n").Split('\n');
                     infoLines[0] = stockLines[0];
                     infoLines.AddRange(stockLines.Skip(1));
-                }
-                var attributes = _commandMenu.GetNodeOrNull<HBoxContainer>("MenuMargin/MenuButtons/AttributesRow");
-                if (attributes != null)
-                {
-                    attributes.GetNode<Label>("Left").Text = string.Join("\n", infoLines.Take(4));
-                    attributes.GetNode<Label>("Right").Text = string.Join("\n", infoLines.Skip(4));
                 }
             }
             else
@@ -415,6 +403,15 @@ public partial class BattleSceneController
             _moveButton.Text = BattleText("ui.battle.move_energy", "Move (Energy by path)");
         }
 
+        if (_selectedUnit != null && infoLines.Count >= 4 &&
+            _commandMenu.GetNodeOrNull<HBoxContainer>("MenuMargin/MenuButtons/AttributesRow") is { } row)
+        {
+            var readiness = isAiAlly ? BattleText("ui.battle.command_ai_ally", "Allied AI controlled")
+                : DescribeReadiness(_selectedUnit, canCommandSelectedUnit);
+            infoLines[2] = BattleFormat("ui.battle.menu_command", "Command: {0}", readiness);
+            row.GetNode<Label>("Left").Text = string.Join("\n", infoLines.Take(4));
+            row.GetNode<Label>("Right").Text = string.Join("\n", infoLines.Skip(4));
+        }
         UpdateCommandScrollLayout();
         var desiredPosition = screenPosition + new Vector2(12.0f, 12.0f);
         _commandMenu.Position = ClampCommandMenuPosition(desiredPosition);

@@ -499,8 +499,7 @@ public partial class BattleSceneController
         if (actingUnit.Category == CategorySiegeEngine && actingUnit.TroopType == TroopCatapult)
         {
             var attackAnimationDuration = ApplyAttackAnimation(actingUnit, attackDirection);
-            var projectileDuration = PlayCatapultProjectileEffect(sourceGrid, targetGrid);
-            return Math.Max(attackAnimationDuration, projectileDuration);
+            return PlayCatapultProjectileEffect(sourceGrid, targetGrid, attackAnimationDuration);
         }
 
         if (IsArrowProjectileAttacker(actingUnit))

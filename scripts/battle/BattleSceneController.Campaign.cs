@@ -375,6 +375,7 @@ public partial class BattleSceneController
         _supplyUsedByMarkerThisTurn.Clear();
         _chargeUsedByMarkerThisTurn.Clear();
         _actedByMarkerThisRound.Clear();
+        _orderedThisTurn.Clear();
 
         _teamAGold = _activeCampaign.AttackerGold;
         _teamAFood = _activeCampaign.AttackerFood;

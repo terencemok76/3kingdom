@@ -179,6 +179,7 @@ public partial class BattleSceneController
 
     public override void _UnhandledInput(InputEvent @event)
     {
+        if (_turnReview != null) return;
         ScreenshotShortcut.HandleInput(this, @event);
         if (IsTurnBannerInputLocked())
         {
@@ -192,6 +193,9 @@ public partial class BattleSceneController
 
         switch (@event)
         {
+            case InputEventKey key when HandlePatrolKey(key):
+                GetViewport().SetInputAsHandled();
+                break;
             case InputEventMouseButton mouseButton:
                 HandleMouseButton(mouseButton);
                 break;
@@ -203,6 +207,19 @@ public partial class BattleSceneController
 
     public override void _Input(InputEvent @event)
     {
+        if (_turnReview != null)
+        {
+            if (@event is InputEventKey key)
+            {
+                if (key.Pressed && !key.Echo && !key.CtrlPressed && !key.AltPressed && !key.MetaPressed && !key.ShiftPressed)
+                {
+                    if (key.Keycode == Key.Escape) CloseTurnReview();
+                    else if (key.Keycode == Key.N) ReviewNextUnit();
+                }
+                GetViewport().SetInputAsHandled();
+            }
+            return;
+        }
         // BattleSceneController receives _Input before Control._GuiInput.  Route
         // the compact top-header buttons here so map input can never prevent
         // their actions from reaching the existing handlers.
@@ -347,7 +364,8 @@ public partial class BattleSceneController
             return;
         }
 
-        UpdateHoverGrid();
+        if (_patrolDirty) RefreshPatrolButton();
+        if (_turnReview == null) UpdateHoverGrid();
         UpdateWeatherVisual(delta);
     }
 

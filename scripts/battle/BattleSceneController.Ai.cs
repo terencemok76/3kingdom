@@ -1646,7 +1646,7 @@ public partial class BattleSceneController
     {
         FocusCameraOnBattleGrid(sourceGrid);
         AppendBattleLog(unit, "AI", BattleFormat("log.ai.union_attack", "Decision: union attack {0} with {1} battle teams (score {2}, variance {3}).", candidate.TargetGrid, candidate.Participants.Count, score, noise));
-        OnUnionAttackButtonPressed();
+        if (TryGetBestUnionAttackCandidate(out var current)) ExecuteUnionAttack(current);
         return HasUnitActed(unit);
     }
 

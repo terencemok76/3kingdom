@@ -311,19 +311,21 @@ public partial class BattlePieceMarker : Node2D
         }
 
         var font = ThemeDB.FallbackFont;
-        const int fontSize = 10;
+        const int fontSize = 14;
         var textSize = font.GetStringSize(_statusIndicatorText, HorizontalAlignment.Left, -1, fontSize);
-        var badgeY = _usesSpriteVisual ? -_radius * 3.34f : -_radius * 2.58f;
+        // Keep the badge beside the strength bar, clear of units in the row behind.
+        var badgeY = (_usesSpriteVisual ? -_radius * 2.02f : -_radius * 1.28f) + 5;
+        const float badgeLeft = 21;
         var badgeRect = new Rect2(
-            new Vector2(-textSize.X * 0.5f - 5.0f, badgeY - 11.0f),
-            new Vector2(textSize.X + 10.0f, 14.0f));
+            new Vector2(badgeLeft, badgeY - 15.0f),
+            new Vector2(textSize.X + 10.0f, 20.0f));
         DrawRect(badgeRect, new Color(0.10f, 0.03f, 0.02f, 0.84f), true);
         DrawRect(badgeRect, WithAlpha(_statusIndicatorColor, 0.92f), false, 1.0f);
         DrawString(
             font,
-            new Vector2(-textSize.X * 0.5f, badgeY),
+            new Vector2(badgeLeft + 5, badgeY),
             _statusIndicatorText,
-            modulate: new Color(1.0f, 0.88f, 0.70f, 0.98f),
+            modulate: _statusIndicatorColor.Lightened(0.32f),
             fontSize: fontSize);
     }
 

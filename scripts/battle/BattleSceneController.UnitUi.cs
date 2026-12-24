@@ -342,6 +342,10 @@ public partial class BattleSceneController
         {
             statuses.Add(BattleFormat("ui.battle.status_mess_turns", "Mess ({0} turns)", unit.MessTurns));
         }
+        else if (unit.Category == CategoryUnit && unit.Morale is <= MessMoraleThreshold)
+            statuses.Add(BattleText("ui.battle.unit_lowbadge", "Low morale"));
+        if (CanUseAmmoDepletedWeakAttack(unit))
+            statuses.Add(BattleText("ui.battle.unit_emptybadge", "No ammo"));
 
         if (unit.HasAttackedThisTurn && !unit.IsGuarding)
         {
@@ -356,7 +360,7 @@ public partial class BattleSceneController
                 nextReductionPercent));
         }
 
-        return statuses.Count == 0 ? BattleText("ui.battle.status_normal", "Normal") : string.Join(", ", statuses);
+        return statuses.Count == 0 ? BattleText("ui.battle.status_normal", "Normal") : string.Join(" · ", statuses);
     }
 
 
@@ -411,8 +415,10 @@ public partial class BattleSceneController
         var grid = _selectedGrid.Value;
         var cell = _mapData.GetCell(grid.X, grid.Y);
         var builder = new StringBuilder();
-        if (_selectedUnit is { TroopType: TroopSupplyCart } cart && _selectedUnitGrid?.Grid == grid)
-            builder.AppendLine(FormatCartStock(cart, "\n"));
+        if (_selectedUnit != null && _selectedUnitGrid is { } key && key.Grid == grid &&
+            _selectedGridKey == key && TryGetCurrentOccupantAtGrid(key, _selectedUnit, out var current) &&
+            IsVisibleToCurrentTurnSide(current))
+            AppendUnitSummary(builder, key, current);
         builder.AppendLine(BattleText("ui.battle.tile_info", "Tile Info"));
         builder.AppendLine(BattleFormat("ui.battle.coordinate", "Coordinate: {0}", FormatGrid(_selectedGridKey, _selectedGrid)));
         if (_selectedGridKey is { } selected && SideStairPeer(selected).HasValue)

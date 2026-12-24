@@ -120,6 +120,11 @@ public partial class BattleSceneController
         }
 
         if (_drillAction == null || _aiRoundStatusLabel == null) return;
+        if (IsManualBattleTurn())
+        {
+            RefreshPatrolButton();
+            return;
+        }
         _drillAction.Visible = IsStandaloneBattleAiTest && !_isBattleFinished;
         _aiRoundStatusLabel.Text = string.Empty;
         if (!_drillAction.Visible) return;
@@ -142,6 +147,11 @@ public partial class BattleSceneController
 
     private void OnDrillActionPressed()
     {
+        if (IsManualBattleTurn())
+        {
+            CycleIdleUnit(1);
+            return;
+        }
         if (!IsStandaloneBattleAiTest || _drillAction?.Disabled != false ||
             _battleDebugOverlay?.Visible == true || _battleOptionOverlay?.Visible == true ||
             _battleResultOverlay?.Visible == true) return;
@@ -353,6 +363,7 @@ public partial class BattleSceneController
         }
 
         _actedByMarkerThisRound.Clear();
+        _orderedThisTurn.Clear();
         _strategyUsedByMarkerThisTurn.Clear();
         _supplyUsedByMarkerThisTurn.Clear();
         _chargeUsedByMarkerThisTurn.Clear();
