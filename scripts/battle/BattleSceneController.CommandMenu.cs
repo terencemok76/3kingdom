@@ -11,7 +11,28 @@ namespace ThreeKingdom.Battle;
 
 public partial class BattleSceneController
 {
-    private void ShowCommandMenu(Vector2 screenPosition)
+    private void ShowUnitMenu(BattleGridKey grid)
+    {
+        if (_mapRoot != null)
+            ShowCommandMenu(_mapRoot.GetGlobalTransformWithCanvas() * GetMarkerPosition(grid), nearUnit: true);
+    }
+
+    private Vector2 PlaceCommandMenu(Vector2 anchor, bool nearUnit)
+    {
+        if (!nearUnit || _commandMenu == null) return ClampCommandMenuPosition(anchor);
+        var size = _commandMenu.Size;
+        var right = ClampCommandMenuPosition(anchor + new Vector2(64, -size.Y * 0.35f));
+        var left = ClampCommandMenuPosition(new Vector2(anchor.X - size.X - 64, right.Y));
+        var rect = new Rect2(right, size);
+        if (left.X + size.X <= anchor.X - 48 &&
+            (right.X < anchor.X + 48 ||
+             (_tileInfoPanel?.Visible == true && rect.Intersects(_tileInfoPanel.GetGlobalRect())) ||
+             (_battleLogPanel?.Visible == true && rect.Intersects(_battleLogPanel.GetGlobalRect()))))
+            return left;
+        return right;
+    }
+
+    private void ShowCommandMenu(Vector2 screenPosition, bool nearUnit = false)
     {
         if (_commandMenu == null)
         {
@@ -413,11 +434,12 @@ public partial class BattleSceneController
             row.GetNode<Label>("Right").Text = string.Join("\n", infoLines.Skip(4));
         }
         UpdateCommandScrollLayout();
-        var desiredPosition = screenPosition + new Vector2(12.0f, 12.0f);
-        _commandMenu.Position = ClampCommandMenuPosition(desiredPosition);
+        var desiredPosition = nearUnit ? screenPosition : screenPosition + new Vector2(12, 12);
+        _commandMenu.Position = PlaceCommandMenu(desiredPosition, nearUnit);
+        _commandMenu.TooltipText = BattleText("ui.battle.menu_controls", "Drag title to move · Right-click / Esc back · C center");
         _commandMenu.MoveToFront();
         _commandMenu.Visible = true;
-        ResizeCommandMenuAfterLayout(desiredPosition);
+        ResizeCommandMenuAfterLayout(desiredPosition, nearUnit);
     }
 
     private void RefreshUnitCommandTitle()
@@ -450,12 +472,11 @@ public partial class BattleSceneController
             return;
         }
 
-        var visibleCommandCount = GetCommandActionButtons().Count(static button => button.Visible) +
-                                  (_allyCooperationObjectiveOption?.Visible == true ? 1 : 0);
-        var visibleRows = Math.Min(visibleCommandCount, 4);
-        var scrollHeight = visibleRows <= 0
-            ? 0.0f
-            : (visibleRows * 31.0f) + ((visibleRows - 1) * 8.0f);
+        var stack = _commandScroll.GetNodeOrNull<VBoxContainer>("ActionButtons");
+        if (stack == null) return;
+        var rows = stack.GetChildren().OfType<Control>().Where(row => row.Visible).Take(4).ToArray();
+        var scrollHeight = rows.Sum(row => row.GetCombinedMinimumSize().Y) +
+                           Math.Max(0, rows.Length - 1) * stack.GetThemeConstant("separation");
         _commandScroll.CustomMinimumSize = new Vector2(0.0f, scrollHeight);
         _commandScroll.ScrollVertical = 0;
     }
@@ -631,6 +652,7 @@ public partial class BattleSceneController
         _workableGrids.Clear();
         _strategyTargetGrids.Clear();
         _duelTargetGrids.Clear();
+        _hireOfficerTargetGrids.Clear();
         _chargeTargetGrids.Clear();
         _workerWorkAction = WorkerWorkAction.General;
         HideCommandMenu();

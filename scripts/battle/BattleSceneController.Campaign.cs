@@ -1335,7 +1335,7 @@ public partial class BattleSceneController
                 CampaignRuntimeContext.World,
                 _activeCampaign,
                 _activeCampaign.CaravanEscortOutcome);
-            QueueCampaignReturnToGameplay();
+            QueueCampaignReturnToGameplay(showResult: true);
             return true;
         }
         var attackerWon = HasActiveOfficerBattleTeam(isDefender: false) || _attackerOutpostVictorySecured;
@@ -1359,11 +1359,22 @@ public partial class BattleSceneController
             _activeCampaign.Stage = CampaignStage.CityBattle;
         }
 
+        var world = CampaignRuntimeContext.World;
+        var reportStart = world.BattleReports.Count;
         BattleCampaignService.CompleteCampaign(
-            CampaignRuntimeContext.World,
+            world,
             _activeCampaign,
             attackerWon ? CampaignBattleSide.Attacker : CampaignBattleSide.Defender);
-        QueueCampaignReturnToGameplay();
+        var captives = world.BattleReports.Skip(reportStart).SelectMany(r => r.CapturedOfficerIds).Distinct().ToList();
+        if (captives.Count > 0 && _resultDetail != null)
+        {
+            var names = captives.Select(id => world.GetOfficer(id)).OfType<OfficerData>()
+                .Select(o => _localization.GetOfficerName(o)).Take(4);
+            _resultDetail.Text = BattleFormat("ui.battle.result_captives", "Captured officers ({0})  {1}",
+                captives.Count, string.Join(" · ", names) + (captives.Count > 4 ? " …" : ""));
+            _resultDetail.Visible = true;
+        }
+        QueueCampaignReturnToGameplay(showResult: true);
         return true;
     }
 
@@ -1806,7 +1817,7 @@ public partial class BattleSceneController
         team.Location = CampaignTeamLocation.Eliminated;
     }
 
-    private void QueueCampaignReturnToGameplay()
+    private void QueueCampaignReturnToGameplay(bool showResult = false)
     {
         if (_campaignReturnQueued)
         {
@@ -1822,6 +1833,26 @@ public partial class BattleSceneController
             CampaignRuntimeContext.World.ResumeAttackResolutionAfterCampaign = false;
             CampaignRuntimeContext.World.IsBattleResolutionPhase = true;
         }
+        if (showResult && _resultHint != null && _battleResultOverlay?.Visible == true)
+        {
+            _showingSettledResult = true;
+            _resultHint.Text = BattleText("ui.battle.result_return", "Returning to map · Enter to skip");
+            _resultHint.Visible = true;
+            CreateTween().TweenCallback(Callable.From(FinishSettledResult)).SetDelay(3.4);
+            return;
+        }
+        StartCampaignReturn();
+    }
+
+    private void FinishSettledResult()
+    {
+        if (!_showingSettledResult) return;
+        _showingSettledResult = false;
+        StartCampaignReturn();
+    }
+
+    private void StartCampaignReturn()
+    {
         BeginCampaignReturnTransition();
         CampaignRuntimeContext.ReturnToGameplay();
         CallDeferred(nameof(ReturnCampaignToGameplay));

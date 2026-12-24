@@ -225,7 +225,7 @@ public partial class BattleSceneController
             return;
         }
 
-        ShowCommandMenu(GetViewport().GetMousePosition());
+        if (_selectedUnitGrid is { } menuGrid) ShowUnitMenu(menuGrid);
         RefreshInfoPanel();
         RefreshHighlights();
     }

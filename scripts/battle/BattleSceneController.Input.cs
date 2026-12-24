@@ -34,7 +34,7 @@ public partial class BattleSceneController
 
         if (mouseButton.ButtonIndex == MouseButton.Left && mouseButton.Pressed)
         {
-            UpdateHoverGrid();
+            UpdateHoverGrid(mouseButton.Position);
             if (IsWallTransitHover()) return;
             _selectedGrid = _hoverGrid;
             _selectedGridKey = _hoverGridKey;
@@ -177,7 +177,11 @@ public partial class BattleSceneController
             // panel; ShowCommandMenu independently gates all actionable controls.
             if (_selectedUnit != null)
             {
-                ShowCommandMenu(mouseButton.Position);
+                if (_selectedUnitGrid is { } grid)
+                {
+                    if (mouseButton.DoubleClick) FocusCameraOnBattleGrid(grid);
+                    ShowUnitMenu(grid);
+                }
             }
             else
             {
@@ -190,26 +194,92 @@ public partial class BattleSceneController
             return;
         }
 
-        if (mouseButton.ButtonIndex != MouseButton.Right)
+        if (mouseButton.ButtonIndex == MouseButton.Left && !mouseButton.Pressed)
         {
-            if (mouseButton.ButtonIndex == MouseButton.Left && !mouseButton.Pressed)
+            _isDraggingBattleLog = false;
+            _isResizingBattleLog = false;
+        }
+    }
+
+    // Capture through _Input so crossing a HUD card cannot swallow the release.
+    private bool HandleBattleRightGesture(InputEvent input)
+    {
+        if (input is not InputEventMouse mouse) return false;
+        if (!_rightHeld && input is not InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: true })
+            return false;
+        if (IsTurnBannerInputLocked() || BattleOverlayOpen())
+        {
+            _rightHeld = false;
+            return false;
+        }
+
+        var point = mouse.Position;
+        const float thresholdSquared = 8 * 8;
+        if (input is InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: true })
+        {
+            if (_isDraggingCommandMenu || _isDraggingBattleLog || _isResizingBattleLog ||
+                _isDraggingTileInfoPanel || _isResizingTileInfoPanel ||
+                (mouse.ButtonMask & MouseButtonMask.Left) != 0) return false;
+            var panel = IsPointInTileInfoPanelMapPanSurface(point) && !IsPointInCommandMenu(point);
+            if (!panel && !IsPointInCommandMenu(point) && IsPointInCameraZoomBlockedUi(point)) return false;
+            _rightHeld = true;
+            _isDraggingMap = false;
+            _allowRightCancel = !panel;
+            _rightOrigin = _lastMousePosition = point;
+        }
+        else if (input is InputEventMouseMotion)
+        {
+            if ((mouse.ButtonMask & MouseButtonMask.Right) == 0)
             {
-                _isDraggingBattleLog = false;
-                _isResizingBattleLog = false;
+                _rightHeld = false;
+                return false;
             }
-
-            return;
+            _isDraggingMap |= point.DistanceSquaredTo(_rightOrigin) >= thresholdSquared;
+            if (_isDraggingMap && _mapRoot != null)
+            {
+                var delta = (point - _lastMousePosition) / (_camera?.Zoom ?? Vector2.One);
+                _mapRoot.Position = GetClampedMapPosition(_mapRoot.Position + delta);
+                _lastMousePosition = point;
+                UpdateHoverGrid(point);
+            }
         }
-
-        if (mouseButton.Pressed)
+        else if (input is InputEventMouseButton { ButtonIndex: MouseButton.Right } release)
         {
-            _isDraggingMap = true;
-            _lastMousePosition = mouseButton.Position;
-            GetViewport().SetInputAsHandled();
-            return;
+            _rightHeld = false;
+            if (!release.Canceled && !_isDraggingMap && _allowRightCancel &&
+                point.DistanceSquaredTo(_rightOrigin) < thresholdSquared &&
+                (IsPointInCommandMenu(point) || !IsPointInCameraZoomBlockedUi(point)))
+                BackFromBattleCommand();
         }
+        GetViewport().SetInputAsHandled();
+        return true;
+    }
 
-        _isDraggingMap = false;
+    private bool BackFromBattleCommand()
+    {
+        if (!CanPatrol() || (_commandMode == BattleCommandMode.None && _selectedGridKey == null &&
+            _commandMenu?.Visible != true)) return false;
+
+        if (_commandMode is not (BattleCommandMode.None or BattleCommandMode.AwaitingCommand) &&
+            _selectedUnitGrid is { } grid && _selectedUnit is { } unit &&
+            TryGetCurrentOccupantAtGrid(grid, unit, out var current) && IsVisibleToCurrentTurnSide(current))
+        {
+            CancelCommandAction(clearSelection: false);
+            _selectedGrid = grid.Grid;
+            _selectedGridKey = grid;
+            _selectedUnit = current;
+            _commandMode = BattleCommandMode.AwaitingCommand;
+            ShowUnitMenu(grid);
+        }
+        else
+        {
+            CancelCommandAction(clearSelection: true);
+            _selectedGrid = null;
+        }
+        RefreshCoordinateLabel();
+        RefreshInfoPanel();
+        RefreshHighlights();
+        return true;
     }
 
     private bool IsPointInCommandMenu(Vector2 globalPosition)
@@ -235,8 +305,8 @@ public partial class BattleSceneController
 
         var zoomDelta = mouseButton.ButtonIndex switch
         {
-            MouseButton.WheelUp => -BattleCameraZoomStep,
-            MouseButton.WheelDown => BattleCameraZoomStep,
+            MouseButton.WheelUp => BattleCameraZoomStep,
+            MouseButton.WheelDown => -BattleCameraZoomStep,
             _ => 0.0f
         };
         if (Mathf.IsZeroApprox(zoomDelta))
@@ -245,10 +315,14 @@ public partial class BattleSceneController
         }
 
         var zoom = Mathf.Clamp(_camera.Zoom.X + zoomDelta, MinimumBattleCameraZoom, MaximumBattleCameraZoom);
+        var before = GetViewport().GetCanvasTransform().AffineInverse() * mouseButton.Position;
         _camera.Zoom = new Vector2(zoom, zoom);
+        _camera.ForceUpdateScroll();
         if (_mapRoot != null)
         {
-            _mapRoot.Position = GetClampedMapPosition(_mapRoot.Position);
+            var after = GetViewport().GetCanvasTransform().AffineInverse() * mouseButton.Position;
+            _mapRoot.Position = GetClampedMapPosition(_mapRoot.Position + after - before);
+            UpdateHoverGrid(mouseButton.Position);
         }
 
         return true;
@@ -260,18 +334,7 @@ public partial class BattleSceneController
         {
             _commandMenu.Position = ClampCommandMenuPosition(mouseMotion.GlobalPosition - _commandMenuDragOffset);
             GetViewport().SetInputAsHandled();
-            return;
         }
-
-        if (!_isDraggingMap || _mapRoot == null)
-        {
-            return;
-        }
-
-        var delta = mouseMotion.Position - _lastMousePosition;
-        _lastMousePosition = mouseMotion.Position;
-        _mapRoot.Position = GetClampedMapPosition(_mapRoot.Position + delta);
-        GetViewport().SetInputAsHandled();
     }
 
     private Vector2 GetClampedMapPosition(Vector2 position)
@@ -284,14 +347,16 @@ public partial class BattleSceneController
             ClampAxis(position.Y, mapBounds.Position.Y, mapBounds.End.Y, visibleRect.Position.Y, visibleRect.End.Y));
     }
 
-    private void UpdateHoverGrid()
+    private void UpdateHoverGrid(Vector2? pointer = null)
     {
         if (_groundLayer == null || _mapData == null)
         {
             return;
         }
 
-        var localMouse = _groundLayer.ToLocal(GetGlobalMousePosition());
+        var localMouse = pointer is { } point
+            ? _groundLayer.GetGlobalTransformWithCanvas().AffineInverse() * point
+            : _groundLayer.ToLocal(GetGlobalMousePosition());
         var newHoverGridKey = ResolvePointerGridKey(localMouse);
         var newHoverGrid = newHoverGridKey?.Grid;
         if (_hoverGrid == newHoverGrid && _hoverGridKey == newHoverGridKey)

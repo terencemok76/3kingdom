@@ -371,25 +371,84 @@ public partial class BattleSceneController
         }
 
         ApplyTargetHurtAnimation(attackerGrid, targetGrid, attacker);
-        ApplyAttackDamage(attacker, targetGrid, hurtAnimationDuration, damage, attackerGrid);
+        ApplyAttackDamage(attacker, targetGrid, hurtAnimationDuration, damage, attackerGrid,
+            cue: IsArrowProjectileAttacker(attacker) ? HitCue.Arrow : HitCue.Projectile);
     }
 
 
-    private void ShowDamagePopup(BattleGridKey targetGrid, int damage)
+    private enum HitCue { Loss, Strike, Arrow, Projectile, Counter, Union, Charge, Fire }
+
+    private void ShowDamagePopup(BattleGridKey targetGrid, int damage, HitCue cue = HitCue.Loss,
+        double delay = 0, BattleGridKey? source = null)
     {
-        if (damage <= 0)
+        if (damage <= 0 || _battleDepthLayer == null) return;
+        var anchor = GetMarkerPosition(targetGrid);
+        var direction = source.HasValue ? anchor - GetMarkerPosition(source.Value) : Vector2.Right;
+        void Impact()
         {
-            return;
+            if (_battleDepthLayer == null || !IsInsideTree()) return;
+            // Stones and oil already have their own contact effects.
+            if (cue is HitCue.Strike or HitCue.Counter or HitCue.Union or HitCue.Charge or HitCue.Arrow)
+            {
+                _battleDepthLayer.AddChild(new BattleHitFlash
+                {
+                    Position = anchor + Vector2.Up * 23,
+                    Rotation = direction.Angle(),
+                    Arrow = cue == HitCue.Arrow,
+                    Counter = cue == HitCue.Counter,
+                    Heavy = cue is HitCue.Union or HitCue.Charge,
+                    ZIndex = 522
+                });
+            }
+
+            var (tag, tint) = cue switch
+            {
+                HitCue.Counter => (BattleText("ui.battle.hit_counter", "Counter"), "95e6ff"),
+                HitCue.Union => (BattleText("ui.battle.hit_union", "Joint"), "ffdc74"),
+                HitCue.Charge => (BattleText("ui.battle.hit_charge", "Charge"), "ffdc74"),
+                HitCue.Fire => (BattleText("ui.battle.hit_fire", "Fire"), "ffab58"),
+                _ => ("", "ff8271")
+            };
+            var value = $"-{damage:N0}";
+            ShowNumber(anchor, tag.Length == 0 ? value : $"{tag} {value}", new Color(tint));
         }
 
-        ShowBattlePopup(
-            targetGrid,
-            $"-{damage:N0}",
-            new Color(1.0f, 0.10f, 0.06f, 1.0f),
-            new Color(0.05f, 0.02f, 0.01f, 0.95f),
-            new Vector2(-18.0f, -88.0f),
-            DamagePopupDurationSeconds,
-            22);
+        if (delay <= 0) Impact();
+        else CreateTween().TweenCallback(Callable.From(Impact)).SetDelay(delay);
+    }
+
+    private readonly Dictionary<Label, Rect2> _activeNumbers = new();
+
+    private void ShowNumber(Vector2 anchor, string text, Color tint)
+    {
+        if (_battleDepthLayer == null) return;
+        var label = new Label
+        {
+            Text = text, ZIndex = 530, MouseFilter = Control.MouseFilterEnum.Ignore,
+            HorizontalAlignment = HorizontalAlignment.Center
+        };
+        label.AddThemeColorOverride("font_color", tint);
+        label.AddThemeColorOverride("font_outline_color", new Color("240f09"));
+        label.AddThemeConstantOverride("outline_size", 6);
+        label.AddThemeFontSizeOverride("font_size", 26);
+        _battleDepthLayer.AddChild(label);
+        var size = label.GetCombinedMinimumSize();
+        label.Size = size;
+        label.PivotOffset = size / 2;
+        var rect = new Rect2(anchor - new Vector2(size.X / 2, 85), size).Grow(4);
+        // Keep simultaneous numbers on adjacent tiles apart, even with translated tags.
+        while (_activeNumbers.Values.Any(other => other.Intersects(rect)))
+            rect.Position += Vector2.Up * rect.Size.Y;
+        _activeNumbers.Add(label, rect);
+        label.TreeExiting += () => _activeNumbers.Remove(label);
+        label.Position = rect.Position + Vector2.One * 4;
+        label.Scale = Vector2.One * 0.76f;
+        var tween = label.CreateTween();
+        tween.TweenProperty(label, "scale", Vector2.One * 1.13f, 0.09).SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.Out);
+        tween.TweenProperty(label, "scale", Vector2.One, 0.13);
+        tween.Parallel().TweenProperty(label, "position:y", label.Position.Y - 26, DamagePopupDurationSeconds - 0.09);
+        tween.Parallel().TweenProperty(label, "modulate:a", 0f, 0.42).SetDelay(DamagePopupDurationSeconds - 0.51);
+        tween.TweenCallback(Callable.From(label.QueueFree));
     }
 
     private void ShowRepairPopup(BattleGridKey targetGrid, int repairAmount)
@@ -399,14 +458,7 @@ public partial class BattleSceneController
             return;
         }
 
-        ShowBattlePopup(
-            targetGrid,
-            $"+{repairAmount:N0}",
-            new Color(0.18f, 0.95f, 0.34f, 1.0f),
-            new Color(0.01f, 0.08f, 0.03f, 0.95f),
-            new Vector2(-18.0f, -88.0f),
-            DamagePopupDurationSeconds,
-            22);
+        ShowNumber(GetMarkerPosition(targetGrid), $"+{repairAmount:N0}", new Color("83f6a1"));
     }
 
     private void ShowMoralePopup(BattleGridKey targetGrid, int moraleDelta, double initialDelaySeconds = 0.0)
@@ -916,32 +968,7 @@ public partial class BattleSceneController
         return officerName is "Cao Hong" or "Guo Si" ? "steadfast" : "ambitious";
     }
 
-    private async void ShowRetreatNotice(BattleOccupantInfo retreatingUnit, BattleGridKey retreatingGrid, bool isArrival = false)
-    {
-        if (_retreatNotice == null || _retreatNoticeLabel == null)
-        {
-            return;
-        }
 
-        var noticeSerial = ++_retreatNoticeSerial;
-        var retreatingUnitName = IsGeneralCountedPiece(retreatingUnit.Category, retreatingUnit.OfficerName)
-            ? $"{FormatOfficerName(retreatingUnit.OfficerName)} / {FormatTroopType(retreatingUnit.TroopType)}"
-            : FormatTroopType(retreatingUnit.TroopType);
-        _retreatNoticeLabel.Text = $"{retreatingUnitName}\n{BattleText(isArrival ? "ui.battle.arrive" : "ui.battle.retreat", isArrival ? "Arrive" : "Retreat")}";
-        _retreatNotice.Visible = true;
-        _retreatNotice.MoveToFront();
-        if (!isArrival)
-        {
-            TryShowOfficerSpeech(retreatingUnit, BattleOfficerSpeechEvent.Retreat);
-            TryShowOpponentRetreatSpeechAfterDelay(retreatingUnit, retreatingGrid);
-        }
-
-        await ToSignal(GetTree().CreateTimer(2.0), SceneTreeTimer.SignalName.Timeout);
-        if (GodotObject.IsInstanceValid(this) && noticeSerial == _retreatNoticeSerial)
-        {
-            _retreatNotice.Visible = false;
-        }
-    }
 
     private async void TryShowOpponentRetreatSpeechAfterDelay(BattleOccupantInfo retreatingUnit, BattleGridKey retreatingGrid)
     {
@@ -976,22 +1003,7 @@ public partial class BattleSceneController
         TryShowOfficerSpeech(speaker, BattleOfficerSpeechEvent.EnemyRetreat);
     }
 
-    private void ShowOfficerCaptureNotice(BattleOccupantInfo capturedOfficer)
-    {
-        ShowBattleEventNotice(BattleFormat(
-            "ui.battle.officer_captured",
-            "{0} officer {1} has been captured!",
-            FormatTeamName(capturedOfficer.TeamName),
-            FormatOfficerName(capturedOfficer.OfficerName)));
-    }
 
-    private void ShowWorkerDestroyedNotice(BattleOccupantInfo worker)
-    {
-        ShowBattleEventNotice(BattleFormat(
-            "ui.battle.worker_destroyed",
-            "{0} worker unit has been destroyed!",
-            FormatTeamName(worker.TeamName)));
-    }
 
     private void ShowWoodenBridgeDestroyedNotice(BattleGridKey grid)
     {
@@ -1331,7 +1343,7 @@ public partial class BattleSceneController
         _battleDepthLayer.AddChild(impact);
 
         var impactTween = impact.CreateTween();
-        impactTween.TweenInterval(DropStoneEffectDurationSeconds * 0.72);
+        impactTween.TweenInterval(DropStoneEffectDurationSeconds * DropStoneContactFraction);
         impactTween.SetParallel(true);
         impactTween.TweenProperty(impact, "modulate:a", 1.0f, 0.06);
         impactTween.TweenProperty(impact, "scale", new Vector2(1.5f, 1.5f), 0.18);
@@ -1389,7 +1401,7 @@ public partial class BattleSceneController
         _battleDepthLayer.AddChild(oilSplash);
 
         var splashTween = oilSplash.CreateTween();
-        splashTween.TweenInterval(PourOilEffectDurationSeconds * 0.58);
+        splashTween.TweenInterval(PourOilEffectDurationSeconds * PourOilContactFraction);
         splashTween.SetParallel(true);
         splashTween.TweenProperty(oilSplash, "modulate:a", 0.95f, 0.08);
         splashTween.TweenProperty(oilSplash, "scale", new Vector2(1.35f, 1.5f), 0.2);
@@ -1527,16 +1539,10 @@ public partial class BattleSceneController
         }
 
         RemoveOccupant(grid, occupant);
-        if (captureOfficer && IsGeneralCountedPiece(occupant.Category, occupant.OfficerName))
-        {
-            AppendBattleLog(occupant, "Capture", $"{FormatOfficerName(occupant.OfficerName)} is captured after the battle team is destroyed.");
-            ShowOfficerCaptureNotice(occupant);
-        }
-        else if (occupant.Category == CategoryUnit && occupant.TroopType == TroopWorker)
-        {
-            AppendBattleLog(occupant, "Destroy", $"{FormatTroopType(occupant.TroopType)} is destroyed at {grid}.");
-            ShowWorkerDestroyedNotice(occupant);
-        }
+        // Elimination alone cannot predict which side will lose the campaign.
+        var captured = captureOfficer && _activeCampaign == null &&
+                       IsGeneralCountedPiece(occupant.Category, occupant.OfficerName);
+        ShowUnitExit(occupant, grid, captured ? UnitExit.Captured : UnitExit.Rout);
         if (destroyer != null)
         {
             TryShowOfficerSpeech(destroyer, BattleOfficerSpeechEvent.Destroy);

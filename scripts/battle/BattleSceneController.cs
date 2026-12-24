@@ -127,7 +127,6 @@ public partial class BattleSceneController : Node2D
     private Control? _battleResultOverlay;
     private Label? _battleResultLabel;
     private Control? _retreatNotice;
-    private Label? _retreatNoticeLabel;
     private Control? _officerCaptureNotice;
     private Label? _officerCaptureNoticeLabel;
     private Control? _turnBanner;
@@ -212,7 +211,10 @@ public partial class BattleSceneController : Node2D
     private Button? _strategyButton;
     private Button? _openGateButton;
     private bool _isDraggingMap;
-    private bool _isPanningMapFromTileInfoPanel;
+    private bool _rightHeld;
+    private bool _allowRightCancel;
+    private Vector2 _rightOrigin;
+    private int _menuLayoutVersion;
     private bool _isDraggingCommandMenu;
     private bool _isDraggingBattleLog;
     private bool _isResizingBattleLog;
@@ -221,7 +223,6 @@ public partial class BattleSceneController : Node2D
     private readonly BattleState _state = new();
     private readonly BattleInteractionState _interaction = new();
     private bool _isBattleFinished { get => _state.IsBattleFinished; set => _state.IsBattleFinished = value; }
-    private int _retreatNoticeSerial;
     private int _officerCaptureNoticeSerial;
     private int _turnBannerSerial;
     // This is intentionally separate from the visual blocker: AI actions and
@@ -916,13 +917,16 @@ public partial class BattleSceneController : Node2D
             ApplyRetreatTroopLoss(retreatingUnit);
         }
 
-        ShowRetreatNotice(retreatingUnit, retreatingGrid, isArrival);
+        ShowUnitExit(retreatingUnit, retreatingGrid, isArrival ? UnitExit.Arrival : UnitExit.Retreat);
+        if (!isArrival)
+        {
+            TryShowOfficerSpeech(retreatingUnit, BattleOfficerSpeechEvent.Retreat);
+            TryShowOpponentRetreatSpeechAfterDelay(retreatingUnit, retreatingGrid);
+        }
         AppendBattleLog(
             retreatingUnit,
             isArrival ? "Arrive" : "Retreat",
-            isArrival
-                ? $"{FormatLogUnit(retreatingUnit)} arrives at the destination city."
-                : $"{FormatLogUnit(retreatingUnit)} retreats from {retreatingGrid}");
+            $"{FormatLogUnit(retreatingUnit)} · {retreatingGrid}");
         RemoveOccupant(retreatingGrid, retreatingUnit);
         // A retreating/arriving escort team is no longer on the battlefield.
         // Rebuild the live HUD totals so its troops are excluded from both the
@@ -1308,7 +1312,7 @@ public partial class BattleSceneController : Node2D
 
         var hasEnemyTarget = HasEnemyBattleTarget(targetGrid, attackingUnit);
         var hurtAnimationDuration = hasEnemyTarget
-            ? ApplyTargetHurtAnimation(_selectedUnitGrid.Value, targetGrid, attackingUnit)
+            ? GetTargetHurtAnimationDuration(_selectedUnitGrid.Value, targetGrid, attackingUnit)
             : 0.0;
         var specialEffectDuration = isDropStone
             ? PlayDropStoneEffect(_selectedUnitGrid.Value, targetGrid)
@@ -1317,7 +1321,10 @@ public partial class BattleSceneController : Node2D
         AppendBattleLog(attackingUnit, "Action", $"{FormatLogUnit(attackingUnit)} {(isDropStone ? "Drop Stone" : "Pour Oil")} -> {targetGrid}");
         if (hasEnemyTarget)
         {
-            ApplyAttackDamage(attackingUnit, targetGrid, effectDelaySeconds, damage);
+            var contact = specialEffectDuration * (isDropStone ? DropStoneContactFraction : PourOilContactFraction);
+            PlayTargetHurtAnimationAfterDelay(contact, _selectedUnitGrid.Value, targetGrid, attackingUnit);
+            ApplyAttackDamage(attackingUnit, targetGrid, effectDelaySeconds, damage,
+                impactDelay: contact, cue: HitCue.Projectile);
         }
         if (shouldTemporarilyRevealOccludedUnits)
         {
@@ -1445,11 +1452,12 @@ public partial class BattleSceneController : Node2D
 
         var viewportSize = GetViewportRect().Size;
         var menuSize = _commandMenu.Size;
-        var maxX = Mathf.Max(0.0f, viewportSize.X - menuSize.X);
-        var maxY = Mathf.Max(0.0f, viewportSize.Y - menuSize.Y);
+        var maxX = Mathf.Max(0, viewportSize.X - menuSize.X - 8);
+        var maxY = Mathf.Max(0, viewportSize.Y - menuSize.Y - 8);
+        var top = _topBar?.Visible == true ? _topBar.GetGlobalRect().End.Y + 8 : 8;
         return new Vector2(
-            Mathf.Clamp(desiredPosition.X, 0.0f, maxX),
-            Mathf.Clamp(desiredPosition.Y, 0.0f, maxY));
+            Mathf.Clamp(desiredPosition.X, Mathf.Min(8, maxX), maxX),
+            Mathf.Clamp(desiredPosition.Y, Mathf.Min(top, maxY), maxY));
     }
 
     private void HandleCommandMenuDragInput(InputEvent @event)
@@ -1464,6 +1472,7 @@ public partial class BattleSceneController : Node2D
             case InputEventMouseButton mouseButton when mouseButton.ButtonIndex == MouseButton.Left:
                 if (mouseButton.Pressed)
                 {
+                    _menuLayoutVersion++;
                     _isDraggingCommandMenu = true;
                     _commandMenuDragOffset = mouseButton.GlobalPosition - _commandMenu.Position;
                     GetViewport().SetInputAsHandled();
@@ -1481,8 +1490,9 @@ public partial class BattleSceneController : Node2D
         }
     }
 
-    private async void ResizeCommandMenuAfterLayout(Vector2 desiredPosition)
+    private async void ResizeCommandMenuAfterLayout(Vector2 desiredPosition, bool nearUnit)
     {
+        var version = ++_menuLayoutVersion;
         if (_commandMenu == null || !_commandMenu.Visible)
         {
             return;
@@ -1490,7 +1500,7 @@ public partial class BattleSceneController : Node2D
 
         await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
 
-        if (_commandMenu == null || !_commandMenu.Visible)
+        if (version != _menuLayoutVersion || _commandMenu == null || !_commandMenu.Visible)
         {
             return;
         }
@@ -1505,7 +1515,7 @@ public partial class BattleSceneController : Node2D
         _commandMenu.Size = new Vector2(
             Mathf.Max(_commandMenu.CustomMinimumSize.X, minimumSize.X),
             Mathf.Max(_commandMenu.CustomMinimumSize.Y, minimumSize.Y));
-        _commandMenu.Position = ClampCommandMenuPosition(desiredPosition);
+        _commandMenu.Position = PlaceCommandMenu(desiredPosition, nearUnit);
     }
 
     private string FormatTerrain(BattleTerrainType terrain)
@@ -1599,8 +1609,8 @@ public partial class BattleSceneController : Node2D
         var viewportCenter = viewportSize * 0.5f;
         var screenCenter = usableScreenRect.GetCenter();
         var cameraCenter = _camera?.GlobalPosition ?? viewportCenter;
-        var center = cameraCenter + ((screenCenter - viewportCenter) * zoom);
-        var worldSize = usableScreenRect.Size * zoom;
+        var center = cameraCenter + ((screenCenter - viewportCenter) / zoom);
+        var worldSize = usableScreenRect.Size / zoom;
 
         return new Rect2(center - (worldSize * 0.5f), worldSize);
     }
@@ -1620,7 +1630,7 @@ public partial class BattleSceneController : Node2D
             }
 
             var panelRect = panel.GetGlobalRect();
-            if (panelRect.Position.X > 0.0f && panelRect.Position.X < right)
+            if (panelRect.Position.X > viewportSize.X * 0.5f && panelRect.Position.X < right)
             {
                 right = panelRect.Position.X;
             }

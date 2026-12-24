@@ -21,7 +21,8 @@ public partial class BattleSceneController
         GetViewport().GetEmbeddedSubwindows().Any(w => w.Visible);
 
     private bool CanPatrol() => IsManualBattleTurn() && !IsTurnBannerInputLocked() &&
-        !BattleOverlayOpen() && _turnReview == null && !_isDraggingMap && !_isDraggingCommandMenu &&
+        !BattleOverlayOpen() && _turnReview == null && !_rightHeld && !_isDraggingCommandMenu &&
+        !_isDraggingTileInfoPanel && !_isResizingTileInfoPanel &&
         !_isDraggingBattleLog && !_isResizingBattleLog && !GetViewport().GuiIsDragging();
 
     private List<(BattleGridKey Grid, BattleOccupantInfo Occupant)> IdleUnits() =>
@@ -57,12 +58,11 @@ public partial class BattleSceneController
             OnEndTurnButtonPressed();
             return true;
         }
-        if (key.Keycode == Key.Escape && (_commandMode != BattleCommandMode.None || _commandMenu?.Visible == true))
+        if (key.Keycode == Key.Escape) return BackFromBattleCommand();
+        if (key.Keycode == Key.C && _selectedUnitGrid is { } grid)
         {
-            CancelCommandAction(clearSelection: true);
-            RefreshCoordinateLabel();
-            RefreshInfoPanel();
-            RefreshHighlights();
+            FocusCameraOnBattleGrid(grid);
+            if (_commandMenu?.Visible == true) ShowUnitMenu(grid);
             return true;
         }
         if (key.Keycode is not (Key.N or Key.P)) return false;

@@ -150,7 +150,7 @@ public partial class BattleSceneController
         var casualtyResult = ApplyUnitCasualties(targetGrid, target, damage, FireDamageKilledRatio, ignoresBuildingCover: true);
         var updatedTarget = casualtyResult.UpdatedTarget;
 
-        ShowDamagePopup(targetGrid, casualtyResult.ActualDamage);
+        ShowDamagePopup(targetGrid, casualtyResult.ActualDamage, HitCue.Fire);
         AppendBattleLog(target, "Hurt", $"Fire burns {FormatLogUnit(target)} for {casualtyResult.ActualDamage:N0} at {targetGrid} ({FormatCasualtyResult(casualtyResult)})");
         ConfigureHud();
         if (updatedTarget.HitPoints <= 0)
@@ -189,7 +189,7 @@ public partial class BattleSceneController
             var actualBridgeDamage = _mapData.ApplyBridgeDamage(targetGrid.Grid, FireDamageToBridge);
             if (actualBridgeDamage > 0)
             {
-                ShowDamagePopup(targetGrid, actualBridgeDamage);
+                ShowDamagePopup(targetGrid, actualBridgeDamage, HitCue.Fire);
                 if (!cell.HasBridgeHealth)
                 {
                     RefreshWorkerObjectLayers();
@@ -209,7 +209,7 @@ public partial class BattleSceneController
             var actualFenceDamage = _mapData.ApplyWoodenFenceDamage(targetGrid.Grid, FireDamageToWoodenFence);
             if (actualFenceDamage > 0)
             {
-                ShowDamagePopup(targetGrid, actualFenceDamage);
+                ShowDamagePopup(targetGrid, actualFenceDamage, HitCue.Fire);
                 if (cell.Structure != BattleStructureType.WoodenFence)
                 {
                     RefreshWorkerObjectLayers();
@@ -225,7 +225,7 @@ public partial class BattleSceneController
             if (actualDamage > 0)
             {
                 AppendGateDamageLog(null, targetGrid, actualDamage, causedByFire: true);
-                ShowDamagePopup(targetGrid, actualDamage);
+                ShowDamagePopup(targetGrid, actualDamage, HitCue.Fire);
             }
         }
     }

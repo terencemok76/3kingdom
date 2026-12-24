@@ -82,13 +82,17 @@ public partial class BattleSceneController
             _battleResultOverlay.ZIndex = 200;
         }
         _retreatNotice ??= GetNodeOrNull<Control>("UiLayer/RetreatNotice");
-        _retreatNoticeLabel ??= GetNodeOrNull<Label>("UiLayer/RetreatNotice/Margin/Label");
         _officerCaptureNotice ??= GetNodeOrNull<Control>("UiLayer/OfficerCaptureNotice");
         _officerCaptureNoticeLabel ??= GetNodeOrNull<Label>("UiLayer/OfficerCaptureNotice/Margin/Label");
         _turnBanner ??= GetNodeOrNull<Control>("UiLayer/TurnBanner");
         _turnBannerLabel ??= GetNodeOrNull<Label>("UiLayer/TurnBanner/Margin/Label");
         _turnInputBlocker ??= GetNodeOrNull<Control>("UiLayer/TurnInputBlocker");
-        _officerSpeechOverlay ??= GetNodeOrNull<Control>("UiLayer/OfficerSpeechOverlay");
+        if (_officerSpeechOverlay == null)
+        {
+            _officerSpeechOverlay = GetNodeOrNull<Control>("UiLayer/OfficerSpeechOverlay");
+            if (_officerSpeechOverlay != null)
+                _officerSpeechOverlay.VisibilityChanged += ArrangeExitCards;
+        }
         _officerSpeechPortrait ??= GetNodeOrNull<TextureRect>("UiLayer/OfficerSpeechOverlay/Margin/Row/Portrait");
         _officerSpeechTeamNameLabel ??= GetNodeOrNull<Label>("UiLayer/OfficerSpeechOverlay/Margin/Row/TextColumn/TeamName");
         _officerSpeechNameLabel ??= GetNodeOrNull<Label>("UiLayer/OfficerSpeechOverlay/Margin/Row/TextColumn/OfficerName");
@@ -207,8 +211,16 @@ public partial class BattleSceneController
 
     public override void _Input(InputEvent @event)
     {
+        if (_showingSettledResult)
+        {
+            if (@event is InputEventKey { Pressed: true, Echo: false, Keycode: Key.Enter or Key.KpEnter })
+                FinishSettledResult();
+            GetViewport().SetInputAsHandled();
+            return;
+        }
         if (_turnReview != null)
         {
+            _rightHeld = false;
             if (@event is InputEventKey key)
             {
                 if (key.Pressed && !key.Echo && !key.CtrlPressed && !key.AltPressed && !key.MetaPressed && !key.ShiftPressed)
@@ -220,6 +232,7 @@ public partial class BattleSceneController
             }
             return;
         }
+        if (HandleBattleRightGesture(@event)) return;
         // BattleSceneController receives _Input before Control._GuiInput.  Route
         // the compact top-header buttons here so map input can never prevent
         // their actions from reaching the existing handlers.
@@ -244,11 +257,6 @@ public partial class BattleSceneController
         if (DoesBattleLogOwnInput(@event))
         {
             HandleBattleLogPanelInput(@event);
-            return;
-        }
-
-        if (TryHandleMapPanFromTileInfoPanel(@event))
-        {
             return;
         }
 
@@ -364,6 +372,9 @@ public partial class BattleSceneController
             return;
         }
 
+        // The window may lose focus before the OS sends the matching release.
+        if (_rightHeld && (!GetWindow().HasFocus() || !Input.IsMouseButtonPressed(MouseButton.Right) ||
+            IsTurnBannerInputLocked() || _turnReview != null)) _rightHeld = false;
         if (_patrolDirty) RefreshPatrolButton();
         if (_turnReview == null) UpdateHoverGrid();
         UpdateWeatherVisual(delta);

@@ -136,7 +136,8 @@ public partial class BattleSceneController
         AppendBattleLog(attackingUnit, "Attack", $"{FormatLogUnit(attackingUnit)} attacks {targetGrid}{FormatNormalAttackAmmoLog(attackingUnit, isWeakCloseAttack)}{FormatTroopTypeAdvantageLog(attackingUnit, target)}{FormatAmbushAttackLog(isHiddenAmbush)}");
         if (!isProjectileAttack)
         {
-            ApplyAttackDamage(attackingUnit, targetGrid, effectDelaySeconds, attackDamage, _selectedUnitGrid);
+            ApplyAttackDamage(attackingUnit, targetGrid, effectDelaySeconds, attackDamage, _selectedUnitGrid,
+                impactDelay: targetHurtDelaySeconds);
         }
         if (shouldTemporarilyRevealOccludedUnits)
         {
@@ -161,17 +162,18 @@ public partial class BattleSceneController
         double effectDelaySeconds,
         int? damageOverride = null,
         BattleGridKey? attackerGrid = null,
-        BattleOfficerSpeechEvent speechEvent = BattleOfficerSpeechEvent.Attack)
+        BattleOfficerSpeechEvent speechEvent = BattleOfficerSpeechEvent.Attack,
+        double impactDelay = 0, HitCue cue = HitCue.Strike)
     {
         if (IsClosedGateStructureTarget(targetGrid))
         {
-            ApplyStructureAttackDamage(attacker, targetGrid);
+            ApplyStructureAttackDamage(attacker, targetGrid, impactDelay, cue);
             return;
         }
 
         if (!_occupantsByGrid.TryGetValue(targetGrid, out var targetOccupants))
         {
-            ApplyStructureAttackDamage(attacker, targetGrid);
+            ApplyStructureAttackDamage(attacker, targetGrid, impactDelay, cue);
             return;
         }
 
@@ -191,7 +193,7 @@ public partial class BattleSceneController
         var casualtyResult = ApplyUnitCasualties(targetGrid, target, damage, NormalDamageKilledRatio, isGuardReducibleAttack: IsGuardReducibleAttack(attacker));
         var updatedTarget = casualtyResult.UpdatedTarget;
 
-        ShowDamagePopup(targetGrid, casualtyResult.ActualDamage);
+        ShowDamagePopup(targetGrid, casualtyResult.ActualDamage, cue, impactDelay, attackerGrid);
         AppendBattleLog(
             target,
             "Hurt",
@@ -203,7 +205,7 @@ public partial class BattleSceneController
         }
         ConfigureHud();
         RefreshInfoPanel();
-        TryExecuteGuardCounterAttack(updatedTarget, targetGrid, attacker, attackerGrid);
+        TryExecuteGuardCounterAttack(updatedTarget, targetGrid, attacker, attackerGrid, impactDelay);
         if (updatedTarget.HitPoints <= 0)
         {
             DestroyOccupantAfterDelay(targetGrid, updatedTarget, effectDelaySeconds, attacker);
@@ -227,7 +229,7 @@ public partial class BattleSceneController
         return CapUnitCasualties(attacker, damage, charge ? ChargeCasualtyCapRatio : NormalAttackCasualtyCapRatio);
     }
 
-    private void TryExecuteGuardCounterAttack(BattleOccupantInfo defender, BattleGridKey defenderGrid, BattleOccupantInfo attacker, BattleGridKey? attackerGrid)
+    private void TryExecuteGuardCounterAttack(BattleOccupantInfo defender, BattleGridKey defenderGrid, BattleOccupantInfo attacker, BattleGridKey? attackerGrid, double impactDelay)
     {
         if (attackerGrid == null || !CanGuardCounter(defender, attacker))
         {
@@ -249,7 +251,7 @@ public partial class BattleSceneController
 
         var counterDamage = CounterDamage(defenderAfterCounter, currentAttacker, charge: false);
         var counterResult = ApplyUnitCasualties(attackerGrid.Value, currentAttacker, counterDamage, NormalDamageKilledRatio);
-        ShowDamagePopup(attackerGrid.Value, counterResult.ActualDamage);
+        ShowDamagePopup(attackerGrid.Value, counterResult.ActualDamage, HitCue.Counter, impactDelay + 0.28, defenderGrid);
         AppendBattleLog(defenderAfterCounter, "Counter", $"{FormatLogUnit(defenderAfterCounter)} counterattacks {FormatLogUnit(currentAttacker)} for {counterResult.ActualDamage:N0}.{FormatTroopTypeAdvantageLog(defenderAfterCounter, currentAttacker)}");
     }
 
@@ -268,7 +270,7 @@ public partial class BattleSceneController
         return GuardDamageReductionBase * Mathf.Pow(GuardDamageReductionDecay, Math.Max(0, reductionCount));
     }
 
-    private void ApplyStructureAttackDamage(BattleOccupantInfo attacker, BattleGridKey targetGrid)
+    private void ApplyStructureAttackDamage(BattleOccupantInfo attacker, BattleGridKey targetGrid, double impactDelay, HitCue cue)
     {
         if (_mapData == null || targetGrid.Level != 0 || !IsWithinMap(targetGrid.Grid))
         {
@@ -301,7 +303,7 @@ public partial class BattleSceneController
                 }
             }
 
-            ShowDamagePopup(targetGrid, actualBridgeDamage);
+            ShowDamagePopup(targetGrid, actualBridgeDamage, cue, impactDelay);
             RefreshInfoPanel();
             return;
         }
@@ -325,7 +327,7 @@ public partial class BattleSceneController
                 RefreshWorkerObjectLayers();
             }
 
-            ShowDamagePopup(targetGrid, actualFenceDamage);
+            ShowDamagePopup(targetGrid, actualFenceDamage, cue, impactDelay);
             RefreshInfoPanel();
             return;
         }
@@ -343,7 +345,7 @@ public partial class BattleSceneController
 
         var actualDamage = ApplyGateGroupDamage(targetGrid.Grid, damage, attacker);
         AppendGateDamageLog(attacker, targetGrid, actualDamage);
-        ShowDamagePopup(targetGrid, actualDamage);
+        ShowDamagePopup(targetGrid, actualDamage, cue, impactDelay);
         RefreshInfoPanel();
     }
 
@@ -836,7 +838,7 @@ public partial class BattleSceneController
         var damage = CapUnitCasualties(target, GetChargeDamage(cavalry, target), ChargeCasualtyCapRatio);
         var targetHurtDuration = ApplyTargetHurtAnimation(sourceGrid, targetGrid, cavalry);
         var casualtyResult = ApplyUnitCasualties(targetGrid, target, damage, NormalDamageKilledRatio);
-        ShowDamagePopup(targetGrid, casualtyResult.ActualDamage);
+        ShowDamagePopup(targetGrid, casualtyResult.ActualDamage, HitCue.Charge, source: sourceGrid);
         AppendBattleLog(
             cavalry,
             "Charge",
@@ -868,7 +870,7 @@ public partial class BattleSceneController
         {
             var counterDamage = CounterDamage(target, movedCavalry, charge: true);
             var counterResult = ApplyUnitCasualties(destinationGrid, movedCavalry, counterDamage, NormalDamageKilledRatio);
-            ShowDamagePopup(destinationGrid, counterResult.ActualDamage);
+            ShowDamagePopup(destinationGrid, counterResult.ActualDamage, HitCue.Counter, moveDuration, targetGrid);
             AppendBattleLog(
                 target,
                 "Counter",
@@ -1161,10 +1163,11 @@ public partial class BattleSceneController
         var loserGrid = won ? opponentGrid : challengerGrid;
         var loser = won ? opponent : challenger;
         UpdateUnitMorale(winnerGrid, winner, won ? own : enemy, out _);
-        AppendBattleLog(winner, "Duel", $"{FormatLogUnit(winner)} wins. {FormatLogUnit(loser)} captured; losing team leaves battle. Winner morale +10");
+        AppendBattleLog(winner, "Duel", BattleFormat("ui.battle.result_duel_loss",
+            "{0} won the duel. {1} left the battle. Winner morale +10.", FormatLogUnit(winner), FormatLogUnit(loser)));
         ApplyRetreatTroopLoss(loser);
         RemoveOccupant(loserGrid, loser);
-        ShowOfficerCaptureNotice(loser);
+        ShowUnitExit(loser, loserGrid, _activeCampaign == null ? UnitExit.Captured : UnitExit.DuelLoss);
         if (_selectedUnit == loser)
         {
             _selectedUnit = null;
@@ -1313,7 +1316,7 @@ public partial class BattleSceneController
             effectDelaySeconds,
             GetUnionAttackDamage(updatedParticipants, unionTarget, isHiddenAmbush),
             _selectedUnitGrid,
-            BattleOfficerSpeechEvent.Union);
+            BattleOfficerSpeechEvent.Union, maxAttackAnimationDuration, HitCue.Union);
         foreach (var participant in updatedParticipants)
         {
             if (participant.Grid == _selectedUnitGrid.Value)

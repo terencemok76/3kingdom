@@ -7,42 +7,6 @@ public partial class BattleSceneController
 {
     private const float TileInfoPanelDragThreshold = 6.0f;
     private const float TileInfoPanelResizeGripSize = 24.0f;
-
-    private bool TryHandleMapPanFromTileInfoPanel(InputEvent @event)
-    {
-        if (_isPanningMapFromTileInfoPanel)
-        {
-            switch (@event)
-            {
-                case InputEventMouseMotion mouseMotion:
-                    HandleMouseMotion(mouseMotion);
-                    return true;
-                case InputEventMouseButton
-                    {
-                        ButtonIndex: MouseButton.Right,
-                        Pressed: false
-                    } mouseButton:
-                    HandleMouseButton(mouseButton);
-                    _isPanningMapFromTileInfoPanel = false;
-                    return true;
-            }
-        }
-
-        if (@event is not InputEventMouseButton
-            {
-                ButtonIndex: MouseButton.Right,
-                Pressed: true
-            } rightMouseButton ||
-            !IsPointInTileInfoPanelMapPanSurface(rightMouseButton.GlobalPosition))
-        {
-            return false;
-        }
-
-        _isPanningMapFromTileInfoPanel = true;
-        HandleMouseButton(rightMouseButton);
-        return true;
-    }
-
     private bool IsPointInTileInfoPanelMapPanSurface(Vector2 globalPosition)
     {
         if (_tileInfoPanel?.Visible != true ||

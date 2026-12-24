@@ -9,8 +9,70 @@ namespace ThreeKingdom.Battle;
 
 public partial class BattleSceneController
 {
+    private Label? _resultHeadline;
+    private Label? _resultDetail;
+    private Label? _resultHint;
+    private Tween? _resultReveal;
+    private bool _showingSettledResult;
+
+    private void PresentBattleResult(string message, bool animate)
+    {
+        if (_battleResultOverlay == null || _battleResultLabel == null) return;
+        var panel = _battleResultOverlay.GetNode<Control>("ResultPanel");
+        if (_resultHeadline == null)
+        {
+            panel.OffsetLeft = -380;
+            panel.OffsetRight = 380;
+            panel.OffsetTop = -158;
+            panel.OffsetBottom = 158;
+            var stack = new VBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
+            stack.AddThemeConstantOverride("separation", 10);
+            _battleResultLabel.GetParent().AddChild(stack);
+            Label Row(int size, string color)
+            {
+                var row = new Label
+                {
+                    HorizontalAlignment = HorizontalAlignment.Center,
+                    AutowrapMode = TextServer.AutowrapMode.WordSmart
+                };
+                row.AddThemeFontSizeOverride("font_size", size);
+                row.AddThemeColorOverride("font_color", new Color(color));
+                row.AddThemeConstantOverride("outline_size", 3);
+                stack.AddChild(row);
+                return row;
+            }
+            _resultHeadline = Row(38, "ffdc8a");
+            stack.AddChild(new HSeparator());
+            _battleResultLabel.Reparent(stack, false);
+            _battleResultLabel.AddThemeFontSizeOverride("font_size", 22);
+            _resultDetail = Row(20, "f4c38c");
+            _resultHint = Row(17, "c7bda7");
+        }
+
+        // The victory/draw line is already localized by the result rules.
+        var lines = message.Split('\n');
+        var headlineIndex = lines.Length >= 3 ? 1 : 0;
+        _resultHeadline.Text = lines[headlineIndex];
+        _battleResultLabel.Text = string.Join("\n", lines.Skip(headlineIndex + 1));
+        _battleResultOverlay.Visible = true;
+        if (!animate) return;
+        _resultDetail!.Text = headlineIndex == 1 && _exitCards.Count > 0 ? _lastExit : "";
+        _resultDetail.Visible = _resultDetail.Text.Length > 0;
+        _resultHint!.Visible = false;
+        _resultReveal?.Kill();
+        _battleResultOverlay.Modulate = new Color(1, 1, 1, 0);
+        panel.PivotOffset = panel.Size / 2;
+        panel.Scale = Vector2.One * 0.93f;
+        _resultReveal = _battleResultOverlay.CreateTween();
+        if (_exitCards.Count > 0) _resultReveal.TweenInterval(0.68);
+        _resultReveal.TweenProperty(_battleResultOverlay, "modulate:a", 1f, 0.28);
+        _resultReveal.Parallel().TweenProperty(panel, "scale", Vector2.One, 0.32)
+            .SetTrans(Tween.TransitionType.Cubic).SetEase(Tween.EaseType.Out);
+    }
+
     private void RefreshBattleResultState()
     {
+        if (_showingSettledResult) return;
         if (!TryBuildBattleResultMessage(out var resultMessage))
         {
             _isBattleFinished = false;
@@ -33,14 +95,7 @@ public partial class BattleSceneController
         if (_aiRoundStatusLabel != null) _aiRoundStatusLabel.Text = string.Empty;
         HideCommandMenu();
         CancelCommandAction(clearSelection: false);
-        if (_battleResultLabel != null)
-        {
-            _battleResultLabel.Text = resultMessage;
-        }
-        if (_battleResultOverlay != null)
-        {
-            _battleResultOverlay.Visible = true;
-        }
+        PresentBattleResult(resultMessage, !wasFinished);
         if (_endTurnButton != null)
         {
             _endTurnButton.Disabled = true;

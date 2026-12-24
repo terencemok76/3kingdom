@@ -46,6 +46,8 @@ internal static class BattlePresentationSettings
     internal const double CarMoveAnimationDurationSeconds = 0.4;
     internal const double CatapultMoveAnimationDurationSeconds = 0.4;
     internal const double DropStoneEffectDurationSeconds = 0.48;
+    internal const double DropStoneContactFraction = 0.72;
+    internal const double PourOilContactFraction = 0.58;
     internal const double PourOilEffectDurationSeconds = 0.58;
     internal const double ArrowProjectileEffectDurationSeconds = 0.42;
     internal const int ArrowProjectileArcMinimumGridDistance = 2;
@@ -56,6 +58,6 @@ internal static class BattlePresentationSettings
     internal const double HireOfficerEffectDurationSeconds = 1.35;
     internal const double HireOfficerPopupDelaySeconds = 0.18;
     internal const double HireOfficerMoralePopupDelaySeconds = 0.58;
-    internal const double DamagePopupDurationSeconds = 4.0;
+    internal const double DamagePopupDurationSeconds = 1.45;
     internal const double MoralePopupDurationSeconds = 4.0;
 }

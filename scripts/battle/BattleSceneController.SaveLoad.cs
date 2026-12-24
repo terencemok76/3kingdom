@@ -550,6 +550,10 @@ public partial class BattleSceneController
         CloseTurnReview();
         _actedByMarkerThisRound.Clear();
         _orderedThisTurn.Clear();
+        foreach (var card in _exitCards) card.QueueFree();
+        _exitCards.Clear();
+        _lastExit = "";
+        _resultReveal?.Kill();
         HideCommandMenu();
         _isBattleFinished = false;
         _attackerOutpostVictorySecured = false;

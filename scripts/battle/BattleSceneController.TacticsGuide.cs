@@ -65,6 +65,8 @@ public partial class BattleSceneController
         {
             DuelOutcome.Refused => BattleText("ui.battle.guide_refuse", "Opponent refuses. Both units stay."),
             DuelOutcome.Draw => BattleText("ui.battle.guide_draw", "Draw. Both units stay."),
+            DuelOutcome.Win when _activeCampaign != null => BattleText("ui.battle.duel_campaign_win", "Victory. Enemy unit leaves. Captures are settled after the campaign."),
+            DuelOutcome.Loss when _activeCampaign != null => BattleText("ui.battle.duel_campaign_loss", "! Defeat. Your unit leaves. Captures are settled after the campaign."),
             DuelOutcome.Win => BattleText("ui.battle.guide_win", "Victory. Enemy officer captured and unit removed."),
             _ => BattleText("ui.battle.guide_loss", "! Defeat. Your officer is captured and the unit leaves.")
         };

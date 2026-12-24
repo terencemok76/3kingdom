@@ -229,6 +229,8 @@ public partial class BattleSceneController
             "Move" => BattleText("log.category.move", "Move"),
             "Recovery" => BattleText("log.category.recovery", "Recovery"),
             "Retreat" => BattleText("log.category.retreat", "Retreat"),
+            "Capture" => BattleText("ui.battle.exit_capture", "Officer captured"),
+            "Arrive" => BattleText("ui.battle.exit_arrive", "Arrived"),
             "Round" => BattleText("log.category.round", "Round"),
             "Strategy" => BattleText("log.category.strategy", "Strategy"),
             "Status" => BattleText("log.category.status", "Status"),
