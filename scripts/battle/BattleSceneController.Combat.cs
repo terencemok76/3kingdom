@@ -156,6 +156,14 @@ public partial class BattleSceneController
     }
 
 
+    private void CreditDirectHit(BattleOccupantInfo actor, BattleCasualtyResult hit)
+    {
+        if (_activeCampaign == null || actor.CampaignTeamId <= 0 || hit.UpdatedTarget.Category != CategoryUnit ||
+            actor.TeamName == hit.UpdatedTarget.TeamName) return;
+        BattleReportPlayerRules.CreditOfficer(_activeCampaign, GetCampaignTeam(actor),
+            losses: hit.ActualDamage, routed: hit.UpdatedTarget.HitPoints <= 0);
+    }
+
     private void ApplyAttackDamage(
         BattleOccupantInfo attacker,
         BattleGridKey targetGrid,
@@ -193,6 +201,7 @@ public partial class BattleSceneController
         var casualtyResult = ApplyUnitCasualties(targetGrid, target, damage, NormalDamageKilledRatio, isGuardReducibleAttack: IsGuardReducibleAttack(attacker));
         var updatedTarget = casualtyResult.UpdatedTarget;
 
+        if (cue != HitCue.Union) CreditDirectHit(attacker, casualtyResult);
         ShowDamagePopup(targetGrid, casualtyResult.ActualDamage, cue, impactDelay, attackerGrid);
         AppendBattleLog(
             target,
@@ -251,6 +260,7 @@ public partial class BattleSceneController
 
         var counterDamage = CounterDamage(defenderAfterCounter, currentAttacker, charge: false);
         var counterResult = ApplyUnitCasualties(attackerGrid.Value, currentAttacker, counterDamage, NormalDamageKilledRatio);
+        CreditDirectHit(defender, counterResult);
         ShowDamagePopup(attackerGrid.Value, counterResult.ActualDamage, HitCue.Counter, impactDelay + 0.28, defenderGrid);
         AppendBattleLog(defenderAfterCounter, "Counter", $"{FormatLogUnit(defenderAfterCounter)} counterattacks {FormatLogUnit(currentAttacker)} for {counterResult.ActualDamage:N0}.{FormatTroopTypeAdvantageLog(defenderAfterCounter, currentAttacker)}");
     }
@@ -344,6 +354,8 @@ public partial class BattleSceneController
         }
 
         var actualDamage = ApplyGateGroupDamage(targetGrid.Grid, damage, attacker);
+        if (_activeCampaign != null && attacker.CampaignTeamId > 0)
+            BattleReportPlayerRules.CreditOfficer(_activeCampaign, GetCampaignTeam(attacker), gateDamage: actualDamage);
         AppendGateDamageLog(attacker, targetGrid, actualDamage);
         ShowDamagePopup(targetGrid, actualDamage, cue, impactDelay);
         RefreshInfoPanel();
@@ -838,6 +850,7 @@ public partial class BattleSceneController
         var damage = CapUnitCasualties(target, GetChargeDamage(cavalry, target), ChargeCasualtyCapRatio);
         var targetHurtDuration = ApplyTargetHurtAnimation(sourceGrid, targetGrid, cavalry);
         var casualtyResult = ApplyUnitCasualties(targetGrid, target, damage, NormalDamageKilledRatio);
+        CreditDirectHit(cavalry, casualtyResult);
         ShowDamagePopup(targetGrid, casualtyResult.ActualDamage, HitCue.Charge, source: sourceGrid);
         AppendBattleLog(
             cavalry,
@@ -870,6 +883,7 @@ public partial class BattleSceneController
         {
             var counterDamage = CounterDamage(target, movedCavalry, charge: true);
             var counterResult = ApplyUnitCasualties(destinationGrid, movedCavalry, counterDamage, NormalDamageKilledRatio);
+            CreditDirectHit(target, counterResult);
             ShowDamagePopup(destinationGrid, counterResult.ActualDamage, HitCue.Counter, moveDuration, targetGrid);
             AppendBattleLog(
                 target,
@@ -1165,6 +1179,8 @@ public partial class BattleSceneController
         UpdateUnitMorale(winnerGrid, winner, won ? own : enemy, out _);
         AppendBattleLog(winner, "Duel", BattleFormat("ui.battle.result_duel_loss",
             "{0} won the duel. {1} left the battle. Winner morale +10.", FormatLogUnit(winner), FormatLogUnit(loser)));
+        if (_activeCampaign != null && winner.CampaignTeamId > 0)
+            BattleReportPlayerRules.CreditOfficer(_activeCampaign, GetCampaignTeam(winner), duel: true);
         ApplyRetreatTroopLoss(loser);
         RemoveOccupant(loserGrid, loser);
         ShowUnitExit(loser, loserGrid, _activeCampaign == null ? UnitExit.Captured : UnitExit.DuelLoss);
@@ -1317,8 +1333,11 @@ public partial class BattleSceneController
             GetUnionAttackDamage(updatedParticipants, unionTarget, isHiddenAmbush),
             _selectedUnitGrid,
             BattleOfficerSpeechEvent.Union, maxAttackAnimationDuration, HitCue.Union);
+        // Joint damage is pooled. Credit participation without attributing the full hit to each officer.
         foreach (var participant in updatedParticipants)
         {
+            if (_activeCampaign != null && participant.Occupant.CampaignTeamId > 0)
+                BattleReportPlayerRules.CreditOfficer(_activeCampaign, GetCampaignTeam(participant.Occupant), joint: true);
             if (participant.Grid == _selectedUnitGrid.Value)
             {
                 MarkUnitActed(participant.Occupant);

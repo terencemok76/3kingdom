@@ -106,6 +106,11 @@ public class WorldState
         // Non-None identifies a road-escort field battle so the report can
         // present transport/ambush semantics instead of siege terminology.
         public CaravanEscortOutcome CaravanEscortOutcome { get; set; }
+        public int StartedYear { get; set; }
+        public int StartedMonth { get; set; }
+        public int BattleDays { get; set; }
+        public Dictionary<int, int> RulersAtSettlement { get; set; } = new();
+        public List<OfficerBattleRecord> OfficerRecords { get; set; } = new();
         public List<BattleParticipantContributionData> ParticipantContributions { get; set; } = new();
         public List<int> CapturedOfficerIds { get; set; } = new();
         public bool PlayerAcknowledged { get; set; }

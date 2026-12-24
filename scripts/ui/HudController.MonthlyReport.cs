@@ -78,6 +78,9 @@ public partial class HudController
         title.AddThemeFontSizeOverride("font_size", 22);
         title.AddThemeColorOverride("font_color", new Color(0.94f, 0.84f, 0.62f));
         header.AddChild(title);
+        var archive = new Button { Text = _localization.T("ui.archive.title") };
+        archive.Pressed += () => OpenBattleHistory();
+        header.AddChild(archive);
         void SelectMonth(int next)
         {
             if (next == index || next < 0 || next >= history.Count || _monthlyEconomyReportDialog != root) return;

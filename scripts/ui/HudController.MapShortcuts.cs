@@ -16,6 +16,7 @@ public partial class HudController
     private bool MapReady() => Visible && _mapController?.IsVisibleInTree() == true &&
         !_isEndTurnTransitionUiActive && !_isResolvingEndTurn && !_eventPresentationUiSuppressed &&
         !_gameEnded && _authorityBlockDialog == null && _endTurnReview == null &&
+        _battleArchive == null && _battleReportDialog == null &&
         _factionOutcomeDialog?.Visible != true && _turnManager?.World != null && _localization != null &&
         !VisibleDialogs().Any() && GetViewport().GuiGetFocusOwner() is not (LineEdit or TextEdit) &&
         !GetViewport().GuiIsDragging() && !GetViewport().GetEmbeddedSubwindows().Any(w => w.Visible && w != _mapMenu);
@@ -68,6 +69,7 @@ public partial class HudController
         yield return new(Key.S, "ui.strategic_map.title", MainHudOpenStrategicMap);
         yield return new(Key.R, "ui.monthly_report_title", OpenMonthlyReportHistory,
             HasMonthlyReportHistory() ? null : "ui.monthly_empty");
+        yield return new(Key.B, "ui.archive.title", () => OpenBattleHistory());
     }
 
     internal void ShowMapMenu(CityData? city, Vector2 position)

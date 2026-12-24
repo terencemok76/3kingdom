@@ -7,6 +7,7 @@ internal sealed class OfficerDetailDialogController : FloatingOverlayController
 {
     private readonly ViewUiContext _context;
     private int _shownOfficerId = -1;
+    private Button? _history;
 
     public OfficerDetailDialogController(ViewUiContext context)
         : base(context, "res://scenes/ui/view/OfficerDetailDialog.tscn")
@@ -41,6 +42,7 @@ internal sealed class OfficerDetailDialogController : FloatingOverlayController
         }
 
         _shownOfficerId = officer.Id;
+        if (_history != null) _history.Text = _context.Localization?.T("ui.archive.career") ?? "Career";
         SetOverlayTitleText(_context.GetOfficerDetailTitle());
 
         if (_context.OfficerDetailText != null)
@@ -89,5 +91,8 @@ internal sealed class OfficerDetailDialogController : FloatingOverlayController
         _context.OfficerPortraitRect = root.GetNodeOrNull<TextureRect>("OfficerDetailRoot/PortraitPanel/PortraitCenter/PortraitStack/PortraitRect");
         _context.OfficerPortraitPlaceholderLabel = root.GetNodeOrNull<Label>("OfficerDetailRoot/PortraitPanel/PortraitCenter/PortraitStack/PortraitPlaceholder");
         _context.OfficerDetailText = root.GetNodeOrNull<RichTextLabel>("OfficerDetailRoot/DetailText");
+        _history = new Button { CustomMinimumSize = new Vector2(0, 32) };
+        _history.Pressed += () => _context.OpenOfficerHistory(_shownOfficerId);
+        root.AddChild(_history);
     }
 }

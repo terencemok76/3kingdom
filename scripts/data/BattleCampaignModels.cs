@@ -221,8 +221,13 @@ public class PrewarAllianceRequestData
     public int PromisedFood { get; set; }
 }
 
+public sealed record OfficerBattleRecord(int OfficerId, int FactionId, CampaignBattleSide Side,
+    int EnemyLosses = 0, int Routs = 0, int JointAttacks = 0, int DuelsWon = 0, int GateDamage = 0);
+
 public class ActiveBattleCampaignData
 {
+    // Remains with the campaign across field battles, reorganizations and month boundaries.
+    public List<OfficerBattleRecord> OfficerRecords { get; set; } = new();
     public int Id { get; set; }
     public int AttackerFactionId { get; set; }
     public int AttackerRulerOfficerId { get; set; }

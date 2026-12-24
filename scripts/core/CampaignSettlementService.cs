@@ -9,6 +9,13 @@ namespace ThreeKingdom.Core;
 
 internal static class CampaignSettlementService
 {
+    private static Dictionary<int, int> SnapshotRulers(WorldState world, ActiveBattleCampaignData campaign) =>
+        campaign.Participants.Select(p => p.FactionId)
+            .Concat(campaign.OfficerRecords.Select(r => r.FactionId))
+            .Append(campaign.AttackerFactionId).Append(campaign.DefenderFactionId)
+            .Where(id => id > 0).Distinct()
+            .ToDictionary(id => id, id => world.GetFaction(id)?.RulerOfficerId ?? 0);
+
     private static int CommittedPersonnel(CampaignBattleTeamData team) => team.EquipmentType == BattleEquipmentType.None
         ? Math.Max(0, team.MaximumTroops)
         : team.MaximumTroops > 0 ? BattleSupportRules.GetRequiredEngineerCount(team.EquipmentType) : 0;
@@ -235,6 +242,11 @@ internal static class CampaignSettlementService
         var report = new WorldState.BattleReportData
         {
             Id = world.BattleReports.Count == 0 ? 1 : world.BattleReports.Max(item => item.Id) + 1,
+            RulersAtSettlement = SnapshotRulers(world, campaign),
+            StartedYear = campaign.StartedYear,
+            StartedMonth = campaign.StartedMonth,
+            BattleDays = campaign.TotalBattleDays,
+            OfficerRecords = campaign.OfficerRecords.ToList(),
             Year = campaign.CurrentYear,
             Month = campaign.CurrentMonth,
             SourceCityId = campaign.SourceCityId,
@@ -492,6 +504,11 @@ internal static class CampaignSettlementService
         world.BattleReports.Add(new WorldState.BattleReportData
         {
             Id = world.BattleReports.Count == 0 ? 1 : world.BattleReports.Max(item => item.Id) + 1,
+            RulersAtSettlement = SnapshotRulers(world, campaign),
+            StartedYear = campaign.StartedYear,
+            StartedMonth = campaign.StartedMonth,
+            BattleDays = campaign.TotalBattleDays,
+            OfficerRecords = campaign.OfficerRecords.ToList(),
             Year = campaign.CurrentYear,
             Month = campaign.CurrentMonth,
             SourceCityId = campaign.SourceCityId,
@@ -614,6 +631,11 @@ internal static class CampaignSettlementService
         var report = new WorldState.BattleReportData
         {
             Id = world.BattleReports.Count == 0 ? 1 : world.BattleReports.Max(item => item.Id) + 1,
+            RulersAtSettlement = SnapshotRulers(world, campaign),
+            StartedYear = campaign.StartedYear,
+            StartedMonth = campaign.StartedMonth,
+            BattleDays = campaign.TotalBattleDays,
+            OfficerRecords = campaign.OfficerRecords.ToList(),
             Year = campaign.CurrentYear, Month = campaign.CurrentMonth,
             SourceCityId = campaign.SourceCityId, TargetCityId = campaign.TargetCityId,
             AttackerFactionId = campaign.AttackerFactionId, AttackerRulerOfficerId = campaign.AttackerRulerOfficerId,

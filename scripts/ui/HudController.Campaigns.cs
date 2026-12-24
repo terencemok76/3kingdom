@@ -279,6 +279,14 @@ public partial class HudController
             return;
         }
 
+        _battleReportDialog = CreateBattleReportDialog(world, localization, playerFactionId, report,
+            archived: false, () => CloseBattleReport(report));
+        DismissCampaignReturnLoadingOverlay();
+    }
+
+    private Control CreateBattleReportDialog(WorldState world, LocalizationService localization, int playerFactionId,
+        WorldState.BattleReportData report, bool archived, Action close)
+    {
         var sourceCity = world.GetCity(report.SourceCityId);
         var targetCity = world.GetCity(report.TargetCityId);
         var isCaravanEscortReport = report.CaravanEscortOutcome != CaravanEscortOutcome.None;
@@ -287,8 +295,8 @@ public partial class HudController
                 ? localization.T("ui.battle.caravan_report_ambush_side")
                 : localization.Format(
                     "ui.battle.caravan_report_transport_side",
-                    localization.GetFactionName(world, report.DefenderFactionId))
-            : localization.GetFactionName(world, report.WinnerFactionId);
+                    ReportFactionName(world, localization, report, report.DefenderFactionId))
+            : ReportFactionName(world, localization, report, report.WinnerFactionId);
         var sourceName = sourceCity == null ? "?" : localization.GetCityName(sourceCity);
         var targetName = targetCity == null ? "?" : localization.GetCityName(targetCity);
         var capturedNames = report.CapturedOfficerIds
@@ -303,18 +311,18 @@ public partial class HudController
                 "ui.campaign.battle_report_captured_list",
                 string.Join(localization.IsTraditionalChinese ? "、" : ", ", capturedNames));
 
-        _battleReportDialog = GD.Load<PackedScene>(BattleReportDialogScenePath).Instantiate<Control>();
+        var dialog = GD.Load<PackedScene>(BattleReportDialogScenePath).Instantiate<Control>();
         var overlayRoot = GetNodeOrNull<Control>("Root") as Node ?? this;
-        overlayRoot.AddChild(_battleReportDialog);
-        _battleReportDialog.GetNode<Label>("Center/ReportPanel/Root/Header/TitleRow/TitleLabel").Text =
+        overlayRoot.AddChild(dialog);
+        dialog.GetNode<Label>("Center/ReportPanel/Root/Header/TitleRow/TitleLabel").Text =
             localization.T("ui.campaign.battle_report");
 
-        _battleReportDialog.GetNode<Label>("Center/ReportPanel/Root/Body/Content/RouteLabel").Text =
+        dialog.GetNode<Label>("Center/ReportPanel/Root/Body/Content/RouteLabel").Text =
             localization.Format("ui.campaign.battle_report_route", sourceName, targetName);
         var playerWon = isCaravanEscortReport
             ? report.CaravanEscortOutcome != CaravanEscortOutcome.Plundered
             : BattleReportPlayerRules.DidPlayerWin(report, playerFactionId) == true;
-        var outcomeLabel = _battleReportDialog.GetNode<Label>("Center/ReportPanel/Root/Body/Content/OutcomeLabel");
+        var outcomeLabel = dialog.GetNode<Label>("Center/ReportPanel/Root/Body/Content/OutcomeLabel");
         outcomeLabel.Text = report.IncompleteSettlement
             ? localization.T("ui.campaign.battle_report_incomplete")
             : isCaravanEscortReport
@@ -330,21 +338,21 @@ public partial class HudController
         outcomeLabel.AddThemeColorOverride("font_color", report.IncompleteSettlement || playerWon
             ? new Color(0.94f, 0.84f, 0.62f, 1.0f)
             : new Color(0.9f, 0.38f, 0.34f, 1.0f));
-        if (!report.IncompleteSettlement) GameAudioController.Instance?.PlayBattleOutcomeBgm(playerWon);
-        _battleReportDialog.GetNode<Label>("Center/ReportPanel/Root/Body/Content/WinnerLabel").Text =
+        if (!archived && !report.IncompleteSettlement) GameAudioController.Instance?.PlayBattleOutcomeBgm(playerWon);
+        dialog.GetNode<Label>("Center/ReportPanel/Root/Body/Content/WinnerLabel").Text =
             report.IncompleteSettlement ? localization.T("ui.campaign.battle_report_winner_unavailable") : localization.Format("ui.campaign.battle_report_winner", winnerName);
         var attackerRulerName = isCaravanEscortReport
             ? localization.T("ui.battle.caravan_report_ambush_side")
-            : localization.GetFactionName(world, report.AttackerFactionId);
-        var defenderRulerName = localization.GetFactionName(world, report.DefenderFactionId);
-        _battleReportDialog.GetNode<Label>("Center/ReportPanel/Root/Body/Content/ForceRow/AttackerPanel/Margin/Content/SideLabel").Text =
+            : ReportFactionName(world, localization, report, report.AttackerFactionId);
+        var defenderRulerName = ReportFactionName(world, localization, report, report.DefenderFactionId);
+        dialog.GetNode<Label>("Center/ReportPanel/Root/Body/Content/ForceRow/AttackerPanel/Margin/Content/SideLabel").Text =
             isCaravanEscortReport
                 ? attackerRulerName
                 : localization.Format(
                     "ui.campaign.battle_report_side_ruler",
                     localization.T("ui.campaign.battle_report_attacker"),
                     attackerRulerName);
-        _battleReportDialog.GetNode<Label>("Center/ReportPanel/Root/Body/Content/ForceRow/AttackerPanel/Margin/Content/ForceLabel").Text =
+        dialog.GetNode<Label>("Center/ReportPanel/Root/Body/Content/ForceRow/AttackerPanel/Margin/Content/ForceLabel").Text =
             localization.Format(
                 "ui.campaign.battle_report_force",
                 Math.Max(report.AttackerCommittedTroops, report.AttackerActiveTroops + report.AttackerWoundedTroops),
@@ -353,15 +361,15 @@ public partial class HudController
                 report.AttackerReturnedTroops,
                 report.AttackerActiveTroops);
         if (report.AttackerDisbandedTroops > 0)
-            _battleReportDialog.GetNode<Label>("Center/ReportPanel/Root/Body/Content/ForceRow/AttackerPanel/Margin/Content/ForceLabel").Text += "\n" + localization.Format("ui.campaign.battle_report_disbanded", report.AttackerDisbandedTroops);
-        _battleReportDialog.GetNode<Label>("Center/ReportPanel/Root/Body/Content/ForceRow/DefenderPanel/Margin/Content/SideLabel").Text =
+            dialog.GetNode<Label>("Center/ReportPanel/Root/Body/Content/ForceRow/AttackerPanel/Margin/Content/ForceLabel").Text += "\n" + localization.Format("ui.campaign.battle_report_disbanded", report.AttackerDisbandedTroops);
+        dialog.GetNode<Label>("Center/ReportPanel/Root/Body/Content/ForceRow/DefenderPanel/Margin/Content/SideLabel").Text =
             isCaravanEscortReport
                 ? localization.Format("ui.battle.caravan_report_transport_side", defenderRulerName)
                 : localization.Format(
                     "ui.campaign.battle_report_side_ruler",
                     localization.T("ui.campaign.battle_report_defender"),
                     defenderRulerName);
-        _battleReportDialog.GetNode<Label>("Center/ReportPanel/Root/Body/Content/ForceRow/DefenderPanel/Margin/Content/ForceLabel").Text =
+        dialog.GetNode<Label>("Center/ReportPanel/Root/Body/Content/ForceRow/DefenderPanel/Margin/Content/ForceLabel").Text =
             isCaravanEscortReport
                 ? localization.Format(
                     "ui.battle.caravan_report_transport_force",
@@ -378,8 +386,8 @@ public partial class HudController
                     report.DefenderReturnedTroops,
                     report.DefenderActiveTroops);
         if (report.DefenderDisbandedTroops > 0)
-            _battleReportDialog.GetNode<Label>("Center/ReportPanel/Root/Body/Content/ForceRow/DefenderPanel/Margin/Content/ForceLabel").Text += "\n" + localization.Format("ui.campaign.battle_report_disbanded", report.DefenderDisbandedTroops);
-        _battleReportDialog.GetNode<Label>("Center/ReportPanel/Root/Body/Content/ResourceLabel").Text =
+            dialog.GetNode<Label>("Center/ReportPanel/Root/Body/Content/ForceRow/DefenderPanel/Margin/Content/ForceLabel").Text += "\n" + localization.Format("ui.campaign.battle_report_disbanded", report.DefenderDisbandedTroops);
+        dialog.GetNode<Label>("Center/ReportPanel/Root/Body/Content/ResourceLabel").Text =
             localization.Format(
                 isCaravanEscortReport
                     ? "ui.battle.caravan_report_resources"
@@ -396,7 +404,7 @@ public partial class HudController
             .Where(item => item.FactionId != report.AttackerFactionId && item.FactionId != report.DefenderFactionId)
             .Select(item => localization.Format(
                 "ui.campaign.battle_report_allied_settlement_line",
-                localization.GetFactionName(world, item.FactionId),
+                ReportFactionName(world, localization, report, item.FactionId),
                 item.TroopsCommitted,
                 item.TroopsLost,
                 item.TroopsReturned,
@@ -414,26 +422,27 @@ public partial class HudController
                     : "ui.campaign.battle_report_promise_unfulfilled")) +
                 (item.TroopsDisbanded > 0 ? "｜" + localization.Format("ui.campaign.battle_report_disbanded", item.TroopsDisbanded) : ""))
             .ToList();
-        _battleReportDialog.GetNode<Label>("Center/ReportPanel/Root/Body/Content/ParticipantSettlementLabel").Text =
+        dialog.GetNode<Label>("Center/ReportPanel/Root/Body/Content/ParticipantSettlementLabel").Text =
             alliedSettlements.Count == 0
                 ? localization.T("ui.campaign.battle_report_allied_settlement_none")
                 : localization.T("ui.campaign.battle_report_allied_settlement_heading") + "\n" + string.Join("\n", alliedSettlements);
-        _battleReportDialog.GetNode<Label>("Center/ReportPanel/Root/Body/Content/CapturedLabel").Text = capturedLine;
+        dialog.GetNode<Label>("Center/ReportPanel/Root/Body/Content/CapturedLabel").Text = capturedLine;
 
-        var acknowledgeButton = _battleReportDialog.GetNode<Button>("Center/ReportPanel/Root/Body/Content/ButtonRow/AcknowledgeButton");
-        acknowledgeButton.Text = localization.T("ui.campaign.battle_report_acknowledge");
-        acknowledgeButton.Pressed += () => CloseBattleReport(report);
-        var closeButton = _battleReportDialog.GetNodeOrNull<Button>("Center/ReportPanel/Root/Header/TitleRow/CloseButton");
+        var acknowledgeButton = dialog.GetNode<Button>("Center/ReportPanel/Root/Body/Content/ButtonRow/AcknowledgeButton");
+        acknowledgeButton.Text = localization.T(archived ? "ui.archive.back" : "ui.campaign.battle_report_acknowledge");
+        acknowledgeButton.Pressed += close;
+        var closeButton = dialog.GetNodeOrNull<Button>("Center/ReportPanel/Root/Header/TitleRow/CloseButton");
         if (closeButton == null)
         {
             GD.PushWarning("Battle report close button is missing; the acknowledge button remains available.");
         }
         else
         {
-            closeButton.Pressed += () => CloseBattleReport(report);
+            closeButton.Pressed += close;
         }
-        DismissCampaignReturnLoadingOverlay();
-        _battleReportDialog.Visible = true;
+        BuildReportPages(dialog, report, world, localization, playerFactionId);
+        dialog.Visible = true;
+        return dialog;
     }
 
     private void DismissCampaignReturnLoadingOverlay()

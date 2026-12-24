@@ -393,6 +393,7 @@ public class WorldRepository
         world.BattleReports ??= new List<WorldState.BattleReportData>();
         foreach (var report in world.BattleReports)
         {
+            report.OfficerRecords ??= new();
             report.ParticipantContributions ??= new List<WorldState.BattleParticipantContributionData>();
         }
         world.ActiveBattleCampaigns ??= new List<ActiveBattleCampaignData>();
@@ -400,6 +401,7 @@ public class WorldRepository
 
         foreach (var campaign in world.ActiveBattleCampaigns)
         {
+            campaign.OfficerRecords ??= new();
             campaign.Teams ??= new List<CampaignBattleTeamData>();
             campaign.Participants ??= new List<BattleParticipantData>();
             campaign.Reinforcements ??= new List<ReinforcementOrderData>();

@@ -333,12 +333,41 @@ internal static partial class Program
                playerCity.Troops == beforeTroops - 300 && playerCity.Gold == beforeGold - 50 && playerCity.Food == beforeFood - 50,
             "AI player support", "accepted request starts campaign and reserves only selected support");
 
+        var stats = new ActiveBattleCampaignData();
+        var fighter = new CampaignBattleTeamData { OfficerId = 301, FactionId = 3, Side = CampaignBattleSide.Defender };
+        BattleReportPlayerRules.CreditOfficer(stats, null, losses: 400);
+        BattleReportPlayerRules.CreditOfficer(stats, new CampaignBattleTeamData(), losses: 400);
+        BattleReportPlayerRules.CreditOfficer(stats, fighter, losses: 0, routed: true);
+        Assert(stats.OfficerRecords.Count == 0, "officer battle records", "no anonymous or zero damage credits");
+        BattleReportPlayerRules.CreditOfficer(stats, fighter, losses: 140);
+        BattleReportPlayerRules.CreditOfficer(stats, fighter, joint: true);
+        stats = System.Text.Json.JsonSerializer.Deserialize<ActiveBattleCampaignData>(
+            System.Text.Json.JsonSerializer.Serialize(stats))!;
+        BattleReportPlayerRules.CreditOfficer(stats, fighter, losses: 60, routed: true);
+        BattleReportPlayerRules.CreditOfficer(stats, fighter, duel: true);
+        BattleReportPlayerRules.CreditOfficer(stats, fighter, gateDamage: 300);
+        Assert(stats.OfficerRecords.Single() == new OfficerBattleRecord(301, 3, CampaignBattleSide.Defender, 200, 1, 1, 1, 300),
+            "officer battle records", "direct losses, routes, joint attacks, duels and gates survive save/load separately");
+        Assert(System.Text.Json.JsonSerializer.Deserialize<WorldState.BattleReportData>("{}")!.OfficerRecords.Count == 0,
+            "officer battle records", "old reports have no fabricated entries");
+
         var alliedReports = new List<WorldState.BattleReportData>();
         foreach (var winner in new[] { CampaignBattleSide.Attacker, CampaignBattleSide.Defender })
         {
             var reportWorld = System.Text.Json.JsonSerializer.Deserialize<WorldState>(System.Text.Json.JsonSerializer.Serialize(world))!;
-            BattleCampaignService.CompleteCampaign(reportWorld, reportWorld.ActiveBattleCampaigns.Single(), winner);
+            var testCampaign = reportWorld.ActiveBattleCampaigns.Single();
+            testCampaign.OfficerRecords.AddRange(stats.OfficerRecords);
+            testCampaign.StartedYear = 190;
+            testCampaign.StartedMonth = 11;
+            var defendingRuler = reportWorld.GetFaction(testCampaign.DefenderFactionId)!.RulerOfficerId;
+            BattleCampaignService.CompleteCampaign(reportWorld, testCampaign, winner);
             var report = reportWorld.BattleReports.Single();
+            testCampaign.OfficerRecords.Clear();
+            Assert(report.StartedYear == 190 && report.StartedMonth == 11 &&
+                report.RulersAtSettlement[testCampaign.DefenderFactionId] == defendingRuler,
+                "battle history", $"start date and defending ruler retained when {winner} wins");
+            Assert(report.OfficerRecords.SequenceEqual(stats.OfficerRecords), "officer battle records",
+                $"independent report snapshot when {winner} wins");
             Assert(BattleReportPlayerRules.IsPlayerInvolved(report, 3) &&
                    BattleReportPlayerRules.DidPlayerWin(report, 3) == (winner == CampaignBattleSide.Defender) &&
                    !BattleReportPlayerRules.IsPlayerInvolved(report, 999),
@@ -357,6 +386,21 @@ internal static partial class Program
         Assert(firstReport == alliedReports[0] && secondReport == alliedReports[1] &&
                BattleReportPlayerRules.GetNextPending(pendingReports, 3) == null && !unrelatedReport.PlayerAcknowledged,
             "allied player battle report queue", "unread relevant reports are acknowledged once in order, skipping unrelated reports");
+
+        alliedReports[0].Id = 1;
+        alliedReports[1].Id = 2;
+        unrelatedReport.PlayerAcknowledged = true;
+        var unread = new WorldState.BattleReportData { AttackerFactionId = 3, Id = 99 };
+        var archiveInput = pendingReports.Append(unread).ToList();
+        var reviewed = BattleReportPlayerRules.History(archiveInput, 3);
+        Assert(reviewed.SequenceEqual(alliedReports.AsEnumerable().Reverse()) && BattleReportPlayerRules.GetNextPending(archiveInput, 3) == unread,
+            "battle history", "newest allied reports first, no unrelated or pending reports and no acknowledgement");
+        reviewed[0].OfficerRecords.Add(new OfficerBattleRecord(301, 3, CampaignBattleSide.Defender, 50, 1));
+        var career = BattleReportPlayerRules.Careers(reviewed).Single();
+        Assert(career == new BattleReportPlayerRules.Career(301, 2, 450, 3, 2, 2, 600),
+            "battle history", "aggregate by officer, count each report once even with multiple rows");
+        Assert(BattleReportPlayerRules.Careers(new[] { unrelatedReport }).Count == 0,
+            "battle history", "legacy reports contribute no invented officer appearances");
 
         var (declineWorld, declineAttack) = Setup();
         var declineRequest = AiPlayerCampaignSupportRules.CreatePrebattleRequest(declineWorld, declineAttack)!;

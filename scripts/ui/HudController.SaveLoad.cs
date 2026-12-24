@@ -10,6 +10,11 @@ public partial class HudController
 
     public override void _UnhandledInput(InputEvent @event)
     {
+        if (_battleArchive != null)
+        {
+            GetViewport().SetInputAsHandled();
+            return;
+        }
         if (@event is not InputEventKey keyEvent || !keyEvent.Pressed || keyEvent.Echo)
         {
             return;

@@ -191,6 +191,7 @@ public sealed class ViewUiContext : IFloatingOverlayContext
     internal void SetOfficerListConfirmButtonToDefaultText() => _hud.ViewSetOfficerListConfirmButtonToDefaultText();
     internal void PopupOfficerListDialog() => _hud.ViewPopupOfficerListDialog();
     internal bool SelectCityById(int cityId) => _hud.ViewSelectCityById(cityId);
+    internal void OpenOfficerHistory(int id) => _hud.OpenBattleHistory(id);
     internal string GetOfficerDetailTitle() => _hud.ViewGetOfficerDetailTitle();
     internal string BuildOfficerDetailText(OfficerData officer) => _hud.ViewBuildOfficerDetailText(officer);
     internal bool CanViewOfficerFullInformation(OfficerData officer) => _hud.ViewCanViewOfficerFullInformation(officer);
