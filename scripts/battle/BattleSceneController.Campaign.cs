@@ -340,7 +340,8 @@ public partial class BattleSceneController
                 _activeCampaign.BattleSnapshotJson = CreateCampaignBattleSnapshot();
             }
 
-            AppendBattleLog("Battle", "Campaign", $"Resumed campaign {_activeCampaign.Id}, month day {_activeCampaign.BattleDaysThisMonth + 1}.");
+            AppendBattleLog("Battle", "Campaign", BattleFormat("ui.battle.resume_day",
+                "Campaign resumed on day {0} of the month.", _activeCampaign.BattleDaysThisMonth + 1));
         }
         else
         {

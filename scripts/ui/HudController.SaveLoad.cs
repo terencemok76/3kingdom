@@ -10,7 +10,7 @@ public partial class HudController
 
     public override void _UnhandledInput(InputEvent @event)
     {
-        if (_battleArchive != null)
+        if (_battleArchive != null || _battleReportDialog != null)
         {
             GetViewport().SetInputAsHandled();
             return;
@@ -75,7 +75,7 @@ public partial class HudController
 
         ApplyLoadedWorld(loadedWorld);
         AddLog(_localization?.T("log.quick_load_success") ?? "Quick load completed.", isPlayerRelated: true);
-        if (document.IsCampaignBattleSave != false) TryResumeSavedCampaignBattle();
+        if (document.IsCampaignBattleSave != false) TryResumeSavedCampaignBattle(document.BattleCampaignId);
     }
 
     internal void ApplyLoadedWorld(WorldState loadedWorld)

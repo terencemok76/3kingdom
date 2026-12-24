@@ -391,6 +391,7 @@ public partial class BattleSceneController
         button.AddThemeStyleboxOverride("pressed", pressedStyle);
         button.AddThemeStyleboxOverride("disabled", pressedStyle);
         button.AddThemeColorOverride("font_color", new Color(0.12f, 0.09f, 0.05f, 1.0f));
+        button.AddThemeColorOverride("font_focus_color", new Color(0.12f, 0.09f, 0.05f, 1.0f));
         button.AddThemeColorOverride("font_hover_color", new Color(0.10f, 0.07f, 0.04f, 1.0f));
         button.AddThemeColorOverride("font_pressed_color", new Color(0.08f, 0.06f, 0.03f, 1.0f));
     }

@@ -185,6 +185,7 @@ public partial class BattleSceneController
     {
         if (_turnReview != null) return;
         ScreenshotShortcut.HandleInput(this, @event);
+        if (BattleOverlayOpen()) return;
         if (IsTurnBannerInputLocked())
         {
             GetViewport().SetInputAsHandled();
@@ -232,6 +233,22 @@ public partial class BattleSceneController
             }
             return;
         }
+        if (_campaignSaveLoadOverlay != null || _battleOptionOverlay?.Visible == true || _battleDebugOverlay?.Visible == true)
+        {
+            _rightHeld = false;
+            if (@event.IsActionPressed("ui_cancel") && !GetViewport().GetEmbeddedSubwindows().Any(w => w.Visible))
+            {
+                if (_slotConfirmation != null) CancelSlotConfirmation();
+                else if (GetViewport().GuiGetFocusOwner() is LineEdit or TextEdit) GetViewport().GuiReleaseFocus();
+                else if (_campaignSaveLoadOverlay != null) CloseCampaignSlots();
+                else if (_battleDebugOverlay?.Visible == true) HideBattleDebugDialog();
+                else HideBattleOptionDialog();
+                GetViewport().SetInputAsHandled();
+            }
+            else if (_battleDebugOverlay?.Visible == true && _campaignSaveLoadOverlay == null)
+                HandleBattleDebugDialogInput(@event);
+            return;
+        }
         if (HandleBattleRightGesture(@event)) return;
         // BattleSceneController receives _Input before Control._GuiInput.  Route
         // the compact top-header buttons here so map input can never prevent
@@ -247,7 +264,6 @@ public partial class BattleSceneController
             return;
         }
 
-        HandleBattleDebugDialogInput(@event);
         if (DoesCommandMenuOwnInput(@event))
         {
             HandleCommandMenuDragInput(@event);

@@ -983,6 +983,23 @@ internal static partial class Program
 
         var saveWorld = new WorldState();
         saveWorld.ActiveBattleCampaigns.Add(new ActiveBattleCampaignData { Stage = CampaignStage.FieldBattle, BattleSnapshotJson = "{}" });
+        var resumeWorld = new WorldState();
+        var primary = new ActiveBattleCampaignData { Id = 41, AttackerFactionId = 1, DefenderFactionId = 2, BattleSnapshotJson = "{}" };
+        var ally = new ActiveBattleCampaignData { Id = 42, AttackerFactionId = 3, DefenderFactionId = 4,
+            IsPlayerInvolved = true, BattleSnapshotJson = "{}" };
+        ally.Invitations.Add(new BattleInvitationData { InvitedFactionId = 1, Status = BattleInvitationStatus.Accepted });
+        resumeWorld.ActiveBattleCampaigns.AddRange(new[] { primary, ally });
+        Assert(BattleCampaignService.FindSavedBattle(resumeWorld, 1, 42) == ally &&
+               BattleCampaignService.FindSavedBattle(resumeWorld, 1, 0) == primary,
+               "battle resume", "exact allied save and legacy first eligible battle");
+        primary.BattleSnapshotJson = "";
+        Assert(BattleCampaignService.FindSavedBattle(resumeWorld, 1, 0) == ally &&
+               BattleCampaignService.FindSavedBattle(resumeWorld, 1, 41) == null &&
+               BattleCampaignService.FindSavedBattle(resumeWorld, 9, 42) == null,
+               "battle resume", "skip missing snapshots and exclude unrelated armies");
+        ally.Stage = CampaignStage.Resolved;
+        Assert(BattleCampaignService.FindSavedBattle(resumeWorld, 1, 42) == null,
+               "battle resume", "resolved campaigns cannot reopen");
         var mapSave = new SaveGameData { World = saveWorld, IsCampaignBattleSave = false };
         var battleSave = new SaveGameData { World = saveWorld, IsCampaignBattleSave = true };
         var legacySave = new SaveGameData { World = saveWorld };

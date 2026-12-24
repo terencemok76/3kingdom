@@ -80,7 +80,7 @@ public class WorldRepository
         static void Fail(string message) => throw new System.IO.InvalidDataException(message);
     }
 
-    public bool SaveGame(string path, WorldState world, string description = "", int slotIndex = 0, bool isCampaignBattleSave = false)
+    public bool SaveGame(string path, WorldState world, string description = "", int slotIndex = 0, bool isCampaignBattleSave = false, int battleCampaignId = 0)
     {
         var resolvedPath = ResolveWritablePath(path);
         if (string.IsNullOrWhiteSpace(resolvedPath))
@@ -100,6 +100,7 @@ public class WorldRepository
             Description = description.Trim(),
             SavedAtUtc = DateTime.UtcNow.ToString("O"),
             IsCampaignBattleSave = isCampaignBattleSave,
+            BattleCampaignId = isCampaignBattleSave ? battleCampaignId : 0,
             World = world
         };
         var json = JsonSerializer.Serialize(document, JsonOptions);
@@ -157,6 +158,7 @@ public class WorldRepository
 
         var battleCampaign = document.IsCampaignBattleSave == false ? null : document.World.ActiveBattleCampaigns.FirstOrDefault(campaign =>
             campaign.Stage != CampaignStage.Resolved &&
+            (document.BattleCampaignId == 0 || document.BattleCampaignId == campaign.Id) &&
             !string.IsNullOrWhiteSpace(campaign.BattleSnapshotJson));
         var attacker = document.World.GetFaction(battleCampaign?.AttackerFactionId ?? 0);
         string AttackerFallback(GameLanguage language) => battleCampaign?.AttackerFactionId == 0

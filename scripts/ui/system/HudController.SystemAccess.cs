@@ -77,7 +77,7 @@ public partial class HudController
     internal void SystemSaveOptionSettings() => SaveOptionSettings();
     internal void SystemRestoreDefaultLayout() => RestoreDefaultFloatingPanelLayout();
     internal void SystemApplyLoadedWorld(WorldState loadedWorld) => ApplyLoadedWorld(loadedWorld);
-    internal bool SystemTryResumeSavedCampaignBattle() => TryResumeSavedCampaignBattle();
+    internal bool SystemTryResumeSavedCampaignBattle(int id) => TryResumeSavedCampaignBattle(id);
     internal void SystemApplyButtonTheme(Button button)
     {
         if (MainHudViewButton != null)

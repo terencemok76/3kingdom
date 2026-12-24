@@ -13,6 +13,8 @@ public class SaveGameData
     public string SavedAtUtc { get; set; } = string.Empty;
     // Null preserves the historical snapshot-based interpretation of older saves.
     public bool? IsCampaignBattleSave { get; set; }
+    // Older slots rely on the first resumable player campaign.
+    public int BattleCampaignId { get; set; }
     public WorldState World { get; set; } = new();
 }
 

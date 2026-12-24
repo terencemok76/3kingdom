@@ -20,6 +20,68 @@ public partial class BattleSceneController
         WriteIndented = true
     };
 
+    private Control? _slotConfirmation;
+
+    private void CancelSlotConfirmation()
+    {
+        _slotConfirmation?.QueueFree();
+        _slotConfirmation = null;
+    }
+
+    private void CloseCampaignSlots()
+    {
+        CancelSlotConfirmation();
+        _campaignSaveLoadOverlay?.QueueFree();
+        _campaignSaveLoadOverlay = null;
+    }
+
+    private static void AddSlotBackdrop(Control overlay)
+    {
+        var shade = new ColorRect
+        {
+            MouseFilter = Control.MouseFilterEnum.Ignore,
+            Color = new Color(0.025f, 0.02f, 0.015f, 0.58f)
+        };
+        overlay.AddChild(shade);
+        overlay.MoveChild(shade, 0);
+        shade.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+        overlay.MouseFilter = Control.MouseFilterEnum.Stop;
+    }
+
+    private void ConfirmCampaignSlot(int slot, bool save, Action confirmed)
+    {
+        if (_slotConfirmation != null || _campaignSaveLoadOverlay == null) return;
+        var dialog = GD.Load<PackedScene>("res://scenes/ui/system/SaveLoadConfirmDialog.tscn").Instantiate<Control>();
+        _slotConfirmation = dialog;
+        _campaignSaveLoadOverlay.AddChild(dialog);
+        AddSlotBackdrop(dialog);
+        var panel = dialog.GetNode<PanelContainer>("CenterContainer/AdvisorDialogPanel");
+        panel.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.Center, Control.LayoutPresetMode.KeepSize);
+        var box = panel.GetNode<VBoxContainer>("AdvisorDialogRoot");
+        box.GetNode<Label>("TitleBarPanel/TitleBar/TitleLabel").Text = BattleText("ui.save_load", "Save / Load");
+        box.GetNode<Label>("ConfirmLabel").Text = save
+            ? BattleFormat("fmt.save_confirm_message", "Save to slot {0}?", slot)
+            : BattleFormat("fmt.load_confirm_message", "Load slot {0}?", slot);
+        var yes = box.GetNode<Button>("ButtonRow/ConfirmYesButton");
+        var no = box.GetNode<Button>("ButtonRow/ConfirmNoButton");
+        yes.Text = BattleText("ui.confirm", "Confirm");
+        no.Text = BattleText("ui.cancel", "Cancel");
+        ApplyBattleOptionButtonStyle(yes);
+        ApplyBattleOptionButtonStyle(no);
+        box.GetNode<Button>("TitleBarPanel/TitleBar/CloseButton").Pressed += CancelSlotConfirmation;
+        no.Pressed += CancelSlotConfirmation;
+        yes.Pressed += () =>
+        {
+            if (_slotConfirmation != dialog) return;
+            CancelSlotConfirmation();
+            confirmed();
+        };
+        yes.FocusMode = no.FocusMode = Control.FocusModeEnum.All;
+        yes.FocusNext = yes.FocusPrevious = yes.GetPathTo(no);
+        no.FocusNext = no.FocusPrevious = no.GetPathTo(yes);
+        no.GrabFocus();
+    }
+
     private void ShowCampaignSaveLoadDialog()
     {
         if (_activeCampaign == null || CampaignRuntimeContext.World == null)
@@ -74,8 +136,13 @@ public partial class BattleSceneController
         ApplyBattleOptionButtonStyle(loadButton);
         ApplyBattleOptionButtonStyle(closeButton);
 
-        overlay.MouseFilter = Control.MouseFilterEnum.Ignore;
+        AddSlotBackdrop(overlay);
         centerContainer.MouseFilter = Control.MouseFilterEnum.Ignore;
+        if (panel.GetThemeStylebox("panel").Duplicate() is StyleBoxFlat style)
+        {
+            style.BgColor = new Color(style.BgColor, 1f);
+            panel.AddThemeStyleboxOverride("panel", style);
+        }
         panel.MouseFilter = Control.MouseFilterEnum.Stop;
         root.MouseFilter = Control.MouseFilterEnum.Stop;
         titleBar.MouseFilter = Control.MouseFilterEnum.Stop;
@@ -168,14 +235,10 @@ public partial class BattleSceneController
         void RefreshSelectedSlot()
         {
             var summary = repository.LoadSaveSlotSummary(BuildCampaignSaveSlotPath(selectedSlot), selectedSlot);
+            slotList.SetItemText(selectedSlot - 1, BuildCampaignSaveSlotListText(summary));
+            loadButton.Disabled = !summary.Exists;
             descriptionInput.Text = summary.Exists ? summary.Description : string.Empty;
             summaryLabel.Text = BuildCampaignSaveSlotSummaryText(summary);
-        }
-
-        void Close()
-        {
-            _campaignSaveLoadOverlay = null;
-            overlay.QueueFree();
         }
 
         slotList.ItemSelected += index =>
@@ -185,18 +248,29 @@ public partial class BattleSceneController
         };
         saveButton.Pressed += () =>
         {
-            SaveCampaignToSlot(repository, selectedSlot, descriptionInput.Text);
-            RefreshSlotList();
+            int slot = selectedSlot;
+            var description = descriptionInput.Text;
+            void Save()
+            {
+                SaveCampaignToSlot(repository, slot, description);
+                RefreshSelectedSlot();
+            }
+            if (Godot.FileAccess.FileExists(BuildCampaignSaveSlotPath(slot))) ConfirmCampaignSlot(slot, true, Save);
+            else Save();
         };
         loadButton.Pressed += () =>
         {
-            Close();
-            LoadCampaignFromSlot(repository, selectedSlot);
+            int slot = selectedSlot;
+            ConfirmCampaignSlot(slot, false, () =>
+            {
+                CloseCampaignSlots();
+                LoadCampaignFromSlot(repository, slot);
+            });
         };
-        closeButton.Pressed += Close;
+        closeButton.Pressed += CloseCampaignSlots;
         if (titleCloseButton != null)
         {
-            titleCloseButton.Pressed += Close;
+            titleCloseButton.Pressed += CloseCampaignSlots;
         }
         RefreshSlotList();
     }
@@ -249,13 +323,17 @@ public partial class BattleSceneController
 
         SyncCampaignFromBattle();
         _activeCampaign.BattleSnapshotJson = CreateCampaignBattleSnapshot();
+        var location = CampaignRuntimeContext.World.GetCity(_activeCampaign.TargetCityId) is { } city
+            ? _localization.GetCityName(city) : BattleFormat("ui.battle.campaign_name", "Campaign {0}", _activeCampaign.Id);
         var resolvedDescription = string.IsNullOrWhiteSpace(description)
-            ? $"Campaign {_activeCampaign.Id} · Battle T{_turnNumber}"
+            ? BattleFormat("ui.battle.slot_default", "{0} · Campaign day {1} · Turn {2}",
+                location, _activeCampaign.TotalBattleDays + 1, _turnNumber)
             : description.Trim();
-        var saved = repository.SaveGame(BuildCampaignSaveSlotPath(slot), CampaignRuntimeContext.World, resolvedDescription, slot, isCampaignBattleSave: true);
+        var saved = repository.SaveGame(BuildCampaignSaveSlotPath(slot), CampaignRuntimeContext.World, resolvedDescription,
+            slot, isCampaignBattleSave: true, battleCampaignId: _activeCampaign.Id);
         AppendBattleLog(GetCurrentTurnSideName(), "Save", saved
-            ? $"Campaign battle saved to slot {slot}."
-            : $"Campaign battle save failed for slot {slot}.");
+            ? BattleFormat("ui.battle.slot_ok", "Battle saved to slot {0}.", slot)
+            : BattleFormat("ui.battle.slot_fail", "Could not save to slot {0}.", slot));
     }
 
     private void LoadCampaignFromSlot(WorldRepository repository, int slot)
@@ -270,10 +348,8 @@ public partial class BattleSceneController
         }
 
         var playerFactionId = world.Factions.FirstOrDefault(faction => faction.IsPlayer)?.Id ?? -1;
-        var campaign = document.IsCampaignBattleSave == false ? null : world!.ActiveBattleCampaigns.FirstOrDefault(item =>
-            item.Stage != CampaignStage.Resolved &&
-            (item.AttackerFactionId == playerFactionId || item.DefenderFactionId == playerFactionId) &&
-            !string.IsNullOrWhiteSpace(item.BattleSnapshotJson));
+        var campaign = document.IsCampaignBattleSave == false ? null
+            : BattleCampaignService.FindSavedBattle(world, playerFactionId, document.BattleCampaignId);
         if (campaign == null)
         {
             // A normal save belongs to the strategic map.  The battle's Save /

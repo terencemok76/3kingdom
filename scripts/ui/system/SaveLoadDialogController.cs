@@ -179,7 +179,7 @@ internal sealed class SaveLoadDialogController : FloatingOverlayController
         // A save made from a battle contains its snapshot.  Loading it from the
         // strategic map must immediately resume that battle instead of leaving
         // the restored campaign stranded on the big map.
-        if (document.IsCampaignBattleSave != false && _context.TryResumeSavedCampaignBattle())
+        if (document.IsCampaignBattleSave != false && _context.TryResumeSavedCampaignBattle(document.BattleCampaignId))
         {
             return;
         }

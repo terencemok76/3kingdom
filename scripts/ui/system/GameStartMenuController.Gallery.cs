@@ -60,17 +60,17 @@ public partial class GameStartMenuController
 
     public override void _Input(InputEvent input)
     {
-        if (Visible && _battlePrototypeDialogCenter?.Visible == true && input.IsActionPressed("ui_cancel"))
-        {
-            HideBattlePrototypeDialog();
-            GetViewport().SetInputAsHandled();
-            return;
-        }
-        if (Visible && _gallery != null && input.IsActionPressed("ui_cancel"))
-        {
-            CloseGallery();
-            GetViewport().SetInputAsHandled();
-        }
+        if (!Visible || !input.IsActionPressed("ui_cancel") ||
+            GetViewport().GetEmbeddedSubwindows().Any(window => window.Visible)) return;
+        if (GetViewport().GuiGetFocusOwner() is LineEdit or TextEdit)
+            GetViewport().GuiReleaseFocus();
+        else if (_battlePrototypeDialogCenter?.Visible == true) HideBattlePrototypeDialog();
+        else if (_optionDialogCenter?.Visible == true) HideOptionDialog();
+        else if (_gallery != null) CloseGallery();
+        else if (_lordPanel?.Visible == true) SetVisibleScreen(MenuScreen.Story);
+        else if (_storyPanel?.Visible == true || _loadPanel?.Visible == true) SetVisibleScreen(MenuScreen.Main);
+        else return;
+        GetViewport().SetInputAsHandled();
     }
 
     private void BuildGallery(LocalizationService language)

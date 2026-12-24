@@ -59,7 +59,14 @@ internal sealed class MoveDialogController : FloatingOverlayController
     private bool _signalsConnected;
     private bool _officerListSignalsConnected;
     private bool _officerListGuiInputConnected;
-    protected override Vector2 MinimumOverlaySize => new(520.0f, 720.0f);
+    protected override Vector2 MinimumOverlaySize
+    {
+        get
+        {
+            var space = OverlayRoot?.GetViewportRect().Size ?? new Vector2(1600, 900);
+            return new Vector2(Mathf.Clamp(space.X - 48, 520, 760), Mathf.Clamp(space.Y - 60, 720, 840));
+        }
+    }
 
     public MoveDialogController(MilitaryUiContext context)
         : base(context, "res://scenes/ui/military/MoveDialog.tscn")

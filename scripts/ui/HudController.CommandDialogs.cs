@@ -105,9 +105,17 @@ public partial class HudController : CanvasLayer
         {
             if (@event is InputEventKey { Keycode: Key.Escape, Pressed: true, Echo: false })
             {
-                BackFromBattleHistory();
+                if (GetViewport().GuiGetFocusOwner() is LineEdit or TextEdit)
+                    GetViewport().GuiReleaseFocus();
+                else BackFromBattleHistory();
                 GetViewport().SetInputAsHandled();
             }
+            return;
+        }
+        // A new report requires explicit acknowledgement. Never dismiss the underlying form.
+        if (_battleReportDialog != null)
+        {
+            if (@event.IsActionPressed("ui_cancel")) GetViewport().SetInputAsHandled();
             return;
         }
         if (_endTurnReview != null && @event is InputEventKey key)

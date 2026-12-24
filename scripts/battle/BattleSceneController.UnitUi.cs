@@ -16,6 +16,7 @@ public partial class BattleSceneController
 {
     private string FormatLogTeamName(string teamName)
     {
+        if (teamName == "Battle") return BattleText("ui.battle.battle_log_side", "Battle");
         if (BattleTeamIdentity.IsAttacker(teamName))
         {
             return BattleText("ui.battle.log_attacker", "Attacker");

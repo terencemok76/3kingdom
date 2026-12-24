@@ -104,7 +104,7 @@ public partial class GameBootstrap : Node
             return;
         }
 
-        EnterGameplay(world, resumeSavedBattle: document.IsCampaignBattleSave != false);
+        EnterGameplay(world, resumeSavedBattle: document.IsCampaignBattleSave != false, campaignId: document.BattleCampaignId);
     }
 
     private void OnBattleRequested(string variant)
@@ -131,7 +131,7 @@ public partial class GameBootstrap : Node
         GetTree().ChangeSceneToFile(scenePath);
     }
 
-    private void EnterGameplay(WorldState world, bool resumeSavedBattle = true)
+    private void EnterGameplay(WorldState world, bool resumeSavedBattle = true, int campaignId = 0)
     {
         var mapController = GetNodeOrNull<MapController>("MapScene");
         var hudController = GetNodeOrNull<HudController>("HUD");
@@ -160,7 +160,7 @@ public partial class GameBootstrap : Node
         hudController.ApplyLoadedWorld(world);
         startMenuController.HideMenu();
         _audioController?.PlayGameplayBgm();
-        if (resumeSavedBattle && hudController.TryResumeSavedCampaignBattle())
+        if (resumeSavedBattle && hudController.TryResumeSavedCampaignBattle(campaignId))
         {
             return;
         }

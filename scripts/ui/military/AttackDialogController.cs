@@ -72,7 +72,14 @@ internal sealed partial class AttackDialogController : FloatingOverlayController
     private int _domesticReinforcementSourceCityId;
     private int _selectedDefenseEnvoyOfficerId;
 
-    protected override Vector2 MinimumOverlaySize => new(620.0f, 630.0f);
+    protected override Vector2 MinimumOverlaySize
+    {
+        get
+        {
+            var space = OverlayRoot?.GetViewportRect().Size ?? new Vector2(1600, 900);
+            return new Vector2(Mathf.Clamp(space.X - 48, 620, 860), Mathf.Clamp(space.Y - 60, 630, 800));
+        }
+    }
 
     public AttackDialogController(MilitaryUiContext context)
         : base(context, "res://scenes/ui/military/AttackDialog.tscn")

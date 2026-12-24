@@ -32,6 +32,16 @@ public sealed class ReinforcementDispatchException : InvalidOperationException
 
 public static class BattleCampaignService
 {
+    public static bool IncludesPlayer(ActiveBattleCampaignData campaign, int player) =>
+        player > 0 && (campaign.AttackerFactionId == player || campaign.DefenderFactionId == player ||
+            campaign.IsPlayerInvolved && campaign.Invitations.Any(i =>
+                i.InvitedFactionId == player && i.Status == BattleInvitationStatus.Accepted));
+
+    public static ActiveBattleCampaignData? FindSavedBattle(WorldState world, int player, int campaignId) =>
+        world.ActiveBattleCampaigns.FirstOrDefault(c => c.Stage != CampaignStage.Resolved &&
+            (campaignId == 0 || c.Id == campaignId) && IncludesPlayer(c, player) &&
+            !string.IsNullOrWhiteSpace(c.BattleSnapshotJson));
+
     public const int MaximumBattleDaysPerMonth = 10;
     public const int MaximumActivePiecesPerSide = 12;
     public const int MaximumSupplyCartsPerSide = 1;

@@ -43,8 +43,7 @@ public partial class HudController
         var playerFactionId = _turnManager.GetPlayerFactionId();
         return _turnManager.World.ActiveBattleCampaigns.Find(campaign =>
             campaign.Stage != CampaignStage.Resolved &&
-            (campaign.AttackerFactionId == playerFactionId || campaign.DefenderFactionId == playerFactionId ||
-             campaign.IsPlayerInvolved && campaign.Invitations.Any(invitation => invitation.InvitedFactionId == playerFactionId && invitation.Status == BattleInvitationStatus.Accepted)));
+            BattleCampaignService.IncludesPlayer(campaign, playerFactionId));
     }
 
     private void OnContinueCampaignPressed()
@@ -69,10 +68,11 @@ public partial class HudController
         return true;
     }
 
-    internal bool TryResumeSavedCampaignBattle()
+    internal bool TryResumeSavedCampaignBattle(int campaignId = 0)
     {
-        var campaign = GetPlayerCampaign();
-        if (campaign == null || string.IsNullOrWhiteSpace(campaign.BattleSnapshotJson))
+        if (_turnManager?.World is not { } world) return false;
+        var campaign = BattleCampaignService.FindSavedBattle(world, _turnManager.GetPlayerFactionId(), campaignId);
+        if (campaign == null)
         {
             return false;
         }
