@@ -116,6 +116,7 @@ public partial class HudController : CanvasLayer
             _factionOutcomeDialog?.Visible == true || VisibleDialogs().Any(root =>
                 _floatingDialogs.TryGetValue(root, out var dialog) && (RequiresDecision(dialog) || IsSystemDialog(dialog)))) return;
 
+        if (_questDialog != null || TryShowStoryEvent(beforeEndTurn: true)) return;
         if (TryShowPendingAiCampaignSupport(OnEndTurnPressed)) return;
         if (!_turnManager.World.IsBattleResolutionPhase && TryReviewEndTurn()) return;
         CommitEndTurn();

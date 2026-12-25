@@ -6,6 +6,258 @@ namespace AiHarness;
 
 internal static partial class Program
 {
+    private static void TestQuests(WorldState world)
+    {
+        foreach (var faction in world.Factions) faction.IsPlayer = faction.Id == 4;
+        QuestRules.Prepare(world);
+        QuestProgress Get(string id) => world.Quests.Single(q => q.Id == id);
+        var farm = Get("farm");
+        var defense = Get("defense");
+        var victory = Get("victory");
+        var expand = Get("expand");
+        var officers = Get("officers");
+        var home = world.GetCity(farm.CityId)!;
+        var gold = home.Gold;
+        world.BattleReports.Add(new() { Id = 1, AttackerFactionId = 4, WinnerFactionId = 4 });
+        Assert(!QuestRules.Accept(world, defense) && QuestRules.Accept(world, farm) &&
+            QuestRules.Accept(world, victory) && QuestRules.Accept(world, expand) && QuestRules.Accept(world, officers),
+            "Optional quests and prerequisite", world.Mode.ToString());
+        Assert(QuestRules.ToggleTrack(world, farm) && QuestRules.ToggleTrack(world, victory) &&
+            QuestRules.ToggleTrack(world, expand) && !QuestRules.ToggleTrack(world, officers),
+            "Only three tracked quests", world.Mode.ToString());
+        world.Month = 6;
+        QuestRules.Update(world, true);
+        Assert(QuestRules.Display(world, farm) == QuestStatus.Urgent && victory.Current == 0 &&
+            !QuestRules.Accept(world, farm), "Deadline warning and old reports excluded", world.Mode.ToString());
+        world.Month = 7;
+        home.Farm = farm.Goal;
+        QuestRules.Update(world, true);
+        QuestRules.Update(world, true);
+        Assert(farm.Status == QuestStatus.Completed && !farm.Tracked && home.Gold == gold + farm.Reward &&
+            QuestRules.Accept(world, defense), "Pay once at deadline and unlock defense", world.Mode.ToString());
+        QuestRules.Abandon(world, expand);
+        world.BattleReports.Add(new() { Id = 2, DefenderFactionId = 4, WinnerFactionId = 4, AttackerFactionId = 2 });
+        world.Month = 9;
+        QuestRules.Update(world, true);
+        Assert(victory.Status == QuestStatus.Completed && officers.Status == QuestStatus.Failed &&
+            expand.Status == QuestStatus.Abandoned && home.Gold == gold + farm.Reward + victory.Reward,
+            "Win, time out and abandon", world.Mode.ToString());
+        home.OwnerFactionId = 2;
+        QuestRules.Update(world, true);
+        Assert(defense.Status == QuestStatus.Expired && !QuestRules.Accept(world, defense),
+            "Lost quest city prevents payout", world.Mode.ToString());
+    }
+
+    private static void TestStoryLinks(WorldState world, LocalizationService text)
+    {
+        foreach (var f in world.Factions) f.IsPlayer = f.Id == 4;
+        world.Month = 2;
+        var speaker = world.GetOfficer(66)!;
+        speaker.IsDead = true;
+        StoryRules.Collect(world);
+        Assert(world.Stories.Count == 0, "Dead speaker blocks chapter", "proclamation");
+        speaker.IsDead = false;
+        StoryRules.Collect(world);
+        StoryRules.Collect(world);
+        var chapter = StoryRules.Pending(world, 4)!;
+        Assert(world.Stories.Count == 1 && chapter.Id == StoryRules.Proclamation &&
+            world.StoryEvents.Count == 0 && StoryRules.Pending(world, 2) == null,
+            "Shared story independent of event collection", "one viewing per viewer");
+        foreach (var language in Enum.GetValues<GameLanguage>())
+        {
+            text.SetLanguage(language);
+            var scene = StoryDialogue.BuildChapter(world, chapter, text);
+            Assert(scene.Lines.Length == 2 && scene.Lines.Last().OfficerId == 66 &&
+                scene.Lines.All(l => !l.Text.StartsWith("chapter.")), "Shared chapter localization", language.ToString());
+        }
+        text.SetLanguage(GameLanguage.TraditionalChinese);
+        var city = world.GetCity(5)!;
+        city.Food = 900;
+        city.Loyalty = 60;
+        int before = world.Quests.Count;
+        StoryRules.Finish(world, 4, chapter);
+        Assert(StoryRules.Pending(world, 4) == null && world.Quests.Count == before && city.Food == 900,
+            "Viewing creates no quest or payment", "shared story");
+        var extra = new QuestRules.Task("test_walls", "history", 2, 50, Target: 6, Metric: "defense");
+        try
+        {
+            StoryLinks.Install(StoryEventRules.Originals, QuestRules.Originals.Append(extra).ToArray(),
+                StoryLinks.OriginalScenes.Where(s => s.Event != "ye_relief").ToArray(),
+                StoryLinks.OriginalQuests.Append(new StoryLinks.QuestLink("ye_relief", extra.Id)).ToArray());
+            StoryEventRules.Collect(world);
+            var entry = StoryEventRules.Pending(world, 4)!;
+            Assert(StoryDialogue.Build(world, entry, text) == null && StoryEventRules.Resolve(world, entry, true),
+                "Decision works without a scene", "Ye");
+            StoryLinks.OnAccepted(world, entry);
+            var tasks = world.Quests.Where(q => StoryLinks.Source(q.Id) == entry.EventId).ToList();
+            Assert(tasks.Count == 2 && tasks.All(q => q.FactionId == 4 && q.CityId == 5) &&
+                tasks.Single(q => q.Id == extra.Id).Goal == Math.Min(100, city.Defense + 6) && city.Food == 700,
+                "One event starts multiple tasks once", "two independent metrics");
+        }
+        finally
+        {
+            StoryLinks.Install(StoryEventRules.Originals, QuestRules.Originals,
+                StoryLinks.OriginalScenes, StoryLinks.OriginalQuests);
+        }
+    }
+
+    private static void TestStoryEvents(WorldState state)
+    {
+        state.Month = 2;
+        var ruler = state.GetOfficer(66)!;
+        var faction = state.GetFaction(4)!;
+        var city = state.GetCity(5)!;
+        faction.IsPlayer = true;
+        state.Mode = CampaignMode.NonHistorical;
+        StoryEventRules.Collect(state);
+        Assert(state.StoryEvents.Count == 0, "No story in sandbox", "February");
+        state.Mode = CampaignMode.Historical;
+        ruler.IsDead = true;
+        StoryEventRules.Collect(state);
+        Assert(state.StoryEvents.Count == 0, "No story for a dead ruler", "Zhang Jiao");
+        ruler.IsDead = false;
+        state.StoryId = "other";
+        StoryEventRules.Collect(state);
+        Assert(state.StoryEvents.Count == 0, "No story crossover", "different scenario");
+        state.StoryId = "yellow_turban_rebellion";
+        state.PendingSuccessionRecords.Add(new WorldState.PendingSuccessionData { FactionId = 4 });
+        StoryEventRules.Collect(state);
+        StoryEventRules.Collect(state);
+        var entry = state.StoryEvents.Single();
+        Assert(StoryEventRules.Pending(state, 4) == null && !StoryEventRules.Resolve(state, entry, true),
+            "Succession before story", "one pending event");
+        state.PendingSuccessionRecords.Clear();
+        city.Food = 199;
+        city.Loyalty = 98;
+        Assert(!StoryEventRules.Resolve(state, entry, true) && city.Food == 199 &&
+            entry.Status == StoryEventStatus.Pending, "Cannot overspend", "short one food");
+        city.Food = 200;
+        Assert(StoryEventRules.Resolve(state, entry, true) && city.Loyalty == 100 && entry.LoyaltyGained == 2 &&
+            city.Food == 0 && !StoryEventRules.Resolve(state, entry, true), "Capped relief, single payment", "Ye");
+        state.Month = 3;
+        var capital = state.GetCity(9)!;
+        capital.Defense = 65;
+        capital.Gold = 650;
+        state.GetFaction(2)!.IsPlayer = false;
+        StoryEventRules.Collect(state);
+        StoryEventRules.Collect(state);
+        Assert(state.StoryEvents.Count == 2 && capital.Defense == 71 && capital.Gold == 500 &&
+            state.StoryEvents.Last().GoldSpent == 150, "AI fortifies only once", "Luoyang");
+        state.StoryEvents.Clear();
+        state.GetFaction(2)!.IsPlayer = true;
+        StoryEventRules.Collect(state);
+        var guard = state.StoryEvents.Single();
+        capital.OwnerFactionId = 0;
+        Assert(!StoryEventRules.Resolve(state, guard, true) && guard.Status == StoryEventStatus.Expired &&
+            capital.Gold == 500, "Lost city invalidates pending event", "no deduction");
+        capital.OwnerFactionId = 2;
+        StoryEventRules.Collect(state);
+        Assert(state.StoryEvents.Single().Status == StoryEventStatus.Expired,
+            "Recapture cannot replay expired event", "Luoyang");
+        state.StoryEvents.Clear();
+        state.GetFaction(2)!.IsPlayer = false;
+        capital.Gold = 449;
+        StoryEventRules.Collect(state);
+        Assert(state.StoryEvents.Single().Status == StoryEventStatus.Declined && capital.Gold == 449,
+            "AI keeps reserve", "Luoyang");
+        state.StoryEvents.Clear();
+        state.GetFaction(2)!.IsPlayer = true;
+        StoryEventRules.Collect(state);
+        var turn = new TurnManager();
+        turn.Initialize(state);
+        turn.AdvanceMonth();
+        Assert(state.StoryEvents.Single().Status == StoryEventStatus.Expired && capital.Gold == 449,
+            "Month change expires unresolved decision", "April");
+    }
+
+    private static void TestStoryChains(WorldState world, LocalizationService locale)
+    {
+        var staged = new HashSet<string>();
+        void CheckDialogue(StoryEventRecord entry)
+        {
+            if (!staged.Add(entry.EventId)) return;
+            foreach (var language in new[] { GameLanguage.English, GameLanguage.TraditionalChinese })
+            {
+                locale.SetLanguage(language);
+                var scene = StoryDialogue.Build(world, entry, locale)!;
+                Assert(scene.Lines.Length == 3 && scene.Lines[0].OfficerId == 0 &&
+                    scene.Lines[2].OfficerId == entry.RulerId &&
+                    scene.Lines.All(l => !string.IsNullOrWhiteSpace(l.Text) && !l.Text.Contains("dialogue.") &&
+                        !l.Speaker.Contains("dialogue.")), "Localized story dialogue", entry.EventId + " " + language);
+            }
+        }
+        foreach (var (faction, month, cityId, task, success, setback, declined) in new[]
+        {
+            (4, 2, 5, "ye_fields", "ye_settlement", "ye_shortage", "ye_reserve"),
+            (2, 3, 9, "luoyang_walls", "luoyang_watch", "luoyang_repairs", "luoyang_patrol")
+        })
+        {
+            var city = world.GetCity(cityId)!;
+            var owner = world.GetFaction(faction)!;
+            var original = owner.RulerOfficerId;
+            foreach (string route in new[] { "complete", "timeout", "abandon", "decline", "lost", "succession", "ai" })
+            {
+                world.StoryEvents.Clear();
+                world.Quests.Clear();
+                foreach (var f in world.Factions) f.IsPlayer = route != "ai" && f.Id == faction;
+                world.Month = month;
+                city.OwnerFactionId = faction;
+                owner.RulerOfficerId = original;
+                city.Farm = city.Defense = city.Loyalty = 60;
+                city.Gold = city.Food = 1600;
+                StoryEventRules.Collect(world);
+                var first = world.StoryEvents.Single(e => e.FactionId == faction);
+                CheckDialogue(first);
+                if (route != "ai") StoryEventRules.Resolve(world, first, route != "decline");
+                int openingGold = city.Gold;
+                var q = world.Quests.SingleOrDefault(q => q.Id == task);
+                if (route == "decline")
+                {
+                    world.Month++;
+                    StoryEventRules.Collect(world);
+                    Assert(q == null && StoryEventRules.Pending(world, faction)?.EventId == declined,
+                        "Declined route without task", task);
+                    CheckDialogue(StoryEventRules.Pending(world, faction)!);
+                    continue;
+                }
+                if (q == null) throw new InvalidOperationException("No task for " + task);
+                if (route == "abandon") QuestRules.Abandon(world, q);
+                if (route == "lost") city.OwnerFactionId = 0;
+                if (route == "succession") owner.RulerOfficerId = 0;
+                if (route is "complete" or "ai") city.Farm = city.Defense = q.Goal;
+                world.Month++;
+                QuestRules.Update(world, true);
+                StoryEventRules.Collect(world);
+                bool early = world.StoryEvents.Count(e => e.FactionId == faction) != 1;
+                city.OwnerFactionId = faction;
+                owner.RulerOfficerId = original;
+                world.Month = month + 3;
+                QuestRules.Update(world, true);
+                QuestRules.Update(world, true);
+                int paid = city.Gold - openingGold;
+                StoryEventRules.Collect(world);
+                StoryEventRules.Collect(world);
+                var next = world.StoryEvents.Where(e => e.FactionId == faction && e != first).ToList();
+                if (next.Count == 1) CheckDialogue(next[0]);
+                bool correct = route switch
+                {
+                    "lost" or "succession" => q.Status == QuestStatus.Expired && next.Count == 0 && paid == 0,
+                    "complete" or "ai" => q.Status == QuestStatus.Completed && paid == q.Reward &&
+                        next.Single().EventId == success && (route != "ai" || next.Single().Status == StoryEventStatus.Accepted),
+                    _ => q.Status == (route == "timeout" ? QuestStatus.Failed : QuestStatus.Abandoned) &&
+                        paid == 0 && next.Single().EventId == setback
+                };
+                Assert(!early && correct, "Exclusive story branch", task + " " + route);
+            }
+        }
+        Assert(staged.Count == 8, "All current events staged", staged.Count.ToString());
+        var sample = world.StoryEvents.First(e => e.EventId == "luoyang_guard");
+        var advisers = world.GetCity(sample.CityId)!.OfficerIds.Where(id => id != sample.RulerId).ToArray();
+        foreach (int id in advisers) world.GetOfficer(id)!.IsDead = true;
+        Assert(StoryDialogue.Build(world, sample, locale) is { Adviser: 0 } dispatch &&
+            dispatch.Lines[1].Speaker == locale.T("dialogue.dispatch"), "Report fallback without living adviser", "Luoyang");
+    }
+
     private static void RunHistoricalRosterTests()
     {
         var data = Directory.GetParent(GetLocalizationDirectoryPath())!.FullName;
@@ -17,6 +269,45 @@ internal static partial class Program
             Path.Combine(scenarios, "map_locations.json"), Path.Combine(scenarios, "map_roads.json"), locale);
         RunCampaignModeTests(mode => WorldRepository.LoadScenarioFiles(Path.Combine(scenarios, "story1_scenario.json"), path,
             Path.Combine(scenarios, "map_locations.json"), Path.Combine(scenarios, "map_roads.json"), locale, mode));
+        var opening = WorldRepository.LoadScenarioFiles(Path.Combine(scenarios, "story1_scenario.json"), path,
+            Path.Combine(scenarios, "map_locations.json"), Path.Combine(scenarios, "map_roads.json"), locale, CampaignMode.Historical);
+        TestStoryLinks(WorldRepository.LoadScenarioFiles(Path.Combine(scenarios, "story1_scenario.json"), path,
+            Path.Combine(scenarios, "map_locations.json"), Path.Combine(scenarios, "map_roads.json"), locale, CampaignMode.Historical), locale);
+        TestStoryEvents(WorldRepository.LoadScenarioFiles(Path.Combine(scenarios, "story1_scenario.json"), path,
+            Path.Combine(scenarios, "map_locations.json"), Path.Combine(scenarios, "map_roads.json"), locale, CampaignMode.Historical));
+        TestStoryChains(WorldRepository.LoadScenarioFiles(Path.Combine(scenarios, "story1_scenario.json"), path,
+            Path.Combine(scenarios, "map_locations.json"), Path.Combine(scenarios, "map_roads.json"), locale, CampaignMode.Historical), locale);
+        foreach (var mode in Enum.GetValues<CampaignMode>())
+            TestQuests(WorldRepository.LoadScenarioFiles(Path.Combine(scenarios, "story1_scenario.json"), path,
+                Path.Combine(scenarios, "map_locations.json"), Path.Combine(scenarios, "map_roads.json"), locale, mode));
+        Assert(opening.CityStarts.Count == 15 && opening.CityStarts.All(c => c.Troops == opening.GetCity(c.CityId)!.GetTotalTroops()),
+            "Declared garrisons match troop types", "13 occupied cities and two island starts");
+        var order = OpeningDeployment.Choices(opening, 4).Single(d => d.ToCityId == 15);
+        var ye = opening.GetCity(5)!;
+        bool Rejected() => !OpeningDeployment.TryApply(opening, order) && opening.OpeningDecisions.Count == 0 &&
+            ye.InfantryTroops == 1000 && opening.GetCity(15)!.InfantryTroops == 500;
+        ye.Food = 149;
+        Assert(Rejected(), "No deployment on insufficient food", "Ye");
+        ye.Food = 1400;
+        opening.GetCity(15)!.OwnerFactionId = 2;
+        Assert(Rejected(), "No transfer to a lost city", "Runan");
+        opening.GetCity(15)!.OwnerFactionId = 4;
+        opening.GetFaction(4)!.RulerOfficerId = 67;
+        Assert(Rejected(), "No inherited opening decision", "changed ruler");
+        opening.GetFaction(4)!.RulerOfficerId = 66;
+        opening.GetOfficer(66)!.CityId = 0;
+        Assert(Rejected(), "Missing ruler skips deployment", "Zhang Jiao");
+        opening.GetOfficer(66)!.CityId = 5;
+        opening.Month = 2;
+        Assert(Rejected(), "Deployment expires after January", "184");
+        opening.Month = 1;
+        opening.StoryId = "another_story";
+        Assert(Rejected(), "No deployment in unrelated story", "same roster");
+        opening.StoryId = order.StoryId;
+        Assert(!OpeningDeployment.TryApply(opening, order with { FoodCost = 0 }) &&
+            OpeningDeployment.TryApply(opening, order) && !OpeningDeployment.TryApply(opening, order) &&
+            ye.Food == 1250 && ye.Troops == 1200 && opening.GetCity(15)!.Troops == 1300,
+            "Authored cost and transfer applied once", "Ye to Runan");
         using var json = JsonDocument.Parse(File.ReadAllText(path));
         Assert(locale.GetLegacyCityName("Luoyang") == "洛陽" && locale.GetLegacyCityName("Custom") == "Custom",
             "Legacy map names fall back to authored English for unknown cities", "Luoyang/Custom");

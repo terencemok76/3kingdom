@@ -42,6 +42,7 @@ public partial class GameBootstrap : Node
     public override void _Ready()
     {
         _localization.Load();
+        StoryWorkshop.Load(_localization);
         var optionSettings = OptionSettingsStore.LoadOrDefault();
         _localization.SetLanguage(optionSettings.Language);
         _audioController = new GameAudioController();
@@ -71,7 +72,7 @@ public partial class GameBootstrap : Node
                 new GameStartMenuController.ScenarioEntry(DefaultScenarioPath)
             });
         startMenuController.StartGameConfirmed += OnStartGameConfirmed;
-        startMenuController.CustomGameConfirmed += world => EnterGameplay(world);
+        startMenuController.CustomGameConfirmed += BeginNewCampaign;
         startMenuController.LoadGameConfirmed += OnLoadGameConfirmed;
         startMenuController.BattleRequested += OnBattleRequested;
         if (CampaignRuntimeContext.TryConsumeReturningWorld(out var returningWorld))
@@ -93,7 +94,13 @@ public partial class GameBootstrap : Node
         }
 
         SetPlayerFaction(world, factionId);
-        EnterGameplay(world);
+        BeginNewCampaign(world);
+    }
+
+    private void BeginNewCampaign(WorldState world)
+    {
+        OpeningDeployment.ResolveAi(world);
+        GetNode<GameStartMenuController>("GameStartMenu").ChooseOpeningDeployment(world, () => EnterGameplay(world));
     }
 
     private void OnLoadGameConfirmed(int slotNumber)

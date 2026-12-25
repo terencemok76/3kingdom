@@ -412,6 +412,10 @@ public partial class HudController : CanvasLayer
         UpdateFloatingPanelDragging();
         ProcessFloatingPanelDeferredRefresh();
         ProcessEventPresentation();
+        TryShowStoryEvent();
+        if (_questHud != null)
+            _questHud.Visible = !_isEndTurnTransitionUiActive && !_eventPresentationUiSuppressed && !_gameEnded &&
+                _questDialog == null && MainHudEndTurnButton?.Visible == true;
     }
 
     private void AttachClickSfxToButtons(Node node)
@@ -487,6 +491,7 @@ public partial class HudController : CanvasLayer
     public void RefreshMonth()
     {
         _mainHudUiController?.RefreshMonth();
+        RefreshQuestHud();
         _merchantUiController?.RefreshIfOpen();
     }
 

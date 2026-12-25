@@ -136,6 +136,17 @@ public partial class GameStartMenuController : CanvasLayer
         _galleryButton = GetNode<Button>("Root/CenterContainer/MenuPanel/MenuRoot/MainMenuPanel/GalleryButton");
         _galleryButton.Pressed += OpenGallery;
         ApplyButtonTheme(_galleryButton);
+        var archive = _mainMenuPanel!.GetNode<Button>("StoryGalleryButton");
+        ApplyButtonTheme(archive);
+        archive.Pressed += () =>
+        {
+            var menu = GetNode<Control>("Root/CenterContainer");
+            menu.Hide();
+            StoryGallery.Open(_root!, _localization!, StoryArchive.Load(), BuildOfficerPortraitTexture, true, menu.Show);
+        };
+        var editor = _mainMenuPanel!.GetNode<Button>("StoryEditorButton");
+        editor.Pressed += OpenStoryEditor;
+        ApplyButtonTheme(editor);
         _battlePrototypeDialogBackdrop = GetNodeOrNull<ColorRect>("Root/BattlePrototypeDialogBackdrop");
         _battlePrototypeDialogCenter = GetNodeOrNull<CenterContainer>("Root/BattlePrototypeDialogCenter");
         var battleMenu = GetNode<VBoxContainer>("Root/BattlePrototypeDialogCenter/BattlePrototypeDialogPanel/BattlePrototypeDialogRoot");
@@ -592,6 +603,8 @@ public partial class GameStartMenuController : CanvasLayer
         }
 
         _galleryButton.Text = _localization.T("ui.gallery");
+        _mainMenuPanel!.GetNode<Button>("StoryGalleryButton").Text = _localization.T("gallery.stories");
+        _mainMenuPanel!.GetNode<Button>("StoryEditorButton").Text = _localization.IsTraditionalChinese ? "劇情編輯器" : "Story Editor";
         if (_battlePrototypeButton != null)
             _battlePrototypeButton.Text = _localization.T("ui.prototype_battle");
         if (_battlePrototypeDialogTitleLabel != null)

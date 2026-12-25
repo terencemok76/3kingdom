@@ -1,0 +1,56 @@
+using System.Linq;
+using ThreeKingdom.Data;
+
+namespace ThreeKingdom.Core;
+
+// A chapter is witnessed by the player, regardless of which faction owns the linked decisions.
+internal static class StoryRules
+{
+    internal sealed record Chapter(string Id, string Scenario, int Year, int Month, int Faction, int Speaker,
+        StoryDialogue.Background Background, int Illustration);
+    internal const string Proclamation = "yellow_sky";
+    internal static readonly Chapter[] Chapters =
+    {
+        new(Proclamation, "yellow_turban_rebellion", 184, 2, 4, 66, StoryDialogue.Background.Altar, 1)
+    };
+
+    private static bool CanShow(WorldState world, Chapter chapter) =>
+        world.Mode == CampaignMode.Historical && world.StoryId == chapter.Scenario &&
+        world.GetFaction(chapter.Faction) is { } faction && faction.RulerOfficerId == chapter.Speaker &&
+        faction.OfficerIds.Contains(chapter.Speaker) && world.Cities.Any(c => c.OwnerFactionId == chapter.Faction) &&
+        world.GetOfficer(chapter.Speaker) is { CaptiveFactionId: <= 0 } speaker && speaker.IsAliveIn(world.Year);
+
+    internal static StoryProgress? Find(WorldState world, int viewer, string scene) =>
+        world.Stories.FirstOrDefault(p => p.ScenarioId == world.StoryId && p.ViewerFactionId == viewer && p.SceneId == scene);
+
+    internal static void Collect(WorldState world)
+    {
+        if (world.Factions.FirstOrDefault(f => f.IsPlayer) is not { } viewer) return;
+        foreach (var chapter in Chapters)
+            if (world.Year == chapter.Year && world.Month == chapter.Month && CanShow(world, chapter) &&
+                Find(world, viewer.Id, chapter.Id) == null)
+                world.Stories.Add(new(world.StoryId, chapter.Id, viewer.Id, world.Year, world.Month));
+    }
+
+    internal static Chapter? Pending(WorldState world, int viewer)
+    {
+        if (world.Stories.Count == 0 || world.GetFaction(viewer)?.IsPlayer != true ||
+            world.GetPendingSuccession(viewer) != null) return null;
+        return Chapters.FirstOrDefault(c => Find(world, viewer, c.Id) is { Seen: false } p &&
+            p.Year == c.Year && p.Month == c.Month && CanShow(world, c));
+    }
+
+    internal static void Finish(WorldState world, int viewer, Chapter chapter)
+    {
+        if (Pending(world, viewer) == chapter && Find(world, viewer, chapter.Id) is { } progress)
+            progress.Seen = true;
+    }
+
+    internal static void FinishDialogue(WorldState world, StoryEventRecord entry, string scene)
+    {
+        if (world.GetFaction(entry.FactionId)?.IsPlayer != true ||
+            StoryLinks.Dialogue(entry.EventId) != scene || !world.StoryEvents.Contains(entry)) return;
+        if (Find(world, entry.FactionId, scene) == null)
+            world.Stories.Add(new(world.StoryId, scene, entry.FactionId, entry.Year, entry.Month) { Seen = true });
+    }
+}

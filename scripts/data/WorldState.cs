@@ -5,6 +5,26 @@ namespace ThreeKingdom.Data;
 
 public enum CampaignMode { NonHistorical, Historical }
 
+public enum StoryEventStatus { Pending, Accepted, Declined, Expired }
+
+public sealed record StoryProgress(string ScenarioId, string SceneId, int ViewerFactionId, int Year, int Month)
+{
+    public bool Seen { get; set; }
+}
+
+public sealed record StoryEventRecord(string StoryId, string EventId, int Version, int Year, int Month,
+    int FactionId, int RulerId, int CityId)
+{
+    public StoryEventStatus Status { get; set; }
+    public int FoodSpent { get; set; }
+    public int GoldSpent { get; set; }
+    public int LoyaltyGained { get; set; }
+    public int DefenseGained { get; set; }
+}
+
+public sealed record OpeningDecision(string StoryId, string EventId, int Version, int FactionId,
+    int RulerId, int FromCityId, int ToCityId, int Infantry, int FoodCost);
+
 public sealed record RepairAidDelivery(int FactionId, int SourceCityId, int TargetCityId,
     ConstructionProjectType Project, bool Rebuild, int Wood, int Metal, int Stone, bool Construction = false);
 
@@ -142,6 +162,12 @@ public class WorldState
     }
 
     public string StoryId { get; set; } = string.Empty;
+    public List<OpeningDecision> OpeningDecisions { get; set; } = new();
+    public List<StoryEventRecord> StoryEvents { get; set; } = new();
+    public List<StoryProgress> Stories { get; set; } = new();
+    public List<StoryRecording> StoryRecordings { get; set; } = new();
+    public List<QuestProgress> Quests { get; set; } = new();
+    public bool QuestTrackerCollapsed { get; set; }
     [System.Text.Json.Serialization.JsonInclude]
     public CampaignMode Mode { get; internal set; } = CampaignMode.NonHistorical;
     public string StoryNameEn { get; set; } = string.Empty;

@@ -427,6 +427,8 @@ public class TurnManager
             });
         }
 
+        StoryRules.Collect(World);
+        StoryEventRules.Collect(World);
         return result;
     }
 
@@ -485,6 +487,10 @@ public class TurnManager
         AdvanceOfficerNaturalDeaths();
         AdvanceCapturedOfficerEscapes();
         FreeOfficerMovement.Advance(World);
+        QuestRules.Update(World, settle: true);
+        foreach (var entry in World.StoryEvents.Where(e => e.Status == StoryEventStatus.Pending &&
+                     (e.Year != World.Year || e.Month != World.Month)))
+            entry.Status = StoryEventStatus.Expired;
     }
 
     public List<OfficerEscapeEvent> ConsumeOfficerEscapeEvents()

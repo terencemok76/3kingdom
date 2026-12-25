@@ -76,6 +76,8 @@ public partial class CustomRulerFlow : Node
     public override async void _Ready()
     {
         var path = ProjectSettings.GlobalizePath($"user://custom-{Guid.NewGuid():N}.json");
+        string profile = $"user://test-gallery-{Guid.NewGuid():N}";
+        StoryArchive.UseTestProfile(profile);
         try
         {
             await WaitFrames();
@@ -84,9 +86,74 @@ public partial class CustomRulerFlow : Node
             GetTree().CurrentScene = _main;
             await WaitFrames();
             var repo = new WorldRepository();
+            var backgrounds = Enum.GetValues<StoryDialogue.Background>().Select(StoryDialogue.BackgroundPath).ToArray();
+            Check(backgrounds.Distinct().Count() == 12, "unique story backgrounds");
+            foreach (string background in backgrounds)
+            {
+                var picture = GD.Load<Texture2D>(background);
+                Check(picture != null && picture.GetWidth() >= 1500 && picture.GetHeight() >= 490 &&
+                    picture.GetWidth() >= 2 * picture.GetHeight(), "panoramic story texture " + background);
+            }
+            GD.Print($"STORY BACKGROUNDS {backgrounds.Length} OK");
+            var pictures = StoryDialogue.Illustrations;
+            Check(pictures.Distinct().Count() == 10 && pictures.All(p => GD.Load<Texture2D>(p) is { } img &&
+                img.GetWidth() >= 1500 && img.GetHeight() >= 490), "story CG");
+            if (OS.GetCmdlineUserArgs().Contains("--test-workshop"))
+            {
+                Check(!FileAccess.FileExists("user://story-workshop-v1.json"), "use a clean test profile");
+                await Press("StoryEditorButton");
+                Check(Find<TextureRect>("StoryPreview").Texture.ResourcePath == pictures[1], "CG preview");
+                await Press("StoryCopy");
+                Find<LineEdit>("EditTitle").Text = "測試開倉";
+                Find<SpinBox>("EditTarget").Value = 7;
+                Find<SpinBox>("EditMonth").Value = 7;
+                Find<OptionButton>("EditCG").Select(4);
+                Find<OptionButton>("EditBackground").Select(3);
+                await Press("EditorSave");
+                var locale = new LocalizationService();
+                locale.Load();
+                StoryWorkshop.Load(locale);
+                var w = repo.LoadScenario("res://data/scenarios/story1_scenario.json", CampaignMode.Historical)!;
+                w.Month = 7;
+                foreach (var f in w.Factions) f.IsPlayer = f.Id == 4;
+                var home = w.GetCity(5)!;
+                home.Food = 1000;
+                home.Loyalty = 70;
+                home.Farm = 50;
+                StoryEventRules.Collect(w);
+                var custom = StoryEventRules.Pending(w, 4)!;
+                Check(custom != null && locale.T("story." + custom.EventId) == "測試開倉" &&
+                    StoryDialogue.Build(w, custom, locale) is { Illustration: 4, Picture: StoryDialogue.Background.Street } &&
+                    StoryEventRules.Resolve(w, custom, true) && w.Quests.Any(q => q.Goal == 57), "custom story quest");
+                await Press("EditorReset");
+                await Press("EditorReset");
+                Check(StoryEventRules.Events.Length == 8 && QuestRules.Catalog.Length == 7, "remove copy");
+                QuestRules.Update(w, true);
+                Check(w.Quests.Any(q => q.Goal == 57 && q.Status == QuestStatus.Expired), "retire removed task");
+                var originalBody = Find<TextEdit>("EditBody").Text;
+                Find<TextEdit>("EditBody").Text = "{99}";
+                await Press("EditorSave");
+                Check(StoryWorkshop.Find("ye_relief") == null, "reject malformed body");
+                Find<TextEdit>("EditBody").Text = originalBody;
+                Find<SpinBox>("EditTarget").Value = 5;
+                await Press("EditorSave");
+                Check(StoryLinks.Tasks("ye_relief").Single().Target == 5, "edit original target");
+                await Press("EditorReset");
+                await Press("EditorReset");
+                StoryWorkshop.Load(locale);
+                Check(StoryLinks.Tasks("ye_relief").Single().Target == 3 && StoryWorkshop.Find("ye_relief") == null,
+                    "restore original target");
+                await Press("EditorClose");
+                GD.Print("STORY WORKSHOP AND CG OK");
+                await Press("StoryGalleryButton");
+                Check(Find<Label>("GalleryProgress").Text.Contains("0 / 10"), "preview cannot unlock CG");
+                await Press("ArchiveClose");
+            }
+            bool previewDialogue = OS.GetCmdlineUserArgs().Contains("--preview-dialogue");
             foreach (var rules in new[] { CampaignMode.Historical, CampaignMode.NonHistorical })
             foreach (int mode in new[] { 0, 1, 2 })
             {
+                if (previewDialogue) continue;
                 await Press("StartGameButton");
                 await Press(rules == CampaignMode.Historical ? "HistoricalMode" : "NonHistoricalMode");
                 await Press("StoryConfirmButton");
@@ -193,15 +260,52 @@ public partial class CustomRulerFlow : Node
                 var hud = _main.GetNode<HudController>("HUD");
                 var world = hud.MainHudTurnManager!.World!;
                 var player = world.Factions.Single(f => f.IsPlayer);
+                Check(world.OpeningDecisions.Count == (rules == CampaignMode.Historical ? 2 : 0),
+                    "opening decisions follow campaign mode");
                 var ruler = world.GetOfficer(player.RulerOfficerId)!;
                 Check(world.Mode == rules, "selected campaign mode");
                 Check(repo.SaveGame(path, world) && repo.LoadSavedGame(path)?.Mode == rules &&
                     repo.LoadSaveSlotSummary(path, 1).Mode == rules, "mode round trip");
                 Check(hud.Visible && world.Officers.Count == (mode == 0 ? 453 : 450) &&
                     world.Factions.Count == (mode == 0 ? 11 : 10), "fresh world");
+                async Task CheckSharedChapter()
+                {
+                    hud.MainHudTurnManager!.AdvanceMonth();
+                    hud.MainHudTurnManager.ApplyMonthlyEconomy();
+                    hud.RefreshMonth();
+                    await WaitFrames();
+                    if (rules == CampaignMode.NonHistorical)
+                    {
+                        Check(world.Stories.Count == 0 && world.StoryEvents.Count == 0, "sandbox skips shared story");
+                        return;
+                    }
+                    Check(Find<TextureRect>("StoryBackground").Texture.ResourcePath == pictures[0] &&
+                        StoryRules.Pending(world, player.Id)?.Id == StoryRules.Proclamation &&
+                        StoryEventRules.Pending(world, player.Id) == null, "shared chapter without local decision");
+                    Check(repo.SaveGame(path, world) && StoryRules.Pending(repo.LoadSavedGame(path)!, player.Id) != null,
+                        "unseen chapter survives load");
+                    var before = world.Quests.Count;
+                    if (mode == 0)
+                    {
+                        Find<StoryStage>("StoryStage")._Process(20);
+                        await Press("StoryNext");
+                        Check(Find<Label>("StorySpeaker").Text == hud.MainHudLocalization!.GetOfficerName(world.GetOfficer(66)!) &&
+                            Find<Button>("StoryNext").Text == hud.MainHudLocalization.T("dialogue.finish"), "shared speaker");
+                        Find<StoryStage>("StoryStage")._Process(20);
+                        await Press("StoryNext");
+                    }
+                    else await Press("StorySkip");
+                    StoryRules.Collect(world);
+                    Check(world.Stories.Single().Seen && world.Quests.Count == before &&
+                        !world.Quests.Any(q => q.FactionId == player.Id && StoryLinks.Source(q.Id) != null) &&
+                        repo.SaveGame(path, world) && repo.LoadSavedGame(path)!.Stories.SequenceEqual(world.Stories),
+                        "chapter never grants foreign tasks or repeats");
+                    GD.Print($"SHARED CHAPTER mode={mode} player={player.Id} OK");
+                }
                 if (mode == 2)
                 {
                     Check(ruler.Id == 142 && world.GetCity(8)!.OwnerFactionId == 0, "historical start after cancel");
+                    await CheckSharedChapter();
                     GD.Print($"CUSTOM original rules={rules} OK");
                     _main.ReturnToMainMenu();
                     await WaitFrames();
@@ -252,12 +356,290 @@ public partial class CustomRulerFlow : Node
                         : loaded.GetOfficer(41)!.RelationshipType["青川"] == "family,blood" &&
                           saved.RelationshipType["孫權"] == "family,blood"),
                     "reload");
-                hud.MainHudTurnManager.AdvanceMonth();
+                await CheckSharedChapter();
                 Check(world.GetFaction(player.Id)!.RulerOfficerId == ruler.Id, "advance month");
                 GD.Print($"CUSTOM mode={mode} rules={rules} player={player.Id} city={ruler.CityId} OK");
                 _main.ReturnToMainMenu();
                 await WaitFrames();
             }
+            foreach (var (faction, target) in new[] { (4, 15), (4, 16), (2, 9), (2, 10), (2, 0) })
+            {
+                await Press("StartGameButton");
+                await Press("HistoricalMode");
+                await Press("StoryConfirmButton");
+                var list = Find<ItemList>("LordList");
+                int index = Enumerable.Range(0, list.ItemCount).Single(i => list.GetItemMetadata(i).AsInt32() == faction);
+                list.Select(index);
+                list.EmitSignal(ItemList.SignalName.ItemSelected, index);
+                await Press("LordConfirmButton");
+                await Press($"DeployTo{target}");
+                var state = _main.GetNode<HudController>("HUD").MainHudTurnManager!.World!;
+                var choice = state.OpeningDecisions.Single(d => d.FactionId == faction);
+                Check(state.OpeningDecisions.Count == 2 && choice.ToCityId == target, "player and AI decisions");
+                int seat = faction == 4 ? 5 : 10;
+                int before = faction == 4 ? 1500 : 2400;
+                int sent = faction == 4 ? 300 : 400;
+                Check(state.GetCity(seat)!.Troops == before + (target == 0 ? 0 : target == seat ? sent : -sent),
+                    "seat troops");
+                if (target != 0)
+                {
+                    var source = state.GetCity(choice.FromCityId)!;
+                    Check(source.Food == (faction == 4 ? 1400 : 1800) - sent / 2 &&
+                        state.GetCity(target)!.InfantryTroops == (faction == 4 ? 500 : 1200) + sent, "deployment cost");
+                }
+                Check(repo.SaveGame(path, state), "deployment save");
+                var restored = repo.LoadSavedGame(path)!;
+                OpeningDeployment.ResolveAi(restored);
+                Check(restored.OpeningDecisions.SequenceEqual(state.OpeningDecisions) &&
+                    !OpeningDeployment.TryApply(restored, choice) &&
+                    restored.GetCity(seat)!.Troops == state.GetCity(seat)!.Troops, "deployment once after load");
+                GD.Print($"OPENING faction={faction} target={target} OK");
+                if (target == 16)
+                {
+                    var hud = _main.GetNode<HudController>("HUD");
+                    Check(Find<Button>("QuestButton").Text.Contains("4"), "four new quests");
+                    await Press("QuestButton");
+                    Check(!Find<Button>("Quest_farm").Text.Contains("quest."), "localized quest journal");
+                    await Press("Filter_realm");
+                    await Press("Quest_farm");
+                    await Press("QuestAccept");
+                    Check(Find<ProgressBar>("QuestProgressBar").Value == 0 &&
+                        Find<ProgressBar>("QuestProgressBar").MaxValue == 5, "only new progress counts");
+                    await Press("QuestTrack");
+                    await Press("QuestClose");
+                    await Press("QuestFold");
+                    Check(state.QuestTrackerCollapsed && repo.SaveGame(path, state), "save collapsed tracker");
+                    var resumed = repo.LoadSavedGame(path)!;
+                    hud.ApplyLoadedWorld(resumed);
+                    await WaitFrames();
+                    await Press("QuestFold");
+                    await Press("Pin_farm");
+                    await Press("QuestLocate");
+                    var farm = resumed.Quests.Single(q => q.Id == "farm");
+                    Check(hud.MainHudSelectedCity?.Id == farm.CityId && farm.Tracked, "tracked city focus");
+                    var town = resumed.GetCity(farm.CityId)!;
+                    var gold = town.Gold;
+                    town.Farm = farm.Goal;
+                    hud.MainHudTurnManager!.AdvanceMonth();
+                    hud.RefreshMonth();
+                    await WaitFrames();
+                    Check(farm.Status == QuestStatus.Completed && !farm.Tracked && town.Gold == gold + farm.Reward,
+                        "month awards quest");
+                    await Press("QuestButton");
+                    await Press("Filter_done");
+                    await Press("Quest_farm");
+                    Check(Find<ProgressBar>("QuestProgressBar").Ratio == 1, "completed progress full");
+                    await Press("Filter_officer");
+                    await Press("QuestAccept");
+                    await Press("QuestAbandon");
+                    await Press("ConfirmAbandon");
+                    await Press("Filter_closed");
+                    Check(resumed.Quests.Single(q => q.Id == "officers").Status == QuestStatus.Abandoned, "confirm abandon");
+                    await Press("QuestClose");
+                    hud.MainHudLocalization!.SetLanguage(GameLanguage.English);
+                    await WaitFrames();
+                    foreach (bool down in new[] { true, false })
+                        GetViewport().PushInput(new InputEventKey { Keycode = Key.Q, Pressed = down }, true);
+                    await WaitFrames();
+                    Check(Find<Button>("Quest_defense").Text.Contains("Fortify") &&
+                        Find<Button>("QuestLocate").GetGlobalRect().End.X <= GetViewport().GetVisibleRect().End.X,
+                        "English journal and Q shortcut");
+                    await Press("QuestClose");
+                    hud.MainHudLocalization.SetLanguage(GameLanguage.TraditionalChinese);
+                    GD.Print("QUEST journal, tracker, reload, focus, reward, abandon OK");
+                }
+                if (target is 15 or 9)
+                {
+                    var hud = _main.GetNode<HudController>("HUD");
+                    var manager = hud.MainHudTurnManager!;
+                    do
+                    {
+                        manager.AdvanceMonth();
+                        manager.ApplyMonthlyEconomy();
+                    } while (state.Month < (faction == 4 ? 2 : 3));
+                    var pending = StoryEventRules.Pending(state, faction)!;
+                    var city = state.GetCity(pending.CityId)!;
+                    city.Food = 900;
+                    city.Loyalty = 75;
+                    city.Defense = 60;
+                    city.Gold = 500;
+                    hud.RefreshMonth();
+                    hud.OnCitySelected(city);
+                    var leader = state.GetOfficer(pending.RulerId)!;
+                    var originalPortrait = leader.PortraitId;
+                    if (!previewDialogue) leader.PortraitId = 500;
+                    await WaitFrames();
+                    Check(Find<TextureRect>("StoryBackground").Texture.ResourcePath == pictures[0], "chapter precedes event");
+                    await Press("StorySkip");
+                    Check(state.Stories.Single().Seen && pending.Status == StoryEventStatus.Pending &&
+                        city.Gold == 500 && city.Food == 900, "chapter skip preserves pending choice");
+                    var stage = Find<StoryStage>("StoryStage");
+                    var backdrop = Find<TextureRect>("StoryBackground");
+                    Check(backdrop.Texture.ResourcePath == (faction == 4 ? pictures[1] :
+                        StoryDialogue.BackgroundPath(StoryDialogue.Background.Council)) &&
+                        backdrop.StretchMode == TextureRect.StretchModeEnum.KeepAspectCovered, "opening scenery");
+                    Check(stage.IsVisibleInTree() && !Find<Button>("StoryAccept").IsVisibleInTree() &&
+                        !Find<Control>("StoryRuler").Visible && !Find<Label>("StoryLine").Text.StartsWith("dialogue."),
+                        "narration before decision");
+                    if (faction == 4)
+                    {
+                        stage._Process(12);
+                        await Press("StoryNext");
+                        Check(backdrop.Texture.ResourcePath == StoryDialogue.BackgroundPath(StoryDialogue.Background.Gate),
+                            "return to scenery after CG");
+                        var right = Find<PanelContainer>("StoryAdviser");
+                        var left = Find<PanelContainer>("StoryRuler");
+                        if (previewDialogue)
+                        {
+                            GD.Print("STORY PREVIEW");
+                            await ToSignal(GetTree().CreateTimer(65), SceneTreeTimer.SignalName.Timeout);
+                            GetTree().Quit();
+                            return;
+                        }
+                        Check(right.Visible && right.Modulate == Colors.White && left.Modulate != Colors.White &&
+                            left.GetChild<TextureRect>(0).Texture == hud.ViewBuildOfficerPortraitTexture(500),
+                            "adviser speaking and custom portrait");
+                        await Press("StoryLog");
+                        Check(Find<Control>("StoryTranscript").Visible && Find<Button>("StoryNext").Disabled,
+                            "transcript pauses dialogue");
+                        await Press("StoryLog");
+                        await Press("StoryNext");
+                        if (left.Modulate != Colors.White) await Press("StoryNext");
+                        Check(left.Modulate == Colors.White && right.Modulate != Colors.White &&
+                            Find<Label>("StorySpeaker").Text == hud.MainHudLocalization!.GetOfficerName(leader),
+                            "ruler reply");
+                        await Press("StoryAuto");
+                        stage._Process(12);
+                        stage._Process(12);
+                        await WaitFrames();
+                    }
+                    else await Press("StorySkip");
+                    Check(StoryRules.Find(state, faction, pending.EventId)?.Seen == true && pending.Status == StoryEventStatus.Pending &&
+                        city.Gold == 500 && city.Food == 900, "dialogue cannot settle a choice");
+                    leader.PortraitId = originalPortrait;
+                    await Press("StoryReplay");
+                    await Press("StorySkip");
+                    await Press("StoryLater");
+                    Check(pending.Status == StoryEventStatus.Pending && repo.SaveGame(path, state), "defer and save");
+                    var resumed = repo.LoadSavedGame(path)!;
+                    Check(repo.SaveGame(path, resumed, isCampaignBattleSave: true, battleCampaignId: 42) &&
+                        repo.LoadSaveDocument(path) is { IsCampaignBattleSave: true, World: { } battleWorld } &&
+                        battleWorld.StoryEvents.SequenceEqual(resumed.StoryEvents), "battle save preserves pending decision");
+                    hud.ApplyLoadedWorld(resumed);
+                    await WaitFrames();
+                    await Press("StoryLater");
+                    if (faction == 4)
+                    {
+                        await Press("QuestButton");
+                        await Press("Filter_history");
+                        await Press("QuestDecide");
+                    }
+                    else await Press("EndTurnButton");
+                    await Press(faction == 4 ? "StoryAccept" : "StoryDecline");
+                    var result = resumed.StoryEvents.Single(e => e.FactionId == faction);
+                    var after = resumed.GetCity(result.CityId)!;
+                    Check(faction == 4 ? result.Status == StoryEventStatus.Accepted && after.Food == 700 && after.Loyalty == 83 :
+                        result.Status == StoryEventStatus.Declined && after.Gold == 500 && after.Defense == 60,
+                        "player story settlement");
+                    Check(repo.SaveGame(path, resumed), "save resolved story");
+                    var finished = repo.LoadSavedGame(path)!;
+                    StoryEventRules.Collect(finished);
+                    Check(finished.StoryEvents.SequenceEqual(resumed.StoryEvents) &&
+                        StoryEventRules.Pending(finished, faction) == null && finished.GetCity(result.CityId)!.Food == after.Food,
+                        "no repeated event after load");
+                    GD.Print($"STORY {result.EventId} {result.Status} OK");
+                    if (faction == 4)
+                    {
+                        StoryArchive.UseTestProfile(profile + "-import");
+                        Check(StoryArchive.Load().Count == 0, "empty gallery on a new profile");
+                        StoryArchive.Restore(finished, faction);
+                        System.IO.File.WriteAllText(ProjectSettings.GlobalizePath(profile + "-import/invalid.json"), "{}");
+                        Check(StoryArchive.Load().Count == 2, "restore only valid recordings from save");
+                        StoryArchive.UseTestProfile(profile);
+                        GD.Print("STORY ARCHIVE IMPORT OK");
+                    }
+                    hud.ApplyLoadedWorld(finished);
+                    await WaitFrames();
+                    var linked = finished.Quests.SingleOrDefault(q => q.FactionId == faction && q.Id == "ye_fields");
+                    if (faction == 4)
+                    {
+                        Check(linked is { Status: QuestStatus.Active, CityId: 5 }, "linked task after reload");
+                        await Press("QuestButton");
+                        await Press("QuestGallery");
+                        Check(Find<Label>("GalleryProgress").Text.Contains("2 / 10"), "local CG collection");
+                        await Press("Recording_ye_relief");
+                        var recording = finished.StoryRecordings.Single(r => r.Event == "ye_relief");
+                        Check(recording.RulerPortrait == 500 && recording.Decision == StoryEventStatus.Accepted &&
+                            Find<Label>("ArchiveResult").Text.Contains(recording.Accept), "archived choice and portrait");
+                        var snapshot = System.Text.Json.JsonSerializer.Serialize(finished);
+                        await Press("ArchivePlay");
+                        await Press("StoryLog");
+                        Check(Find<Control>("StoryTranscript").Visible && Find<Button>("StoryPrevious").Disabled, "archive log");
+                        await Press("StoryLog");
+                        Find<StoryStage>("StoryStage")._Process(20);
+                        await Press("StoryNext");
+                        Check(Find<PanelContainer>("StoryRuler").GetChild<TextureRect>(0).Texture ==
+                            hud.ViewBuildOfficerPortraitTexture(500), "recorded portrait after change");
+                        await Press("StoryPrevious");
+                        Check(Find<TextureRect>("StoryBackground").Texture.ResourcePath == pictures[1], "restore opening CG");
+                        await Press("StorySkip");
+                        await Press("GalleryCG");
+                        Check(Find<Button>("CG_3").Disabled, "locked illustration");
+                        await Press("CG_2");
+                        await Press("ArchiveExpand");
+                        Check(Find<TextureRect>("GalleryFull").Texture.ResourcePath == pictures[1], "full CG");
+                        await Press("ImageBack");
+                        await Press("ArchiveClose");
+                        Check(snapshot == System.Text.Json.JsonSerializer.Serialize(finished), "read-only replay");
+                        GD.Print("LOCAL STORY GALLERY OK");
+                        await Press("Filter_history");
+                        await Press("Chain_ye_relief");
+                        await Press("Chain_ye_fields");
+                        await Press("QuestTrack");
+                        await Press("QuestClose");
+                        finished.GetCity(5)!.Farm = linked!.Goal;
+                    }
+                    else Check(!finished.Quests.Any(q => q.FactionId == faction && q.Id == "luoyang_walls"),
+                        "declined event skips task");
+                    while (finished.Month < (faction == 4 ? 5 : 4))
+                    {
+                        manager.AdvanceMonth();
+                        manager.ApplyMonthlyEconomy();
+                    }
+                    var follow = StoryEventRules.Pending(finished, faction);
+                    hud.RefreshMonth();
+                    Check(follow?.EventId == (faction == 4 ? "ye_settlement" : "luoyang_patrol"),
+                        "only chosen branch appears");
+                    await WaitFrames();
+                    await Press("StorySkip");
+                    await Press("StoryLater");
+                    await Press("QuestButton");
+                    await Press("Filter_history");
+                    await Press("Chain_" + result.EventId);
+                    await Press("Chain_" + follow!.EventId);
+                    await Press("QuestDecide");
+                    await Press("StoryDecline");
+                    Check(repo.SaveGame(path, finished), "save chain history");
+                    var final = repo.LoadSavedGame(path)!;
+                    StoryEventRules.Collect(final);
+                    Check(final.StoryEvents.Count(e => e.FactionId == faction) == 2 &&
+                        StoryEventRules.Pending(final, faction) == null, "branch settled once");
+                    GD.Print($"CHAIN {result.EventId} to {follow.EventId} OK");
+                }
+                _main.ReturnToMainMenu();
+                await WaitFrames();
+            }
+            await Press("StoryGalleryButton");
+            Check(Find<Label>("GalleryProgress").Text.Contains("2 / 10") &&
+                StoryArchive.Load().Any(r => r.Event == "ye_relief" && r.Quests.Single().Status == QuestStatus.Completed) &&
+                StoryArchive.Load().Any(r => r.Event == "luoyang_guard" && r.Decision == StoryEventStatus.Declined),
+                "profile results across campaigns");
+            await Press("Recording_ye_relief");
+            await Press("ArchivePlay");
+            Check(Find<TextureRect>("StoryBackground").Texture.ResourcePath == pictures[1], "main menu replay");
+            await Press("StorySkip");
+            await Press("ArchiveClose");
+            GD.Print("GLOBAL STORY GALLERY OK");
             GD.Print("CUSTOM PASS");
             GetTree().Quit();
         }

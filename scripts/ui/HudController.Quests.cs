@@ -1,0 +1,279 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Godot;
+using ThreeKingdom.Core;
+using ThreeKingdom.Data;
+
+namespace ThreeKingdom.UI;
+
+public partial class HudController
+{
+    private Control? _questDialog;
+    private VBoxContainer? _questHud;
+    private sealed record QuestRow(string Id, string Category, string Title, QuestStatus Status, int City,
+        QuestProgress? Quest = null, StoryEventRecord? Story = null);
+
+    private static Button QuestButton(Control parent, string name, string text, Action click, bool gold = false)
+    {
+        var button = new Button { Name = name, Text = text, CustomMinimumSize = new(0, 40) };
+        var style = CreateMonthlyReportCardStyle();
+        style.BgColor = new Color(gold ? "d6bc80" : "24232a");
+        style.BorderColor = new Color(gold ? "ffe2a0" : "77613f");
+        var hover = (StyleBoxFlat)style.Duplicate();
+        hover.BgColor = new Color(gold ? "f1d89e" : "493d2c");
+        button.AddThemeStyleboxOverride("normal", style);
+        button.AddThemeStyleboxOverride("hover", hover);
+        button.AddThemeStyleboxOverride("pressed", hover);
+        foreach (var prop in new[] { "font_color", "font_hover_color", "font_focus_color", "font_pressed_color" })
+            button.AddThemeColorOverride(prop, new Color(gold ? "21190f" : "f4dfb1"));
+        parent.AddChild(button);
+        button.Pressed += click;
+        RegisterButtonClickSfx(button);
+        return button;
+    }
+
+    private static Label QuestLabel(Control parent, string text, int size = 18, string color = "ede6d6")
+    {
+        var label = new Label { Text = text, AutowrapMode = TextServer.AutowrapMode.WordSmart,
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        label.AddThemeColorOverride("font_color", new Color(color));
+        label.AddThemeFontSizeOverride("font_size", size);
+        parent.AddChild(label);
+        return label;
+    }
+
+    private void RefreshQuestHud()
+    {
+        if (_turnManager?.World is not { } world || _localization is not { } t) return;
+        int player = _turnManager.GetPlayerFactionId();
+        if (_questHud == null)
+        {
+            _questHud = new VBoxContainer { Name = "QuestHud", MouseFilter = Control.MouseFilterEnum.Ignore,
+                AnchorLeft = 1, AnchorRight = 1, OffsetLeft = -352, OffsetRight = -44, OffsetTop = 39,
+                GrowHorizontal = Control.GrowDirection.Begin };
+            GetNode<Control>("Root").AddChild(_questHud);
+            _questHud.AddThemeConstantOverride("separation", 5);
+        }
+        foreach (var child in _questHud.GetChildren()) { _questHud.RemoveChild(child); child.QueueFree(); }
+        QuestRules.Update(world, settle: false);
+        StoryArchive.Sync(world, t);
+        var quests = world.Quests.Where(q => q.FactionId == player && QuestRules.Catalog.Any(t => t.Id == q.Id)).ToList();
+        int count = quests.Count(q => !q.Seen && q.Status != QuestStatus.Locked) +
+            world.StoryEvents.Count(e => e.FactionId == player && e.Status == StoryEventStatus.Pending);
+        var launch = QuestButton(_questHud, "QuestButton", t.T("quest.title") + (count > 0 ? $"  ({count})" : ""),
+            () => OpenQuests(), true);
+        launch.TooltipText = t.T("quest.tip");
+        launch.CustomMinimumSize = new(130, 42);
+        launch.SizeFlagsHorizontal = Control.SizeFlags.ShrinkEnd;
+        var tracked = quests.Where(q => q.Tracked).ToList();
+        if (tracked.Count == 0) return;
+        QuestButton(_questHud, "QuestFold", t.T("quest.tracker") + $"   {tracked.Count} / {QuestRules.TrackLimit}     " +
+            (world.QuestTrackerCollapsed ? "+" : "−"), () =>
+            {
+                world.QuestTrackerCollapsed = !world.QuestTrackerCollapsed;
+                RefreshQuestHud();
+            });
+        if (world.QuestTrackerCollapsed) return;
+        foreach (var q in tracked)
+        {
+            var item = QuestButton(_questHud, "Pin_" + q.Id, t.T("quest." + q.Id) + $"   {q.Current}/{q.Goal}   " +
+                t.Format("quest.left", q.Deadline - QuestRules.Date(world)), () => OpenQuests(q.Id));
+            item.ClipText = true;
+            item.TooltipText = item.Text;
+            if (QuestRules.Display(world, q) == QuestStatus.Urgent)
+                item.AddThemeColorOverride("font_color", new Color("ff967b"));
+        }
+    }
+
+    private void CloseQuests()
+    {
+        if (_questDialog == null) return;
+        _questDialog.GetParent().RemoveChild(_questDialog);
+        _questDialog.QueueFree();
+        _questDialog = null;
+    }
+
+    private void OpenQuests(string? selected = null, string filter = "all", bool confirm = false)
+    {
+        if (_turnManager?.World is not { } world || _localization is not { } t ||
+            (_questDialog == null && (!MapReady() || MainHudEndTurnButton?.Disabled == true))) return;
+        CloseQuests();
+        int player = _turnManager.GetPlayerFactionId();
+        QuestRules.Update(world, settle: false);
+        StoryEventRules.Pending(world, player);
+        var rows = new List<QuestRow>();
+        foreach (var e in world.StoryEvents.Where(e => e.FactionId == player && e.StoryId == world.StoryId &&
+            StoryEventRules.Events.Any(d => d.Key.EventId == e.EventId)))
+            rows.Add(new(e.EventId, "history", t.T("story." + e.EventId), e.Status switch
+            {
+                StoryEventStatus.Accepted => QuestStatus.Completed,
+                StoryEventStatus.Declined => QuestStatus.Abandoned,
+                StoryEventStatus.Pending => QuestStatus.Pending,
+                _ => QuestStatus.Expired
+            }, e.CityId, Story: e));
+        foreach (var task in QuestRules.Catalog)
+        {
+            var q = world.Quests.FirstOrDefault(q => q.FactionId == player && q.Id == task.Id);
+            if (q != null) rows.Add(new(q.Id, task.Category, t.T("quest." + q.Id), QuestRules.Display(world, q), q.CityId, q));
+        }
+        var visible = rows.Where(r => filter switch
+        {
+            "all" => true,
+            "done" => r.Status == QuestStatus.Completed,
+            "closed" => r.Status is QuestStatus.Failed or QuestStatus.Abandoned or QuestStatus.Expired,
+            _ => r.Category == filter
+        }).OrderBy(r => r.Status switch
+        {
+            QuestStatus.Pending => 0, QuestStatus.Urgent => 1, QuestStatus.Active => 2,
+            QuestStatus.Available => 3, QuestStatus.Locked => 4, _ => 5
+        }).ToList();
+        foreach (var r in visible)
+            if (r.Quest != null && r.Status != QuestStatus.Locked) r.Quest.Seen = true;
+        RefreshQuestHud();
+        var root = _questDialog = new ColorRect { Name = "QuestDialog", Color = new Color("080910ab"),
+            MouseFilter = Control.MouseFilterEnum.Stop };
+        GetNode<Control>("Root").AddChild(root);
+        root.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+        var panel = new PanelContainer { Size = new(1100, 660) };
+        root.AddChild(panel);
+        panel.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.Center, Control.LayoutPresetMode.KeepSize);
+        panel.AddThemeStyleboxOverride("panel", CreateMonthlyReportPanelStyle());
+        var box = new VBoxContainer();
+        box.AddThemeConstantOverride("separation", 16);
+        panel.AddChild(box);
+        var header = new HBoxContainer();
+        box.AddChild(header);
+        QuestLabel(header, t.T("quest.book") + "    " + t.Format("fmt.hud_date", world.Year, world.Month), 26, "ffdc89");
+        QuestButton(header, "QuestGallery", t.T("gallery.stories"), () =>
+            StoryGallery.Open(root, t, world.StoryRecordings.Where(r => r.Viewer == player && r.Scenario == world.StoryId),
+                id => _officerPortraitTextures.GetValueOrDefault(id), false));
+        QuestButton(header, "QuestClose", t.T("quest.close"), CloseQuests);
+        var tabs = new HBoxContainer();
+        box.AddChild(tabs);
+        foreach (var tab in new[] { "all", "history", "realm", "officer", "battle", "done", "closed" })
+            QuestButton(tabs, "Filter_" + tab, t.T("quest." + tab), () => OpenQuests(null, tab), filter == tab)
+                .SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        var body = new HBoxContainer { SizeFlagsVertical = Control.SizeFlags.ExpandFill };
+        body.AddThemeConstantOverride("separation", 22);
+        box.AddChild(body);
+        var current = visible.FirstOrDefault(r => r.Id == selected) ?? visible.FirstOrDefault();
+        if (current == null)
+        {
+            QuestLabel(body, t.T(filter == "history" ? "quest.noStory" : "quest.empty"));
+            return;
+        }
+        var scroll = new ScrollContainer { CustomMinimumSize = new(390, 0), HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
+        body.AddChild(scroll);
+        var list = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        scroll.AddChild(list);
+        foreach (var row in visible)
+        {
+            var line = QuestButton(list, "Quest_" + row.Id, (row.Quest?.Tracked == true ? "★ " : "") + row.Title +
+                "    ·    " + t.T("quest." + row.Status), () => OpenQuests(row.Id, filter), current == row);
+            line.CustomMinimumSize = new(0, 54);
+            line.ClipText = true;
+            line.TooltipText = line.Text;
+            if (row == current) scroll.CallDeferred(ScrollContainer.MethodName.EnsureControlVisible, line);
+        }
+        var card = new PanelContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        card.AddThemeStyleboxOverride("panel", CreateMonthlyReportCardStyle());
+        body.AddChild(card);
+        var detail = new VBoxContainer();
+        detail.AddThemeConstantOverride("separation", 14);
+        card.AddChild(detail);
+        QuestLabel(detail, current.Title, 26, "ffda76");
+        var city = world.GetCity(current.City);
+        QuestLabel(detail, t.T("quest." + current.Status) + "   ·   " + t.T("quest." + current.Category) +
+            (city == null ? "" : "   ·   " + t.GetCityName(city)), 18,
+            current.Status is QuestStatus.Urgent or QuestStatus.Failed ? "ff967b" : "a8d8bd");
+        var actions = new HBoxContainer();
+        void Reload() => OpenQuests(current.Id, filter);
+        var source = current.Quest != null ? StoryLinks.Source(current.Id) :
+            current.Story != null ? StoryEventRules.ParentOf(current.Id) ?? current.Id : null;
+        if (source != null)
+        {
+            if (StoryLinks.Chapter(source) is { } chapter && StoryRules.Find(world, player, chapter)?.Seen == true)
+                QuestLabel(detail, t.T("chapter." + chapter), 17, "e2c387");
+            var chain = rows.Where(r => r.Id == source || StoryLinks.Source(r.Id) == source ||
+                StoryEventRules.ParentOf(r.Id) == source).OrderBy(r => r.Id == source ? 0 : r.Quest != null ? 1 : 2).ToList();
+            if (chain.Count > 1)
+            {
+                var links = new HBoxContainer();
+                detail.AddChild(links);
+                foreach (var step in chain)
+                {
+                    var link = QuestButton(links, "Chain_" + step.Id, step.Title,
+                        () => OpenQuests(step.Id, "history"), step == current);
+                    link.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+                    link.ClipText = true;
+                    link.TooltipText = step.Title + " · " + t.T("quest." + step.Status);
+                }
+            }
+        }
+        if (current.Quest is { } taskState)
+        {
+            var q = taskState;
+            var spec = QuestRules.Catalog.Single(s => s.Id == q.Id);
+            QuestLabel(detail, t.T("quest.desc." + q.Id), 20);
+            QuestLabel(detail, t.Format("quest.progress", q.Current, q.Goal));
+            var bar = new ProgressBar { Name = "QuestProgressBar", MaxValue = Math.Max(1, q.Goal - q.Baseline),
+                Value = q.Current >= q.Goal ? Math.Max(1, q.Goal - q.Baseline) : Math.Max(0, q.Current - q.Baseline),
+                ShowPercentage = false, CustomMinimumSize = new(0, 12) };
+            bar.AddThemeStyleboxOverride("fill", new StyleBoxFlat { BgColor = new Color("cfaf6b") });
+            bar.AddThemeStyleboxOverride("background", new StyleBoxFlat { BgColor = new Color("403e43") });
+            detail.AddChild(bar);
+            QuestLabel(detail, q.Deadline == 0 ? t.Format("quest.duration", spec.Months) :
+                t.Format("quest.due", q.Deadline / 12, q.Deadline % 12 + 1) +
+                (q.Status == QuestStatus.Active ? "    " + t.Format("quest.left", q.Deadline - QuestRules.Date(world)) : ""));
+            QuestLabel(detail, t.Format(q.Status == QuestStatus.Completed ? "quest.paid" : "quest.reward", q.Reward), 18, "f4cd81");
+            QuestLabel(detail, t.T((source != null ? "chain.note." : "quest.note.") + q.Status), 16, "c2bdb4");
+            if (q.Status == QuestStatus.Available)
+                QuestButton(actions, "QuestAccept", t.T("quest.accept"), () => { QuestRules.Accept(world, q); Reload(); }, true);
+            if (q.Status == QuestStatus.Active)
+            {
+                if (confirm)
+                {
+                    QuestButton(actions, "ConfirmAbandon", t.T("quest.confirm"), () => { QuestRules.Abandon(world, q); Reload(); }, true);
+                    QuestButton(actions, "CancelAbandon", t.T("ui.cancel"), Reload);
+                }
+                else
+                {
+                    bool full = !q.Tracked && rows.Count(r => r.Quest?.Tracked == true) >= QuestRules.TrackLimit;
+                    QuestButton(actions, "QuestTrack", t.T(full ? "quest.full" : q.Tracked ? "quest.untrack" : "quest.track"),
+                        () => { QuestRules.ToggleTrack(world, q); Reload(); }, true).Disabled = full;
+                    QuestButton(actions, "QuestAbandon", t.T("quest.abandon"), () => OpenQuests(q.Id, filter, true));
+                }
+            }
+        }
+        else if (current.Story is { } story && city != null)
+        {
+            QuestLabel(detail, t.Format("fmt.hud_date", story.Year, story.Month));
+            string key = "story." + story.EventId;
+            if (StoryEventRules.Offer(world, story) is { } offer)
+            {
+                QuestLabel(detail, t.Format(key + ".body", t.GetOfficerName(world.GetOfficer(story.RulerId)!),
+                    t.GetCityName(city), offer.Food > 0 ? city.Food : city.Gold));
+                QuestLabel(detail, t.Format(key + ".effect", offer.Food + offer.Gold, offer.Loyalty + offer.Defense));
+                QuestLabel(detail, t.T("quest.decideHint"));
+                QuestLabel(detail, StoryBranchHint(story), 16, "f4cd81");
+                QuestButton(actions, "QuestDecide", t.T("quest.decide"), () =>
+                {
+                    CloseQuests();
+                    _deferredStory = null;
+                    TryShowStoryEvent();
+                }, true);
+            }
+            else QuestLabel(detail, story.Status == StoryEventStatus.Accepted ?
+                t.Format(key + ".effect", story.FoodSpent + story.GoldSpent, story.LoyaltyGained + story.DefenseGained) :
+                t.T(story.Status == StoryEventStatus.Pending ? "quest.succession" : "quest.noCost"));
+            if (story.Status == StoryEventStatus.Declined && StoryLinks.Tasks(story.EventId).Length > 0 &&
+                QuestRules.Date(world) == story.Year * 12 + story.Month - 1)
+                QuestLabel(detail, t.T("chain.declined"), 16, "f4cd81");
+        }
+        detail.AddChild(new Control { SizeFlagsVertical = Control.SizeFlags.ExpandFill });
+        detail.AddChild(actions);
+        if (city != null && !confirm)
+            QuestButton(actions, "QuestLocate", t.T("quest.locate"), () => { CloseQuests(); _mapController?.FocusCityById(city.Id); });
+    }
+}

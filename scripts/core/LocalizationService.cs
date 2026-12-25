@@ -173,6 +173,12 @@ public class LocalizationService
 
     public string TForLanguage(GameLanguage language, string key)
     {
+        if (StoryWorkshop.Translation(language, key) is { } custom) return custom;
+        return Original(language, key);
+    }
+
+    internal string Original(GameLanguage language, string key)
+    {
         if (!_textTable.TryGetValue(key, out var textPair))
         {
             return key;

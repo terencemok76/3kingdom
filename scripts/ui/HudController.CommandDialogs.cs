@@ -101,6 +101,15 @@ public partial class HudController : CanvasLayer
     // popup menus and editable fields their normal keyboard handling first.
     public override void _Input(InputEvent @event)
     {
+        if (_questDialog != null)
+        {
+            if (@event is InputEventKey { Pressed: true, Echo: false, Keycode: Key.Escape or Key.Q })
+            {
+                CloseQuests();
+                GetViewport().SetInputAsHandled();
+            }
+            return;
+        }
         if (_battleArchive != null)
         {
             if (@event is InputEventKey { Keycode: Key.Escape, Pressed: true, Echo: false })
@@ -113,7 +122,7 @@ public partial class HudController : CanvasLayer
             return;
         }
         // A new report requires explicit acknowledgement. Never dismiss the underlying form.
-        if (_battleReportDialog != null)
+        if (_battleReportDialog != null || _storyDialog != null)
         {
             if (@event.IsActionPressed("ui_cancel")) GetViewport().SetInputAsHandled();
             return;
@@ -135,7 +144,7 @@ public partial class HudController : CanvasLayer
     private bool HandleMapNavigation(Key key)
     {
         if (!Visible || _isEndTurnTransitionUiActive || _eventPresentationUiSuppressed ||
-            _gameEnded || _authorityBlockDialog != null || _factionOutcomeDialog?.Visible == true) return false;
+            _gameEnded || _storyDialog != null || _authorityBlockDialog != null || _factionOutcomeDialog?.Visible == true) return false;
         if (key == Key.Escape) return CloseFrontDialog();
         if (_mapMenu?.Visible == true) return false;
         if (key == Key.F2 && MapReady())

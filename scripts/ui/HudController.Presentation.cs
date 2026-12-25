@@ -16,6 +16,7 @@ public partial class HudController : CanvasLayer
     {
         _commandDrafts.Clear();
         RefreshAllText();
+        RefreshQuestHud();
     }
 
     private void ApplyOfficerListDialogTheme()

@@ -533,7 +533,14 @@ public partial class HudController
             .Where(invitation => invitation.InviterFactionId == playerFactionId && invitation.Status == BattleInvitationStatus.Pending)
             .Select(invitation => (Campaign: campaign, Invitation: invitation))).ToList();
         var pendingPrewarReplies = world.PrewarAllianceRequests.Where(item => item.IsPending && item.InviterFactionId == playerFactionId).ToList();
+        var activeQuests = world.Quests.Where(q => q.FactionId == playerFactionId && q.Status == QuestStatus.Active).ToList();
         _turnManager.AdvanceMonth();
+        foreach (var quest in activeQuests.Where(q => q.Status != QuestStatus.Active))
+        {
+            var outcome = quest.Status == QuestStatus.Completed ? _localization.Format("quest.paid", quest.Reward)
+                : _localization.T("quest." + quest.Status);
+            AddLog(_localization.T("quest." + quest.Id) + "  ·  " + outcome, isPlayerRelated: true);
+        }
         foreach (var request in pendingPrewarReplies)
         {
             var name = _localization.GetFactionName(world, request.AllyFactionId);

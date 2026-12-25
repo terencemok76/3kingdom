@@ -1,0 +1,64 @@
+using System;
+using System.Linq;
+using ThreeKingdom.Data;
+
+namespace ThreeKingdom.Core;
+
+// Narrative context never requires the player to watch a scene before simulation can run.
+internal static class StoryLinks
+{
+    internal sealed record SceneLink(string Event, string? Chapter, string? Dialogue);
+    internal sealed record QuestLink(string Event, string Quest);
+    internal static readonly SceneLink[] OriginalScenes =
+    {
+        new("ye_relief", StoryRules.Proclamation, "ye_relief"),
+        new("luoyang_guard", StoryRules.Proclamation, "luoyang_guard"),
+        new("ye_reserve", StoryRules.Proclamation, "ye_reserve"),
+        new("ye_settlement", StoryRules.Proclamation, "ye_settlement"),
+        new("ye_shortage", StoryRules.Proclamation, "ye_shortage"),
+        new("luoyang_patrol", StoryRules.Proclamation, "luoyang_patrol"),
+        new("luoyang_watch", StoryRules.Proclamation, "luoyang_watch"),
+        new("luoyang_repairs", StoryRules.Proclamation, "luoyang_repairs")
+    };
+    internal static readonly QuestLink[] OriginalQuests =
+    {
+        new("ye_relief", "ye_fields"), new("luoyang_guard", "luoyang_walls")
+    };
+    private static SceneLink[] _scenes = OriginalScenes;
+    private static QuestLink[] _quests = OriginalQuests;
+    internal static string? Dialogue(string id) => _scenes.FirstOrDefault(x => x.Event == id)?.Dialogue;
+    internal static string? Chapter(string id) => _scenes.FirstOrDefault(x => x.Event == id)?.Chapter;
+    internal static string? Source(string quest) => _quests.FirstOrDefault(x => x.Quest == quest)?.Event;
+    internal static QuestRules.Task[] Tasks(string id) => _quests.Where(x => x.Event == id)
+        .Select(x => QuestRules.Catalog.Single(t => t.Id == x.Quest)).ToArray();
+
+    internal static void OnAccepted(WorldState world, StoryEventRecord entry)
+    {
+        if (entry.Status != StoryEventStatus.Accepted || !world.StoryEvents.Any(e => ReferenceEquals(e, entry))) return;
+        foreach (var task in Tasks(entry.EventId))
+            QuestRules.StartTask(world, entry.FactionId, entry.CityId, task);
+    }
+
+    internal static bool StillEligible(WorldState world, QuestProgress quest, string source) =>
+        StoryEventRules.AcceptedAt(world, source, quest.FactionId, quest.CityId);
+
+    internal static void Install(StoryEventRules.Definition[] events, QuestRules.Task[] tasks,
+        SceneLink[] scenes, QuestLink[] quests)
+    {
+        bool HasEvent(string id) => events.Any(d => d.Key.EventId == id);
+        if (events.Select(d => d.Key.EventId).Distinct().Count() != events.Length ||
+            tasks.Select(t => t.Id).Distinct().Count() != tasks.Length ||
+            scenes.Select(x => x.Event).Distinct().Count() != scenes.Length ||
+            quests.Select(x => x.Quest).Distinct().Count() != quests.Length ||
+            scenes.Any(x => !HasEvent(x.Event) || x.Chapter != null && !StoryRules.Chapters.Any(c => c.Id == x.Chapter)) ||
+            quests.Any(x => !HasEvent(x.Event) || !tasks.Any(t => t.Id == x.Quest && t.Metric is "farm" or "defense")) ||
+            tasks.Any(t => t.Metric != null && !quests.Any(x => x.Quest == t.Id)) ||
+            events.Any(d => d.Parent != null && (!HasEvent(d.Parent) ||
+                d.Path != StoryEventRules.Branch.Declined && !quests.Any(q => q.Event == d.Parent && q.Quest == d.RequiredQuest))))
+            throw new InvalidOperationException("Invalid story, event or quest link.");
+        StoryEventRules.Events = events;
+        QuestRules.Catalog = tasks;
+        _scenes = scenes;
+        _quests = quests;
+    }
+}

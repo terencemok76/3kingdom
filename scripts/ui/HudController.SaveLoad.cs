@@ -11,7 +11,7 @@ public partial class HudController
     public override void _UnhandledInput(InputEvent @event)
     {
         if (!Visible || _campaignBattleSceneLoading) return;
-        if (_battleArchive != null || _battleReportDialog != null)
+        if (_questDialog != null || _storyDialog != null || _battleArchive != null || _battleReportDialog != null)
         {
             GetViewport().SetInputAsHandled();
             return;
@@ -86,7 +86,12 @@ public partial class HudController
 
     internal void ApplyLoadedWorld(WorldState loadedWorld)
     {
+        CloseQuests();
+        _storyDialog?.QueueFree();
+        _storyDialog = null;
+        _deferredStory = null;
         _turnManager?.Initialize(loadedWorld);
+        if (_turnManager != null) StoryArchive.Restore(loadedWorld, _turnManager.GetPlayerFactionId());
         _gameEnded = false;
         _pendingTargetCommand = CommandType.Pass;
         _pendingOfficerCommand = CommandType.Pass;
@@ -121,6 +126,7 @@ public partial class HudController
         RefreshAllText();
         EvaluateWinLose();
         _mapController?.RefreshVisuals();
+        RefreshQuestHud();
     }
 
     private void HideTransientDialogs()
