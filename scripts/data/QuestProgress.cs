@@ -6,6 +6,7 @@ public sealed class QuestProgress
 {
     public string Id { get; set; } = "";
     public int FactionId { get; set; }
+    public int AssignedRulerId { get; set; }
     public int CityId { get; set; }
     public int Goal { get; set; }
     public int Baseline { get; set; }
@@ -13,6 +14,10 @@ public sealed class QuestProgress
     public int Deadline { get; set; }
     public int LastReportId { get; set; }
     public int Reward { get; set; }
+    public int Difficulty { get; set; }
+    public int ScoreEarned { get; set; }
+    public int PrestigeEarned { get; set; }
+    public int RewardedRulerId { get; set; }
     public QuestStatus Status { get; set; }
     public bool Tracked { get; set; }
     public bool Seen { get; set; }

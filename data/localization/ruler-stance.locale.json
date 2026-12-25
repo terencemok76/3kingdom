@@ -1,0 +1,127 @@
+{
+  "stance.select": {"zhHant":"請先選擇立場，查看外交影響及兩階段任務。","en":"Select a path to preview its diplomatic effects and both missions."},
+  "stance.title": {
+    "zhHant": "黃巾之亂　·　自創君主立場",
+    "en": "Yellow Turbans   /   Choose your allegiance"
+  },
+  "stance.hint": {
+    "zhHant": "本局只能選擇一次。保留「亂世立足」，完成第一階段後開啟第二階段。立場不會自動締約或開戰。",
+    "en": "Choose once. Keep your founding mission and complete stage one to unlock stage two. No treaties or wars are triggered."
+  },
+  "stance.confirm": {
+    "zhHant": "確認立場",
+    "en": "Confirm choice"
+  },
+  "stance.step": {
+    "zhHant": "第 {0} 階段　{1}　／　{2} 個月　／　金錢 +{3}",
+    "en": "Stage {0}   {1}   /   {2} months   /   +{3} gold"
+  },
+  "stance.stage": {
+    "zhHant": "{0}　·　第 {1} 階段",
+    "en": "{0}   ·   Stage {1}"
+  },
+  "stance.unavailable": {
+    "zhHant": "對應勢力已失去所有城池。",
+    "en": "The relevant faction holds no cities."
+  },
+  "stance.expired": {
+    "zhHant": "任務城失守、君主更替或敵方已無城池，任務失效。",
+    "en": "The quest city was lost, the ruler changed, or the opposing faction no longer holds a city."
+  },
+  "stance.Court": {
+    "zhHant": "支持朝廷",
+    "en": "Support the Han"
+  },
+  "stance.effect.Court": {
+    "zhHant": "朝廷關係 +10，黃巾關係 −10",
+    "en": "Han +10, Yellow Turbans −10"
+  },
+  "quest.han_muster": {
+    "zhHant": "奉詔募兵",
+    "en": "Answer the call"
+  },
+  "quest.desc.han_muster": {
+    "zhHant": "任務城駐軍增加 500 人。",
+    "en": "Increase the quest city's garrison by 500."
+  },
+  "quest.han_victory": {
+    "zhHant": "奉命討黃巾",
+    "en": "Defeat the Yellow Turbans"
+  },
+  "quest.desc.han_victory": {
+    "zhHant": "第二階段開始後，參與並贏得一場以黃巾為敵方主力的戰役，須有完整結算戰報。",
+    "en": "After stage two begins, win a settled battle against the Yellow Turbans as the opposing main force."
+  },
+  "stance.Yellow": {
+    "zhHant": "支持黃巾",
+    "en": "Support the Yellow Turbans"
+  },
+  "stance.effect.Yellow": {
+    "zhHant": "黃巾關係 +10，朝廷關係 −10",
+    "en": "Yellow Turbans +10, Han −10"
+  },
+  "quest.yellow_grain": {
+    "zhHant": "墾田備糧",
+    "en": "Provide for the ranks"
+  },
+  "quest.desc.yellow_grain": {
+    "zhHant": "任務城農業增加 5 點，最高計至 100。",
+    "en": "Raise agriculture in the quest city by 5, up to 100."
+  },
+  "quest.yellow_victory": {
+    "zhHant": "迎擊官軍",
+    "en": "Repel the Han army"
+  },
+  "quest.desc.yellow_victory": {
+    "zhHant": "第二階段開始後，參與並贏得一場以朝廷為敵方主力的戰役，須有完整結算戰報。",
+    "en": "After stage two begins, win a settled battle against the Han as the opposing main force."
+  },
+  "stance.Neutral": {
+    "zhHant": "保持中立",
+    "en": "Stay neutral"
+  },
+  "stance.effect.Neutral": {
+    "zhHant": "外交關係不變",
+    "en": "Relations unchanged"
+  },
+  "quest.neutral_walls": {
+    "zhHant": "保境安民",
+    "en": "Secure the walls"
+  },
+  "quest.desc.neutral_walls": {
+    "zhHant": "任務城城防增加 5 點，最高計至 100。",
+    "en": "Raise defense in the quest city by 5, up to 100."
+  },
+  "quest.neutral_fields": {
+    "zhHant": "休養生息",
+    "en": "Restore the farmland"
+  },
+  "quest.desc.neutral_fields": {
+    "zhHant": "第二階段開始後，任務城農業增加 6 點，最高計至 100。",
+    "en": "After stage two begins, raise agriculture in the quest city by 6, up to 100."
+  },
+  "stance.Independent": {
+    "zhHant": "自立爭霸",
+    "en": "Seek dominion"
+  },
+  "stance.effect.Independent": {
+    "zhHant": "外交關係不變",
+    "en": "Relations unchanged"
+  },
+  "quest.independent_market": {
+    "zhHant": "開市聚財",
+    "en": "Open the markets"
+  },
+  "quest.desc.independent_market": {
+    "zhHant": "任務城商業增加 5 點，最高計至 100。",
+    "en": "Raise commerce in the quest city by 5, up to 100."
+  },
+  "quest.independent_expand": {
+    "zhHant": "開疆立業",
+    "en": "Claim new territory"
+  },
+  "quest.desc.independent_expand": {
+    "zhHant": "第二階段開始後，勢力控制的城市淨增 1 座，並保有任務城。",
+    "en": "After stage two begins, control one more city and retain the quest city."
+  }
+}

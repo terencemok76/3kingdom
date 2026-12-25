@@ -78,6 +78,7 @@ public partial class CustomRulerFlow : Node
         var path = ProjectSettings.GlobalizePath($"user://custom-{Guid.NewGuid():N}.json");
         string profile = $"user://test-gallery-{Guid.NewGuid():N}";
         StoryArchive.UseTestProfile(profile);
+        QuestPersonalBest.UseTestProfile(profile + "-best.txt");
         try
         {
             await WaitFrames();
@@ -127,7 +128,7 @@ public partial class CustomRulerFlow : Node
                     StoryEventRules.Resolve(w, custom, true) && w.Quests.Any(q => q.Goal == 57), "custom story quest");
                 await Press("EditorReset");
                 await Press("EditorReset");
-                Check(StoryEventRules.Events.Length == 8 && QuestRules.Catalog.Length == 7, "remove copy");
+                Check(StoryEventRules.Events.Length == 8 && QuestRules.Catalog.SequenceEqual(QuestRules.Originals), "remove copy");
                 QuestRules.Update(w, true);
                 Check(w.Quests.Any(q => q.Goal == 57 && q.Status == QuestStatus.Expired), "retire removed task");
                 var originalBody = Find<TextEdit>("EditBody").Text;
@@ -276,7 +277,8 @@ public partial class CustomRulerFlow : Node
                     await WaitFrames();
                     if (rules == CampaignMode.NonHistorical)
                     {
-                        Check(world.Stories.Count == 0 && world.StoryEvents.Count == 0, "sandbox skips shared story");
+                        Check(world.Stories.Count == 0 && world.StoryEvents.Count == 0 &&
+                            !world.Quests.Any(q => FactionMissions.For(q.Id) != null), "sandbox skips shared story");
                         return;
                     }
                     Check(Find<TextureRect>("StoryBackground").Texture.ResourcePath == pictures[0] &&
@@ -300,7 +302,41 @@ public partial class CustomRulerFlow : Node
                         !world.Quests.Any(q => q.FactionId == player.Id && StoryLinks.Source(q.Id) != null) &&
                         repo.SaveGame(path, world) && repo.LoadSavedGame(path)!.Stories.SequenceEqual(world.Stories),
                         "chapter never grants foreign tasks or repeats");
-                    GD.Print($"SHARED CHAPTER mode={mode} player={player.Id} OK");
+                    var id = mode == 0 ? "foothold" : mode == 1 ? "vanguard" : "levies";
+                    var mission = world.Quests.Single(q => FactionMissions.For(q.Id) != null);
+                    Check(mission.Id == id && mission.AssignedRulerId == ruler.Id && mission.FactionId == player.Id &&
+                        world.StoryRecordings.Single().Quests.Single().Id == id &&
+                        repo.LoadSavedGame(path)!.Quests.Single(q => q.Id == id).Goal == mission.Goal, "mission identity");
+                    if (mode == 0)
+                    {
+                        Check(Find<Button>("ConfirmStance").Disabled && RulerStanceRules.Pending(repo.LoadSavedGame(path)!, player.Id),
+                            "pending stance survives load");
+                        foreach (var choice in Enum.GetValues<RulerStance>())
+                        {
+                            await Press("Stance_" + choice);
+                            Check(world.CustomStance == null && world.Quests.Count == before, "preview only");
+                        }
+                        await Press("Stance_Court");
+                        await Press("ConfirmStance");
+                        Check(world.CustomStance?.Choice == RulerStance.Court && world.Quests.Count == before + 1 &&
+                            world.StoryRecordings.Single().Quests.Any(q => q.Id == "han_muster") &&
+                            repo.SaveGame(path, world) && repo.LoadSavedGame(path)!.CustomStance == world.CustomStance,
+                            "confirmed stance and mission survive reload");
+                        await Press("QuestButton");
+                        await Press("Filter_achievements");
+                        Check(Find<Label>("HonorsActive").Text == "2" && Find<Label>("HonorsCG").Text == "1 / 10" &&
+                            Find<Label>("HonorsScore").Text == "0" && Find<TextureRect>("HonorsPortrait").Texture != null,
+                            "custom honors and campaign CG");
+                        await Press("QuestClose");
+                        GD.Print("CUSTOM STANCE UI OK");
+                    }
+                    await Press("QuestButton");
+                    await Press("Filter_history");
+                    await Press("Quest_" + id);
+                    await Press("QuestTrack");
+                    await Press("QuestClose");
+                    Check(mission.Tracked, "mission tracking");
+                    GD.Print($"SHARED CHAPTER mode={mode} player={player.Id} mission={id} OK");
                 }
                 if (mode == 2)
                 {
@@ -429,12 +465,25 @@ public partial class CustomRulerFlow : Node
                     await Press("Filter_done");
                     await Press("Quest_farm");
                     Check(Find<ProgressBar>("QuestProgressBar").Ratio == 1, "completed progress full");
+                    Check(Find<Label>("QuestReward").Text.Contains("+10") && repo.SaveGame(path, resumed), "quest payout logged");
+                    var scored = repo.LoadSavedGame(path)!;
+                    QuestRules.Update(scored, true);
+                    Check(QuestAchievements.Score(scored, faction) == 10 && QuestAchievements.Prestige(scored, 66) == 1,
+                        "score and prestige survive save and repeated settlement");
+                    QuestPersonalBest.UseTestProfile(profile + "-best.txt");
+                    QuestPersonalBest.Update(0);
+                    Check(QuestPersonalBest.Value >= 10, "high score survives fresh profile read");
                     await Press("Filter_officer");
                     await Press("QuestAccept");
                     await Press("QuestAbandon");
                     await Press("ConfirmAbandon");
                     await Press("Filter_closed");
                     Check(resumed.Quests.Single(q => q.Id == "officers").Status == QuestStatus.Abandoned, "confirm abandon");
+                    await Press("Filter_achievements");
+                    Check(Find<Label>("HonorsScore").Text == "10" && Find<Label>("HonorsPrestige").Text == "1" &&
+                        Find<Label>("HonorsCompleted").Text == "1" && Find<Label>("HonorsAbandoned").Text == "1" &&
+                        Find<Label>("HonorsRank").Text.Contains("初出茅廬") && Find<ProgressBar>("HonorsProgress").Ratio == 0.1,
+                        "honors breakdown");
                     await Press("QuestClose");
                     hud.MainHudLocalization!.SetLanguage(GameLanguage.English);
                     await WaitFrames();
@@ -444,6 +493,11 @@ public partial class CustomRulerFlow : Node
                     Check(Find<Button>("Quest_defense").Text.Contains("Fortify") &&
                         Find<Button>("QuestLocate").GetGlobalRect().End.X <= GetViewport().GetVisibleRect().End.X,
                         "English journal and Q shortcut");
+                    await Press("Filter_achievements");
+                    Check(Find<Label>("HonorsRank").Text.Contains("Newcomer") &&
+                        Find<Button>("Filter_achievements").GetGlobalRect().End.X <= GetViewport().GetVisibleRect().End.X &&
+                        Find<Label>("HonorsCG").GetGlobalRect().End.Y <= GetViewport().GetVisibleRect().End.Y, "English honors layout");
+                    GD.Print("QUEST ACHIEVEMENTS OK");
                     await Press("QuestClose");
                     hud.MainHudLocalization.SetLanguage(GameLanguage.TraditionalChinese);
                     GD.Print("QUEST journal, tracker, reload, focus, reward, abandon OK");
@@ -471,7 +525,12 @@ public partial class CustomRulerFlow : Node
                     await WaitFrames();
                     Check(Find<TextureRect>("StoryBackground").Texture.ResourcePath == pictures[0], "chapter precedes event");
                     await Press("StorySkip");
-                    Check(state.Stories.Single().Seen && pending.Status == StoryEventStatus.Pending &&
+                    if (faction == 2)
+                    {
+                        Check(Find<TextureRect>("StoryBackground").Texture.ResourcePath == pictures[2], "imperial campaign CG");
+                        await Press("StorySkip");
+                    }
+                    Check(state.Stories.All(s => s.Seen) && pending.Status == StoryEventStatus.Pending &&
                         city.Gold == 500 && city.Food == 900, "chapter skip preserves pending choice");
                     var stage = Find<StoryStage>("StoryStage");
                     var backdrop = Find<TextureRect>("StoryBackground");
@@ -611,6 +670,11 @@ public partial class CustomRulerFlow : Node
                     Check(follow?.EventId == (faction == 4 ? "ye_settlement" : "luoyang_patrol"),
                         "only chosen branch appears");
                     await WaitFrames();
+                    if (faction == 4)
+                    {
+                        Check(Find<TextureRect>("StoryBackground").Texture.ResourcePath == pictures[2], "shared imperial orders");
+                        await Press("StorySkip");
+                    }
                     await Press("StorySkip");
                     await Press("StoryLater");
                     await Press("QuestButton");
@@ -630,7 +694,7 @@ public partial class CustomRulerFlow : Node
                 await WaitFrames();
             }
             await Press("StoryGalleryButton");
-            Check(Find<Label>("GalleryProgress").Text.Contains("2 / 10") &&
+            Check(Find<Label>("GalleryProgress").Text.Contains("3 / 10") &&
                 StoryArchive.Load().Any(r => r.Event == "ye_relief" && r.Quests.Single().Status == QuestStatus.Completed) &&
                 StoryArchive.Load().Any(r => r.Event == "luoyang_guard" && r.Decision == StoryEventStatus.Declined),
                 "profile results across campaigns");

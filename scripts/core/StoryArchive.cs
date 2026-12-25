@@ -48,6 +48,12 @@ internal static class StoryArchive
         foreach (var r in world.StoryRecordings)
         {
             bool changed = Retry.Contains(r.Id);
+            if (r.Scene == StoryRules.Proclamation && world.CustomStance is { } decision &&
+                decision.FactionId == r.Viewer && r.Effect.Length == 0)
+            {
+                r.Effect = text.T("stance." + decision.Choice) + "   ·   " + text.T("stance.effect." + decision.Choice);
+                changed = true;
+            }
             if (r.Event != null && world.StoryEvents.FirstOrDefault(e => e.EventId == r.Event &&
                 e.StoryId == r.Scenario && e.FactionId == r.Viewer) is { } e)
             {
@@ -58,14 +64,15 @@ internal static class StoryArchive
                         r.Effect = text.Format("story." + r.Event + ".effect", e.FoodSpent + e.GoldSpent, e.LoyaltyGained + e.DefenseGained);
                     changed = true;
                 }
-                if (e.Status == StoryEventStatus.Accepted)
-                {
-                    var results = world.Quests.Where(q => q.FactionId == r.Viewer &&
-                        (StoryLinks.Source(q.Id) == r.Event || r.Quests.Any(old => old.Id == q.Id)))
-                        .Select(q => new RecordedQuest(q.Id, r.Quests.FirstOrDefault(old => old.Id == q.Id)?.Title ??
-                            text.T("quest." + q.Id), q.Status, q.Current, q.Goal, q.Reward)).ToArray();
-                    if (!results.SequenceEqual(r.Quests)) { r.Quests = results; changed = true; }
-                }
+            }
+            if (r.Event == null || r.Decision == StoryEventStatus.Accepted)
+            {
+                var results = world.Quests.Where(q => q.FactionId == r.Viewer && (r.Event == null
+                    ? FactionMissions.For(q.Id)?.Chapter == r.Scene
+                    : StoryLinks.Source(q.Id) == r.Event || r.Quests.Any(old => old.Id == q.Id)))
+                    .Select(q => new RecordedQuest(q.Id, r.Quests.FirstOrDefault(old => old.Id == q.Id)?.Title ??
+                        text.T("quest." + q.Id), q.Status, q.Current, q.Goal, q.Reward, q.ScoreEarned, q.PrestigeEarned)).ToArray();
+                if (!results.SequenceEqual(r.Quests)) { r.Quests = results; changed = true; }
             }
             if (changed) Publish(r);
         }

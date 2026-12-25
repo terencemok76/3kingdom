@@ -428,6 +428,7 @@ public class TurnManager
         }
 
         StoryRules.Collect(World);
+        FactionMissions.Collect(World);
         StoryEventRules.Collect(World);
         return result;
     }

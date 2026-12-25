@@ -12,13 +12,13 @@ internal static class StoryLinks
     internal static readonly SceneLink[] OriginalScenes =
     {
         new("ye_relief", StoryRules.Proclamation, "ye_relief"),
-        new("luoyang_guard", StoryRules.Proclamation, "luoyang_guard"),
+        new("luoyang_guard", StoryRules.Expedition, "luoyang_guard"),
         new("ye_reserve", StoryRules.Proclamation, "ye_reserve"),
         new("ye_settlement", StoryRules.Proclamation, "ye_settlement"),
         new("ye_shortage", StoryRules.Proclamation, "ye_shortage"),
-        new("luoyang_patrol", StoryRules.Proclamation, "luoyang_patrol"),
-        new("luoyang_watch", StoryRules.Proclamation, "luoyang_watch"),
-        new("luoyang_repairs", StoryRules.Proclamation, "luoyang_repairs")
+        new("luoyang_patrol", StoryRules.Expedition, "luoyang_patrol"),
+        new("luoyang_watch", StoryRules.Expedition, "luoyang_watch"),
+        new("luoyang_repairs", StoryRules.Expedition, "luoyang_repairs")
     };
     internal static readonly QuestLink[] OriginalQuests =
     {
@@ -52,7 +52,9 @@ internal static class StoryLinks
             quests.Select(x => x.Quest).Distinct().Count() != quests.Length ||
             scenes.Any(x => !HasEvent(x.Event) || x.Chapter != null && !StoryRules.Chapters.Any(c => c.Id == x.Chapter)) ||
             quests.Any(x => !HasEvent(x.Event) || !tasks.Any(t => t.Id == x.Quest && t.Metric is "farm" or "defense")) ||
-            tasks.Any(t => t.Metric != null && !quests.Any(x => x.Quest == t.Id)) ||
+            tasks.Any(t => t.Metric != null && !quests.Any(x => x.Quest == t.Id) && FactionMissions.For(t.Id) == null) ||
+            FactionMissions.Routes.Any(r => !tasks.Contains(r.Task) || quests.Any(x => x.Quest == r.Task.Id) ||
+                !StoryRules.Chapters.Any(c => c.Id == r.Chapter)) ||
             events.Any(d => d.Parent != null && (!HasEvent(d.Parent) ||
                 d.Path != StoryEventRules.Branch.Declined && !quests.Any(q => q.Event == d.Parent && q.Quest == d.RequiredQuest))))
             throw new InvalidOperationException("Invalid story, event or quest link.");

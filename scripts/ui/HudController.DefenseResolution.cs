@@ -537,7 +537,7 @@ public partial class HudController
         _turnManager.AdvanceMonth();
         foreach (var quest in activeQuests.Where(q => q.Status != QuestStatus.Active))
         {
-            var outcome = quest.Status == QuestStatus.Completed ? _localization.Format("quest.paid", quest.Reward)
+            var outcome = quest.Status == QuestStatus.Completed ? QuestAchievements.Paid(_localization, quest.Reward, quest.ScoreEarned, quest.PrestigeEarned)
                 : _localization.T("quest." + quest.Status);
             AddLog(_localization.T("quest." + quest.Id) + "  ·  " + outcome, isPlayerRelated: true);
         }

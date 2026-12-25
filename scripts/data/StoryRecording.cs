@@ -4,7 +4,8 @@ namespace ThreeKingdom.Data;
 
 // Store portrait asset IDs separately from actor IDs. A replay needs no living officer or current script.
 public sealed record StorySpeech(int Actor, string Name, string Text);
-public sealed record RecordedQuest(string Id, string Title, QuestStatus Status, int Current, int Goal, int Reward);
+public sealed record RecordedQuest(string Id, string Title, QuestStatus Status, int Current, int Goal, int Reward,
+    int Score = 0, int Prestige = 0);
 public sealed record StoryRecording(Guid Id, string Scenario, string Scene, string? Event, int Viewer, string Faction,
     int Year, int Month, string Title, int Backdrop, int Illustration, int Ruler, int Adviser,
     int RulerPortrait, int AdviserPortrait, StorySpeech[] Lines, string Accept, string Decline)

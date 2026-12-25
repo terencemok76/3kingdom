@@ -8,17 +8,17 @@ internal static class QuestRules
 {
     internal const int TrackLimit = 3;
     internal sealed record Task(string Id, string Category, int Months, int Reward, string? Requires = null,
-        int Target = 3, string? Metric = null);
-    internal static readonly Task[] Originals =
+        int Target = 3, string? Metric = null, int Difficulty = 1);
+    internal static readonly Task[] Originals = new Task[]
     {
         new("farm", "realm", 6, 120),
-        new("defense", "realm", 6, 120, "farm"),
-        new("officers", "officer", 8, 150),
-        new("expand", "realm", 12, 200),
-        new("victory", "battle", 12, 180),
+        new("defense", "realm", 6, 120, "farm", Difficulty: 2),
+        new("officers", "officer", 8, 150, Difficulty: 2),
+        new("expand", "realm", 12, 200, Difficulty: 3),
+        new("victory", "battle", 12, 180, Difficulty: 3),
         new("ye_fields", "history", 3, 80, Metric: "farm"),
         new("luoyang_walls", "history", 3, 80, Metric: "defense")
-    };
+    }.Concat(FactionMissions.Routes.Select(r => r.Task)).ToArray();
 
     internal static Task[] Catalog { get; set; } = Originals;
     internal static int Date(WorldState world) => world.Year * 12 + world.Month - 1;
@@ -27,9 +27,12 @@ internal static class QuestRules
     {
         if (world.Quests.Any(q => q.Id == task.Id && q.FactionId == faction)) return;
         var q = new QuestProgress { Id = task.Id, FactionId = faction, CityId = city,
+            AssignedRulerId = world.GetFaction(faction)!.RulerOfficerId, Difficulty = task.Difficulty,
+            LastReportId = world.BattleReports.Select(r => r.Id).DefaultIfEmpty().Max(),
             Status = QuestStatus.Active, Reward = task.Reward, Deadline = Date(world) + task.Months };
         q.Baseline = q.Current = Measure(world, q);
-        q.Goal = Math.Min(100, q.Current + task.Target);
+        q.Goal = task.Metric is "farm" or "commerce" or "defense" ?
+            Math.Min(100, q.Current + task.Target) : q.Current + task.Target;
         world.Quests.Add(q);
     }
     internal static void Prepare(WorldState world)
@@ -41,11 +44,11 @@ internal static class QuestRules
         if (home == null) return;
         foreach (var task in Catalog)
         {
-            if (StoryLinks.Source(task.Id) != null) continue;
+            if (StoryLinks.Source(task.Id) != null || FactionMissions.For(task.Id) != null) continue;
             var q = world.Quests.FirstOrDefault(q => q.Id == task.Id && q.FactionId == id);
             if (q == null)
             {
-                q = new QuestProgress { Id = task.Id, FactionId = id, Reward = task.Reward };
+                q = new QuestProgress { Id = task.Id, FactionId = id, Reward = task.Reward, Difficulty = task.Difficulty };
                 world.Quests.Add(q);
             }
             if (q.Status is not (QuestStatus.Available or QuestStatus.Locked)) continue;
@@ -66,13 +69,21 @@ internal static class QuestRules
     {
         "farm" => world.GetCity(q.CityId)?.Farm ?? 0,
         "defense" => world.GetCity(q.CityId)?.Defense ?? 0,
+        "commerce" => world.GetCity(q.CityId)?.Commercial ?? 0,
+        "horses" => world.GetCity(q.CityId)?.Horses ?? 0,
+        "troops" => world.GetCity(q.CityId)?.GetTotalTroops() ?? 0,
         "officers" => world.GetFaction(q.FactionId)?.OfficerIds.Count ?? 0,
         "expand" => world.Cities.Count(c => c.OwnerFactionId == q.FactionId),
-        "victory" => q.Status == QuestStatus.Active && world.BattleReports.Any(r => r.Id > q.LastReportId &&
-            !r.IncompleteSettlement && BattleReportPlayerRules.IsPlayerInvolved(r, q.FactionId) &&
-            BattleReportPlayerRules.DidPlayerWin(r, q.FactionId) == true) ? 1 : 0,
+        string metric when metric is "victory" or "against_yellow" or "against_court" =>
+            WonBattle(world, q, RulerStanceRules.Enemy(metric)) ? 1 : 0,
         _ => 0
     };
+
+    private static bool WonBattle(WorldState world, QuestProgress q, int enemy) =>
+        q.Status == QuestStatus.Active && world.BattleReports.Any(r => r.Id > q.LastReportId &&
+            (enemy == 0 || (r.AttackerFactionId == enemy || r.DefenderFactionId == enemy) && r.WinnerFactionId != enemy) &&
+            !r.IncompleteSettlement && BattleReportPlayerRules.IsPlayerInvolved(r, q.FactionId) &&
+            BattleReportPlayerRules.DidPlayerWin(r, q.FactionId) == true);
 
     internal static QuestStatus Display(WorldState world, QuestProgress q) =>
         q.Status == QuestStatus.Active && q.Deadline - Date(world) <= 1 ? QuestStatus.Urgent : q.Status;
@@ -85,7 +96,8 @@ internal static class QuestRules
         Prepare(world);
         if (!Owned(world, q) || q.Status != QuestStatus.Available ||
             world.GetCity(q.CityId)?.OwnerFactionId != q.FactionId ||
-            StoryLinks.Source(q.Id) != null || Catalog.FirstOrDefault(t => t.Id == q.Id) is not { } task) return false;
+            StoryLinks.Source(q.Id) != null || FactionMissions.For(q.Id) != null ||
+            Catalog.FirstOrDefault(t => t.Id == q.Id) is not { } task) return false;
         q.Status = QuestStatus.Active;
         q.Deadline = Date(world) + task.Months;
         q.LastReportId = world.BattleReports.Select(r => r.Id).DefaultIfEmpty().Max();
@@ -123,22 +135,35 @@ internal static class QuestRules
             if (source == null && !Owned(world, q)) continue;
             if (source != null && !settle && !Owned(world, q)) continue;
             var city = world.GetCity(q.CityId);
+            var mission = FactionMissions.For(q.Id);
             if (city?.OwnerFactionId != q.FactionId ||
+                (mission != null && !FactionMissions.Valid(world, q, mission)) ||
                 (source != null && !StoryLinks.StillEligible(world, q, source))) q.Status = QuestStatus.Expired;
             else
             {
                 q.Current = Measure(world, q);
-                if (!settle) continue;
-                if (Date(world) <= q.Deadline && q.Current >= q.Goal)
+                int enemy = RulerStanceRules.Enemy(mission?.Task.Metric);
+                if (q.Current < q.Goal && enemy > 0 &&
+                    !world.Cities.Any(c => c.OwnerFactionId == enemy)) q.Status = QuestStatus.Expired;
+                else if (!settle) continue;
+                else if (Date(world) <= q.Deadline && q.Current >= q.Goal)
                 {
                     q.Status = QuestStatus.Completed;
                     city.Gold += q.Reward;
+                    if (world.GetFaction(q.FactionId) is { IsPlayer: true } faction)
+                    {
+                        var bonus = QuestAchievements.Bonus(q);
+                        q.ScoreEarned = bonus.Score;
+                        q.PrestigeEarned = bonus.Prestige;
+                        q.RewardedRulerId = faction.RulerOfficerId;
+                    }
                 }
                 else if (Date(world) >= q.Deadline) q.Status = QuestStatus.Failed;
                 else continue;
             }
             q.Tracked = q.Seen = false;
         }
+        if (settle) RulerStanceRules.Advance(world);
         Prepare(world);
     }
 }

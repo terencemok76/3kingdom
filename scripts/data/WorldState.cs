@@ -5,6 +5,9 @@ namespace ThreeKingdom.Data;
 
 public enum CampaignMode { NonHistorical, Historical }
 
+public enum RulerStance { Court, Yellow, Neutral, Independent }
+public sealed record StanceDecision(RulerStance Choice, int FactionId, int RulerId, int CityId, int Year, int Month);
+
 public enum StoryEventStatus { Pending, Accepted, Declined, Expired }
 
 public sealed record StoryProgress(string ScenarioId, string SceneId, int ViewerFactionId, int Year, int Month)
@@ -165,6 +168,7 @@ public class WorldState
     public List<OpeningDecision> OpeningDecisions { get; set; } = new();
     public List<StoryEventRecord> StoryEvents { get; set; } = new();
     public List<StoryProgress> Stories { get; set; } = new();
+    public StanceDecision? CustomStance { get; set; }
     public List<StoryRecording> StoryRecordings { get; set; } = new();
     public List<QuestProgress> Quests { get; set; } = new();
     public bool QuestTrackerCollapsed { get; set; }

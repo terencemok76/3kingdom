@@ -46,6 +46,21 @@ internal static partial class Program
         QuestRules.Update(world, true);
         Assert(defense.Status == QuestStatus.Expired && !QuestRules.Accept(world, defense),
             "Lost quest city prevents payout", world.Mode.ToString());
+        int ruler = world.GetFaction(4)!.RulerOfficerId;
+        Assert(QuestAchievements.Score(world, 4) == 60 && QuestAchievements.Prestige(world, ruler) == 6 &&
+            farm.ScoreEarned == 10 && victory.ScoreEarned == 50 &&
+            new[] { defense, expand, officers }.All(q => q.ScoreEarned == 0 && q.PrestigeEarned == 0),
+            "Quest score only on completion", world.Mode.ToString());
+        world.GetFaction(4)!.RulerOfficerId = 67;
+        QuestRules.Update(world, true);
+        Assert(QuestAchievements.Score(world, 4) == 60 && QuestAchievements.Prestige(world, ruler) == 6 &&
+            QuestAchievements.Prestige(world, 67) == 0, "Prestige stays with ruler", world.Mode.ToString());
+        Assert(Enumerable.Range(1, 5).Select(n => QuestAchievements.Bonus(new QuestProgress { Difficulty = n }))
+            .SequenceEqual(new[] { (10, 1), (25, 2), (50, 5), (100, 10), (200, 20) }),
+            "Quest difficulty scale", world.Mode.ToString());
+        Assert(new[] { 0, 99, 100, 299, 300, 599, 600, 999, 1000, 1499, 1500, 2499, 2500, 3000 }
+            .Select(QuestAchievements.RankIndex).SequenceEqual(new[] { 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6 }),
+            "Quest rank boundaries", world.Mode.ToString());
     }
 
     private static void TestStoryLinks(WorldState world, LocalizationService text)
@@ -258,6 +273,152 @@ internal static partial class Program
             dispatch.Lines[1].Speaker == locale.T("dialogue.dispatch"), "Report fallback without living adviser", "Luoyang");
     }
 
+    private static void TestRulerStances(Func<WorldState> create)
+    {
+        WorldState Found()
+        {
+            var w = create();
+            var start = new CustomRulerStart("青川", false, 30, true, 8, 70, 70, 70, 70, 70, 70,
+                CustomRulerStart.DrawStartingOfficers(w), 500, Array.Empty<CustomRelative>());
+            if (start.Apply(w) is { } error) throw new InvalidOperationException(error);
+            w.Month = 2;
+            StoryRules.Collect(w);
+            FactionMissions.Collect(w);
+            var viewer = w.Factions.Single(f => f.IsPlayer).Id;
+            if (RulerStanceRules.Pending(w, viewer)) throw new InvalidOperationException("Stance before chapter");
+            StoryRules.Finish(w, viewer, StoryRules.Pending(w, viewer)!);
+            return w;
+        }
+        foreach (var choice in Enum.GetValues<RulerStance>())
+        {
+            var w = Found();
+            int id = w.Factions.Single(f => f.IsPlayer).Id;
+            var home = w.GetCity(8)!;
+            int gold = home.Gold;
+            var first = RulerStanceRules.Step(choice, 1).Task;
+            var second = RulerStanceRules.Step(choice, 2).Task;
+            int delta = choice == RulerStance.Court ? 10 : choice == RulerStance.Yellow ? -10 : 0;
+            Assert(RulerStanceRules.Choose(w, id, choice) && !RulerStanceRules.Choose(w, id, RulerStance.Neutral) &&
+                (w.GetDiplomacyRelation(id, 2)?.RelationScore ?? 0) == delta &&
+                (w.GetDiplomacyRelation(id, 4)?.RelationScore ?? 0) == -delta &&
+                !w.Quests.Any(q => q.Id == second.Id), "Stance and diplomacy once", choice.ToString());
+            var q = w.Quests.Single(q => q.Id == first.Id);
+            int enemy = RulerStanceRules.Enemy(second.Metric);
+            if (enemy != 0) w.BattleReports.Add(new() { Id = 1, AttackerFactionId = id, DefenderFactionId = enemy, WinnerFactionId = id });
+            switch (first.Metric)
+            {
+                case "troops": home.InfantryTroops += first.Target; break;
+                case "farm": home.Farm = q.Goal; break;
+                case "defense": home.Defense = q.Goal; break;
+                case "commerce": home.Commercial = q.Goal; break;
+            }
+            w.Month++;
+            QuestRules.Update(w, true);
+            QuestRules.Update(w, true);
+            var follow = w.Quests.Single(q => q.Id == second.Id);
+            Assert(q.Status == QuestStatus.Completed && follow.Status == QuestStatus.Active && follow.Current == follow.Baseline &&
+                home.Gold == gold + first.Reward && follow.Deadline == QuestRules.Date(w) + second.Months,
+                "Stance follow-up with fresh baseline", choice.ToString());
+            if (enemy != 0)
+            {
+                w.BattleReports.Add(new() { Id = 2, AttackerFactionId = id, DefenderFactionId = 6, WinnerFactionId = id });
+                QuestRules.Update(w, true);
+                Assert(follow.Status == QuestStatus.Active, "Unrelated victory excluded", choice.ToString());
+                w.BattleReports.Add(new() { Id = 3, AttackerFactionId = enemy, DefenderFactionId = id, WinnerFactionId = id });
+            }
+            else if (second.Metric == "farm") home.Farm = follow.Goal;
+            else w.Cities.First(c => c.OwnerFactionId == 0).OwnerFactionId = id;
+            w.Month++;
+            QuestRules.Update(w, true);
+            QuestRules.Update(w, true);
+            Assert(follow.Status == QuestStatus.Completed && home.Gold == gold + first.Reward + second.Reward &&
+                w.Quests.Count(x => FactionMissions.For(x.Id)?.Stance != null) == 2,
+                "Stance rewards paid once", choice.ToString());
+        }
+        foreach (var reason in new[] { "abandon", "lost city", "timeout" })
+        {
+            var w = Found();
+            var id = w.Factions.Single(f => f.IsPlayer).Id;
+            RulerStanceRules.Choose(w, id, RulerStance.Neutral);
+            var q = w.Quests.Single(x => x.Id == "neutral_walls");
+            if (reason == "abandon") QuestRules.Abandon(w, q);
+            else if (reason == "lost city") w.GetCity(8)!.OwnerFactionId = 0;
+            else w.Month = 8;
+            QuestRules.Update(w, true);
+            Assert(q.Status is QuestStatus.Abandoned or QuestStatus.Expired or QuestStatus.Failed &&
+                !w.Quests.Any(x => x.Id == "neutral_fields"), "No stance follow-up", reason);
+        }
+        var sandbox = Found();
+        sandbox.Mode = CampaignMode.NonHistorical;
+        Assert(!RulerStanceRules.Choose(sandbox, sandbox.Factions.Single(f => f.IsPlayer).Id, RulerStance.Court),
+            "No stance in sandbox", "custom ruler");
+    }
+
+    private static void TestFactionMissions(Func<WorldState> create, LocalizationService locale)
+    {
+        string[] expected = { "levies", "suppress", "vanguard", "yellow_realm", "frontier", "muster",
+            "remounts", "caravan", "harvest", "recruit_talent" };
+        for (int id = 1; id <= expected.Length; id++)
+        {
+            var w = create();
+            foreach (var f in w.Factions) f.IsPlayer = f.Id == id;
+            var player = w.GetFaction(id)!;
+            w.Month = 2;
+            w.BattleReports.Add(new() { Id = 1, AttackerFactionId = id, DefenderFactionId = 4, WinnerFactionId = id });
+            QuestRules.Prepare(w);
+            FactionMissions.Collect(w);
+            Assert(!w.Quests.Any(q => FactionMissions.For(q.Id) != null), "No mission before story unlock", id.ToString());
+            StoryRules.Collect(w);
+            FactionMissions.Collect(w);
+            FactionMissions.Collect(w);
+            var q = w.Quests.Single(q => FactionMissions.For(q.Id) != null);
+            var route = FactionMissions.For(q.Id)!;
+            var home = w.GetCity(q.CityId)!;
+            Assert(q.Id == expected[id - 1] && q.FactionId == id && q.AssignedRulerId == player.RulerOfficerId &&
+                q.Goal > q.Baseline && q.Deadline == QuestRules.Date(w) + route.Task.Months &&
+                Enum.GetValues<GameLanguage>().All(lang => !locale.TForLanguage(lang, "quest.desc." + q.Id).StartsWith("quest.")),
+                "Faction mission assigned once", $"{id} {q.Id} {q.Baseline}->{q.Goal}");
+            if (id == 2)
+                w.BattleReports.Add(new() { Id = 2, AttackerFactionId = id, DefenderFactionId = 6, WinnerFactionId = id });
+            QuestRules.Update(w, true);
+            Assert(q.Status == QuestStatus.Active, "No unearned mission payout", q.Id);
+            switch (route.Task.Metric)
+            {
+                case "farm": home.Farm = q.Goal; break;
+                case "commerce": home.Commercial = q.Goal; break;
+                case "defense": home.Defense = q.Goal; break;
+                case "horses": home.Horses = q.Goal; break;
+                case "troops": home.InfantryTroops += route.Task.Target; break;
+                case "expand": w.Cities.First(c => c.OwnerFactionId == 0).OwnerFactionId = id; break;
+                case "officers": player.OfficerIds.Add(w.Officers.First(o => !player.OfficerIds.Contains(o.Id)).Id); break;
+                default: w.BattleReports.Add(new() { Id = 3, AttackerFactionId = 4, DefenderFactionId = id, WinnerFactionId = id }); break;
+            }
+            var gold = home.Gold;
+            QuestRules.Update(w, true);
+            QuestRules.Update(w, true);
+            Assert(q.Status == QuestStatus.Completed && home.Gold == gold + q.Reward &&
+                QuestAchievements.Score(w, id) == QuestAchievements.Bonus(q).Score &&
+                QuestAchievements.Prestige(w, player.RulerOfficerId) == QuestAchievements.Bonus(q).Prestige,
+                "Faction mission paid once", q.Id);
+            w.Month = 3;
+            StoryRules.Collect(w);
+            Assert(StoryRules.Find(w, id, StoryRules.Expedition) != null, "Second chapter shared", id.ToString());
+        }
+        var state = create();
+        foreach (var f in state.Factions) f.IsPlayer = f.Id == 1;
+        state.Month = 2;
+        StoryRules.Collect(state);
+        FactionMissions.Collect(state);
+        var levy = state.Quests.Single(q => q.Id == "levies");
+        state.GetFaction(1)!.RulerOfficerId = 1;
+        QuestRules.Update(state, true);
+        Assert(levy.Status == QuestStatus.Expired, "Succession expires ruler mission", levy.Id);
+        state.Month = 3;
+        state.GetOfficer(127)!.IsDead = true;
+        StoryRules.Collect(state);
+        Assert(StoryRules.Find(state, 1, StoryRules.Expedition) == null, "Dead speaker blocks expedition", "He Jin");
+    }
+
     private static void RunHistoricalRosterTests()
     {
         var data = Directory.GetParent(GetLocalizationDirectoryPath())!.FullName;
@@ -271,6 +432,10 @@ internal static partial class Program
             Path.Combine(scenarios, "map_locations.json"), Path.Combine(scenarios, "map_roads.json"), locale, mode));
         var opening = WorldRepository.LoadScenarioFiles(Path.Combine(scenarios, "story1_scenario.json"), path,
             Path.Combine(scenarios, "map_locations.json"), Path.Combine(scenarios, "map_roads.json"), locale, CampaignMode.Historical);
+        TestRulerStances(() => WorldRepository.LoadScenarioFiles(Path.Combine(scenarios, "story1_scenario.json"), path,
+            Path.Combine(scenarios, "map_locations.json"), Path.Combine(scenarios, "map_roads.json"), locale, CampaignMode.Historical));
+        TestFactionMissions(() => WorldRepository.LoadScenarioFiles(Path.Combine(scenarios, "story1_scenario.json"), path,
+            Path.Combine(scenarios, "map_locations.json"), Path.Combine(scenarios, "map_roads.json"), locale, CampaignMode.Historical), locale);
         TestStoryLinks(WorldRepository.LoadScenarioFiles(Path.Combine(scenarios, "story1_scenario.json"), path,
             Path.Combine(scenarios, "map_locations.json"), Path.Combine(scenarios, "map_roads.json"), locale, CampaignMode.Historical), locale);
         TestStoryEvents(WorldRepository.LoadScenarioFiles(Path.Combine(scenarios, "story1_scenario.json"), path,

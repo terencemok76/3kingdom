@@ -27,14 +27,15 @@ public partial class HudController
             world.IsBattleResolutionPhase || (world.Stories.Count == 0 && world.StoryEvents.Count == 0)) return false;
         int player = _turnManager.GetPlayerFactionId();
         var chapter = StoryRules.Pending(world, player);
-        if (chapter == null && !world.StoryEvents.Exists(e => e.FactionId == player &&
+        bool chooseStance = RulerStanceRules.Pending(world, player);
+        if (!chooseStance && chapter == null && !world.StoryEvents.Exists(e => e.FactionId == player &&
             e.Status == StoryEventStatus.Pending)) return false;
         if (_personnelUiController?.HasPendingPlayerSuccession() == true)
         {
             if (beforeEndTurn) _personnelUiController.ShowSuccessionDialog();
             return true;
         }
-        if (chapter == null && !beforeEndTurn && _deferredStory?.Status == StoryEventStatus.Pending) return false;
+        if (!chooseStance && chapter == null && !beforeEndTurn && _deferredStory?.Status == StoryEventStatus.Pending) return false;
         if (_monthlyEconomyReportDialog != null ||
             _pendingMonthlyEconomyReport != null || _activeEventPresentation != null || _pendingEventPresentations.Count > 0 ||
             _mapMenu?.Visible == true || !MapReady()) return true;
@@ -50,8 +51,18 @@ public partial class HudController
                     if (_storyDialog != stage || _turnManager.World != world) return;
                     StoryRules.Finish(world, player, chapter);
                     StoryArchive.Capture(world, player, chapter.Id, opening, text);
+                    StoryArchive.Sync(world, text);
+                    foreach (var q in world.Quests.Where(q => q.FactionId == player &&
+                        FactionMissions.For(q.Id)?.Chapter == chapter.Id && q.Status == QuestStatus.Active))
+                        AddLog(text.Format("mission.assigned", text.T("quest." + q.Id),
+                            text.GetCityName(world.GetCity(q.CityId)!), q.Deadline - QuestRules.Date(world)), isPlayerRelated: true);
                     _storyDialog = null;
                 }, decision: false);
+            return true;
+        }
+        if (chooseStance)
+        {
+            ShowStanceChoice(world, player, text);
             return true;
         }
         if (StoryEventRules.Pending(world, player) is not { } entry) return false;

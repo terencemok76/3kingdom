@@ -1,0 +1,94 @@
+{
+  "quest.achievements": {
+    "zhHant": "功業",
+    "en": "Honors"
+  },
+  "ach.title": {
+    "zhHant": "君主功業",
+    "en": "Ruler achievements"
+  },
+  "ach.score": {
+    "zhHant": "本局任務積分",
+    "en": "Campaign score"
+  },
+  "ach.best": {
+    "zhHant": "歷代最高分",
+    "en": "Personal best"
+  },
+  "ach.prestige": {
+    "zhHant": "君主聲望",
+    "en": "Ruler prestige"
+  },
+  "ach.rank": {
+    "zhHant": "{0} 級　{1}",
+    "en": "Rank {0}   ·   {1}"
+  },
+  "ach.next": {
+    "zhHant": "距離 {0} 級尚需 {1} 分",
+    "en": "{1} points to rank {0}"
+  },
+  "ach.max": {
+    "zhHant": "已達最高評級",
+    "en": "Highest rank reached"
+  },
+  "ach.stats": {
+    "zhHant": "任務統計",
+    "en": "Quest results"
+  },
+  "ach.stories": {
+    "zhHant": "已觀看劇情",
+    "en": "Scenes viewed"
+  },
+  "ach.cg": {
+    "zhHant": "本局插畫",
+    "en": "Campaign CG"
+  },
+  "ach.paid": {
+    "zhHant": "已發放　金錢 +{0}　積分 +{1}　聲望 +{2}",
+    "en": "Awarded   +{0} gold   +{1} points   +{2} prestige"
+  },
+  "ach.reward": {
+    "zhHant": "金錢 +{0}　積分 +{1}　聲望 +{2}",
+    "en": "+{0} gold   +{1} points   +{2} prestige"
+  },
+  "ach.explain": {
+    "zhHant": "積分隨本局勢力累計，聲望歸完成任務時的君主。",
+    "en": "Score follows the faction this campaign. Prestige belongs to the ruler at completion."
+  },
+  "ach.ranks": {
+    "zhHant": "評級門檻",
+    "en": "Rank thresholds"
+  },
+  "ach.error": {
+    "zhHant": "最高分未能儲存",
+    "en": "Personal best could not be saved"
+  },
+  "ach.E": {
+    "zhHant": "初出茅廬",
+    "en": "Newcomer"
+  },
+  "ach.D": {
+    "zhHant": "嶄露頭角",
+    "en": "Rising talent"
+  },
+  "ach.C": {
+    "zhHant": "一方豪傑",
+    "en": "Regional hero"
+  },
+  "ach.B": {
+    "zhHant": "名震一方",
+    "en": "Renowned leader"
+  },
+  "ach.A": {
+    "zhHant": "亂世英雄",
+    "en": "Hero of the age"
+  },
+  "ach.S": {
+    "zhHant": "威震天下",
+    "en": "Mighty sovereign"
+  },
+  "ach.SS": {
+    "zhHant": "千古雄主",
+    "en": "Legendary ruler"
+  }
+}

@@ -1,4 +1,7 @@
 {
+  "chapter.three_armies": {"zhHant":"朝廷三路討伐","en":"Three armies take the field"},
+  "chapter.three_armies.intro": {"zhHant":"中平元年三月，告急的文書堆滿了公卿的案頭。殿前，三路將領俯身受命。殿外，驛馬已換上新鞍，等著把軍令送往各州。","en":"In the third month of 184, pleas for aid piled up on the ministers’ desks. Three commanders bowed to receive their orders. Outside, fresh horses stood ready to carry the commands to the provinces."},
+  "chapter.three_armies.speech": {"zhHant":"三路人馬各有去處，糧道卻有幾處相交。傳令各郡，先把沿途的糧秣備好。若有一軍停在半路，別處的百姓便得多等一日。","en":"The armies march by different roads, but their supply lines cross. Tell the commanderies to stock those stations first. Each day an army waits on the road is another day the people wait for relief."},
   "dialogue.previous": {"zhHant":"上一句","en":"Previous"},
   "dialogue.exit": {"zhHant":"結束回顧","en":"Exit replay"},
   "gallery.stories": {"zhHant":"劇情回顧","en":"Story Gallery"},

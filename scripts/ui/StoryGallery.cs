@@ -123,11 +123,11 @@ internal static class StoryGallery
                 StoryEventStatus.Declined => r.Decline,
                 StoryEventStatus.Pending => text.T("quest.Pending"),
                 StoryEventStatus.Expired => text.T("quest.Expired"),
-                _ => r.Lines[0].Text
+                _ => string.IsNullOrEmpty(r.Effect) ? r.Lines[0].Text : r.Effect
             };
             foreach (var q in r.Quests)
                 description.Text += $"\n{q.Title}    {text.T("quest." + q.Status)}    {q.Current}/{q.Goal}" +
-                    (q.Status == QuestStatus.Completed ? "    " + text.Format("quest.paid", q.Reward) : "");
+                    (q.Status == QuestStatus.Completed ? "    " + QuestAchievements.Paid(text, q.Reward, q.Score, q.Prestige) : "");
             view.Visible = play.Visible = true;
         }
 

@@ -9,13 +9,16 @@ internal static class StoryRules
     internal sealed record Chapter(string Id, string Scenario, int Year, int Month, int Faction, int Speaker,
         StoryDialogue.Background Background, int Illustration);
     internal const string Proclamation = "yellow_sky";
+    internal const string Expedition = "three_armies";
     internal static readonly Chapter[] Chapters =
     {
-        new(Proclamation, "yellow_turban_rebellion", 184, 2, 4, 66, StoryDialogue.Background.Altar, 1)
+        new(Proclamation, "yellow_turban_rebellion", 184, 2, 4, 66, StoryDialogue.Background.Altar, 1),
+        new(Expedition, "yellow_turban_rebellion", 184, 3, 2, 127, StoryDialogue.Background.Palace, 3)
     };
 
     private static bool CanShow(WorldState world, Chapter chapter) =>
         world.Mode == CampaignMode.Historical && world.StoryId == chapter.Scenario &&
+        (chapter.Id != Expedition || world.Cities.Any(c => c.OwnerFactionId == 4)) &&
         world.GetFaction(chapter.Faction) is { } faction && faction.RulerOfficerId == chapter.Speaker &&
         faction.OfficerIds.Contains(chapter.Speaker) && world.Cities.Any(c => c.OwnerFactionId == chapter.Faction) &&
         world.GetOfficer(chapter.Speaker) is { CaptiveFactionId: <= 0 } speaker && speaker.IsAliveIn(world.Year);

@@ -58,6 +58,7 @@ public partial class HudController
         foreach (var child in _questHud.GetChildren()) { _questHud.RemoveChild(child); child.QueueFree(); }
         QuestRules.Update(world, settle: false);
         StoryArchive.Sync(world, t);
+        QuestPersonalBest.Update(QuestAchievements.Score(world, player));
         var quests = world.Quests.Where(q => q.FactionId == player && QuestRules.Catalog.Any(t => t.Id == q.Id)).ToList();
         int count = quests.Count(q => !q.Seen && q.Status != QuestStatus.Locked) +
             world.StoryEvents.Count(e => e.FactionId == player && e.Status == StoryEventStatus.Pending);
@@ -151,12 +152,17 @@ public partial class HudController
         QuestButton(header, "QuestClose", t.T("quest.close"), CloseQuests);
         var tabs = new HBoxContainer();
         box.AddChild(tabs);
-        foreach (var tab in new[] { "all", "history", "realm", "officer", "battle", "done", "closed" })
+        foreach (var tab in new[] { "all", "history", "realm", "officer", "battle", "done", "closed", "achievements" })
             QuestButton(tabs, "Filter_" + tab, t.T("quest." + tab), () => OpenQuests(null, tab), filter == tab)
                 .SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         var body = new HBoxContainer { SizeFlagsVertical = Control.SizeFlags.ExpandFill };
         body.AddThemeConstantOverride("separation", 22);
         box.AddChild(body);
+        if (filter == "achievements")
+        {
+            ShowAchievements(body, world, player, t);
+            return;
+        }
         var current = visible.FirstOrDefault(r => r.Id == selected) ?? visible.FirstOrDefault();
         if (current == null)
         {
@@ -215,7 +221,17 @@ public partial class HudController
         {
             var q = taskState;
             var spec = QuestRules.Catalog.Single(s => s.Id == q.Id);
+            var mission = FactionMissions.For(q.Id);
+            if (mission != null)
+                QuestLabel(detail, (mission.Stance is { } choice ? t.Format("stance.stage", t.T("stance." + choice), mission.Stage)
+                    : t.T("chapter." + mission.Chapter)) + "   ·   " +
+                    t.GetOfficerName(world.GetOfficer(q.AssignedRulerId)!), 17, "e2c387");
             QuestLabel(detail, t.T("quest.desc." + q.Id), 20);
+            if (mission is { Stance: { } stance, Stage: 1 } && q.Status == QuestStatus.Active)
+            {
+                var next = RulerStanceRules.Step(stance, 2).Task;
+                QuestLabel(detail, t.Format("stance.step", 2, t.T("quest." + next.Id), next.Months, next.Reward), 16, "c2bdb4");
+            }
             QuestLabel(detail, t.Format("quest.progress", q.Current, q.Goal));
             var bar = new ProgressBar { Name = "QuestProgressBar", MaxValue = Math.Max(1, q.Goal - q.Baseline),
                 Value = q.Current >= q.Goal ? Math.Max(1, q.Goal - q.Baseline) : Math.Max(0, q.Current - q.Baseline),
@@ -226,8 +242,13 @@ public partial class HudController
             QuestLabel(detail, q.Deadline == 0 ? t.Format("quest.duration", spec.Months) :
                 t.Format("quest.due", q.Deadline / 12, q.Deadline % 12 + 1) +
                 (q.Status == QuestStatus.Active ? "    " + t.Format("quest.left", q.Deadline - QuestRules.Date(world)) : ""));
-            QuestLabel(detail, t.Format(q.Status == QuestStatus.Completed ? "quest.paid" : "quest.reward", q.Reward), 18, "f4cd81");
-            QuestLabel(detail, t.T((source != null ? "chain.note." : "quest.note.") + q.Status), 16, "c2bdb4");
+            var bonus = QuestAchievements.Bonus(q);
+            var reward = q.Status == QuestStatus.Completed
+                ? QuestAchievements.Paid(t, q.Reward, q.ScoreEarned, q.PrestigeEarned)
+                : t.Format("ach.reward", q.Reward, bonus.Score, bonus.Prestige);
+            QuestLabel(detail, new string('★', QuestAchievements.Difficulty(q)) + "   " + reward, 18, "f4cd81").Name = "QuestReward";
+            QuestLabel(detail, t.T(mission != null && q.Status == QuestStatus.Expired ? "stance.expired" :
+                (source != null ? "chain.note." : "quest.note.") + q.Status), 16, "c2bdb4");
             if (q.Status == QuestStatus.Available)
                 QuestButton(actions, "QuestAccept", t.T("quest.accept"), () => { QuestRules.Accept(world, q); Reload(); }, true);
             if (q.Status == QuestStatus.Active)

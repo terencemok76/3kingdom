@@ -1,0 +1,98 @@
+{
+  "mission.assigned": {
+    "zhHant": "勢力任務　{0}　·　{1}　·　限 {2} 個月",
+    "en": "Faction mission   {0} · {1} · {2} months"
+  },
+  "mission.expired": {
+    "zhHant": "任務城失守或原君主已不在位，任務失效。",
+    "en": "The quest city was lost or the original ruler is no longer in power."
+  },
+  "quest.levies": {
+    "zhHant": "幽州募勇",
+    "en": "Volunteers of Youzhou"
+  },
+  "quest.desc.levies": {
+    "zhHant": "任務城駐軍比起始時增加 600 人。",
+    "en": "Increase the quest city's garrison by 600 troops."
+  },
+  "quest.suppress": {
+    "zhHant": "平定黃巾",
+    "en": "Quell the rebellion"
+  },
+  "quest.desc.suppress": {
+    "zhHant": "任務開始後，參與並贏得一場以黃巾軍為敵方主力的戰役。須有完整結算戰報。",
+    "en": "Win a settled battle against the Yellow Turbans as the opposing main force after the mission begins."
+  },
+  "quest.vanguard": {
+    "zhHant": "江東先鋒",
+    "en": "Vanguard of Jiangdong"
+  },
+  "quest.desc.vanguard": {
+    "zhHant": "任務開始後，參與並贏得一場戰役，攻守或援軍皆可。須有完整結算戰報。",
+    "en": "Win a settled battle after the mission begins, as attacker, defender or reinforcement."
+  },
+  "quest.yellow_realm": {
+    "zhHant": "黃天當立",
+    "en": "Raise the yellow banner"
+  },
+  "quest.desc.yellow_realm": {
+    "zhHant": "勢力控制的城市總數比起始時增加 1 座，並保有任務城。",
+    "en": "Control one more city than at the start and retain the quest city."
+  },
+  "quest.frontier": {
+    "zhHant": "并州固守",
+    "en": "Hold Bingzhou"
+  },
+  "quest.desc.frontier": {
+    "zhHant": "任務城城防增加 6 點，最高計至 100。",
+    "en": "Raise defense in the quest city by 6, up to 100."
+  },
+  "quest.muster": {
+    "zhHant": "西涼整軍",
+    "en": "Muster the western army"
+  },
+  "quest.desc.muster": {
+    "zhHant": "任務城駐軍比起始時增加 800 人。",
+    "en": "Increase the quest city's garrison by 800 troops."
+  },
+  "quest.remounts": {
+    "zhHant": "白馬備戰",
+    "en": "Gather remounts"
+  },
+  "quest.desc.remounts": {
+    "zhHant": "任務城馬匹庫存增加 50 匹。必要時先擴建馬廄。",
+    "en": "Increase the quest city's horse stock by 50. Expand the stables if needed."
+  },
+  "quest.caravan": {
+    "zhHant": "河西通商",
+    "en": "Western trade routes"
+  },
+  "quest.desc.caravan": {
+    "zhHant": "任務城商業增加 5 點，最高計至 100。",
+    "en": "Raise commerce in the quest city by 5, up to 100."
+  },
+  "quest.harvest": {
+    "zhHant": "徐州屯糧",
+    "en": "Harvest of Xuzhou"
+  },
+  "quest.desc.harvest": {
+    "zhHant": "任務城農業增加 6 點，最高計至 100。",
+    "en": "Raise agriculture in the quest city by 6, up to 100."
+  },
+  "quest.recruit_talent": {
+    "zhHant": "廣納賢士",
+    "en": "Seek talent"
+  },
+  "quest.desc.recruit_talent": {
+    "zhHant": "勢力武將總數比起始時增加 1 人。",
+    "en": "Increase your faction's officer count by one."
+  },
+  "quest.foothold": {
+    "zhHant": "亂世立足",
+    "en": "A foothold in troubled times"
+  },
+  "quest.desc.foothold": {
+    "zhHant": "自創勢力的武將總數比起始時增加 1 人，並保有任務城。",
+    "en": "Gain one officer in net strength and retain the quest city."
+  }
+}
