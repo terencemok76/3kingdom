@@ -10,6 +10,7 @@ namespace ThreeKingdom.UI;
 public partial class HudController
 {
     private Control? _questDialog;
+    internal void OpenEdicts() => OpenQuests(EdictRules.Grain, "court");
     private VBoxContainer? _questHud;
     private sealed record QuestRow(string Id, string Category, string Title, QuestStatus Status, int City,
         QuestProgress? Quest = null, StoryEventRecord? Story = null);
@@ -62,7 +63,9 @@ public partial class HudController
         var quests = world.Quests.Where(q => q.FactionId == player && QuestRules.Catalog.Any(t => t.Id == q.Id)).ToList();
         int count = quests.Count(q => !q.Seen && q.Status != QuestStatus.Locked) +
             world.StoryEvents.Count(e => e.FactionId == player && e.Status == StoryEventStatus.Pending);
-        var launch = QuestButton(_questHud, "QuestButton", t.T("quest.title") + (count > 0 ? $"  ({count})" : ""),
+        bool pendingEdict = EdictRules.Find(world, player)?.Status == EdictStatus.Pending;
+        var launch = QuestButton(_questHud, "QuestButton", t.T("quest.title") + (count > 0 ? $"  ({count})" : "") +
+            (pendingEdict ? "  ·  " + t.T("edict.alert") : ""),
             () => OpenQuests(), true);
         launch.TooltipText = t.T("quest.tip");
         launch.CustomMinimumSize = new(130, 42);
@@ -113,6 +116,14 @@ public partial class HudController
                 StoryEventStatus.Pending => QuestStatus.Pending,
                 _ => QuestStatus.Expired
             }, e.CityId, Story: e));
+        var edict = EdictRules.Find(world, player);
+        if (edict is { Status: EdictStatus.Pending or EdictStatus.Declined or EdictStatus.Expired })
+            rows.Add(new(edict.Id, "court", t.T("quest." + edict.Id), edict.Status switch
+            {
+                EdictStatus.Pending => QuestStatus.Pending,
+                EdictStatus.Declined => QuestStatus.Abandoned,
+                _ => QuestStatus.Expired
+            }, 0));
         foreach (var task in QuestRules.Catalog)
         {
             var q = world.Quests.FirstOrDefault(q => q.FactionId == player && q.Id == task.Id);
@@ -152,7 +163,7 @@ public partial class HudController
         QuestButton(header, "QuestClose", t.T("quest.close"), CloseQuests);
         var tabs = new HBoxContainer();
         box.AddChild(tabs);
-        foreach (var tab in new[] { "all", "history", "realm", "officer", "battle", "done", "closed", "achievements" })
+        foreach (var tab in new[] { "all", "history", "court", "realm", "officer", "battle", "done", "closed", "achievements" })
             QuestButton(tabs, "Filter_" + tab, t.T("quest." + tab), () => OpenQuests(null, tab), filter == tab)
                 .SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         var body = new HBoxContainer { SizeFlagsVertical = Control.SizeFlags.ExpandFill };
@@ -166,7 +177,7 @@ public partial class HudController
         var current = visible.FirstOrDefault(r => r.Id == selected) ?? visible.FirstOrDefault();
         if (current == null)
         {
-            QuestLabel(body, t.T(filter == "history" ? "quest.noStory" : "quest.empty"));
+            QuestLabel(body, t.T(filter == "court" ? "edict.empty" : filter == "history" ? "quest.noStory" : "quest.empty"));
             return;
         }
         var scroll = new ScrollContainer { CustomMinimumSize = new(390, 0), HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
@@ -217,7 +228,45 @@ public partial class HudController
                 }
             }
         }
-        if (current.Quest is { } taskState)
+        if (current.Id == EdictRules.Grain && edict != null && current.Quest == null)
+        {
+            var emperor = world.ImperialCourt!.Emperor;
+            string issuer = emperor == null ? t.T("ui.unknown") : t.IsTraditionalChinese ? emperor.NameZhHant : emperor.NameEn;
+            detail.AddChild(new TextureRect
+            {
+                Texture = GD.Load<Texture2D>(StoryDialogue.BackgroundPath(StoryDialogue.Background.Palace)),
+                CustomMinimumSize = new(0, 82), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+                StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered
+            });
+            QuestLabel(detail, t.Format("edict.body", issuer, t.FormatYearMonth(edict.Issued / 12, edict.Issued % 12 + 1),
+                t.FormatYearMonth(edict.ReplyBy / 12, edict.ReplyBy % 12 + 1)), 18, "ffdc89").Name = "EdictText";
+            QuestLabel(detail, t.T("quest.desc." + edict.Id));
+            if (edict.Status == EdictStatus.Pending)
+            {
+                QuestLabel(detail, t.T("edict.effects"), 17, "a8d8bd");
+                if (EdictRules.CanReply(world, edict))
+                {
+                    void Decide(bool accept)
+                    {
+                        if (EdictRules.Reply(world, edict, accept)) AddLog(EdictRules.Message(t, edict), isPlayerRelated: true);
+                        Reload();
+                    }
+                    if (confirm)
+                    {
+                        QuestButton(actions, "EdictConfirmDecline", t.T("edict.confirm"), () => Decide(false));
+                        QuestButton(actions, "EdictCancel", t.T("ui.cancel"), Reload);
+                    }
+                    else
+                    {
+                        QuestButton(actions, "EdictAccept", t.T("edict.accept"), () => Decide(true), true);
+                        QuestButton(actions, "EdictDecline", t.T("edict.decline"), () => OpenQuests(current.Id, filter, true));
+                    }
+                }
+                else QuestLabel(detail, t.T("edict.blocked"));
+            }
+            else QuestLabel(detail, EdictRules.Message(t, edict), 18, "ffbd8a");
+        }
+        else if (current.Quest is { } taskState)
         {
             var q = taskState;
             var spec = QuestRules.Catalog.Single(s => s.Id == q.Id);
@@ -246,8 +295,12 @@ public partial class HudController
             var reward = q.Status == QuestStatus.Completed
                 ? QuestAchievements.Paid(t, q.Reward, q.ScoreEarned, q.PrestigeEarned)
                 : t.Format("ach.reward", q.Reward, bonus.Score, bonus.Prestige);
+            if (q.Id == EdictRules.Grain && edict != null)
+                reward = edict.Status == EdictStatus.Accepted ? t.T("edict.reward") : EdictRules.Message(t, edict);
             QuestLabel(detail, new string('★', QuestAchievements.Difficulty(q)) + "   " + reward, 18, "f4cd81").Name = "QuestReward";
-            QuestLabel(detail, t.T(mission != null && q.Status == QuestStatus.Expired ? "stance.expired" :
+            if (q.Id == EdictRules.Grain && q.Status == QuestStatus.Active)
+                QuestLabel(detail, t.T("edict.commitment"), 16, "c2bdb4");
+            else if (q.Id != EdictRules.Grain) QuestLabel(detail, t.T(mission != null && q.Status == QuestStatus.Expired ? "stance.expired" :
                 (source != null ? "chain.note." : "quest.note.") + q.Status), 16, "c2bdb4");
             if (q.Status == QuestStatus.Available)
                 QuestButton(actions, "QuestAccept", t.T("quest.accept"), () => { QuestRules.Accept(world, q); Reload(); }, true);
@@ -263,7 +316,8 @@ public partial class HudController
                     bool full = !q.Tracked && rows.Count(r => r.Quest?.Tracked == true) >= QuestRules.TrackLimit;
                     QuestButton(actions, "QuestTrack", t.T(full ? "quest.full" : q.Tracked ? "quest.untrack" : "quest.track"),
                         () => { QuestRules.ToggleTrack(world, q); Reload(); }, true).Disabled = full;
-                    QuestButton(actions, "QuestAbandon", t.T("quest.abandon"), () => OpenQuests(q.Id, filter, true));
+                    if (q.Id != EdictRules.Grain)
+                        QuestButton(actions, "QuestAbandon", t.T("quest.abandon"), () => OpenQuests(q.Id, filter, true));
                 }
             }
         }

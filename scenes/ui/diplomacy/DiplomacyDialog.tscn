@@ -368,6 +368,11 @@ layout_mode = 2
 alignment = 1
 theme_override_constants/separation = 10
 
+[node name="CourtButton" type="Button" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot/FooterSection/FooterRow"]
+custom_minimum_size = Vector2(85, 30)
+layout_mode = 2
+focus_mode = 0
+
 [node name="AdvisorButton" type="Button" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot/FooterSection/FooterRow"]
 custom_minimum_size = Vector2(110, 30)
 layout_mode = 2

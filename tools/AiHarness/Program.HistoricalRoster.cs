@@ -273,6 +273,264 @@ internal static partial class Program
             dispatch.Lines[1].Speaker == locale.T("dialogue.dispatch"), "Report fallback without living adviser", "Luoyang");
     }
 
+    private static void TestImperialCourt(WorldState world)
+    {
+        var court = world.ImperialCourt!;
+        Assert(court is { Emperor.Id: "liu_hong", SeatCityId: 9, Authority: 85 } &&
+            ImperialCourtRules.Protector(world)?.Id == 2 && world.Factions.Count == 10 && world.Officers.Count == 450,
+            "Court separate from faction and officer rosters", world.Mode.ToString());
+        var relation = CommandDiplomacyRules.GetOrCreateDiplomacyRelation(world, 1, 2);
+        relation.RelationScore = -55;
+        ImperialCourtRules.AdjustFavor(world, 1, 45);
+        Assert(ImperialCourtRules.Standing(world, 1) == new CourtStanding(45, 0) &&
+            ImperialCourtRules.Standing(world, 2) == new CourtStanding() && relation.RelationScore == -55,
+            "Court favor separate from He Jin", world.Mode.ToString());
+        var seat = world.GetCity(9)!;
+        seat.OwnerFactionId = 0;
+        Assert(ImperialCourtRules.Protector(world) == null && world.ImperialCourt == court,
+            "Court survives neutral seat", world.Mode.ToString());
+        foreach (var c in world.Cities.Where(c => c.OwnerFactionId == 2)) c.OwnerFactionId = 0;
+        world.Factions.Remove(world.GetFaction(2)!);
+        seat.OwnerFactionId = 6;
+        Assert(ImperialCourtRules.Protector(world)?.Id == 6 && court.Emperor?.Id == "liu_hong" &&
+            ImperialCourtRules.Standing(world, 1)?.Favor == 45, "Court survives replacement of protector", world.Mode.ToString());
+        ImperialCourtRules.AdjustFavor(world, 1, 120);
+        bool upper = ImperialCourtRules.Standing(world, 1)?.Favor == 100;
+        ImperialCourtRules.AdjustFavor(world, 1, -220);
+        Assert(upper && ImperialCourtRules.Standing(world, 1)?.Favor == -100, "Court favor limits", world.Mode.ToString());
+        world.ImperialCourt = null;
+        ImperialCourtRules.AdjustFavor(world, 1, 10);
+        Assert(ImperialCourtRules.Standing(world, 1) == null && ImperialCourtRules.Protector(world) == null,
+            "Optional court in other scenarios", world.Mode.ToString());
+    }
+
+    private static void TestCourtOffices(Func<WorldState> create)
+    {
+        var w = create();
+        var turn = new TurnManager();
+        turn.Initialize(w);
+        var standings = w.ImperialCourt!.Standings;
+        var faction = w.GetFaction(2)!;
+        var ruler = w.GetOfficer(faction.RulerOfficerId)!;
+        var city = w.GetCity(ruler.CityId)!;
+        int home = ruler.CityId;
+        ruler.CityId = 0;
+        Assert(CourtOfficeRules.RewardCity(w, faction)?.Id == 9, "Court fallback to lowest owned city", "");
+        ruler.CityId = home;
+        int food = city.Food;
+        foreach (var item in w.Factions) item.IsPlayer = item.Id == 1;
+        standings[1] = new(10, 50);
+        standings[2] = new(100, 500);
+        w.Month = 12;
+        int year = w.Year;
+        Assert(CourtOfficeRules.NextReview(w, false) == (year + 1, 1) &&
+            CourtOfficeRules.NextReview(w, true) == (year + 1, 1), "Court next January", "");
+        turn.AdvanceMonth();
+        CourtOfficeRules.Settle(w);
+        Assert(standings[1] is { Rank: 1, Title: 1 } &&
+            standings[2] is { Rank: 1, Title: 1, Favor: 100, Merit: 500 } &&
+            city.Food == food + 100 && QuestAchievements.Prestige(w, ruler.Id) == 5,
+            "Court simultaneous player and AI grants once", $"home={home} grant={standings[2].LastAward?.CityId} food={city.Food - food}");
+        var report = MonthlyReportSnapshot.Capture(w, 1, new MonthlyEconomyResult());
+        Assert(report.Award is { Rank: 1, Title: 1 } && CourtOfficeRules.NextReview(w, false) == (w.Year, 4) &&
+            CourtOfficeRules.NextReview(w, true) == (w.Year, 7), "Court award in report and next dates", "");
+        void Review(int month)
+        {
+            if (month < w.Month) w.Year++;
+            w.Month = month;
+            CourtOfficeRules.Settle(w);
+        }
+        Review(2);
+        Review(3);
+        Assert(standings[2] is { Rank: 1, Title: 1 } && CourtOfficeRules.ThisMonth(w, 2) == null,
+            "Court no off-cycle promotion", "");
+        Review(4);
+        Assert(standings[2] is { Rank: 2, Title: 1, LastAward.Title: 0 } && city.Food == food + 300,
+            "Court April office only", "");
+        ruler.CaptiveFactionId = 1;
+        Review(7);
+        Assert(standings[2] is { Rank: 2, Title: 1 }, "Court skips captive ruler", "");
+        ruler.CaptiveFactionId = 0;
+        Review(10);
+        Assert(standings[2] is { Rank: 3, Title: 1 }, "Court October office only", "");
+        standings[2] = standings[2] with { Favor = 0 };
+        Review(1);
+        Assert(standings[2] is { Rank: 3, Title: 2, LastAward.Rank: 0 } && city.Food == food + 700,
+            "Court independent title without demotion", "");
+        standings[2] = standings[2] with { Favor = 100 };
+        var cities = w.Cities.OrderByDescending(c => c.Id == city.Id).Take(8).ToArray();
+        foreach (var c in w.Cities) c.OwnerFactionId = c == city ? 2 : 0;
+        for (int rank = 4; rank <= 10; rank++)
+        {
+            int need = rank switch { 7 or 8 => 3, 9 => 5, 10 => 8, _ => 1 };
+            if (need > 1)
+            {
+                cities[need - 1].OwnerFactionId = 0;
+                Review(1);
+                Assert(standings[2].Rank == rank - 1, "Court city requirement", rank.ToString());
+            }
+            foreach (var c in cities.Take(need)) c.OwnerFactionId = 2;
+            Review(w.Month == 1 ? 7 : 1);
+            Assert(standings[2].Rank == rank && CourtOfficeRules.TaxBonus(w, 2) == rank,
+                "Court sequential promotion", rank.ToString());
+        }
+        int finalFood = city.Food;
+        Review(7);
+        Review(1);
+        Assert(standings[2] is { Rank: 10, Title: 5 } && city.Food == finalFood &&
+            QuestAchievements.Prestige(w, ruler.Id) == 75 &&
+            CourtOfficeRules.TreatyBonus(w, 2, DiplomacyActionType.Alliance) == 5 &&
+            CourtOfficeRules.TreatyBonus(w, 2, DiplomacyActionType.Surrender) == 0,
+            "Court caps, personal prestige and treaty bonus", "");
+        faction.RulerOfficerId = faction.OfficerIds.First(i => i != ruler.Id);
+        Assert(QuestAchievements.Prestige(w, faction.RulerOfficerId) == 0 &&
+            CourtOfficeRules.TaxBonus(w, 2) == 10, "Court succession retains only faction benefits", "");
+        var old = new ImperialCourtData();
+        old.Standings[1] = new CourtStanding { Rank = 4 };
+        var repository = new WorldRepository(refreshOfficerReferenceDataOnLoad: false);
+        string file = Path.Combine(Path.GetTempPath(), $"court-ranks-{Guid.NewGuid():N}.json");
+        try
+        {
+            var previous = create();
+            previous.ImperialCourt!.Standings = old.Standings;
+            repository.SaveGame(file, previous);
+            var json = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(file))!;
+            json["World"]!["ImperialCourt"]!.AsObject().Remove("OfficeScale");
+            File.WriteAllText(file, json.ToJsonString());
+            old = repository.LoadSavedGame(file)!.ImperialCourt!;
+            previous.ImperialCourt.Standings[1] = new CourtStanding { Rank = 4, Title = 3 };
+            repository.SaveGame(file, previous);
+            Assert(repository.LoadSavedGame(file)!.ImperialCourt!.Standings[1] is { Rank: 4, Title: 3 },
+                "Court new fourth rank survives reload", "");
+        }
+        finally { if (File.Exists(file)) File.Delete(file); }
+        Assert(old.Standings[1].Rank == 7, "Court prior chariot office", "");
+        int Taxes(bool ranked)
+        {
+            var state = create();
+            var manager = new TurnManager();
+            manager.Initialize(state);
+            state.Month = 4;
+            if (ranked) state.ImperialCourt!.Standings[2] = new CourtStanding { Rank = 4 };
+            return manager.ApplyMonthlyEconomy().AnnualGoldCollected;
+        }
+        Assert(Taxes(true) > Taxes(false), "Court office increases April revenue", "");
+    }
+
+    private static void TestImperialEdicts(Func<WorldState> create, LocalizationService locale)
+    {
+        (WorldState world, TurnManager manager) Start(int id = 1)
+        {
+            var state = create();
+            foreach (var f in state.Factions) f.IsPlayer = f.Id == id;
+            state.Month = 2;
+            var manager = new TurnManager();
+            manager.Initialize(state);
+            manager.AdvanceMonth();
+            return (state, manager);
+        }
+        var (w, turn) = Start();
+        var e = EdictRules.Find(w, 1)!;
+        int ruler = w.GetFaction(1)!.RulerOfficerId;
+        Assert(e is { Status: EdictStatus.Pending } && !EdictRules.Issue(w, 1) &&
+            !w.Quests.Any(q => q.Id == EdictRules.Grain) && EdictRules.Find(Start(4).world, 4) == null,
+            "Edict one invitation and no Han order for Yellow Turbans", "");
+        Assert(!EdictRules.Reply(w, e with { }, true) && EdictRules.Reply(w, e, true) &&
+            !EdictRules.Reply(w, e, false) && ImperialCourtRules.Standing(w, 1)?.Favor == 2,
+            "Edict single authoritative reply", "");
+        var q = w.Quests.Single(q => q.Id == EdictRules.Grain);
+        QuestRules.Abandon(w, q);
+        var resolver = new CommandResolver();
+        resolver.Initialize(turn, new CombatResolver(), locale);
+        var city = w.GetCity(1)!;
+        int envoy = city.OfficerIds.First(i => i != ruler && CommandOfficerAssignmentRules.CanReceiveOrder(w, w.GetOfficer(i)!));
+        city.Food = 1200;
+        for (int i = 1; i <= 3; i++)
+        {
+            var sent = resolver.Execute(new CommandRequest { Type = CommandType.Diplomacy, ActorFactionId = 1,
+                SourceCityId = 1, OfficerIds = new() { envoy }, DiplomacyActionType = DiplomacyActionType.CourtGrain,
+                FoodToSend = 200 });
+            Assert(sent.Success && q.Current == (i - 1) * 200 &&
+                resolver.ResolvePendingCommand(w.PendingCommands.Single()).Success && q.Current == i * 200,
+                "Edict only settled grain counts", i.ToString());
+            w.PendingCommands.Clear();
+            turn.AdvanceMonth();
+        }
+        QuestRules.Update(w, true);
+        Assert(e.Status == EdictStatus.Completed && q.Status == QuestStatus.Completed && city.Food == 600 &&
+            QuestAchievements.Score(w, 1) == 100 && QuestAchievements.Prestige(w, ruler) == 10 &&
+            ImperialCourtRules.Standing(w, 1) is { Favor: 18, Merit: 32 } && !EdictRules.Issue(w, 1),
+            "Edict deadline delivery and single payout", "");
+        var (failed, months) = Start();
+        var accepted = EdictRules.Find(failed, 1)!;
+        EdictRules.Reply(failed, accepted, true);
+        for (int i = 0; i < 4; i++) months.AdvanceMonth();
+        Assert(accepted.Status == EdictStatus.Failed && QuestAchievements.Prestige(failed, ruler) == -3 &&
+            ImperialCourtRules.Standing(failed, 1)?.Favor == -3, "Edict failure once", "");
+        var (late, clock) = Start();
+        var ignored = EdictRules.Find(late, 1)!;
+        clock.AdvanceMonth();
+        bool inclusive = EdictRules.CanReply(late, ignored);
+        clock.AdvanceMonth();
+        clock.AdvanceMonth();
+        Assert(inclusive && ignored.Status == EdictStatus.Expired && !EdictRules.Reply(late, ignored, true) &&
+            QuestAchievements.Prestige(late, ruler) == -5 && ImperialCourtRules.Standing(late, 1)?.Favor == -10,
+            "Edict reply deadline inclusive", "");
+        var (declined, _) = Start();
+        var refusal = EdictRules.Find(declined, 1)!;
+        Assert(EdictRules.Reply(declined, refusal, false) && !EdictRules.Reply(declined, refusal, true) &&
+            ImperialCourtRules.Standing(declined, 1)?.Favor == -10 && QuestAchievements.Prestige(declined, ruler) == -5 &&
+            !declined.Quests.Any(task => task.Id == EdictRules.Grain), "Edict refusal final", "");
+    }
+
+    private static void TestCourtOfferings(WorldState w, LocalizationService locale)
+    {
+        var turn = new TurnManager();
+        turn.Initialize(w);
+        var resolver = new CommandResolver();
+        resolver.Initialize(turn, new CombatResolver(), locale);
+        var city = w.GetCity(9)!;
+        var other = w.Cities.First(c => c.OwnerFactionId == 2 && c.Id != 9);
+        var ruler = w.GetFaction(2)!.RulerOfficerId;
+        int envoy = city.OfficerIds.First(id => id != ruler && CommandOfficerAssignmentRules.CanReceiveOrder(w, w.GetOfficer(id)!));
+        city.Gold = city.Food = 600;
+        CommandRequest Gift(int gold, int food, int id) => new()
+        {
+            Type = CommandType.Diplomacy, ActorFactionId = 2, SourceCityId = city.Id,
+            DiplomacyActionType = gold > 0 ? DiplomacyActionType.CourtTribute : DiplomacyActionType.CourtGrain,
+            GoldToSend = gold, FoodToSend = food, OfficerIds = new() { id }
+        };
+        Assert(!resolver.Execute(Gift(100, 0, ruler)).Success && !resolver.Execute(Gift(101, 0, envoy)).Success &&
+            !resolver.Execute(Gift(100, 200, envoy)).Success && !resolver.Execute(Gift(0, 800, envoy)).Success &&
+            w.PendingCommands.Count == 0, "Court rejects invalid amounts and ruler", "");
+        ImperialCourtRules.AdjustFavor(w, 2, 98);
+        Assert(resolver.Execute(Gift(300, 0, envoy)).Success && city.Gold == 600 &&
+            CourtOfferingRules.Quote(w, 2, other, envoy, DiplomacyActionType.CourtGrain, 0, 200, out _) == "offering.pending",
+            "Court shared quota across cities and resources", "");
+        var order = w.PendingCommands.Single();
+        city.OwnerFactionId = 1;
+        bool lost = !resolver.ResolvePendingCommand(order).Success;
+        city.OwnerFactionId = 2;
+        city.Gold = 299;
+        bool shortfall = !resolver.ResolvePendingCommand(order).Success;
+        city.Gold = 600;
+        w.GetOfficer(envoy)!.CaptiveFactionId = 1;
+        Assert(lost && shortfall && !resolver.ResolvePendingCommand(order).Success &&
+            city.Gold == 600 && ImperialCourtRules.Standing(w, 2) == new CourtStanding(98),
+            "Court rechecks ownership, stock and envoy before payment", "");
+        w.GetOfficer(envoy)!.CaptiveFactionId = 0;
+        Assert(resolver.ResolvePendingCommand(order).Success && city.Gold == 300 &&
+            ImperialCourtRules.Standing(w, 2) is { Favor: 100, Merit: 6, LastOffering.Favor: 2 } &&
+            ImperialCourtRules.Standing(w, 1) == new CourtStanding(), "Court caps favor and credits actual gains", "");
+        w.PendingCommands.Remove(order);
+        Assert(CourtOfferingRules.Quote(w, 2, city, envoy, DiplomacyActionType.CourtGrain, 0, 200, out _) == "offering.used",
+            "Court receipt blocks second offering", "");
+        turn.AdvanceMonth();
+        Assert(resolver.Execute(Gift(0, 600, envoy)).Success && resolver.ResolvePendingCommand(w.PendingCommands.Single()).Success &&
+            city.Food == 0 && city.Gold == 300 && ImperialCourtRules.Standing(w, 2) is { Favor: 100, Merit: 18 },
+            "Court grain next month can earn merit at max favor", "");
+    }
+
     private static void TestRulerStances(Func<WorldState> create)
     {
         WorldState Found()
@@ -302,6 +560,10 @@ internal static partial class Program
                 (w.GetDiplomacyRelation(id, 2)?.RelationScore ?? 0) == delta &&
                 (w.GetDiplomacyRelation(id, 4)?.RelationScore ?? 0) == -delta &&
                 !w.Quests.Any(q => q.Id == second.Id), "Stance and diplomacy once", choice.ToString());
+            Assert(ImperialCourtRules.Standing(w, id)?.Favor == (choice switch
+            {
+                RulerStance.Court => 20, RulerStance.Yellow => -40, RulerStance.Independent => -10, _ => 0
+            }), "Court stance favor applied once", choice.ToString());
             var q = w.Quests.Single(q => q.Id == first.Id);
             int enemy = RulerStanceRules.Enemy(second.Metric);
             if (enemy != 0) w.BattleReports.Add(new() { Id = 1, AttackerFactionId = id, DefenderFactionId = enemy, WinnerFactionId = id });
@@ -432,6 +694,15 @@ internal static partial class Program
             Path.Combine(scenarios, "map_locations.json"), Path.Combine(scenarios, "map_roads.json"), locale, mode));
         var opening = WorldRepository.LoadScenarioFiles(Path.Combine(scenarios, "story1_scenario.json"), path,
             Path.Combine(scenarios, "map_locations.json"), Path.Combine(scenarios, "map_roads.json"), locale, CampaignMode.Historical);
+        foreach (var courtMode in Enum.GetValues<CampaignMode>())
+            TestImperialCourt(WorldRepository.LoadScenarioFiles(Path.Combine(scenarios, "story1_scenario.json"), path,
+                Path.Combine(scenarios, "map_locations.json"), Path.Combine(scenarios, "map_roads.json"), locale, courtMode));
+        TestImperialEdicts(() => WorldRepository.LoadScenarioFiles(Path.Combine(scenarios, "story1_scenario.json"), path,
+            Path.Combine(scenarios, "map_locations.json"), Path.Combine(scenarios, "map_roads.json"), locale), locale);
+        TestCourtOffices(() => WorldRepository.LoadScenarioFiles(Path.Combine(scenarios, "story1_scenario.json"), path,
+            Path.Combine(scenarios, "map_locations.json"), Path.Combine(scenarios, "map_roads.json"), locale));
+        TestCourtOfferings(WorldRepository.LoadScenarioFiles(Path.Combine(scenarios, "story1_scenario.json"), path,
+            Path.Combine(scenarios, "map_locations.json"), Path.Combine(scenarios, "map_roads.json"), locale), locale);
         TestRulerStances(() => WorldRepository.LoadScenarioFiles(Path.Combine(scenarios, "story1_scenario.json"), path,
             Path.Combine(scenarios, "map_locations.json"), Path.Combine(scenarios, "map_roads.json"), locale, CampaignMode.Historical));
         TestFactionMissions(() => WorldRepository.LoadScenarioFiles(Path.Combine(scenarios, "story1_scenario.json"), path,

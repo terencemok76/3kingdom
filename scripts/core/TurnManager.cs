@@ -317,7 +317,8 @@ public class TurnManager
             // Seasonal income is paid when the game enters April/August, not after those months end.
             if (World.Month == 4)
             {
-                var annualGold = (int)((long)goldIncome * 12 * percent * (100 + commerce[city.Id].Total) / 10000);
+                int taxBonus = CourtOfficeRules.TaxBonus(World, city.OwnerFactionId);
+                var annualGold = (int)((long)goldIncome * 12 * percent * (100 + commerce[city.Id].Total + taxBonus) / 10000);
                 city.Gold += annualGold;
                 result.AnnualGoldCollected += annualGold;
                 if (city.OwnerFactionId == playerFactionId)
@@ -489,6 +490,8 @@ public class TurnManager
         AdvanceCapturedOfficerEscapes();
         FreeOfficerMovement.Advance(World);
         QuestRules.Update(World, settle: true);
+        CourtOfficeRules.Settle(World);
+        EdictRules.Issue(World, GetPlayerFactionId());
         foreach (var entry in World.StoryEvents.Where(e => e.Status == StoryEventStatus.Pending &&
                      (e.Year != World.Year || e.Month != World.Month)))
             entry.Status = StoryEventStatus.Expired;

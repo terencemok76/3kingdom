@@ -35,6 +35,8 @@ public partial class HudController
             CommandType.InternalAffairs => locale.T("ui.internal_affairs"),
             CommandType.Move => locale.T(order.IsTraveling ? "turn.travel" : "ui.move"),
             CommandType.Merchant => locale.T("ui.merchant"),
+            CommandType.Diplomacy when CourtOfferingRules.IsOffering(order.DiplomacyActionType) =>
+                locale.T("offering." + order.DiplomacyActionType) + " " + (order.GoldToSend + order.FoodToSend),
             CommandType.Diplomacy => locale.T("ui.diplomacy"),
             CommandType.Attack => locale.T("ui.attack"),
             CommandType.HireOfficer => locale.T("command.personnel.hire_officer"),

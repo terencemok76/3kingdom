@@ -31,6 +31,7 @@ internal static class RulerStanceRules
         if (!Pending(world, viewer) || !Available(world, choice)) return false;
         var home = MainCityRules.FindMainCity(world, viewer)!;
         world.CustomStance = new(choice, viewer, world.GetFaction(viewer)!.RulerOfficerId, home.Id, world.Year, world.Month);
+        ImperialCourtRules.AdjustFavor(world, viewer, ImperialCourtRules.StanceFavor(choice));
         if (choice is RulerStance.Court or RulerStance.Yellow)
         {
             int delta = choice == RulerStance.Court ? 10 : -10;

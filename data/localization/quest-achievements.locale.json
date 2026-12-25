@@ -52,8 +52,8 @@
     "en": "+{0} gold   +{1} points   +{2} prestige"
   },
   "ach.explain": {
-    "zhHant": "積分隨本局勢力累計，聲望歸完成任務時的君主。",
-    "en": "Score follows the faction this campaign. Prestige belongs to the ruler at completion."
+    "zhHant": "積分隨勢力累計，聲望歸完成任務或受封爵位時的君主。",
+    "en": "Score follows the faction. Quest and title prestige stays with the ruler who earned it."
   },
   "ach.ranks": {
     "zhHant": "評級門檻",

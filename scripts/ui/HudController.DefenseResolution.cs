@@ -534,9 +534,15 @@ public partial class HudController
             .Select(invitation => (Campaign: campaign, Invitation: invitation))).ToList();
         var pendingPrewarReplies = world.PrewarAllianceRequests.Where(item => item.IsPending && item.InviterFactionId == playerFactionId).ToList();
         var activeQuests = world.Quests.Where(q => q.FactionId == playerFactionId && q.Status == QuestStatus.Active).ToList();
+        var previousEdict = EdictRules.Find(world, playerFactionId)?.Status;
         _turnManager.AdvanceMonth();
+        if (EdictRules.Find(world, playerFactionId) is { } edict && edict.Status != previousEdict)
+            AddLog(_localization.T("quest." + edict.Id) + "  ·  " + EdictRules.Message(_localization, edict), isPlayerRelated: true);
+        if (CourtOfficeRules.ThisMonth(world, playerFactionId) is { } decree)
+            AddLog(CourtOfficeRules.Outcome(world, _localization, decree), isPlayerRelated: true);
         foreach (var quest in activeQuests.Where(q => q.Status != QuestStatus.Active))
         {
+            if (quest.Id == EdictRules.Grain) continue;
             var outcome = quest.Status == QuestStatus.Completed ? QuestAchievements.Paid(_localization, quest.Reward, quest.ScoreEarned, quest.PrestigeEarned)
                 : _localization.T("quest." + quest.Status);
             AddLog(_localization.T("quest." + quest.Id) + "  ·  " + outcome, isPlayerRelated: true);

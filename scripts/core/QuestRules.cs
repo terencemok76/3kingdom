@@ -16,6 +16,7 @@ internal static class QuestRules
         new("officers", "officer", 8, 150, Difficulty: 2),
         new("expand", "realm", 12, 200, Difficulty: 3),
         new("victory", "battle", 12, 180, Difficulty: 3),
+        new(EdictRules.Grain, "court", 3, 0, Target: 600, Difficulty: 4),
         new("ye_fields", "history", 3, 80, Metric: "farm"),
         new("luoyang_walls", "history", 3, 80, Metric: "defense")
     }.Concat(FactionMissions.Routes.Select(r => r.Task)).ToArray();
@@ -44,6 +45,7 @@ internal static class QuestRules
         if (home == null) return;
         foreach (var task in Catalog)
         {
+            if (task.Category == "court") continue;
             if (StoryLinks.Source(task.Id) != null || FactionMissions.For(task.Id) != null) continue;
             var q = world.Quests.FirstOrDefault(q => q.Id == task.Id && q.FactionId == id);
             if (q == null)
@@ -68,6 +70,7 @@ internal static class QuestRules
     private static int Measure(WorldState world, QuestProgress q) => (Catalog.FirstOrDefault(t => t.Id == q.Id)?.Metric ?? q.Id) switch
     {
         "farm" => world.GetCity(q.CityId)?.Farm ?? 0,
+        EdictRules.Grain => q.Current,
         "defense" => world.GetCity(q.CityId)?.Defense ?? 0,
         "commerce" => world.GetCity(q.CityId)?.Commercial ?? 0,
         "horses" => world.GetCity(q.CityId)?.Horses ?? 0,
@@ -115,7 +118,7 @@ internal static class QuestRules
 
     internal static void Abandon(WorldState world, QuestProgress q)
     {
-        if (!Owned(world, q) || q.Status != QuestStatus.Active) return;
+        if (!Owned(world, q) || q.Status != QuestStatus.Active || q.Id == EdictRules.Grain) return;
         q.Status = QuestStatus.Abandoned;
         q.Tracked = false;
     }
@@ -135,6 +138,12 @@ internal static class QuestRules
             if (source == null && !Owned(world, q)) continue;
             if (source != null && !settle && !Owned(world, q)) continue;
             var city = world.GetCity(q.CityId);
+            if (q.Id == EdictRules.Grain && city?.OwnerFactionId != q.FactionId)
+            {
+                if (!settle) continue;
+                city = MainCityRules.FindMainCity(world, q.FactionId);
+                if (city != null) q.CityId = city.Id;
+            }
             var mission = FactionMissions.For(q.Id);
             if (city?.OwnerFactionId != q.FactionId ||
                 (mission != null && !FactionMissions.Valid(world, q, mission)) ||
@@ -163,7 +172,11 @@ internal static class QuestRules
             }
             q.Tracked = q.Seen = false;
         }
-        if (settle) RulerStanceRules.Advance(world);
+        if (settle)
+        {
+            RulerStanceRules.Advance(world);
+            EdictRules.Settle(world);
+        }
         Prepare(world);
     }
 }

@@ -6,7 +6,7 @@ using ThreeKingdom.Data;
 
 namespace ThreeKingdom.UI;
 
-internal sealed class DiplomacyDialogController : FloatingOverlayController
+internal sealed partial class DiplomacyDialogController : FloatingOverlayController
 {
     private readonly DiplomacyUiContext _context;
     private OptionButton? _actionOption;
@@ -57,6 +57,7 @@ internal sealed class DiplomacyDialogController : FloatingOverlayController
             return;
         }
 
+        SetCourtVisible(false);
         RefreshText();
         Populate();
         ShowOverlay();
@@ -97,10 +98,12 @@ internal sealed class DiplomacyDialogController : FloatingOverlayController
         UpdateSelectedOfficerSummary();
         UpdateSummary();
         UpdateConfirmButtonState();
+        RefreshCourt();
     }
 
     protected override void OnOverlayContentReady(VBoxContainer root)
     {
+        BuildCourt(root);
         _actionOption = root.GetNodeOrNull<OptionButton>("HeaderSection/ActionRow/ActionOption");
         _targetFactionOption = root.GetNodeOrNull<OptionButton>("HeaderSection/TargetFactionRow/TargetFactionOption");
         _durationSpinBox = root.GetNodeOrNull<SpinBox>("MiddleSection/DurationRow/DurationSpinBox");
@@ -711,7 +714,8 @@ internal sealed class DiplomacyDialogController : FloatingOverlayController
             _ => 460
         };
 
-        _dialogSize = new Vector2(500.0f, desiredHeight);
+        _dialogSize = _courtPanel.Visible || _offeringForm.Visible || _officePanel.Visible
+            ? new Vector2(550, 650) : new Vector2(500.0f, desiredHeight);
         if (OverlayRoot != null)
         {
             UpdateOverlayLayoutNow();

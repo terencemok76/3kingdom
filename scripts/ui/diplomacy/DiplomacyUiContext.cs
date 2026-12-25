@@ -19,6 +19,7 @@ internal sealed class DiplomacyUiContext : IFloatingOverlayContext
     public CommandResolver? CommandResolver => _owner.DiplomacyCommandResolver;
     public LocalizationService? Localization => _owner.DiplomacyLocalization;
     public CityData? SelectedCity => _owner.DiplomacySelectedCity;
+    public void OpenEdicts() => _owner.OpenEdicts();
 
     public Control CreateOverlay(string scenePath, Action closeAction)
     {

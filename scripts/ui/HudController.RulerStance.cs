@@ -68,7 +68,7 @@ public partial class HudController
             {
                 selection = choice;
                 title.Text = t.T("stance." + choice);
-                effect.Text = t.T("stance.effect." + choice);
+                effect.Text = ImperialCourtRules.StanceEffect(world, t, choice);
                 first.Text = Summary(choice, 1);
                 second.Text = Summary(choice, 2);
                 confirm.Text = t.T("stance.confirm") + "   ·   " + title.Text;

@@ -1,0 +1,154 @@
+{
+  "office.button": {
+    "zhHant": "朝廷官職與爵位",
+    "en": "Imperial offices and titles"
+  },
+  "office.rank0": {
+    "zhHant": "未授官",
+    "en": "Unranked"
+  },
+  "office.rank1": {
+    "zhHant": "校尉",
+    "en": "Colonel"
+  },
+  "office.rank2": {
+    "zhHant": "中郎將",
+    "en": "General of the Household"
+  },
+  "office.rank3": {
+    "zhHant": "偏將軍",
+    "en": "Lieutenant General"
+  },
+  "office.rank4": {
+    "zhHant": "雜號將軍",
+    "en": "General of Special Designation"
+  },
+  "office.info": {
+    "zhHant": "每季自動考核，最多升一級。授官賞糧一次，四月稅收按現職加成。",
+    "en": "Quarterly review grants up to one promotion. Grain is paid once. April taxes reflect your current office."
+  },
+  "office.tier": {
+    "zhHant": "{0}　好感 {1}　功績 {2}　{5} 城　糧 {3}　稅 +{4}%",
+    "en": "{0} · Favor {1} · Merit {2} · Cities {5} · Grain {3} · Tax +{4}%"
+  },
+  "office.city": {
+    "zhHant": "預計賞糧至{0}。",
+    "en": "Grain goes to {0}."
+  },
+  "office.max": {
+    "zhHant": "已獲最高官職。",
+    "en": "Highest rank attained."
+  },
+  "office.invalid": {
+    "zhHant": "暫不具考核資格",
+    "en": "Currently ineligible"
+  },
+  "office.ready": {
+    "zhHant": "已達標",
+    "en": "Qualified"
+  },
+  "office.granted": {
+    "zhHant": "奉詔授{0}為{1}，賜{2}糧草 {3}，四月稅收 +{4}%。",
+    "en": "The emperor names {0} {1}. {2} receives {3} grain. April tax +{4}%."
+  },
+  "office.short": {
+    "zhHant": "官爵",
+    "en": "Honors"
+  },
+  "office.stats": {
+    "zhHant": "好感 {0}　功績 {1}　城池 {2}",
+    "en": "Favor {0}  ·  Merit {1}  ·  Cities {2}"
+  },
+  "office.ranks": {
+    "zhHant": "官職",
+    "en": "Offices"
+  },
+  "office.titles": {
+    "zhHant": "爵位",
+    "en": "Titles"
+  },
+  "office.rank5": {
+    "zhHant": "前將軍",
+    "en": "General of the Vanguard"
+  },
+  "office.rank6": {
+    "zhHant": "衛將軍",
+    "en": "General of the Guard"
+  },
+  "office.rank7": {
+    "zhHant": "車騎將軍",
+    "en": "General of Chariots and Cavalry"
+  },
+  "office.rank8": {
+    "zhHant": "驃騎將軍",
+    "en": "General of Agile Cavalry"
+  },
+  "office.rank9": {
+    "zhHant": "大將軍",
+    "en": "General-in-Chief"
+  },
+  "office.rank10": {
+    "zhHant": "丞相",
+    "en": "Imperial Chancellor"
+  },
+  "office.title0": {
+    "zhHant": "未封爵",
+    "en": "Untitled"
+  },
+  "office.title1": {
+    "zhHant": "關內侯",
+    "en": "Marquis of the Imperial Domain"
+  },
+  "office.title2": {
+    "zhHant": "亭侯",
+    "en": "Marquis of a District"
+  },
+  "office.title3": {
+    "zhHant": "鄉侯",
+    "en": "Marquis of a Township"
+  },
+  "office.title4": {
+    "zhHant": "縣侯",
+    "en": "County Marquis"
+  },
+  "office.title5": {
+    "zhHant": "公",
+    "en": "Duke"
+  },
+  "office.titleInfo": {
+    "zhHant": "每半年自動考核，最多升一級。聲望歸受封君主，結盟及停戰只計現爵。",
+    "en": "Half-yearly reviews grant up to one title. Prestige goes to the ruler. Only the current title boosts treaty odds."
+  },
+  "office.titleTier": {
+    "zhHant": "{0}　功績 {1}　聲望 +{2}　結盟／停戰 +{3}%",
+    "en": "{0} · Merit {1} · Prestige +{2} · Treaties +{3} pp"
+  },
+  "office.titleMax": {
+    "zhHant": "已獲最高爵位。",
+    "en": "Highest title attained."
+  },
+  "office.ennobled": {
+    "zhHant": "奉詔封{0}為{1}，聲望 +{2}，結盟及停戰成功率 +{3}%。",
+    "en": "The emperor grants {0} the title of {1}. Prestige +{2}. Treaty odds +{3} pp."
+  },
+  "office.dates": {
+    "zhHant": "下次考核　官職 {0}　爵位 {1}",
+    "en": "Next reviews   Office {0}   Title {1}"
+  },
+  "office.low": {
+    "zhHant": "尚未達標",
+    "en": "Not yet qualified"
+  },
+  "office.titleProgress": {
+    "zhHant": "下級 {0}　功績 {1}/{2}　·　{3}",
+    "en": "Next {0} · Merit {1}/{2} · {3}"
+  },
+  "office.rankProgress": {
+    "zhHant": "下級 {0}　好感 {1}/{2}　功績 {3}/{4}　城池 {5}/{6}　·　{7}",
+    "en": "Next {0} · Favor {1}/{2} · Merit {3}/{4} · Cities {5}/{6} · {7}"
+  },
+  "office.both": {
+    "zhHant": "奉詔授{0}為{1}，封{2}。賜{3}糧草 {4}，聲望 +{5}，四月稅收 +{6}%，結盟及停戰 +{7}%。",
+    "en": "{0} is appointed {1} and made {2}. {3} gains {4} grain. Prestige +{5}, April tax +{6}%, treaty odds +{7} pp."
+  }
+}

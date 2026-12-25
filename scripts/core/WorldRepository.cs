@@ -143,6 +143,10 @@ public class WorldRepository
                 mode.GetString() is not (nameof(CampaignMode.Historical) or nameof(CampaignMode.NonHistorical)))
                 return null;
             document = root.Deserialize<SaveGameData>(JsonOptions);
+            if (document?.World?.ImperialCourt is { } court &&
+                world.TryGetProperty(nameof(WorldState.ImperialCourt), out var savedCourt) &&
+                !savedCourt.TryGetProperty(nameof(ImperialCourtData.OfficeScale), out _))
+                CourtOfficeRules.UpgradeFourRanks(court);
         }
         catch (JsonException) { return null; }
         if (document?.World == null || !Enum.IsDefined(document.World.Mode)) return null;

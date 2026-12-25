@@ -33,8 +33,8 @@
     "en": "Support the Han"
   },
   "stance.effect.Court": {
-    "zhHant": "朝廷關係 +10，黃巾關係 −10",
-    "en": "Han +10, Yellow Turbans −10"
+    "zhHant": "{0}軍關係 +10，{1}軍關係 −10",
+    "en": "{0} +10, {1} −10"
   },
   "quest.han_muster": {
     "zhHant": "奉詔募兵",
@@ -57,8 +57,8 @@
     "en": "Support the Yellow Turbans"
   },
   "stance.effect.Yellow": {
-    "zhHant": "黃巾關係 +10，朝廷關係 −10",
-    "en": "Yellow Turbans +10, Han −10"
+    "zhHant": "{1}軍關係 +10，{0}軍關係 −10",
+    "en": "{1} +10, {0} −10"
   },
   "quest.yellow_grain": {
     "zhHant": "墾田備糧",
@@ -73,8 +73,8 @@
     "en": "Repel the Han army"
   },
   "quest.desc.yellow_victory": {
-    "zhHant": "第二階段開始後，參與並贏得一場以朝廷為敵方主力的戰役，須有完整結算戰報。",
-    "en": "After stage two begins, win a settled battle against the Han as the opposing main force."
+    "zhHant": "第二階段開始後，參與並贏得一場以何進原勢力為敵方主力的戰役，須有完整結算戰報。",
+    "en": "After stage two begins, win a settled battle against He Jin’s original faction as the opposing main force."
   },
   "stance.Neutral": {
     "zhHant": "保持中立",

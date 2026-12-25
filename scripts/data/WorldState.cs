@@ -169,6 +169,7 @@ public class WorldState
     public List<StoryEventRecord> StoryEvents { get; set; } = new();
     public List<StoryProgress> Stories { get; set; } = new();
     public StanceDecision? CustomStance { get; set; }
+    public ImperialCourtData? ImperialCourt { get; set; }
     public List<StoryRecording> StoryRecordings { get; set; } = new();
     public List<QuestProgress> Quests { get; set; } = new();
     public bool QuestTrackerCollapsed { get; set; }

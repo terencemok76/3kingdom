@@ -27,7 +27,9 @@ public enum DiplomacyActionType
     Demand,
     BreakPact,
     Surrender,
-    InviteJointAttack
+    InviteJointAttack,
+    CourtTribute,
+    CourtGrain
 }
 
 public enum SpyActionType

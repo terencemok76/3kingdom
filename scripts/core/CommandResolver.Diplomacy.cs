@@ -31,6 +31,11 @@ public partial class CommandResolver
     }
     private CommandResult ScheduleDiplomacy(WorldState world, CityData sourceCity, CommandRequest request)
     {
+        if (CourtOfferingRules.IsOffering(request.DiplomacyActionType))
+            return ScheduleCourtOffering(world, sourceCity, request);
+        if (world.PendingCommands.Any(c => c.SourceCityId == sourceCity.Id && c.Type == CommandType.Diplomacy &&
+            CourtOfferingRules.IsOffering(c.DiplomacyActionType)))
+            return LocalizedResult(false, "offering.cityBusy");
         if (!request.TargetFactionId.HasValue)
         {
             return LocalizedResult(false, "cmd.diplomacy.target_required");
@@ -167,6 +172,8 @@ public partial class CommandResolver
 
     private CommandResult ResolveDiplomacy(WorldState world, CityData sourceCity, PendingCommandData pendingCommand)
     {
+        if (CourtOfferingRules.IsOffering(pendingCommand.DiplomacyActionType))
+            return ResolveCourtOffering(world, sourceCity, pendingCommand);
         var targetFaction = world.GetFaction(pendingCommand.TargetFactionId);
         if (targetFaction == null || !IsFactionAlive(world, pendingCommand.TargetFactionId))
         {
@@ -528,6 +535,7 @@ public partial class CommandResolver
         var cityLoyaltyBonus = Math.Max(0, sourceCity.Loyalty - 70) / 10;
         var pressureBonus = GetFactionTroopTotal(world, sourceCity.OwnerFactionId) - GetFactionTroopTotal(world, targetFaction.Id);
         var rankBonus = OfficerProgressionRules.GetDiplomacySuccessBonus(officer);
+        rankBonus += CourtOfficeRules.TreatyBonus(world, sourceCity.OwnerFactionId, actionType);
         var baseChance = actionType switch
         {
             DiplomacyActionType.Alliance => 42 + new BalanceOfPower(world).AllianceIncentive(sourceCity.OwnerFactionId, targetFaction.Id).Bonus,

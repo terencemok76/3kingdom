@@ -1,0 +1,78 @@
+{
+  "offering.CourtTribute": {
+    "zhHant": "金錢朝貢",
+    "en": "Gold tribute"
+  },
+  "offering.CourtGrain": {
+    "zhHant": "進獻糧草",
+    "en": "Grain offering"
+  },
+  "offering.amount": {
+    "zhHant": "請選擇有效的進獻數量。",
+    "en": "Choose a valid amount."
+  },
+  "offering.cityBusy": {
+    "zhHant": "該城本月已有外交指令。",
+    "en": "This city already has a diplomatic order."
+  },
+  "offering.pending": {
+    "zhHant": "本勢力已有朝廷進獻待結算。",
+    "en": "Your faction already has a pending offering."
+  },
+  "offering.used": {
+    "zhHant": "本勢力本月已進獻。",
+    "en": "Your faction has already contributed this month."
+  },
+  "offering.unavailable": {
+    "zhHant": "目前無法進獻，請核對朝廷、君主及城池狀態。",
+    "en": "Check the court, succession and city ownership."
+  },
+  "offering.shortage": {
+    "zhHant": "城內資源不足，無法進獻。",
+    "en": "Insufficient resources for this offering."
+  },
+  "offering.officer": {
+    "zhHant": "需一名本城可用的非君主武將出使。",
+    "en": "A free officer in this city must act as envoy. The ruler cannot serve."
+  },
+  "offering.queued": {
+    "zhHant": "已安排進獻，回合結算時扣除金錢 {0}、糧食 {1}。",
+    "en": "Offering queued. At settlement, pay {0} gold and {1} food."
+  },
+  "offering.paid": {
+    "zhHant": "朝廷收受金錢 {0}、糧食 {1}。好感 +{2}，功績 +{3}。",
+    "en": "The court received {0} gold and {1} food. Favor +{2}, merit +{3}."
+  },
+  "offering.city": {
+    "zhHant": "{0}　·　金錢 {1}　糧食 {2}",
+    "en": "{0}   ·   Gold {1}   Food {2}"
+  },
+  "offering.quantity": {
+    "zhHant": "進獻數量",
+    "en": "Amount"
+  },
+  "offering.envoy": {
+    "zhHant": "出使武將",
+    "en": "Envoy"
+  },
+  "offering.preview": {
+    "zhHant": "朝廷好感　{0} → {1}　　功績　{2} → {3}",
+    "en": "Court favor   {0} → {1}     Merit   {2} → {3}"
+  },
+  "offering.hint": {
+    "zhHant": "每勢力每月限一次。確認後使者本月不能再行動。回合結算時才扣款，若資源不足、失城或使者失效，指令取消。",
+    "en": "One offering per faction per month. The envoy is assigned now. Payment is due at settlement. Insufficient stock, loss of the city or an unavailable envoy cancels the order."
+  },
+  "offering.confirm": {
+    "zhHant": "確認派遣",
+    "en": "Send envoy"
+  },
+  "offering.back": {
+    "zhHant": "返回朝廷",
+    "en": "Back to court"
+  },
+  "offering.last": {
+    "zhHant": "上次進獻　{0}　·　{1} {2}　·　好感 +{3}　功績 +{4}",
+    "en": "Last   {0}   {1} {2}   Favor +{3}   Merit +{4}"
+  }
+}

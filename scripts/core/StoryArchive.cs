@@ -51,7 +51,8 @@ internal static class StoryArchive
             if (r.Scene == StoryRules.Proclamation && world.CustomStance is { } decision &&
                 decision.FactionId == r.Viewer && r.Effect.Length == 0)
             {
-                r.Effect = text.T("stance." + decision.Choice) + "   ·   " + text.T("stance.effect." + decision.Choice);
+                r.Effect = text.T("stance." + decision.Choice) + "   ·   " +
+                    ImperialCourtRules.StanceEffect(world, text, decision.Choice);
                 changed = true;
             }
             if (r.Event != null && world.StoryEvents.FirstOrDefault(e => e.EventId == r.Event &&

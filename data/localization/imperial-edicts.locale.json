@@ -1,0 +1,86 @@
+{
+  "quest.court": {
+    "zhHant": "朝廷",
+    "en": "Court"
+  },
+  "quest.imperial_grain": {
+    "zhHant": "奉詔進糧賑民",
+    "en": "Imperial grain relief"
+  },
+  "quest.desc.imperial_grain": {
+    "zhHant": "奉詔後三個月內，從任一己方城池經「外交 → 朝廷 → 進獻糧草」累計交付 600 糧。只計成功結算的糧草。",
+    "en": "Within three months of accepting, deliver 600 grain from any friendly city via Diplomacy → Court → Grain offering. Only settled deliveries count."
+  },
+  "edict.button": {
+    "zhHant": "皇帝詔書",
+    "en": "Imperial edicts"
+  },
+  "edict.alert": {
+    "zhHant": "詔書待覆",
+    "en": "Edict pending"
+  },
+  "edict.empty": {
+    "zhHant": "目前沒有皇帝詔書。",
+    "en": "No imperial edicts received."
+  },
+  "edict.body": {
+    "zhHant": "{0}　{1} 頒詔，請於 {2} 結束前答覆。\n今民困於兵，倉廩告急。命卿調糧賑濟，毋使百姓流離。",
+    "en": "{0} issues a decree in {1}. Reply by the end of {2}.\nWar has emptied the granaries. Send grain to keep our people in their homes."
+  },
+  "edict.effects": {
+    "zhHant": "奉詔　好感 +2，受命後不可放棄。\n完成　好感 +10、功績 +20、聲望 +10、積分 +100。\n失敗　好感 −5、聲望 −3。拒詔或逾期未覆　好感 −10、聲望 −5。",
+    "en": "Accept for +2 favor. You cannot abandon this order.\nSuccess grants +10 favor, +20 merit, +10 prestige and +100 score.\nFailure costs 5 favor and 3 prestige. Refusal or silence costs 10 favor and 5 prestige."
+  },
+  "edict.accept": {
+    "zhHant": "奉詔",
+    "en": "Accept"
+  },
+  "edict.decline": {
+    "zhHant": "拒詔",
+    "en": "Decline"
+  },
+  "edict.confirm": {
+    "zhHant": "確認拒詔（好感 −10、聲望 −5）",
+    "en": "Confirm refusal (−10 favor, −5 prestige)"
+  },
+  "edict.blocked": {
+    "zhHant": "目前無法答覆，請確認君主及朝廷狀態。",
+    "en": "Check your ruler and the court before replying."
+  },
+  "edict.Pending": {
+    "zhHant": "詔書待覆，請開啟「任務 → 朝廷」。",
+    "en": "Edict awaiting reply. Open Quests → Court."
+  },
+  "edict.Accepted": {
+    "zhHant": "已奉詔，朝廷好感 +2。",
+    "en": "Edict accepted. Favor +2."
+  },
+  "edict.Declined": {
+    "zhHant": "已拒詔，好感 −10、聲望 −5。",
+    "en": "Declined. Favor −10, prestige −5."
+  },
+  "edict.Expired": {
+    "zhHant": "逾期未覆，好感 −10、聲望 −5。",
+    "en": "Reply overdue. Favor −10, prestige −5."
+  },
+  "edict.void": {
+    "zhHant": "詔書已失效，不扣好感及聲望。",
+    "en": "Edict withdrawn without penalty."
+  },
+  "edict.Completed": {
+    "zhHant": "奉詔有功，好感 +10、功績 +20、聲望 +10、積分 +100。",
+    "en": "Fulfilled. Favor +10, merit +20, prestige +10, score +100."
+  },
+  "edict.Failed": {
+    "zhHant": "未能完成詔命，好感 −5、聲望 −3。",
+    "en": "Failed. Favor −5, prestige −3."
+  },
+  "edict.reward": {
+    "zhHant": "好感 +10、功績 +20、聲望 +10、積分 +100",
+    "en": "Favor +10, merit +20, prestige +10, score +100"
+  },
+  "edict.commitment": {
+    "zhHant": "奉詔後不可放棄。失敗扣好感 5、聲望 3。",
+    "en": "Cannot be abandoned. Failure costs 5 favor and 3 prestige."
+  }
+}

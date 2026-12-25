@@ -34,5 +34,7 @@ internal static class QuestAchievements
         world.Quests.Where(q => q.FactionId == faction && q.Status == QuestStatus.Completed).Sum(q => q.ScoreEarned);
 
     internal static int Prestige(WorldState world, int ruler) =>
-        world.Quests.Where(q => q.RewardedRulerId == ruler && q.Status == QuestStatus.Completed).Sum(q => q.PrestigeEarned);
+        world.Quests.Where(q => q.RewardedRulerId == ruler && q.Status == QuestStatus.Completed).Sum(q => q.PrestigeEarned)
+        + (world.ImperialCourt?.TitlePrestigeByRuler.TryGetValue(ruler, out int earned) == true ? earned : 0)
+        + (world.ImperialCourt?.Edicts.Where(e => e.PrestigeRulerId == ruler).Sum(e => e.PrestigeChange) ?? 0);
 }

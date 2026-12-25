@@ -1,0 +1,46 @@
+{
+  "court.button": {
+    "zhHant": "朝廷",
+    "en": "Court"
+  },
+  "court.emperor": {
+    "zhHant": "皇帝",
+    "en": "Emperor"
+  },
+  "court.seat": {
+    "zhHant": "朝廷所在地",
+    "en": "Imperial seat"
+  },
+  "court.protector": {
+    "zhHant": "保護勢力",
+    "en": "Protector"
+  },
+  "court.unprotected": {
+    "zhHant": "無勢力保護",
+    "en": "No protector"
+  },
+  "court.authority": {
+    "zhHant": "朝廷威望",
+    "en": "Court authority"
+  },
+  "court.favor": {
+    "zhHant": "朝廷好感",
+    "en": "Court favor"
+  },
+  "court.merit": {
+    "zhHant": "朝廷功績",
+    "en": "Court merit"
+  },
+  "court.back": {
+    "zhHant": "返回勢力外交",
+    "en": "Back to diplomacy"
+  },
+  "court.standing": {
+    "zhHant": "{0}　·　對朝廷關係",
+    "en": "{0}   ·   Court standing"
+  },
+  "court.note": {
+    "zhHant": "控制朝廷所在城池的勢力負責保護皇帝。朝廷好感與各軍外交關係分開計算。",
+    "en": "The faction holding the imperial seat protects the emperor. Court favor is independent of relations with that faction."
+  }
+}

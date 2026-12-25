@@ -112,6 +112,26 @@ public partial class HudController
         var overview = new Label { Text = MonthlyOverview(cityRows) };
         overview.AddThemeFontSizeOverride("font_size", 19);
         content.AddChild(overview);
+        if (snapshot.Award is { } award)
+        {
+            var row = new HBoxContainer { Name = "MonthlyCourtAward" };
+            row.AddThemeConstantOverride("separation", 12);
+            row.AddChild(new TextureRect
+            {
+                Texture = GD.Load<Texture2D>(StoryDialogue.BackgroundPath(StoryDialogue.Background.Palace)),
+                ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+                StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered, CustomMinimumSize = new(100, 54)
+            });
+            var notice = new Label
+            {
+                Text = CourtOfficeRules.Outcome(_turnManager.World, _localization, award),
+                SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, VerticalAlignment = VerticalAlignment.Center,
+                AutowrapMode = TextServer.AutowrapMode.WordSmart
+            };
+            notice.AddThemeColorOverride("font_color", new Color("ffda86"));
+            row.AddChild(notice);
+            content.AddChild(row);
+        }
         var retrospective = BuildMonthlyAdvisorRetrospective(world, snapshot.Speaker, result, out var advisor);
         if (!string.IsNullOrEmpty(retrospective))
         {

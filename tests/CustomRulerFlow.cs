@@ -269,6 +269,32 @@ public partial class CustomRulerFlow : Node
                     repo.LoadSaveSlotSummary(path, 1).Mode == rules, "mode round trip");
                 Check(hud.Visible && world.Officers.Count == (mode == 0 ? 453 : 450) &&
                     world.Factions.Count == (mode == 0 ? 11 : 10), "fresh world");
+                async Task CheckCourt(int expected)
+                {
+                    var before = System.Text.Json.JsonSerializer.Serialize(world);
+                    hud.MainHudOpenDiplomacy();
+                    await WaitFrames();
+                    var dialog = Find<Control>("DiplomacyDialogOverlay");
+                    var target = (OptionButton)dialog.FindChild("TargetFactionOption", true, false);
+                    int selected = target.Selected;
+                    await Press("CourtButton");
+                    GD.Print($"COURT VIEW back={Find<Button>("CourtBack").GetGlobalRect()} viewport={GetViewport().GetVisibleRect()}");
+                    Check(Find<Label>("CourtEmperor").IsVisibleInTree() &&
+                        Find<Label>("CourtEmperor").Text.Contains("劉宏") && Find<Label>("CourtSeat").Text.Contains("洛陽") &&
+                        Find<Label>("CourtProtector").Text.Contains("何進") &&
+                        Find<Label>("CourtFavor").Text.EndsWith(expected.ToString("+0;-0;0")) &&
+                        Find<Button>("CourtBack").GetGlobalRect().End.Y <= GetViewport().GetVisibleRect().End.Y,
+                        "court panel contents");
+                    await Press("CourtBack");
+                    Check(target.IsVisibleInTree() && target.Selected == selected &&
+                        before == System.Text.Json.JsonSerializer.Serialize(world), "court inspection is read-only");
+                    foreach (bool down in new[] { true, false })
+                        GetViewport().PushInput(new InputEventKey { Keycode = Key.Escape, Pressed = down }, true);
+                    await WaitFrames();
+                    Check(!dialog.IsVisibleInTree(), "close diplomacy");
+                    GD.Print($"IMPERIAL COURT {rules} favor={expected} OK");
+                }
+                if (mode == 2) await CheckCourt(0);
                 async Task CheckSharedChapter()
                 {
                     hud.MainHudTurnManager!.AdvanceMonth();
@@ -328,6 +354,9 @@ public partial class CustomRulerFlow : Node
                             Find<Label>("HonorsScore").Text == "0" && Find<TextureRect>("HonorsPortrait").Texture != null,
                             "custom honors and campaign CG");
                         await Press("QuestClose");
+                        Check(ImperialCourtRules.Standing(repo.LoadSavedGame(path)!, player.Id)?.Favor == 20,
+                            "court standing persisted");
+                        await CheckCourt(20);
                         GD.Print("CUSTOM STANCE UI OK");
                     }
                     await Press("QuestButton");
@@ -342,6 +371,117 @@ public partial class CustomRulerFlow : Node
                 {
                     Check(ruler.Id == 142 && world.GetCity(8)!.OwnerFactionId == 0, "historical start after cancel");
                     await CheckSharedChapter();
+                    hud.MainHudOpenDiplomacy();
+                    await WaitFrames();
+                    await Press("CourtButton");
+                    await Press("CourtTribute");
+                    await Press("OfferingBack");
+                    Check(!world.PendingCommands.Any(c => CourtOfferingRules.IsOffering(c.DiplomacyActionType)), "cancel offering");
+                    await Press("CourtOffice");
+                    Check(_main.FindChild("OfficeApply", true, false) == null &&
+                        Find<Label>("OfficeStatus").Text.Contains("尚未達標"), "automatic review only");
+                    await Press("OfficeBack");
+                    world.ImperialCourt!.Standings[player.Id] = new(10, 12);
+                    await Press("CourtOffice");
+                    var nextDate = CourtOfficeRules.NextReview(world, false);
+                    Check(Find<Label>("OfficeStatus").Text.Contains("已達標") &&
+                        Find<Label>("OfficeDates").Text.Contains(hud.MainHudLocalization!.FormatYearMonth(nextDate.Year, nextDate.Month)) &&
+                        Find<Button>("OfficeBack").GetGlobalRect().End.Y <= GetViewport().GetVisibleRect().End.Y &&
+                        world.ImperialCourt.Standings[player.Id].Rank == 0, "read-only review forecast");
+                    await Press("OfficeBack");
+                    bool goldGift = rules == CampaignMode.Historical;
+                    await Press(goldGift ? "CourtTribute" : "CourtGrain");
+                    var quantity = Find<OptionButton>("OfferingAmount");
+                    quantity.Select(1);
+                    quantity.EmitSignal(OptionButton.SignalName.ItemSelected, 1L);
+                    await WaitFrames();
+                    var preview = Find<Label>("OfferingPreview");
+                    Check(!Find<Button>("OfferingConfirm").Disabled && preview.IsVisibleInTree() &&
+                        preview.Text.Contains("→") && Find<Button>("OfferingBack").GetGlobalRect().End.Y <=
+                        GetViewport().GetVisibleRect().End.Y, "offering preview " + preview.Text);
+                    await Press("OfferingConfirm");
+                    hud.MainHudOpenDiplomacy();
+                    await WaitFrames();
+                    await Press("CourtButton");
+                    await Press(goldGift ? "CourtGrain" : "CourtTribute");
+                    Check(Find<Button>("OfferingConfirm").Disabled &&
+                        Find<Label>("OfferingPreview").Text == hud.MainHudLocalization!.T("offering.pending"), "pending offering blocks both actions");
+                    await Press("OfferingBack");
+                    await Press("CourtBack");
+                    foreach (bool down in new[] { true, false })
+                        GetViewport().PushInput(new InputEventKey { Keycode = Key.Escape, Pressed = down }, true);
+                    await WaitFrames();
+                    Check(repo.SaveGame(path, world), "save pending offering");
+                    var savedCourt = repo.LoadSavedGame(path)!;
+                    var manager = new TurnManager();
+                    manager.Initialize(savedCourt);
+                    var settlement = new CommandResolver();
+                    settlement.Initialize(manager, new CombatResolver(), hud.MainHudLocalization!);
+                    var gift = savedCourt.PendingCommands.Single(c => CourtOfferingRules.IsOffering(c.DiplomacyActionType));
+                    var source = savedCourt.GetCity(gift.SourceCityId)!;
+                    int goldBefore = source.Gold, foodBefore = source.Food;
+                    Check(settlement.ResolvePendingCommand(gift).Success && !settlement.ResolvePendingCommand(gift).Success &&
+                        source.Gold == goldBefore - (goldGift ? 200 : 0) && source.Food == foodBefore - (goldGift ? 0 : 400),
+                        "settle loaded offering once");
+                    savedCourt.PendingCommands.Remove(gift);
+                    Check(repo.SaveGame(path, savedCourt) &&
+                        ImperialCourtRules.Standing(repo.LoadSavedGame(path)!, player.Id) is { LastOffering: { } receipt } standing &&
+                        standing.Favor == (goldGift ? 16 : 14) && standing.Merit == (goldGift ? 16 : 20) &&
+                        receipt.OfficerId == gift.OfficerIds.Single(), "save court receipt");
+                    savedCourt.Month = 3;
+                    manager.AdvanceMonth();
+                    Check(repo.SaveGame(path, savedCourt) && ImperialCourtRules.Standing(repo.LoadSavedGame(path)!, player.Id)
+                        is { Rank: 1, LastAward.Rank: 1, LastOffering: not null }, "saved appointment");
+                    world.Month = 6;
+                    world.ImperialCourt.Standings[player.Id] = new(10, 50);
+                    hud.MainHudTurnManager!.AdvanceMonth();
+                    hud.MainHudOpenDiplomacy();
+                    await WaitFrames();
+                    await Press("CourtButton");
+                    await Press("CourtOffice");
+                    Check(Find<Label>("OfficeDecree").Text.Contains("校尉") &&
+                        Find<Button>("OfficeBack").GetGlobalRect().End.Y <= GetViewport().GetVisibleRect().End.Y, "decree display");
+                    Check(Find<Label>("OfficeTier10").Text.Contains("丞相"), "extended office ladder");
+                    await Press("OfficeTitleTab");
+                    Check(Find<Label>("OfficeTier5").Text.Contains("公") &&
+                        Find<Label>("OfficeStatus").Text.Contains("50/100") &&
+                        Find<Label>("OfficeDecree").Text.Contains("關內侯") &&
+                        Find<Label>("OfficeDates").Text.Contains(hud.MainHudLocalization!.FormatYearMonth(world.Year + 1, 1)) &&
+                        repo.SaveGame(path, world), "automatic dual grant and title forecast");
+                    var titled = repo.LoadSavedGame(path)!;
+                    CourtOfficeRules.Settle(titled);
+                    Check(ImperialCourtRules.Standing(titled, player.Id) is { Rank: 1, Title: 1 } &&
+                        QuestAchievements.Prestige(titled, ruler.Id) == 5, "no re-award on reload");
+                    GD.Print($"COURT TITLE {rules} OK");
+                    await Press("OfficeBack");
+                    Check(Find<Button>("CourtEdicts").Text.Contains("(1)") &&
+                        EdictRules.Find(titled, player.Id)?.Status == EdictStatus.Pending, "saved pending edict");
+                    await Press("CourtEdicts");
+                    Check(Find<Label>("EdictText").Text.Contains("劉宏") &&
+                        Find<Button>("EdictAccept").GetGlobalRect().End.Y <= GetViewport().GetVisibleRect().End.Y, "edict preview");
+                    await Press("EdictDecline");
+                    await Press("EdictCancel");
+                    Check(EdictRules.Find(world, player.Id)?.Status == EdictStatus.Pending, "cancel refusal");
+                    if (rules == CampaignMode.Historical)
+                    {
+                        await Press("EdictAccept");
+                        await Press("QuestTrack");
+                        Check(world.Quests.Single(q => q.Id == EdictRules.Grain).Tracked &&
+                            Find<Label>("QuestReward").Text.Contains("+100"), "edict quest tracked");
+                    }
+                    else
+                    {
+                        await Press("EdictDecline");
+                        await Press("EdictConfirmDecline");
+                        Check(QuestAchievements.Prestige(world, ruler.Id) == 0 &&
+                            !world.Quests.Any(q => q.Id == EdictRules.Grain), "decline without task");
+                    }
+                    Check(repo.SaveGame(path, world) && EdictRules.Find(repo.LoadSavedGame(path)!, player.Id)?.Status ==
+                        (rules == CampaignMode.Historical ? EdictStatus.Accepted : EdictStatus.Declined), "saved edict decision");
+                    await Press("QuestClose");
+                    GD.Print($"EDICT {rules} OK");
+                    GD.Print($"COURT OFFICE {rules} OK");
+                    GD.Print($"OFFERING {rules} OK");
                     GD.Print($"CUSTOM original rules={rules} OK");
                     _main.ReturnToMainMenu();
                     await WaitFrames();

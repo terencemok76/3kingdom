@@ -5,6 +5,17 @@
   "year": 184,
   "month": 1,
   "randomSeed": 12345,
+  "imperialCourt": {
+    "dynastyZhHant": "大漢朝廷",
+    "dynastyEn": "Han Imperial Court",
+    "emperor": {
+      "id": "liu_hong",
+      "nameZhHant": "漢靈帝 劉宏",
+      "nameEn": "Emperor Ling · Liu Hong"
+    },
+    "seatCityId": 9,
+    "authority": 85
+  },
   "factions": [
 	{
 	  "id": 1,
