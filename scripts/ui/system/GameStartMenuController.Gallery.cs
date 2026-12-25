@@ -64,6 +64,8 @@ public partial class GameStartMenuController
             GetViewport().GetEmbeddedSubwindows().Any(window => window.Visible)) return;
         if (GetViewport().GuiGetFocusOwner() is LineEdit or TextEdit)
             GetViewport().GuiReleaseFocus();
+        else if (_portraitOverlay != null) CloseOverlay(ref _portraitOverlay);
+        else if (_familyOverlay != null) CloseOverlay(ref _familyOverlay);
         else if (_battlePrototypeDialogCenter?.Visible == true) HideBattlePrototypeDialog();
         else if (_optionDialogCenter?.Visible == true) HideOptionDialog();
         else if (_gallery != null) CloseGallery();

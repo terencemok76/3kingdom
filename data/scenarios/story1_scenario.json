@@ -246,6 +246,21 @@
 	  "officerIds": [43, 50, 51,52,200,201]
 	},
 	{
+	  "cityId": 41,
+	  "ownerFactionId": 0,
+	  "population": 25000,
+	  "gold": 700,
+	  "food": 1100,
+	  "horses": 40,
+	  "troops": 1000,
+	  "infantryTroops": 700,
+	  "archerTroops": 300,
+	  "resourceDeposits": [
+		{"type": "Wood", "monthlyYield": 10, "remainingReserve": 1440, "maxReserve": 1440}
+	  ],
+	  "officerIds": []
+	},
+	{
 	  "cityId": 43,
 	  "ownerFactionId": 6,
 	  "gold": 950,
@@ -259,6 +274,18 @@
 	  "crossbowTroops": 0,
 	  "siegeTroops": 0,
 	  "officerIds": [62,69,72,73,188,189,190]
+	},
+	{
+	  "cityId": 48,
+	  "ownerFactionId": 0,
+	  "population": 20000,
+	  "gold": 500,
+	  "food": 1600,
+	  "horses": 40,
+	  "troops": 1000,
+	  "infantryTroops": 700,
+	  "spearmanTroops": 300,
+	  "officerIds": []
 	}
   ],
   "factionStarts": [

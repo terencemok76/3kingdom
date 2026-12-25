@@ -83,6 +83,18 @@ public static class FreeOfficerMovement
                 continue;
             }
 
+            if (officer.DebutFactionId > 0)
+            {
+                var faction = world.GetFaction(officer.DebutFactionId);
+                if (faction != null && MainCityRules.FindMainCity(world, faction.Id) is { } capital)
+                {
+                    CustomRulerStart.JoinFaction(officer, faction, capital);
+                    continue;
+                }
+                officer.DebutFactionId = 0;
+                officer.DebutYear = 0;
+            }
+
             if (officer.CityId <= 0 &&
                 officer.FreeOfficerStayMonths <= 0 &&
                 GetOfficerAge(world, officer) == MinimumJoinAge)
@@ -231,7 +243,7 @@ public static class FreeOfficerMovement
 
     private static bool IsOldEnough(WorldState world, OfficerData officer)
     {
-        if (!officer.IsAliveIn(world.Year))
+        if (officer.DebutYear > world.Year || !officer.IsAliveIn(world.Year))
         {
             return false;
         }

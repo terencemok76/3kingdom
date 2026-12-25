@@ -1083,7 +1083,8 @@ public partial class HudController : CanvasLayer
 
     private Texture2D? BuildOfficerPortraitTexture(int officerId)
     {
-        return _officerPortraitTextures.TryGetValue(officerId, out var portraitTexture)
+        var portraitId = _turnManager?.World?.GetOfficer(officerId)?.EffectivePortraitId ?? officerId;
+        return _officerPortraitTextures.TryGetValue(portraitId, out var portraitTexture)
             ? portraitTexture
             : null;
     }

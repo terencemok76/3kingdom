@@ -77,7 +77,7 @@ internal static partial class Program
             var policy = FactionPolicyRules.Resolve(world, faction.Id);
             Console.WriteLine($"Policy {faction.Id} {world.GetOfficer(faction.RulerOfficerId)?.Name} {policy.Domestic}/{policy.Foreign}");
         }
-        Assert(world.Cities.Count == 47 && world.Factions.Count == 10 && world.Officers.Count > 0 &&
+        Assert(world.Cities.Count == 48 && world.Factions.Count == 10 && world.Officers.Count > 0 &&
             world.Cities.All(c => c.ConnectedCityIds.Count > 0), "Official scenario initialized",
             $"{world.Cities.Count} cities, {world.Factions.Count} factions, {world.Officers.Count} officers");
 

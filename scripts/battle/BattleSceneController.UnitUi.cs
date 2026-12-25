@@ -231,7 +231,9 @@ public partial class BattleSceneController
     private Texture2D? GetOfficerPortraitTexture(int officerId)
     {
         EnsureOfficerPortraitMappingsLoaded();
-        return _officerPortraitTexturesById.TryGetValue(officerId, out var portraitTexture)
+        var portraitId = _activeCampaign == null ? officerId :
+            CampaignRuntimeContext.World?.GetOfficer(officerId)?.EffectivePortraitId ?? officerId;
+        return _officerPortraitTexturesById.TryGetValue(portraitId, out var portraitTexture)
             ? portraitTexture
             : null;
     }

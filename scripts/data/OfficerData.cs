@@ -24,6 +24,14 @@ public class OfficerData
     public bool IsCustomRuler { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool IsRenamedRuler { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public int PortraitId { get; set; }
+    [JsonIgnore]
+    public int EffectivePortraitId => PortraitId is >= 1 and <= 500 ? PortraitId : Id;
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public int DebutFactionId { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public int DebutYear { get; set; }
     public bool IsAliveIn(int year) => !IsDead && (BirthYear <= 0 || BirthYear <= year);
     public int Strength { get; set; }
     public int Intelligence { get; set; }

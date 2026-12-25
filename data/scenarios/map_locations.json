@@ -4,7 +4,7 @@
 		"coordinate_origin": "Top-Left (0,0)",
 		"map_border_x":0,
 		"map_border_y":0,
-		"count": 47
+		"count": 48
 	},
 	"locations": [
 		{
@@ -369,12 +369,12 @@
 		},
 		{
 			"id": 41,
-			"startingBonus": {"farm": 7, "commercial": 5, "defense": 0},
-			"nameEn": "Taiwan",
-			"nameChi": "臺灣",
+			"startingBonus": {"farm": 2, "commercial": 8, "defense": 2},
+			"nameEn": "Northern Yizhou",
+			"nameChi": "北夷城",
 			"region": "Island",
-			"x": 1050,
-			"y": 880
+			"x": 1086,
+			"y": 822
 		},
 		{
 			"id": 42,
@@ -429,6 +429,15 @@
 			"region": "Island",
 			"x": 954,
 			"y": 750
+		},
+		{
+			"id": 48,
+			"startingBonus": {"farm": 10, "commercial": 1, "defense": 1},
+			"nameEn": "Southern Yizhou",
+			"nameChi": "南夷城",
+			"region": "Island",
+			"x": 1050,
+			"y": 895
 		}
 
 

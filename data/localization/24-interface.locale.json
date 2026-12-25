@@ -72,6 +72,8 @@
     "city.legacy.Nanhai": {"zhHant": "南海", "en": "Nanhai"},
     "city.legacy.Jiaozhou": {"zhHant": "交州", "en": "Jiaozhou"},
     "city.legacy.Taiwan": {"zhHant": "臺灣", "en": "Taiwan"},
+    "city.legacy.Northern Yizhou": {"zhHant": "北夷城", "en": "Northern Yizhou"},
+    "city.legacy.Southern Yizhou": {"zhHant": "南夷城", "en": "Southern Yizhou"},
     "faction.bandits": {"zhHant": "盜賊", "en": "Bandits"},
     "ui.battle.ally_attack_set": {"zhHant": "盟軍攻擊目標已設為 {0}。", "en": "Ally attack objective set at {0}."},
     "ui.battle.ally_protect_set": {"zhHant": "盟軍保護目標已設為 {0}。", "en": "Ally protection objective set for {0}."},

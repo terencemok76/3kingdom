@@ -15,6 +15,8 @@ public partial class GameStartMenuController
     private LineEdit _rulerName = null!;
     private SpinBox _rulerAge = null!;
     private readonly SpinBox[] _stats = new SpinBox[6];
+    private int[] _startingOfficers = Array.Empty<int>();
+    private CustomRulerStart? _founderDraft;
     private Label _startInfo = null!, _startError = null!, _budget = null!;
 
     private void OpenCustomRuler()
@@ -22,20 +24,24 @@ public partial class GameStartMenuController
         if (_customForm != null || _localization is not { } text ||
             LoadScenarioPreview(_selectedScenarioPath) is not { } world) return;
         var body = _lordPanel!.GetNode<HBoxContainer>("Body");
+        _startingOfficers = CustomRulerStart.DrawStartingOfficers(world);
+        _founderDraft = null;
+        _relatives = Array.Empty<CustomRelative>();
+        _portraitId = 451;
         body.GetNode<Control>("Details").Hide();
         _customButton.Hide();
         _lordSectionLabel!.Text = text.T("custom.title");
         var form = _customForm = new VBoxContainer { Name = "CustomRulerForm", CustomMinimumSize = new(520, 0) };
         body.AddChild(form);
         body.MoveChild(form, 0);
-        form.AddThemeConstantOverride("separation", 14);
+        form.AddThemeConstantOverride("separation", 9);
 
-        Label Heading(string key)
+        Label Heading(string key, Container? parent = null)
         {
             var label = new Label { Text = text.T(key) };
             label.AddThemeColorOverride("font_color", new Color("ffda76"));
             label.AddThemeFontSizeOverride("font_size", 21);
-            form.AddChild(label);
+            (parent ?? form).AddChild(label);
             return label;
         }
         HBoxContainer Row()
@@ -72,7 +78,31 @@ public partial class GameStartMenuController
         _rulerAge = Field(identity, new SpinBox { Name = "RulerAge", MinValue = CustomRulerStart.MinAge,
             MaxValue = CustomRulerStart.MaxAge, Value = 25 });
 
-        _budget = Heading("custom.stats");
+        var artwork = Row();
+        _picture = Field(artwork, new Button { Name = "RulerPicture" });
+        _kin = Field(artwork, new Button { Name = "FamilyButton" });
+        ApplyButtonTheme(_picture);
+        ApplyButtonTheme(_kin);
+        bool picked = false;
+        _sexChoice.ItemSelected += _ =>
+        {
+            if (picked || _startMode.Selected != 0) return;
+            _portraitId = DefaultPortrait(world);
+            ShowPicture(_picture, _portraitId);
+        };
+        _picture.Pressed += () => PickPortrait(world, _portraitId, DefaultPortrait(world), id =>
+        {
+            if (_startMode.Selected == 0) picked = true;
+            _portraitId = id;
+            UpdateCustomPreview(world);
+        });
+        _kin.Pressed += () => EditFamily(world);
+        var allocation = Row();
+        _budget = Heading("custom.stats", allocation);
+        _budget.Name = "RulerBudget";
+        _budget.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        AddRandomStatsButton(allocation, "RandomRulerStats", _stats,
+            () => CustomDraft().StatBudget(world), () => UpdateCustomPreview(world));
         var grid = new GridContainer { Columns = 4 };
         grid.AddThemeConstantOverride("h_separation", 14);
         grid.AddThemeConstantOverride("v_separation", 8);
@@ -97,7 +127,7 @@ public partial class GameStartMenuController
         _startError.AddThemeColorOverride("font_color", new Color("ffb597"));
         _rulerName.TextChanged += _ => UpdateCustomPreview(world);
         _startMode.ItemSelected += _ => PopulateCustomTargets(world);
-        _startTarget.ItemSelected += _ => UpdateCustomPreview(world);
+        _startTarget.ItemSelected += _ => LoadTarget(world);
         if (!world.Cities.Any(c => c.OwnerFactionId == 0 && c.OfficerIds.Count == 0))
         {
             _startMode.SetItemDisabled(0, true);
@@ -107,14 +137,48 @@ public partial class GameStartMenuController
         _rulerName.GrabFocus();
     }
 
+    private void AddRandomStatsButton(Container parent, string name, SpinBox[] fields,
+        Func<int> budget, Action refresh)
+    {
+        var button = PickerAction(parent, name, "custom.random_stats", () =>
+        {
+            int remaining = budget();
+            int min = (int)fields[0].MinValue, max = (int)fields[0].MaxValue;
+            if (remaining < min * fields.Length || remaining > max * fields.Length) return;
+
+            // Draw in a different order each time, reserving a feasible sum for the remaining fields.
+            var order = Enumerable.Range(0, fields.Length).ToArray();
+            Random.Shared.Shuffle(order);
+            for (int i = 0; i < order.Length; i++)
+            {
+                int left = order.Length - i - 1;
+                int value = Random.Shared.Next(Math.Max(min, remaining - left * max),
+                    Math.Min(max, remaining - left * min) + 1);
+                fields[order[i]].SetValueNoSignal(value);
+                remaining -= value;
+            }
+            refresh();
+        });
+        button.CustomMinimumSize = new(124, 40);
+    }
+
     private void PopulateCustomTargets(WorldState world)
     {
+        if (_previewMap.ChoosingVacantCity && _startMode.Selected != 0)
+            _founderDraft = CustomDraft();
         _startTarget.Clear();
         _previewMap.ChoosingVacantCity = _startMode.Selected == 0;
         if (_previewMap.ChoosingVacantCity)
         {
             foreach (var city in world.Cities.Where(c => c.OwnerFactionId == 0 && c.OfficerIds.Count == 0))
                 _startTarget.AddItem(_localization!.GetCityName(city), city.Id);
+            if (_founderDraft is { } saved)
+            {
+                _portraitId = saved.PortraitId;
+                _startTarget.Select(_startTarget.GetItemIndex(saved.TargetId));
+                SetFields(saved.Name, saved.Age, saved.Female, true, saved.Leadership, saved.Strength,
+                    saved.Intelligence, saved.Politics, saved.Charm, saved.Combat);
+            }
         }
         else
         {
@@ -122,6 +186,35 @@ public partial class GameStartMenuController
                 _startTarget.AddItem(_localization!.GetFactionName(world, faction.Id), faction.Id);
             var index = _startTarget.GetItemIndex(_selectedLordFactionId);
             if (index >= 0) _startTarget.Select(index);
+        }
+        LoadTarget(world);
+    }
+
+    private void SetFields(string name, int age, bool female, bool founding, params int[] stats)
+    {
+        _rulerName.Text = name;
+        _rulerAge.Editable = founding;
+        _rulerAge.MinValue = founding ? CustomRulerStart.MinAge : 0;
+        _rulerAge.MaxValue = founding ? CustomRulerStart.MaxAge : 150;
+        _rulerAge.Value = age;
+        _sexChoice.Disabled = !founding;
+        _sexChoice.Select(female ? 1 : 0);
+        for (int i = 0; i < stats.Length; i++)
+        {
+            _stats[i].MinValue = founding ? CustomRulerStart.MinStat : 1;
+            _stats[i].MaxValue = founding ? CustomRulerStart.MaxStat : 100;
+            _stats[i].SetValueNoSignal(stats[i]);
+        }
+    }
+
+    private void LoadTarget(WorldState world)
+    {
+        if (_startMode.Selected != 0 && world.GetFaction(_startTarget.GetSelectedId()) is { } faction &&
+            world.GetOfficer(faction.RulerOfficerId) is { } ruler)
+        {
+            _portraitId = ruler.EffectivePortraitId;
+            SetFields(_localization!.GetOfficerName(ruler), world.Year - ruler.BirthYear, ruler.Sex == "Female",
+                false, ruler.Leadership, ruler.Strength, ruler.Intelligence, ruler.Politics, ruler.Charm, ruler.Combat);
         }
         UpdateCustomPreview(world);
     }
@@ -133,21 +226,27 @@ public partial class GameStartMenuController
         if (_customForm == null || vacant != (_startMode.Selected == 0)) return;
         var index = _startTarget.GetItemIndex(id);
         if (index < 0 || LoadScenarioPreview(_selectedScenarioPath) is not { } world) return;
+        if (_startTarget.Selected == index) return;
         _startTarget.Select(index);
-        UpdateCustomPreview(world);
+        LoadTarget(world);
     }
 
     private CustomRulerStart CustomDraft() => new(_rulerName.Text, _sexChoice.Selected == 1,
         (int)_rulerAge.Value, _startMode.Selected == 0, _startTarget.GetSelectedId(),
         (int)_stats[0].Value, (int)_stats[1].Value, (int)_stats[2].Value,
-        (int)_stats[3].Value, (int)_stats[4].Value, (int)_stats[5].Value);
+        (int)_stats[3].Value, (int)_stats[4].Value, (int)_stats[5].Value, _startingOfficers,
+        _portraitId, _startMode.Selected == 0 ? _relatives : Array.Empty<CustomRelative>());
 
     private void UpdateCustomPreview(WorldState world)
     {
         if (_customForm == null || _localization is not { } text) return;
         var draft = CustomDraft();
-        _budget.Text = text.Format("custom.stats", draft.Total, CustomRulerStart.Budget);
-        _budget.AddThemeColorOverride("font_color", new Color(draft.Total > CustomRulerStart.Budget ? "ff907a" : "ffda76"));
+        ShowPicture(_picture, _portraitId);
+        _kin.Visible = draft.FoundFaction;
+        _kin.Text = text.Format("custom.kin", _relatives.Length);
+        var limit = draft.StatBudget(world);
+        _budget.Text = text.Format(draft.FoundFaction ? "custom.stats" : "custom.edit_stats", draft.Total, limit);
+        _budget.AddThemeColorOverride("font_color", new Color(draft.Total > limit ? "ff907a" : "ffda76"));
         var problem = draft.Validate(world);
         _startError.Text = problem == null ? "" : text.T(problem);
         _lordConfirmButton!.Disabled = problem != null;
@@ -156,10 +255,12 @@ public partial class GameStartMenuController
         _previewMap.ShowSelection(world, text, draft.FoundFaction ? -1 : id, city?.Id ?? -1);
         if (city == null) { _startInfo.Text = ""; return; }
         var cities = draft.FoundFaction ? new[] { city } : world.Cities.Where(c => c.OwnerFactionId == id).ToArray();
-        _startInfo.Text = (draft.FoundFaction ? text.T("custom.found_hint")
+        _startInfo.Text = (draft.FoundFaction ? text.Format("custom.found_hint",
+                string.Join(text.IsTraditionalChinese ? "、" : ", ", _startingOfficers.Select(i => text.GetOfficerName(world.GetOfficer(i)!))))
                 : text.Format("custom.take_hint", text.GetFactionName(world, id))) + "\n" +
             text.Format("custom.resources", text.GetCityName(city), cities.Length,
-                draft.FoundFaction ? 1 : world.GetFaction(id)!.OfficerIds.Count + 1,
+                draft.FoundFaction ? 1 + _startingOfficers.Length + _relatives.Count(k => k.Year == world.Year)
+                    : world.GetFaction(id)!.OfficerIds.Count,
                 cities.Sum(c => c.Troops), cities.Sum(c => c.Gold), cities.Sum(c => c.Food));
     }
 

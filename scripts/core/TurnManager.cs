@@ -1215,7 +1215,7 @@ public class TurnManager
 
     private static bool ShouldApplyNaturalDeathChance(WorldState world, OfficerData officer)
     {
-        if (officer.IsDead || officer.BirthYear <= 0)
+        if (officer.IsDead || officer.BirthYear <= 0 || officer.DebutFactionId > 0)
         {
             return false;
         }

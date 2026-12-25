@@ -21,7 +21,11 @@ internal static partial class Program
         Assert(locale.GetLegacyCityName("Luoyang") == "洛陽" && locale.GetLegacyCityName("Custom") == "Custom",
             "Legacy map names fall back to authored English for unknown cities", "Luoyang/Custom");
         var roster = world.Officers;
-        Assert(roster.Count(o => o.HistoricalDeathYear > 0) == 270 &&
+        Assert(json.RootElement.GetProperty("characters").EnumerateArray().All(row =>
+            world.GetOfficer(row.GetProperty("id").GetInt32())?.HistoricalDeathYear ==
+                (row.TryGetProperty("death_year", out var year) ? year.GetInt32() : 0)),
+            "All recorded and missing historical years match the roster", "Story 1");
+        Assert(world.GetOfficer(230) is { HistoricalDeathYear: 226 } shang && shang.IsAliveIn(227) &&
             roster.All(o => o.HistoricalDeathYear == 0 || o.HistoricalDeathYear > o.BirthYear) &&
             roster.All(o => !o.IsDead && o.DeathYear == 0), "Historical years never initialize campaign deaths", "450 officers");
         Assert(world.GetOfficer(1)!.HistoricalDeathYear == 223 && world.GetOfficer(21)!.HistoricalDeathYear == 220 &&
@@ -47,10 +51,21 @@ internal static partial class Program
             OfficerRelationshipRules.HasFamilyRelationship(world.GetOfficer(54), world.GetOfficer(372)),
             "New family links resolve in both directions", "Zhuge Jin and Zhuge Ke, Ling Tong and Ling Cao");
         var assigned = world.Factions.SelectMany(f => f.OfficerIds).ToList();
-        Assert(world.Cities.Count == 47 && world.Cities.Select(c => c.StartingBonus).Distinct().Count() == 47 &&
+        Assert(world.Cities.Count == 48 && world.Cities.Select(c => c.StartingBonus).Distinct().Count() == 48 &&
             world.Cities.All(c => c.StartingBonus is { } b && b.Farm + b.Commercial + b.Defense == 12 &&
                 c.Farm == 60 + b.Farm && c.Commercial == 60 + b.Commercial && c.Defense == 55 + b.Defense),
             "Every city receives its distinct starting bonus once", $"cities={world.Cities.Count}");
+        var north = world.GetCity(41)!;
+        var south = world.GetCity(48)!;
+        Assert(north.NameZhHant == "北夷城" && south.NameZhHant == "南夷城" &&
+            north.MapY < south.MapY && north.OwnerFactionId == 0 && south.OwnerFactionId == 0 &&
+            north.OfficerIds.Count == 0 && south.OfficerIds.Count == 0 &&
+            north.ResourceDeposits.Single().Type == StrategicResourceType.Wood &&
+            north.Commercial > south.Commercial && south.Farm > north.Farm && south.Food > north.Food &&
+            north.ConnectedCityIds.Order().SequenceEqual(new[] { 47, 48 }) &&
+            south.ConnectedCityIds.SequenceEqual(new[] { 41 }) && world.GetCity(47)!.ConnectedCityIds.Contains(41) &&
+            north.RoadTerrains[47] == RoadTerrain.Sea && south.RoadTerrains[41] == RoadTerrain.Plain,
+            "Two neutral island cities with distinct economies", "Shanyue to Northern Yizhou to Southern Yizhou");
         var rebels = world.Cities.Where(c => c.OwnerFactionId == 4).ToList();
         Assert(rebels.Select(c => c.Id).Order().SequenceEqual(new[] { 5, 15, 16 }) &&
             rebels.Sum(c => c.Troops) == 3500 && rebels.Sum(c => c.Gold) == 1500 &&

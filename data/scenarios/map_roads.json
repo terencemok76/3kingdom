@@ -356,9 +356,14 @@
 			"terrain": "River"
 		},
 		{
-			"node1": "臺灣",
+			"node1": "北夷城",
 			"node2": "山越",
 			"terrain": "Sea"
+		},
+		{
+			"node1": "北夷城",
+			"node2": "南夷城",
+			"terrain": "Plain"
 		}
 	]
 }
