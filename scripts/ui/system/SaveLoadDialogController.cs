@@ -234,6 +234,7 @@ internal sealed class SaveLoadDialogController : FloatingOverlayController
 
         var slotNumber = _selectedSlotIndex + 1;
         var summary = _context.WorldRepository.LoadSaveSlotSummary(_context.BuildSaveSlotPath(slotNumber), slotNumber);
+        if (_loadButton != null) _loadButton.Disabled = !summary.CanLoad;
         _descriptionLineEdit.Text = summary.Exists ? summary.Description : string.Empty;
         _summaryLabel.Text = _context.BuildSaveSlotSummaryText(summary);
     }

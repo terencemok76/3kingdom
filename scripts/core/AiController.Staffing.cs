@@ -10,7 +10,7 @@ public partial class AiController
     // An administrator doing local work still holds the city. A traveling officer at a relay does not.
     private static bool IsResident(WorldState world, FactionData faction, CityData city, OfficerData officer) =>
         officer.CityId == city.Id && faction.OfficerIds.Contains(officer.Id) && officer.CaptiveFactionId <= 0 &&
-        (officer.DeathYear <= 0 || world.Year <= officer.DeathYear) &&
+        officer.IsAliveIn(world.Year) &&
         !OfficerAvailabilityRules.IsTravelingWithLogistics(world, officer.Id) &&
         !BattleCampaignService.IsOfficerCommitted(world, officer.Id) &&
         !world.PendingCommands.Any(c => c.ActorFactionId == faction.Id &&

@@ -455,7 +455,7 @@ internal sealed class AdvisorDialogController : FloatingOverlayController
     private static bool IsAvailableAdvisor(OfficerData? officer, WorldState world) =>
         officer != null &&
         officer.CaptiveFactionId <= 0 &&
-        (officer.DeathYear <= 0 || world.Year <= officer.DeathYear);
+        officer.IsAliveIn(world.Year);
 
     private bool HasActiveContextualAdvice => !string.IsNullOrWhiteSpace(_activeContextualAdvice);
 

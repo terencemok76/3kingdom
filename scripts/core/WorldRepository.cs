@@ -42,7 +42,7 @@ public class WorldRepository
         _localization = localization;
     }
 
-    public WorldState? LoadScenario(string path)
+    public WorldState? LoadScenario(string path, CampaignMode mode = CampaignMode.NonHistorical)
     {
         if (!FileAccess.FileExists(path))
         {
@@ -58,6 +58,7 @@ public class WorldRepository
             return null;
         }
 
+        world.Mode = mode;
         LoadOfficerData(world, path);
         if (FileAccess.FileExists(MapLocationsPath))
             ApplyMapLocations(world, FileAccess.GetFileAsString(MapLocationsPath),
@@ -68,10 +69,12 @@ public class WorldRepository
     }
 
     // Plain .NET simulations share the game's parsers and initialization without native Godot file APIs.
-    internal static WorldState LoadScenarioFiles(string scenario, string officers, string locations, string roads, LocalizationService locale)
+    internal static WorldState LoadScenarioFiles(string scenario, string officers, string locations, string roads, LocalizationService locale,
+        CampaignMode mode = CampaignMode.NonHistorical)
     {
         var world = JsonSerializer.Deserialize<WorldState>(File.ReadAllText(scenario), JsonOptions)
             ?? throw new System.IO.InvalidDataException(scenario);
+        world.Mode = mode;
         ApplyOfficerData(world, File.ReadAllText(officers), officers, Fail);
         ApplyMapLocations(world, File.ReadAllText(locations), File.ReadAllText(roads), Fail, locale);
         EnsureCityResourceDeposits(world);
@@ -96,6 +99,7 @@ public class WorldRepository
 
         var document = new SaveGameData
         {
+            FormatVersion = SaveGameData.CurrentVersion,
             SlotIndex = slotIndex,
             Description = description.Trim(),
             SavedAtUtc = DateTime.UtcNow.ToString("O"),
@@ -113,36 +117,47 @@ public class WorldRepository
         return LoadSaveDocument(path)?.World;
     }
 
-    public SaveGameData? LoadSaveDocument(string path)
+    public SaveGameData? LoadSaveDocument(string path) => LoadSaveDocument(path, out _);
+
+    public SaveGameData? LoadSaveDocument(string path, out bool incompatible)
     {
+        incompatible = false;
         var resolvedPath = ResolveWritablePath(path);
         if (string.IsNullOrWhiteSpace(resolvedPath) || !File.Exists(resolvedPath))
         {
             return null;
         }
 
-        var json = File.ReadAllText(resolvedPath);
-        var document = JsonSerializer.Deserialize<SaveGameData>(json, JsonOptions);
-        if (document?.World != null)
+        incompatible = true;
+        SaveGameData? document;
+        try
         {
-            NormalizeLoadedWorld(document.World);
-            if (_refreshOfficerReferenceDataOnLoad)
-            {
-                RefreshOfficerRelationshipData(document.World);
-                // Add terrain to older saves without rebuilding their custom connections.
-                if (document.World.Cities.All(c => c.RoadTerrains.Count == 0) && FileAccess.FileExists(MapRoadsPath))
-                    BuildDefinedConnections(document.World.Cities, FileAccess.GetFileAsString(MapRoadsPath),
-                        message => GD.PushWarning(message), terrainOnly: true);
-            }
-            return document;
+            using var json = JsonDocument.Parse(File.ReadAllBytes(resolvedPath));
+            var root = json.RootElement;
+            if (root.ValueKind != JsonValueKind.Object ||
+                !root.TryGetProperty(nameof(SaveGameData.FormatVersion), out var version) ||
+                version.ValueKind != JsonValueKind.Number || !version.TryGetInt32(out var number) ||
+                number != SaveGameData.CurrentVersion ||
+                !root.TryGetProperty(nameof(SaveGameData.World), out var world) || world.ValueKind != JsonValueKind.Object ||
+                !world.TryGetProperty(nameof(WorldState.Mode), out var mode) || mode.ValueKind != JsonValueKind.String ||
+                mode.GetString() is not (nameof(CampaignMode.Historical) or nameof(CampaignMode.NonHistorical)))
+                return null;
+            document = root.Deserialize<SaveGameData>(JsonOptions);
         }
-
-        return null;
+        catch (JsonException) { return null; }
+        if (document?.World == null || !Enum.IsDefined(document.World.Mode)) return null;
+        NormalizeLoadedWorld(document.World);
+        if (_refreshOfficerReferenceDataOnLoad) RefreshOfficerRelationshipData(document.World);
+        incompatible = false;
+        return document;
     }
 
     public SaveSlotSummary LoadSaveSlotSummary(string path, int slotIndex)
     {
-        return BuildSaveSlotSummary(LoadSaveDocument(path), slotIndex, _localization);
+        var document = LoadSaveDocument(path, out var incompatible);
+        return incompatible
+            ? new SaveSlotSummary { SlotIndex = slotIndex, Exists = true, Incompatible = true }
+            : BuildSaveSlotSummary(document, slotIndex, _localization);
     }
 
     public static SaveSlotSummary BuildSaveSlotSummary(SaveGameData? document, int slotIndex, LocalizationService? localization = null)
@@ -175,6 +190,7 @@ public class WorldRepository
             Description = document.Description,
             SavedAtUtc = document.SavedAtUtc,
             StoryNameEn = document.World.StoryNameEn,
+            Mode = document.World.Mode,
             StoryNameZhHant = document.World.StoryNameZhHant,
             Year = document.World.Year,
             Month = document.World.Month,
@@ -424,9 +440,14 @@ public class WorldRepository
 
         EnsureCityResourceDeposits(world);
 
+        foreach (var faction in world.Factions)
+            faction.OfficerIds ??= new List<int>();
+
         foreach (var officer in world.Officers)
         {
             OfficerAppointmentRules.NormalizeOfficer(officer);
+            if (officer.IsDead)
+                OfficerAvailabilityRules.ClearInactiveOfficerState(world, officer);
             // Older campaign settlements could leave a captured governor or
             // chancellor holding office. A captive cannot serve an appointment.
             if (officer.CaptiveFactionId > 0)
@@ -435,7 +456,6 @@ public class WorldRepository
 
         foreach (var faction in world.Factions)
         {
-            faction.OfficerIds ??= new List<int>();
             if (world.GetOfficer(faction.ChancellorOfficerId)?.CaptiveFactionId > 0)
                 faction.ChancellorOfficerId = 0;
             if (world.GetOfficer(faction.ChiefStrategistOfficerId)?.CaptiveFactionId > 0)
@@ -530,16 +550,38 @@ public class WorldRepository
             return;
         }
 
-        var relationshipTypesByOfficerId = document.Characters
+        RefreshOfficerReferences(world, document.Characters);
+    }
+
+    internal static void RefreshOfficerReferences(WorldState world, IEnumerable<OfficerData> references)
+    {
+        var byId = references
             .GroupBy(officer => officer.Id)
-            .ToDictionary(group => group.Key, group => group.Last().RelationshipType);
+            .ToDictionary(group => group.Key, group => group.Last());
         foreach (var officer in world.Officers)
         {
-            if (relationshipTypesByOfficerId.TryGetValue(officer.Id, out var relationshipTypes))
+            if (officer.IsCustomRuler || !byId.TryGetValue(officer.Id, out var reference)) continue;
+            // Story 1 used two IDs for Lady Bian. Keep #173's campaign progress
+            // and references intact when replacing the duplicate with Lady Wu.
+            if (world.StoryId == "yellow_turban_rebellion" && officer.Id == 173 &&
+                officer.NameZhHant == "卞氏" && reference.NameZhHant == "吳夫人")
             {
-                officer.RelationshipType = new Dictionary<string, string>(relationshipTypes);
+                officer.NameZhHant = reference.NameZhHant;
+                if (officer.Name == "Bianshi") officer.Name = reference.Name;
+                if (officer.BirthYear == 161) officer.BirthYear = reference.BirthYear;
             }
+            officer.HistoricalDeathYear = reference.HistoricalDeathYear;
+            officer.RelationshipType = new Dictionary<string, string>(reference.RelationshipType);
+            // Only repair known Story 1 mislabels, preserving custom names and campaign attributes.
+            if (world.StoryId != "yellow_turban_rebellion" || officer.NameZhHant != reference.NameZhHant) continue;
+            if ((officer.Id, officer.Name) is (138, "Yan Wen") or (209 or 210, "Yan Gang"))
+                officer.Name = reference.Name;
+            if (officer.Sex == "Male" && officer.Id is 125 or 126 or 145 or 149 or 150 or 173 or 174)
+                officer.Sex = reference.Sex;
         }
+        foreach (var renamed in world.Officers.Where(o => o.IsRenamedRuler))
+            if (byId.TryGetValue(renamed.Id, out var original))
+                OfficerRelationshipRules.RebindName(world, original, renamed.NameZhHant);
     }
 
     private static string ResolveOfficerDataPath(WorldState world, string scenarioPath)
@@ -737,7 +779,7 @@ public class WorldRepository
             return false;
         }
 
-        if (officer.DeathYear > 0 && world.Year > officer.DeathYear)
+        if (!officer.IsAliveIn(world.Year))
         {
             return false;
         }
@@ -754,6 +796,8 @@ public class WorldRepository
     {
         foreach (var faction in world.Factions)
         {
+            if (world.GetOfficer(faction.RulerOfficerId) is { } ruler && !ruler.IsAliveIn(world.Year))
+                faction.RulerOfficerId = 0;
             if (faction.RulerOfficerId <= 0)
             {
                 var fallbackRuler = FindFactionRulerOfficer(world, faction);
@@ -802,7 +846,7 @@ public class WorldRepository
         foreach (var officerId in faction.OfficerIds)
         {
             var officer = world.GetOfficer(officerId);
-            if (officer != null && OfficerAppointmentRules.HasAppointment(officer, OfficerAppointmentRules.Lord))
+            if (officer != null && officer.IsAliveIn(world.Year) && OfficerAppointmentRules.HasAppointment(officer, OfficerAppointmentRules.Lord))
             {
                 return officer;
             }
@@ -811,7 +855,7 @@ public class WorldRepository
         foreach (var officerId in faction.OfficerIds)
         {
             var officer = world.GetOfficer(officerId);
-            if (officer != null && IsLegacyRulerRole(officer.Role))
+            if (officer != null && officer.IsAliveIn(world.Year) && IsLegacyRulerRole(officer.Role))
             {
                 return officer;
             }

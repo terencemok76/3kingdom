@@ -617,7 +617,7 @@ public class TurnManager
 
         foreach (var officer in World.Officers.ToList())
         {
-            if (officer.CaptiveFactionId <= 0)
+            if (officer.CaptiveFactionId <= 0 || !officer.IsAliveIn(World.Year))
             {
                 continue;
             }
@@ -1215,7 +1215,7 @@ public class TurnManager
 
     private static bool ShouldApplyNaturalDeathChance(WorldState world, OfficerData officer)
     {
-        if (officer.DeathYear > 0 || officer.BirthYear <= 0)
+        if (officer.IsDead || officer.BirthYear <= 0)
         {
             return false;
         }
@@ -1292,10 +1292,7 @@ public class TurnManager
             AiPlayerCampaignSupportRules.CancelDeferredAttack(world, attack);
         world.PendingCommands.RemoveAll(command => command.OfficerIds.Contains(officer.Id));
 
-        officer.CityId = 0;
-        officer.FreeOfficerStayMonths = 0;
-        officer.DeathYear = world.Year;
-        officer.Appointments.Clear();
+        OfficerAvailabilityRules.RecordDeath(world, officer);
 
         foreach (var otherFaction in world.Factions)
         {
@@ -1361,6 +1358,7 @@ public class TurnManager
     private static void ApplyFactionSuccessor(WorldState world, FactionData faction, OfficerData successor)
     {
         faction.RulerOfficerId = successor.Id;
+        OfficerSuccessionAndPrefectRules.UpdateFactionName(faction, successor);
         if (faction.ChancellorOfficerId == successor.Id)
         {
             faction.ChancellorOfficerId = 0;
@@ -1465,6 +1463,6 @@ public class TurnManager
             return false;
         }
 
-        return officer.DeathYear <= 0 || world.Year <= officer.DeathYear;
+        return officer.IsAliveIn(world.Year);
     }
 }

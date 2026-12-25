@@ -107,17 +107,45 @@ text = "Select Story"
 theme_override_font_sizes/font_size = 20
 
 [node name="StoryList" type="ItemList" parent="Root/CenterContainer/MenuPanel/MenuRoot/StoryPanel"]
-custom_minimum_size = Vector2(0, 180)
+custom_minimum_size = Vector2(0, 100)
 layout_mode = 2
 size_flags_horizontal = 3
 
 [node name="StorySummaryLabel" type="RichTextLabel" parent="Root/CenterContainer/MenuPanel/MenuRoot/StoryPanel"]
-custom_minimum_size = Vector2(0, 170)
+custom_minimum_size = Vector2(0, 82)
 layout_mode = 2
 size_flags_horizontal = 3
 bbcode_enabled = false
 fit_content = true
 scroll_active = true
+
+[node name="ModeRow" type="HBoxContainer" parent="Root/CenterContainer/MenuPanel/MenuRoot/StoryPanel"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="ModeLabel" type="Label" parent="Root/CenterContainer/MenuPanel/MenuRoot/StoryPanel/ModeRow"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.85, 0.48, 1)
+theme_override_font_sizes/font_size = 20
+
+[node name="HistoricalMode" type="CheckBox" parent="Root/CenterContainer/MenuPanel/MenuRoot/StoryPanel/ModeRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(0, 42)
+theme_override_font_sizes/font_size = 19
+
+[node name="NonHistoricalMode" type="CheckBox" parent="Root/CenterContainer/MenuPanel/MenuRoot/StoryPanel/ModeRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(0, 42)
+theme_override_font_sizes/font_size = 19
+
+[node name="ModeHint" type="Label" parent="Root/CenterContainer/MenuPanel/MenuRoot/StoryPanel"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 65)
+theme_override_colors/font_color = Color(0.88, 0.84, 0.75, 1)
+theme_override_font_sizes/font_size = 17
+autowrap_mode = 3
 
 [node name="StoryButtonRow" type="HBoxContainer" parent="Root/CenterContainer/MenuPanel/MenuRoot/StoryPanel"]
 layout_mode = 2
@@ -221,6 +249,12 @@ layout_mode = 2
 size_flags_horizontal = 3
 focus_mode = 0
 text = "Back"
+
+[node name="CustomRulerButton" type="Button" parent="Root/CenterContainer/MenuPanel/MenuRoot/LordPanel/LordButtonRow"]
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Custom Ruler"
 
 [node name="LordConfirmButton" type="Button" parent="Root/CenterContainer/MenuPanel/MenuRoot/LordPanel/LordButtonRow"]
 custom_minimum_size = Vector2(0, 40)

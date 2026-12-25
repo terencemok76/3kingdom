@@ -33,7 +33,7 @@ public static class AiCampaignSupportPlanner
 
         var envoy = world.Cities.Where(city => city.OwnerFactionId == factionId).SelectMany(city => city.OfficerIds)
             .Distinct().Select(world.GetOfficer).Where(officer => officer != null &&
-                officer.CaptiveFactionId <= 0 && (officer.DeathYear <= 0 || world.Year <= officer.DeathYear) &&
+                officer.CaptiveFactionId <= 0 && officer.IsAliveIn(world.Year) &&
                 !BattleCampaignService.IsOfficerCommitted(world, officer.Id) &&
                 !OfficerAvailabilityRules.IsTravelingWithLogistics(world, officer.Id) &&
                 !(officer.LastAssignedYear == world.Year && officer.LastAssignedMonth == world.Month) &&
@@ -69,7 +69,7 @@ public static class AiCampaignSupportPlanner
                     (item.IsPlayer || BattleCampaignService.GetAiAidFoodSurplus(item.City) > 0) &&
                     item.City.OfficerIds.Any(id => world.GetOfficer(id) is { } officer &&
                         officer.CityId == item.City.Id && world.GetFaction(item.City.OwnerFactionId)!.OfficerIds.Contains(id) &&
-                        officer.CaptiveFactionId <= 0 && (officer.DeathYear <= 0 || world.Year <= officer.DeathYear) &&
+                        officer.CaptiveFactionId <= 0 && officer.IsAliveIn(world.Year) &&
                         !BattleCampaignService.IsOfficerCommitted(world, id) &&
                         !OfficerAvailabilityRules.IsTravelingWithLogistics(world, id) &&
                         !(officer.LastAssignedYear == world.Year && officer.LastAssignedMonth == world.Month) &&

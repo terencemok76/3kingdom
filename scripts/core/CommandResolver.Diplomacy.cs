@@ -768,7 +768,7 @@ public partial class CommandResolver
         foreach (var officerId in officerIds)
         {
             var surrenderedOfficer = world.GetOfficer(officerId);
-            if (surrenderedOfficer == null || surrenderedOfficer.CaptiveFactionId > 0)
+            if (surrenderedOfficer == null || surrenderedOfficer.CaptiveFactionId > 0 || !surrenderedOfficer.IsAliveIn(world.Year))
             {
                 continue;
             }

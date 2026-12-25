@@ -301,7 +301,7 @@ internal static class CampaignSettlementService
             targetCity.Capture(campaign.AttackerFactionId, world.Year, world.Month);
             foreach (var officerId in targetCity.OfficerIds.ToList())
             {
-                if (world.GetOfficer(officerId) is { } officer)
+                if (world.GetOfficer(officerId) is { } officer && officer.IsAliveIn(world.Year))
                 {
                     officer.HomeCityId = targetCity.Id;
                     RemoveCapturedOfficerFromFaction(world, officer, deferredRulerSuccessions);
@@ -728,7 +728,7 @@ internal static class CampaignSettlementService
     private static void PlaceReinforcementOfficer(WorldState world, ActiveBattleCampaignData campaign, CampaignBattleTeamData team, int fallbackCityId, bool attackerWonCity)
     {
         if (world.GetOfficer(team.OfficerId) is { } officer && officer.CaptiveFactionId <= 0 &&
-            (officer.DeathYear <= 0 || world.Year <= officer.DeathYear))
+            officer.IsAliveIn(world.Year))
         {
             var owner = world.Factions.FirstOrDefault(faction => faction.OfficerIds.Contains(officer.Id) || faction.RulerOfficerId == officer.Id);
             if (owner == null) return;

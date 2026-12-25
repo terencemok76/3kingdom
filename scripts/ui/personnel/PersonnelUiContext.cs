@@ -72,8 +72,8 @@ internal sealed class PersonnelUiContext : IFloatingOverlayContext
         var world = TurnManager?.World;
         if (city == null || world == null) return null;
         var chancellor = world.GetOfficer(world.GetFaction(city.OwnerFactionId)?.ChancellorOfficerId ?? 0);
-        if (chancellor != null && chancellor.CaptiveFactionId <= 0 && (chancellor.DeathYear <= 0 || world.Year <= chancellor.DeathYear)) return chancellor;
-        return city.OfficerIds.Select(world.GetOfficer).Where(officer => officer != null && officer.CaptiveFactionId <= 0 && (officer.DeathYear <= 0 || world.Year <= officer.DeathYear)).Cast<OfficerData>().OrderByDescending(officer => officer.Politics).ThenByDescending(officer => officer.Intelligence).FirstOrDefault();
+        if (chancellor != null && chancellor.CaptiveFactionId <= 0 && chancellor.IsAliveIn(world.Year)) return chancellor;
+        return city.OfficerIds.Select(world.GetOfficer).Where(officer => officer != null && officer.CaptiveFactionId <= 0 && officer.IsAliveIn(world.Year)).Cast<OfficerData>().OrderByDescending(officer => officer.Politics).ThenByDescending(officer => officer.Intelligence).FirstOrDefault();
     }
 
     public void RefreshSelectedCity() => _owner.PersonnelRefreshSelectedCity();

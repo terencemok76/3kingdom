@@ -1,4 +1,33 @@
 {
+  "mode.label": { "zhHant": "遊戲模式", "en": "Game mode" },
+  "mode.historical": { "zhHant": "史實", "en": "Historical" },
+  "mode.non_historical": { "zhHant": "架空", "en": "Non-Historical" },
+  "mode.historical_hint": {
+    "zhHant": "武將滿 14 歲時優先在劇本指定城池以在野身分登場。AI 君主可於史實卒年前兩年起考慮讓位，卒年不決定生死。",
+    "en": "At 14, free officers favor their scenario city. AI rulers may consider abdication up to two years before their historical death year. It never determines survival."
+  },
+  "mode.non_historical_hint": {
+    "zhHant": "武將滿 14 歲後，依親屬所在地和隨機機會在各地登場，不優先選擇劇本指定城市。",
+    "en": "From age 14, free officers appear through family connections and chance, without a preference for their original city."
+  },
+  "mode.incompatible": { "zhHant": "存檔格式不相容", "en": "Incompatible save format" },
+  "custom.title": { "zhHant": "自訂君主", "en": "Custom Ruler" },
+  "custom.identity": { "zhHant": "君主姓名與年齡", "en": "Ruler identity" },
+  "custom.male": { "zhHant": "男", "en": "Male" },
+  "custom.female": { "zhHant": "女", "en": "Female" },
+  "custom.name_hint": { "zhHant": "請輸入姓名，最多 16 字，勿使用方括號或大括號。", "en": "Enter a name of up to 16 characters without brackets or braces." },
+  "custom.duplicate": { "zhHant": "已有同名武將，請更換姓名。", "en": "An officer already has this name. Choose another." },
+  "custom.age_error": { "zhHant": "年齡須為 16 至 60 歲。", "en": "Choose an age from 16 to 60." },
+  "custom.stats": { "zhHant": "能力分配　{0} / {1}　　每項 20–95", "en": "Attributes    {0} / {1}    ·    20–95 each" },
+  "custom.limit": { "zhHant": "能力總值超過 420，請調低其他能力。", "en": "The total exceeds 420. Lower another attribute." },
+  "custom.start": { "zhHant": "選擇起兵方式與地點", "en": "Starting position" },
+  "custom.found": { "zhHant": "自立新勢力", "en": "Found a faction" },
+  "custom.take": { "zhHant": "接掌現有勢力", "en": "Take over a faction" },
+  "custom.legend": { "zhHant": "★ 起兵城　　點選金色空城，或從左側清單選擇", "en": "★ Starting city      Select a gold city or use the list" },
+  "custom.found_hint": { "zhHant": "獨自起兵，接收當地守軍與物資。", "en": "Start alone with the city's garrison and supplies." },
+  "custom.take_hint": { "zhHant": "原君主{0}轉為部下，保留全部城池與人馬。", "en": "{0} joins your officers. Keep all cities and troops." },
+  "custom.resources": { "zhHant": "主城 {0}　城池 {1}　武將 {2}\n兵力 {3:N0}　金錢 {4:N0}　兵糧 {5:N0}", "en": "Capital {0}   Cities {1}   Officers {2}\nTroops {3:N0}   Gold {4:N0}   Food {5:N0}" },
+  "custom.invalid_target": { "zhHant": "請選擇可用的空城或勢力。", "en": "Choose an available city or faction." },
   "ui.main_menu": {
     "zhHant": "主選單",
     "en": "Main Menu"
@@ -46,8 +75,8 @@
     "en": "Choose a game mode, browse officers or adjust settings."
   },
   "ui.select_story_hint": {
-    "zhHant": "先選擇劇本，再進入君主選擇。",
-    "en": "Select a story first, then continue to lord selection."
+    "zhHant": "選擇劇本與遊戲模式，開局後無法變更模式。",
+    "en": "Choose a story and mode. The mode is fixed once the campaign starts."
   },
   "ui.select_lord_hint": {
     "zhHant": "選擇要扮演的君主勢力。",

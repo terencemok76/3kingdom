@@ -598,7 +598,7 @@ internal sealed class InternalAffairsDialogController : FloatingOverlayControlle
     {
         return officer != null &&
                officer.CaptiveFactionId <= 0 &&
-               (officer.DeathYear <= 0 || world.Year <= officer.DeathYear);
+               officer.IsAliveIn(world.Year);
     }
 
     private string BuildInternalAffairsAdvice(

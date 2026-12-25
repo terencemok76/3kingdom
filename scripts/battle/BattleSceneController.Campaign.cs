@@ -14,6 +14,7 @@ public partial class BattleSceneController
     private const string GameplayScenePath = "res://scenes/main/Main.tscn";
     private const string CampaignReturnLoadingOverlayName = "CampaignReturnLoadingOverlay";
     private ActiveBattleCampaignData? _activeCampaign;
+    private CampaignBattleSide? _playerSupportSide;
     private bool _campaignResultHandled;
     private bool _campaignReturnQueued;
     private bool _campaignMonthLimitReached;
@@ -248,6 +249,11 @@ public partial class BattleSceneController
     {
         if (_activeCampaign == null) return;
         var playerFactionId = CampaignRuntimeContext.World?.Factions.FirstOrDefault(faction => faction.IsPlayer)?.Id ?? -1;
+        _playerSupportSide = playerFactionId > 0 && _activeCampaign.IsPlayerInvolved &&
+            _activeCampaign.AttackerFactionId != playerFactionId && _activeCampaign.DefenderFactionId != playerFactionId
+            ? _activeCampaign.Invitations.FirstOrDefault(i => i.InvitedFactionId == playerFactionId &&
+                i.Status == BattleInvitationStatus.Accepted)?.Side
+            : null;
         _aiControlledSides = BattleAiControlledSides.None;
         if (_activeCampaign.AttackerFactionId != playerFactionId)
         {

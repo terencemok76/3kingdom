@@ -299,7 +299,7 @@ public partial class BattleSceneController
             return;
         var officer = faction.OfficerIds.Select(world.GetOfficer).FirstOrDefault(o => o != null &&
             o.CityId != city.Id && o.CaptiveFactionId <= 0 && o.Appointments.Count == 0 &&
-            (o.DeathYear <= 0 || world.Year <= o.DeathYear) &&
+            o.IsAliveIn(world.Year) &&
             world.GetCity(o.CityId)?.OwnerFactionId == faction.Id &&
             !BattleCampaignService.IsOfficerCommitted(world, o.Id) &&
             !OfficerAvailabilityRules.IsTravelingWithLogistics(world, o.Id) &&

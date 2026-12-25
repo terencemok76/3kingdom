@@ -11,6 +11,8 @@ namespace ThreeKingdom.UI;
 internal sealed partial class LordPreviewMap : Control
 {
     public event Action<int>? FactionSelected;
+    public event Action<int>? VacantCitySelected;
+    public bool ChoosingVacantCity { get; set; }
     private static readonly Color Gold = new("ffda76");
     private static readonly Color Ink = new("17191e");
     private readonly Dictionary<int, Vector2> _points = new();
@@ -58,11 +60,13 @@ internal sealed partial class LordPreviewMap : Control
     public override void _GuiInput(InputEvent input)
     {
         if (input is InputEventMouseMotion motion)
-            MouseDefaultCursorShape = Hit(motion.Position)?.OwnerFactionId > 0 ? CursorShape.PointingHand : CursorShape.Arrow;
+            MouseDefaultCursorShape = Hit(motion.Position) is { } hit && (hit.OwnerFactionId == 0) == ChoosingVacantCity
+                ? CursorShape.PointingHand : CursorShape.Arrow;
         if (input is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } click &&
-            Hit(click.Position) is { OwnerFactionId: > 0 } city)
+            Hit(click.Position) is { } city && (city.OwnerFactionId == 0) == ChoosingVacantCity)
         {
-            FactionSelected?.Invoke(city.OwnerFactionId);
+            if (ChoosingVacantCity) VacantCitySelected?.Invoke(city.Id);
+            else FactionSelected?.Invoke(city.OwnerFactionId);
             AcceptEvent();
         }
     }
@@ -84,20 +88,21 @@ internal sealed partial class LordPreviewMap : Control
         foreach (int id in c.ConnectedCityIds)
         {
             if (!roads.Add((Math.Min(c.Id, id), Math.Max(c.Id, id))) || _world.GetCity(id) is not { } to) continue;
-            bool active = c.OwnerFactionId == _selected || to.OwnerFactionId == _selected;
+            bool active = Selected(c) || Selected(to);
             var line = RouteRenderer.GetRoutePoints(c.Id, id, new(c.MapX, c.MapY), new(to.MapX, to.MapY));
             var points = Array.ConvertAll(line, Project);
             DrawPolyline(points, new Color("241909cc"), active ? 6 : 3, true);
             DrawPolyline(points, active ? Gold : new Color("efdeae99"), active ? 3 : 1.5f, true);
         }
-        foreach (var c in _world.Cities.OrderBy(c => c.OwnerFactionId == _selected))
+        bool Selected(CityData city) => ChoosingVacantCity ? city.Id == _main : city.OwnerFactionId == _selected;
+        foreach (var c in _world.Cities.OrderBy(Selected))
         {
             var p = _points[c.Id];
-            bool selected = c.OwnerFactionId == _selected;
+            bool selected = Selected(c);
             float radius = selected ? 11 : c.OwnerFactionId > 0 ? 8 : 5;
             if (selected) DrawCircle(p, 18, Ink);
             DrawCircle(p, radius + (selected ? 5 : 2), selected ? Gold : Ink);
-            DrawCircle(p, radius, MapController.GetFactionColor(_world, c.OwnerFactionId));
+            DrawCircle(p, radius, ChoosingVacantCity && c.OwnerFactionId == 0 ? Gold : MapController.GetFactionColor(_world, c.OwnerFactionId));
             if (c.Id == _main)
             {
                 DrawCircle(p, 10, Ink);
@@ -107,10 +112,10 @@ internal sealed partial class LordPreviewMap : Control
         }
 
         var font = GetThemeDefaultFont();
-        foreach (var c in _world.Cities.Where(c => c.OwnerFactionId > 0)
-                     .OrderByDescending(c => c.Id == _main).ThenByDescending(c => c.OwnerFactionId == _selected))
+        foreach (var c in _world.Cities.Where(c => (c.OwnerFactionId == 0) == ChoosingVacantCity)
+                     .OrderByDescending(c => c.Id == _main).ThenByDescending(Selected))
         {
-            bool selected = c.OwnerFactionId == _selected;
+            bool selected = Selected(c);
             int size = selected ? 19 : 16;
             var name = _text.GetCityName(c);
             var box = font.GetStringSize(name, fontSize: size) + new Vector2(12, 4);
@@ -120,7 +125,7 @@ internal sealed partial class LordPreviewMap : Control
                 var rect = new Rect2(center + offset - box / 2, box);
                 if (!bounds.Encloses(rect) || rect.Position.Y < bounds.Position.Y + 40 ||
                     _labels.Values.Any(r => r.Grow(3).Intersects(rect)) ||
-                    _world.Cities.Any(other => rect.Grow(other.OwnerFactionId == _selected ? 19 :
+                    _world.Cities.Any(other => rect.Grow(Selected(other) ? 19 :
                         other.OwnerFactionId > 0 ? 12 : 9).HasPoint(_points[other.Id]))) continue;
                 _labels[c.Id] = rect;
                 if (selected)
@@ -135,7 +140,7 @@ internal sealed partial class LordPreviewMap : Control
             }
         }
         DrawRect(new Rect2(bounds.Position, new Vector2(bounds.Size.X, 38)), new Color("11141bea"));
-        DrawString(font, bounds.Position + new Vector2(0, 26), _text.T("ui.preview_legend"), HorizontalAlignment.Center, bounds.Size.X, 17, Gold);
+        DrawString(font, bounds.Position + new Vector2(0, 26), _text.T(ChoosingVacantCity ? "custom.legend" : "ui.preview_legend"), HorizontalAlignment.Center, bounds.Size.X, 17, Gold);
     }
 
     private static IEnumerable<Vector2> LabelOffsets(Vector2 box, bool selected)

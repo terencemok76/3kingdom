@@ -117,7 +117,7 @@ public partial class HudController
                     else if (effectKey == "log.foreign_spy_death")
                     {
                         var victim = oldOfficerIds.Where(id => !targetCityBefore.OfficerIds.Contains(id)).Select(_turnManager.World.GetOfficer)
-                            .FirstOrDefault(officer => officer != null && officer.CityId == 0 && officer.DeathYear == _turnManager.World.Year);
+                            .FirstOrDefault(officer => officer != null && officer.IsDead && officer.DeathYear == _turnManager.World.Year);
                         AddLog(_localization.Format(effectKey, cityName, victim != null ? _localization.GetOfficerName(victim) : _localization.T("ui.unknown")), true);
                     }
                     if (result.SpyExposed)

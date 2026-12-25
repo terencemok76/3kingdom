@@ -6,6 +6,22 @@ namespace ThreeKingdom.Core;
 
 internal static class OfficerRelationshipRules
 {
+    // Relationship keys in the source roster are names. Rebind after a rename
+    // and again after the repository refreshes the source data on load.
+    internal static void RebindName(WorldState world, OfficerData original, string name)
+    {
+        foreach (var officer in world.Officers)
+        {
+            var links = officer.RelationshipType;
+            foreach (var key in links.Keys.Where(key =>
+                key.Equals(original.NameZhHant, StringComparison.OrdinalIgnoreCase) ||
+                key.Equals(original.Name, StringComparison.OrdinalIgnoreCase)).ToArray())
+            {
+                if (links.Remove(key, out var kind)) links[name] = kind;
+            }
+        }
+    }
+
     public static int GetSuccessionRelationshipPriority(OfficerData? first, OfficerData? second)
     {
         return GetRelationshipType(first, second) switch

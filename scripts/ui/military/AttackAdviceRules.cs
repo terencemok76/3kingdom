@@ -19,7 +19,7 @@ internal static class AttackAdviceRules
     }
 
     private static bool IsAvailable(OfficerData? officer, WorldState world) =>
-        officer != null && officer.CaptiveFactionId <= 0 && (officer.DeathYear <= 0 || world.Year <= officer.DeathYear);
+        officer != null && officer.CaptiveFactionId <= 0 && officer.IsAliveIn(world.Year);
 
     public static AttackAdviceKind Evaluate(WorldState world, CityData source, CityData target, int troops, int food)
     {

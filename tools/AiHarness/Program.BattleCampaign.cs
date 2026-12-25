@@ -1627,7 +1627,7 @@ internal static partial class Program
             var officer = world.GetOfficer(102)!;
             source.OfficerIds.Remove(102); world.GetFaction(1)!.OfficerIds.Remove(102); officer.CityId = 0;
             if (condition.StartsWith("captured")) { officer.CaptiveFactionId = 2; officer.JailedCityId = 2; }
-            else officer.DeathYear = world.Year;
+            else OfficerAvailabilityRules.RecordDeath(world, officer);
             BattleCampaignService.CompleteCampaign(world, campaign, CampaignBattleSide.Defender);
             Assert(source.Troops == beforeTroops && !source.OfficerIds.Contains(102) && officer.CityId == 0 &&
                    (!condition.StartsWith("captured") || officer.CaptiveFactionId == 2 && officer.JailedCityId == 2) && order.Status == ReinforcementStatus.Returned,
@@ -2868,7 +2868,7 @@ internal static partial class Program
         var pendingSuccession = world.GetPendingSuccession(1);
         Assert(scheduled.Success, "Attack ruler death scheduling", $"success={scheduled.Success}");
         Assert(resolved.Success, "Attack ruler death resolution", $"success={resolved.Success}");
-        Assert(world.GetOfficer(101)!.DeathYear == world.Year, "Attack ruler death marks player ruler dead", $"deathYear={world.GetOfficer(101)!.DeathYear}");
+        Assert(world.GetOfficer(101)!.DeathYear == world.Year && !world.GetOfficer(101)!.IsAliveIn(world.Year), "Attack ruler death marks player ruler dead", $"deathYear={world.GetOfficer(101)!.DeathYear}");
         Assert(world.GetFaction(1)!.RulerOfficerId == 0, "Attack ruler death clears player ruler id", $"ruler={world.GetFaction(1)!.RulerOfficerId}");
         Assert(pendingSuccession != null, "Attack ruler death creates player succession prompt", $"pending={(pendingSuccession != null ? 1 : 0)}");
         Assert(world.GetOfficer(102)!.CaptiveFactionId == 2 && world.GetOfficer(103)!.CaptiveFactionId == 2 &&

@@ -66,6 +66,7 @@ internal static class CommandOfficerAssignmentRules
     }
 
     internal static bool CanReceiveOrder(WorldState world, OfficerData officer) =>
+        officer.IsAliveIn(world.Year) &&
         !IsOfficerAssignedThisMonth(world, officer) &&
         !BattleCampaignService.IsOfficerCommitted(world, officer.Id) &&
         !HasActiveInternalAffairsSchedule(world, officer.Id);

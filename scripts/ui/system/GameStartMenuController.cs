@@ -83,6 +83,9 @@ public partial class GameStartMenuController : CanvasLayer
     private Button? _storyConfirmButton;
     private Button? _storyBackButton;
     private ItemList? _storyList;
+    private CheckBox _historicalMode = null!, _nonHistoricalMode = null!;
+    private Label _modeLabel = null!, _modeHint = null!;
+    private CampaignMode SelectedMode => _historicalMode.ButtonPressed ? CampaignMode.Historical : CampaignMode.NonHistorical;
     private RichTextLabel? _storySummaryLabel;
     private Label? _storySectionLabel;
     private Label? _lordSectionLabel;
@@ -113,7 +116,7 @@ public partial class GameStartMenuController : CanvasLayer
     private Label? _sfxVolumeValueLabel;
     private Button? _optionDialogCloseButton;
 
-    public event Action<string, int>? StartGameConfirmed;
+    public event Action<string, int, CampaignMode>? StartGameConfirmed;
     public event Action<int>? LoadGameConfirmed;
     public event Action<string>? BattleRequested;
 
@@ -155,6 +158,15 @@ public partial class GameStartMenuController : CanvasLayer
         _battlePrototypeDialogCloseButton = battleMenu.GetNode<Button>("BattlePrototypeDialogCloseButton");
         _storySectionLabel = GetNodeOrNull<Label>("Root/CenterContainer/MenuPanel/MenuRoot/StoryPanel/StoryLabel");
         _storyList = GetNodeOrNull<ItemList>("Root/CenterContainer/MenuPanel/MenuRoot/StoryPanel/StoryList");
+        var modes = GetNode<HBoxContainer>("Root/CenterContainer/MenuPanel/MenuRoot/StoryPanel/ModeRow");
+        _modeLabel = modes.GetNode<Label>("ModeLabel");
+        _modeHint = modes.GetNode<Label>("../ModeHint");
+        _historicalMode = modes.GetNode<CheckBox>("HistoricalMode");
+        _nonHistoricalMode = modes.GetNode<CheckBox>("NonHistoricalMode");
+        _historicalMode.ButtonGroup = _nonHistoricalMode.ButtonGroup = new ButtonGroup();
+        _nonHistoricalMode.ButtonPressed = true;
+        _historicalMode.Pressed += RefreshMode;
+        _nonHistoricalMode.Pressed += RefreshMode;
         _storySummaryLabel = GetNodeOrNull<RichTextLabel>("Root/CenterContainer/MenuPanel/MenuRoot/StoryPanel/StorySummaryLabel");
         _storyBackButton = GetNodeOrNull<Button>("Root/CenterContainer/MenuPanel/MenuRoot/StoryPanel/StoryButtonRow/StoryBackButton");
         _storyConfirmButton = GetNodeOrNull<Button>("Root/CenterContainer/MenuPanel/MenuRoot/StoryPanel/StoryButtonRow/StoryConfirmButton");
@@ -169,6 +181,10 @@ public partial class GameStartMenuController : CanvasLayer
         _previewMap = new LordPreviewMap { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         body.AddChild(_previewMap);
         _previewMap.FactionSelected += SelectFactionFromMap;
+        _previewMap.VacantCitySelected += SelectVacantStart;
+        _customButton = body.GetNode<Button>("../LordButtonRow/CustomRulerButton");
+        _customButton.Pressed += OpenCustomRuler;
+        ApplyButtonTheme(_customButton);
         _lordBackButton = GetNodeOrNull<Button>("Root/CenterContainer/MenuPanel/MenuRoot/LordPanel/LordButtonRow/LordBackButton");
         _lordConfirmButton = GetNodeOrNull<Button>("Root/CenterContainer/MenuPanel/MenuRoot/LordPanel/LordButtonRow/LordConfirmButton");
         _loadSectionLabel = GetNodeOrNull<Label>("Root/CenterContainer/MenuPanel/MenuRoot/LoadPanel/LoadLabel");
@@ -344,7 +360,11 @@ public partial class GameStartMenuController : CanvasLayer
 
         if (_lordBackButton != null)
         {
-            _lordBackButton.Pressed += () => SetVisibleScreen(MenuScreen.Story);
+            _lordBackButton.Pressed += () =>
+            {
+                if (_customForm != null) CloseCustomRuler();
+                else SetVisibleScreen(MenuScreen.Story);
+            };
         }
 
         if (_lordConfirmButton != null)
@@ -603,6 +623,10 @@ public partial class GameStartMenuController : CanvasLayer
             _optionButton.Text = _localization.T("ui.option");
         }
 
+        _modeLabel.Text = _localization.T("mode.label");
+        _historicalMode.Text = _localization.T(CampaignMode.Historical.LabelKey());
+        _nonHistoricalMode.Text = _localization.T(CampaignMode.NonHistorical.LabelKey());
+        RefreshMode();
         if (_storySectionLabel != null)
         {
             _storySectionLabel.Text = _localization.T("ui.select_story");
@@ -625,6 +649,7 @@ public partial class GameStartMenuController : CanvasLayer
 
         if (_lordBackButton != null)
         {
+            _customButton.Text = _localization.T("custom.title");
             _lordBackButton.Text = _localization.T("ui.back");
         }
 
@@ -727,6 +752,12 @@ public partial class GameStartMenuController : CanvasLayer
         {
             PopulateLoadSlotList();
         }
+    }
+
+    private void RefreshMode()
+    {
+        _modeHint.Text = _localization!.T(SelectedMode.LabelKey() + "_hint");
+        RefreshStorySummary();
     }
 
     private void OnStartGamePressed()
@@ -884,7 +915,8 @@ public partial class GameStartMenuController : CanvasLayer
 
         if (_selectedStoryLabel != null)
         {
-            _selectedStoryLabel.Text = _localization.Format("fmt.preview_story", GetStoryDisplayName(world), world.Year, world.Month);
+            var title = GetStoryDisplayName(world) + " · " + _localization.T(world.Mode.LabelKey());
+            _selectedStoryLabel.Text = _localization.Format("fmt.preview_story", title, world.Year, world.Month);
         }
 
         foreach (var faction in world.Factions)
@@ -923,6 +955,11 @@ public partial class GameStartMenuController : CanvasLayer
 
     private void SelectFactionFromMap(int id)
     {
+        if (_customForm != null)
+        {
+            SelectCustomTarget(false, id);
+            return;
+        }
         if (_lordList == null) return;
         for (int i = 0; i < _lordList.ItemCount; i++)
         {
@@ -951,12 +988,17 @@ public partial class GameStartMenuController : CanvasLayer
 
     private void OnLordConfirmPressed()
     {
+        if (_customForm != null)
+        {
+            ConfirmCustomRuler();
+            return;
+        }
         if (string.IsNullOrWhiteSpace(_selectedScenarioPath) || _selectedLordFactionId <= 0)
         {
             return;
         }
 
-        StartGameConfirmed?.Invoke(_selectedScenarioPath, _selectedLordFactionId);
+        StartGameConfirmed?.Invoke(_selectedScenarioPath, _selectedLordFactionId, SelectedMode);
     }
 
     private void PopulateLoadSlotList()
@@ -1007,7 +1049,7 @@ public partial class GameStartMenuController : CanvasLayer
 
         var slotNumber = _selectedLoadSlotIndex + 1;
         var summary = _worldRepository.LoadSaveSlotSummary(BuildSaveSlotPath(slotNumber), slotNumber);
-        if (!summary.Exists)
+        if (!summary.CanLoad)
         {
             return;
         }
@@ -1091,7 +1133,7 @@ public partial class GameStartMenuController : CanvasLayer
         PopulateLoadSummaryGrid(summary);
         if (_loadConfirmButton != null)
         {
-            _loadConfirmButton.Disabled = !summary.Exists;
+            _loadConfirmButton.Disabled = !summary.CanLoad;
         }
     }
 
@@ -1123,7 +1165,11 @@ public partial class GameStartMenuController : CanvasLayer
         }
 
         var rows = new List<(string Left, string Right)>();
-        if (!summary.Exists)
+        if (summary.Incompatible)
+        {
+            rows.Add((_localization.T("mode.incompatible"), string.Empty));
+        }
+        else if (!summary.Exists)
         {
             rows.Add((_localization.T("fmt.save_slot_empty_summary"), string.Empty));
         }
@@ -1161,6 +1207,7 @@ public partial class GameStartMenuController : CanvasLayer
 
     private void SetVisibleScreen(MenuScreen screen)
     {
+        if (_customForm != null) CloseCustomRuler();
         CloseGallery();
         HideOptionDialog();
         HideBattlePrototypeDialog();
@@ -1314,12 +1361,12 @@ public partial class GameStartMenuController : CanvasLayer
             return null;
         }
 
-        if (_scenarioPreviewCache.TryGetValue(path, out var cached))
+        if (_scenarioPreviewCache.TryGetValue(path, out var cached) && cached.Mode == SelectedMode)
         {
             return cached;
         }
 
-        var world = _worldRepository.LoadScenario(path);
+        var world = _worldRepository.LoadScenario(path, SelectedMode);
         if (world != null)
         {
             _scenarioPreviewCache[path] = world;
@@ -1352,6 +1399,8 @@ public partial class GameStartMenuController : CanvasLayer
             return $"Slot {summary.SlotIndex}";
         }
 
+        if (summary.Incompatible)
+            return _localization.Format("fmt.save_slot_prefix", summary.SlotIndex) + " " + _localization.T("mode.incompatible");
         var description = !summary.Exists
             ? _localization.T("ui.empty")
             : (string.IsNullOrWhiteSpace(summary.Description) ? _localization.T("ui.no_description") : summary.Description);
@@ -1371,6 +1420,7 @@ public partial class GameStartMenuController : CanvasLayer
             return string.Empty;
         }
 
+        if (summary.Incompatible) return _localization.T("mode.incompatible");
         if (!summary.Exists)
         {
             return _localization.T("fmt.save_slot_empty_summary");
@@ -1409,7 +1459,7 @@ public partial class GameStartMenuController : CanvasLayer
     private string GetSaveSlotTypeText(SaveSlotSummary summary)
     {
         var key = summary.IsCampaignBattleSave ? "ui.save_type_campaign_battle" : "ui.save_type_gameplay";
-        return _localization?.T(key) ?? (summary.IsCampaignBattleSave ? "Campaign Battle" : "Gameplay");
+        return _localization == null ? key : _localization.T(key) + " · " + _localization.T(summary.Mode.LabelKey());
     }
 
     private string FormatSavedTime(string savedAtUtc)

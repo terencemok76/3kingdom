@@ -151,7 +151,7 @@ internal static partial class Program
         var child = new OfficerData { Id = 2, Name = "Child", CityId = 8, Politics = 20, Loyalty = 30 };
         var capable = new OfficerData { Id = 3, Name = "Capable", CityId = 8, Politics = 90, Intelligence = 90, Loyalty = 90 };
         var captive = new OfficerData { Id = 4, Name = "Captive", CityId = 8, Politics = 100, CaptiveFactionId = 2 };
-        var dead = new OfficerData { Id = 5, Name = "Dead", CityId = 8, Politics = 100, DeathYear = 199 };
+        var dead = new OfficerData { Id = 5, Name = "Dead", CityId = 8, Politics = 100, IsDead = true, DeathYear = 199 };
         successionWorld.Officers.AddRange(new[] { ruler, child, capable, captive, dead });
         var faction = new FactionData { Id = 1, RulerOfficerId = 1, OfficerIds = new() { 2, 3, 4, 5 } };
         successionWorld.Factions.Add(faction);

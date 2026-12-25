@@ -43,7 +43,7 @@ public partial class CommandResolver
         }
 
         var officer = world.GetOfficer(officerId);
-        if (officer == null || officer.CityId != city.Id || !city.OfficerIds.Contains(officerId))
+        if (officer == null || !officer.IsAliveIn(world.Year) || officer.CityId != city.Id || !city.OfficerIds.Contains(officerId))
         {
             return LocalizedResult(false, "cmd.personnel_bonus.officer_required");
         }
@@ -114,7 +114,7 @@ public partial class CommandResolver
         }
 
         var officer = world.GetOfficer(officerId);
-        if (officer == null || officer.CityId != city.Id || !city.OfficerIds.Contains(officerId))
+        if (officer == null || !officer.IsAliveIn(world.Year) || officer.CityId != city.Id || !city.OfficerIds.Contains(officerId))
         {
             return LocalizedResult(false, "cmd.civil_relief.officer_required");
         }
@@ -176,7 +176,7 @@ public partial class CommandResolver
         }
 
         var officer = world.GetOfficer(officerId);
-        if (officer == null || officer.CityId != city.Id || !city.OfficerIds.Contains(officerId))
+        if (officer == null || !officer.IsAliveIn(world.Year) || officer.CityId != city.Id || !city.OfficerIds.Contains(officerId))
         {
             return LocalizedResult(false, "cmd.assign_role.officer_required");
         }
@@ -263,7 +263,7 @@ public partial class CommandResolver
         }
 
         var officer = world.GetOfficer(officerId);
-        if (officer == null || officer.CityId != city.Id || !city.OfficerIds.Contains(officerId))
+        if (officer == null || !officer.IsAliveIn(world.Year) || officer.CityId != city.Id || !city.OfficerIds.Contains(officerId))
         {
             return LocalizedResult(false, "cmd.assign_role.officer_required");
         }
@@ -505,7 +505,7 @@ public partial class CommandResolver
         }
 
         var officer = world.GetOfficer(officerId);
-        if (officer == null || officer.CityId != city.Id || !city.OfficerIds.Contains(officerId))
+        if (officer == null || !officer.IsAliveIn(world.Year) || officer.CityId != city.Id || !city.OfficerIds.Contains(officerId))
         {
             return LocalizedResult(false, "cmd.assign_advisor.officer_required");
         }
@@ -579,7 +579,7 @@ public partial class CommandResolver
         }
 
         var officer = world.GetOfficer(officerId);
-        if (officer == null || officer.CityId != city.Id)
+        if (officer == null || !officer.IsAliveIn(world.Year) || officer.CityId != city.Id)
         {
             return LocalizedResult(false, "cmd.fire_officer.officer_required");
         }
@@ -649,7 +649,7 @@ public partial class CommandResolver
         }
 
         var officer = world.GetOfficer(officerId);
-        if (officer == null)
+        if (officer == null || !officer.IsAliveIn(world.Year))
         {
             return LocalizedResult(false, "cmd.hire_officer.officer_required");
         }
@@ -829,7 +829,7 @@ public partial class CommandResolver
         }
 
         var officer = world.GetOfficer(officerId);
-        if (officer == null || officer.CityId != city.Id || !city.OfficerIds.Contains(officerId))
+        if (officer == null || !officer.IsAliveIn(world.Year) || officer.CityId != city.Id || !city.OfficerIds.Contains(officerId))
         {
             return LocalizedResult(false, "cmd.request_item.officer_required");
         }

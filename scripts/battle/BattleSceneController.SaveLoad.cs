@@ -236,7 +236,7 @@ public partial class BattleSceneController
         {
             var summary = repository.LoadSaveSlotSummary(BuildCampaignSaveSlotPath(selectedSlot), selectedSlot);
             slotList.SetItemText(selectedSlot - 1, BuildCampaignSaveSlotListText(summary));
-            loadButton.Disabled = !summary.Exists;
+            loadButton.Disabled = !summary.CanLoad;
             descriptionInput.Text = summary.Exists ? summary.Description : string.Empty;
             summaryLabel.Text = BuildCampaignSaveSlotSummaryText(summary);
         }
@@ -278,6 +278,7 @@ public partial class BattleSceneController
     private string BuildCampaignSaveSlotListText(SaveSlotSummary summary)
     {
         var slotPrefix = BattleFormat("fmt.save_slot_prefix", "Slot {0}", summary.SlotIndex);
+        if (summary.Incompatible) return slotPrefix + " " + BattleText("mode.incompatible", "Incompatible save format");
         if (!summary.Exists)
         {
             return $"{slotPrefix} {BattleText("ui.empty", "Empty")}";
@@ -286,12 +287,18 @@ public partial class BattleSceneController
         var description = summary.Exists
             ? (string.IsNullOrWhiteSpace(summary.Description) ? BattleText("ui.no_description", "No Description") : summary.Description)
             : BattleText("ui.empty", "Empty");
-        var saveType = BattleText(summary.IsCampaignBattleSave ? "ui.save_type_campaign_battle" : "ui.save_type_gameplay", summary.IsCampaignBattleSave ? "Campaign Battle" : "Gameplay");
+        var saveType = CampaignSlotType(summary);
         return BattleFormat("fmt.save_slot_list_item", "{0} [{1}] {2}", slotPrefix, saveType, description);
     }
 
+    private string CampaignSlotType(SaveSlotSummary summary) =>
+        BattleText(summary.IsCampaignBattleSave ? "ui.save_type_campaign_battle" : "ui.save_type_gameplay",
+            summary.IsCampaignBattleSave ? "Campaign Battle" : "Gameplay") + " · " +
+        BattleText(summary.Mode.LabelKey(), summary.Mode.ToString());
+
     private string BuildCampaignSaveSlotSummaryText(SaveSlotSummary summary)
     {
+        if (summary.Incompatible) return BattleText("mode.incompatible", "Incompatible save format");
         if (!summary.Exists)
         {
             return BattleText("fmt.save_slot_empty_summary", "This save slot is empty.\nEnter a description and save the game here.");
@@ -300,7 +307,7 @@ public partial class BattleSceneController
         var storyName = _localization.IsTraditionalChinese
             ? (!string.IsNullOrWhiteSpace(summary.StoryNameZhHant) ? summary.StoryNameZhHant : summary.StoryNameEn)
             : (!string.IsNullOrWhiteSpace(summary.StoryNameEn) ? summary.StoryNameEn : summary.StoryNameZhHant);
-        var saveType = BattleText(summary.IsCampaignBattleSave ? "ui.save_type_campaign_battle" : "ui.save_type_gameplay", summary.IsCampaignBattleSave ? "Campaign Battle" : "Gameplay");
+        var saveType = CampaignSlotType(summary);
         var description = string.IsNullOrWhiteSpace(summary.Description) ? BattleText("ui.no_description", "No Description") : summary.Description;
         var savedAt = DateTime.TryParse(summary.SavedAtUtc, out var savedTime)
             ? savedTime.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss")

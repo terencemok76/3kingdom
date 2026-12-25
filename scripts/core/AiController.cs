@@ -152,7 +152,7 @@ public partial class AiController
             if (faction.OfficerIds.Select(world.GetOfficer).Any(officer => officer != null && OfficerAppointmentRules.HasAppointment(officer, appointment))) continue;
             var candidate = faction.OfficerIds.Select(world.GetOfficer)
                 .Where(officer => officer != null && officer.Id != faction.RulerOfficerId && officer.CityId > 0 &&
-                    officer.CaptiveFactionId <= 0 && (officer.DeathYear <= 0 || world.Year <= officer.DeathYear) &&
+                    officer.CaptiveFactionId <= 0 && officer.IsAliveIn(world.Year) &&
                     world.GetCity(officer.CityId)?.OwnerFactionId == factionId &&
                     !officer.Appointments.Any(OfficerAppointmentRules.IsMilitaryAppointment) &&
                     !BattleCampaignService.IsOfficerCommitted(world, officer.Id) && !OfficerAvailabilityRules.IsTravelingWithLogistics(world, officer.Id))
@@ -164,7 +164,7 @@ public partial class AiController
         {
             var candidate = faction.OfficerIds.Select(world.GetOfficer)
                 .Where(officer => officer != null && officer.Id != faction.RulerOfficerId && officer.Id != faction.ChiefStrategistOfficerId &&
-                    officer.CityId > 0 && officer.CaptiveFactionId <= 0 && (officer.DeathYear <= 0 || world.Year <= officer.DeathYear) &&
+                    officer.CityId > 0 && officer.CaptiveFactionId <= 0 && officer.IsAliveIn(world.Year) &&
                     world.GetCity(officer.CityId)?.OwnerFactionId == factionId && !OfficerAppointmentRules.HasAppointment(officer, OfficerAppointmentRules.Strategist) &&
                     !BattleCampaignService.IsOfficerCommitted(world, officer.Id) && !OfficerAvailabilityRules.IsTravelingWithLogistics(world, officer.Id))
                 .OrderByDescending(officer => officer!.Intelligence * 3 + officer.Combat + officer.Leadership)
@@ -198,8 +198,10 @@ public partial class AiController
         }
 
         var rulerAge = ruler.BirthYear > 0 ? world.Year - ruler.BirthYear : 0;
-        var isNearKnownDeath = ruler.DeathYear > 0 && ruler.DeathYear <= world.Year + 2;
-        if (rulerAge < AiRulerChangeMinimumAge && !isNearKnownDeath)
+        var nearHistoricalDeathYear = world.Mode == CampaignMode.Historical &&
+            ruler.HistoricalDeathYear > 0 && ruler.HistoricalDeathYear >= world.Year &&
+            ruler.HistoricalDeathYear <= world.Year + 2;
+        if (ruler.IsDead || (rulerAge < AiRulerChangeMinimumAge && !nearHistoricalDeathYear))
         {
             return null;
         }
@@ -210,7 +212,7 @@ public partial class AiController
             .Where(officer => officer != null &&
                               officer.CityId > 0 &&
                               officer.CaptiveFactionId <= 0 &&
-                              (officer.DeathYear <= 0 || world.Year <= officer.DeathYear) &&
+                              officer.IsAliveIn(world.Year) &&
                               officer.Loyalty >= AiRulerChangeMinimumCandidateLoyalty &&
                               !BattleCampaignService.IsOfficerCommitted(world, officer.Id))
             .Cast<OfficerData>()
@@ -546,7 +548,7 @@ public partial class AiController
         foreach (var officer in world.Officers)
         {
             if (!eligibleCities.Contains(officer.CityId) || reservedTargets.Contains(officer.Id) || officer.CaptiveFactionId > 0 ||
-                (officer.DeathYear > 0 && world.Year > officer.DeathYear) ||
+                !officer.IsAliveIn(world.Year) ||
                 (officer.BirthYear > 0 && world.Year - officer.BirthYear < 14) ||
                 world.Factions.Any(faction => faction.RulerOfficerId == officer.Id) ||
                 BattleCampaignService.IsOfficerCommitted(world, officer.Id) || OfficerAvailabilityRules.IsTravelingWithLogistics(world, officer.Id))

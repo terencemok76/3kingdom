@@ -19,7 +19,7 @@ internal static class CampaignCaptiveService
                      team.Location is CampaignTeamLocation.Eliminated or CampaignTeamLocation.Captured))
         {
             var officer = world.GetOfficer(team.OfficerId);
-            if (officer == null)
+            if (officer == null || !officer.IsAliveIn(world.Year))
             {
                 continue;
             }
@@ -58,7 +58,7 @@ internal static class CampaignCaptiveService
                      team.Location is not (CampaignTeamLocation.NeighborCity or CampaignTeamLocation.Captured)))
         {
             var officer = world.GetOfficer(team.OfficerId);
-            if (officer == null || (officer.DeathYear > 0 && world.Year > officer.DeathYear))
+            if (officer == null || !officer.IsAliveIn(world.Year))
             {
                 continue;
             }
@@ -130,7 +130,7 @@ internal static class CampaignCaptiveService
             .Select(world.GetOfficer)
             .Where(candidate => candidate != null &&
                                 candidate.CaptiveFactionId <= 0 &&
-                                (candidate.DeathYear <= 0 || world.Year <= candidate.DeathYear) &&
+                                candidate.IsAliveIn(world.Year) &&
                                 !IsOfficerCommitted(world, candidate.Id))
             // Succession follows the ruling house whenever a qualified blood
             // relative remains; ability breaks ties within that group.
@@ -165,8 +165,7 @@ internal static class CampaignCaptiveService
         OfficerAppointmentRules.RemoveAppointment(successor, OfficerAppointmentRules.ChiefStrategist);
         OfficerAppointmentRules.AddAppointment(successor, OfficerAppointmentRules.Lord);
         successor.Belongs = faction.Id.ToString();
-        faction.NameZhHant = string.IsNullOrWhiteSpace(successor.NameZhHant) ? faction.NameZhHant : successor.NameZhHant;
-        faction.NameEn = string.IsNullOrWhiteSpace(successor.Name) ? faction.NameEn : successor.Name;
+        OfficerSuccessionAndPrefectRules.UpdateFactionName(faction, successor);
     }
 
 }

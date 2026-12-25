@@ -81,7 +81,7 @@ public static class AiPlayerCampaignSupportRules
         return source?.OwnerFactionId == attack.ActorFactionId && target != null && target.OwnerFactionId > 0 &&
             target.OwnerFactionId == attack.PrebattleSupportTargetFactionId && target.OwnerFactionId != attack.ActorFactionId && source.ConnectedCityIds.Contains(target.Id) && faction != null &&
             attack.OfficerIds.All(id => faction.OfficerIds.Contains(id) && source.OfficerIds.Contains(id) &&
-                world.GetOfficer(id) is { CaptiveFactionId: <= 0 } officer && (officer.DeathYear <= 0 || world.Year <= officer.DeathYear));
+                world.GetOfficer(id) is { CaptiveFactionId: <= 0 } officer && officer.IsAliveIn(world.Year));
     }
 
     public static bool IsDeferredEnvoyAvailable(WorldState world, PendingCommandData attack)
@@ -90,7 +90,7 @@ public static class AiPlayerCampaignSupportRules
         var officer = world.GetOfficer(id);
         return officer != null && world.GetFaction(attack.ActorFactionId)?.OfficerIds.Contains(id) == true &&
             world.GetCity(officer.CityId)?.OwnerFactionId == attack.ActorFactionId && officer.CaptiveFactionId <= 0 &&
-            (officer.DeathYear <= 0 || world.Year <= officer.DeathYear);
+            officer.IsAliveIn(world.Year);
     }
 
     public static void CancelDeferredAttack(WorldState world, PendingCommandData attack)
@@ -111,7 +111,7 @@ public static class AiPlayerCampaignSupportRules
         {
             var officer = world.GetOfficer(officerId);
             if (officer == null || officer.CaptiveFactionId > 0 ||
-                officer.DeathYear > 0 && officer.DeathYear < world.Year || faction?.OfficerIds.Contains(officerId) != true)
+                !officer.IsAliveIn(world.Year) || faction?.OfficerIds.Contains(officerId) != true)
                 continue;
             if (city == null)
             {
@@ -169,7 +169,7 @@ public static class AiPlayerCampaignSupportRules
                 .Select(world.GetOfficer).Where(officer => officer != null &&
                     world.GetFaction(factionId)?.OfficerIds.Contains(officer.Id) == true &&
                     world.GetCity(officer.CityId)?.OwnerFactionId == factionId &&
-                    officer.CaptiveFactionId <= 0 && (officer.DeathYear <= 0 || world.Year <= officer.DeathYear) &&
+                    officer.CaptiveFactionId <= 0 && officer.IsAliveIn(world.Year) &&
                     !BattleCampaignService.IsOfficerCommitted(world, officer.Id) &&
                     !OfficerAvailabilityRules.IsTravelingWithLogistics(world, officer.Id) &&
                     !(officer.LastAssignedYear == world.Year && officer.LastAssignedMonth == world.Month) &&
@@ -210,7 +210,7 @@ public static class AiPlayerCampaignSupportRules
         {
             var id = deployment.OfficerId;
             if (!source.OfficerIds.Contains(id) || world.GetOfficer(id) is not { } officer || officer.CityId != source.Id ||
-                !player.OfficerIds.Contains(id) || officer.CaptiveFactionId > 0 || (officer.DeathYear > 0 && world.Year > officer.DeathYear) ||
+                !player.OfficerIds.Contains(id) || officer.CaptiveFactionId > 0 || !officer.IsAliveIn(world.Year) ||
                 BattleCampaignService.IsOfficerCommitted(world, id) || OfficerAvailabilityRules.IsTravelingWithLogistics(world, id) ||
                 (officer.LastAssignedYear == world.Year && officer.LastAssignedMonth == world.Month) ||
                 world.InternalAffairsSchedules.Any(schedule => schedule.State == InternalAffairsScheduleState.Active && schedule.OfficerId == id)) return false;

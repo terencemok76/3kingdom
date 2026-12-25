@@ -17,7 +17,7 @@ public partial class AiController
         {
             var cities = world.Cities.Where(c => c.OwnerFactionId == faction.Id).ToList();
             var roster = faction.OfficerIds.Select(world.GetOfficer).OfType<OfficerData>()
-                .Where(o => o.CityId > 0 && o.CaptiveFactionId <= 0 && (o.DeathYear <= 0 || o.DeathYear >= world.Year))
+                .Where(o => o.CityId > 0 && o.CaptiveFactionId <= 0 && o.IsAliveIn(world.Year))
                 .ToList();
             var fronts = cities.Count(c => AiConstructionRules.IsFrontlineCity(world, c));
             return new(roster.Count(o => o.Politics >= 70) < cities.Count,

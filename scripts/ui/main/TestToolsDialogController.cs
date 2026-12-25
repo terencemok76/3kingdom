@@ -345,7 +345,7 @@ internal sealed class TestToolsDialogController : FloatingOverlayController
         var faction = world.GetFaction(city.OwnerFactionId);
         var officer = faction?.OfficerIds.Select(world.GetOfficer)
             .Where(o => o != null && o.Id != faction.RulerOfficerId && o.CityId != city.Id && o.CaptiveFactionId <= 0 &&
-                (o.DeathYear <= 0 || world.Year <= o.DeathYear) && o.Appointments.Count == 0 &&
+                o.IsAliveIn(world.Year) && o.Appointments.Count == 0 &&
                 world.GetCity(o.CityId)?.OwnerFactionId == faction.Id && !BattleCampaignService.IsOfficerCommitted(world, o.Id) &&
                 !OfficerAvailabilityRules.IsTravelingWithLogistics(world, o.Id) &&
                 !(o.LastAssignedYear == world.Year && o.LastAssignedMonth == world.Month) &&
@@ -431,7 +431,7 @@ internal sealed class TestToolsDialogController : FloatingOverlayController
         {
             foreach (var officer in city.OfficerIds.Distinct().Select(world.GetOfficer)
                          .Where(officer => officer != null && officer.CityId == city.Id && officer.CaptiveFactionId <= 0 &&
-                                           (officer.DeathYear <= 0 || world.Year <= officer.DeathYear))
+                                           officer.IsAliveIn(world.Year))
                          .OrderBy(officer => officer!.Id))
             {
                 option.AddItem($"{localization?.GetOfficerName(officer!) ?? officer!.Name} | {localization?.T("ui.loyalty") ?? "Loyalty"} {officer!.Loyalty}");

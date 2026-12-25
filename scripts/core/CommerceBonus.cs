@@ -18,7 +18,7 @@ public readonly record struct CommerceBonus(int Governor, int Specialist, int Tr
         foreach (var id in city.OfficerIds)
         {
             if (world.GetOfficer(id) is not { CaptiveFactionId: <= 0 } officer || officer.CityId != city.Id ||
-                !faction.OfficerIds.Contains(id) || (officer.DeathYear > 0 && officer.DeathYear < world.Year) ||
+                !faction.OfficerIds.Contains(id) || !officer.IsAliveIn(world.Year) ||
                 OfficerAvailabilityRules.IsTravelingWithLogistics(world, id) ||
                 BattleCampaignService.IsOfficerCommitted(world, id)) continue;
 

@@ -6,6 +6,14 @@ namespace ThreeKingdom.Core;
 
 internal static class OfficerSuccessionAndPrefectRules
 {
+    internal static void UpdateFactionName(FactionData faction, OfficerData successor)
+    {
+        var zh = string.IsNullOrWhiteSpace(successor.NameZhHant) ? successor.Name : successor.NameZhHant;
+        var en = string.IsNullOrWhiteSpace(successor.Name) ? successor.NameZhHant : successor.Name;
+        if (!string.IsNullOrWhiteSpace(zh)) faction.NameZhHant = zh;
+        if (!string.IsNullOrWhiteSpace(en)) faction.NameEn = en;
+    }
+
     public static List<int> GetSuccessionCandidates(WorldState world, FactionData faction, OfficerData? previousRuler)
     {
         return faction.OfficerIds.Select(world.GetOfficer)
@@ -18,7 +26,7 @@ internal static class OfficerSuccessionAndPrefectRules
     }
 
     public static bool IsOfficerAlive(WorldState world, OfficerData? officer) =>
-        officer != null && (officer.DeathYear <= 0 || world.Year <= officer.DeathYear);
+        officer != null && officer.IsAliveIn(world.Year);
 
     public static bool IsEligibleAutoPrefectCandidate(WorldState world, CityData city, FactionData faction, OfficerData officer) =>
         officer.CityId == city.Id && city.OfficerIds.Contains(officer.Id) && faction.OfficerIds.Contains(officer.Id) &&

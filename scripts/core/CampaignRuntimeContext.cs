@@ -33,7 +33,7 @@ public static class CampaignRuntimeContext
         }
 
         world = World;
-        IsReturningToGameplay = false;
+        Clear();
         return true;
     }
 

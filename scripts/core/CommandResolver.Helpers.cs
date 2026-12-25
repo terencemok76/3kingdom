@@ -240,10 +240,7 @@ public partial class CommandResolver
             AiPlayerCampaignSupportRules.CancelDeferredAttack(world, attack);
         world.PendingCommands.RemoveAll(command => command.OfficerIds.Contains(officer.Id));
 
-        officer.CityId = 0;
-        officer.FreeOfficerStayMonths = 0;
-        officer.DeathYear = world.Year;
-        ClearAllOfficerAppointments(officer);
+        OfficerAvailabilityRules.RecordDeath(world, officer);
 
         if (faction != null && faction.RulerOfficerId == officer.Id)
         {
@@ -332,10 +329,7 @@ public partial class CommandResolver
         OfficerAppointmentRules.RemoveAppointment(successor, OfficerAppointmentRules.Strategist);
         AssignOfficerAppointment(successor, OfficerAppointmentRules.Lord);
         successor.Belongs = faction.Id.ToString();
-        var successorNameZh = !string.IsNullOrWhiteSpace(successor.NameZhHant) ? successor.NameZhHant : successor.Name;
-        var successorNameEn = !string.IsNullOrWhiteSpace(successor.Name) ? successor.Name : successor.NameZhHant;
-        faction.NameZhHant = string.IsNullOrWhiteSpace(successorNameZh) ? faction.NameZhHant : successorNameZh;
-        faction.NameEn = string.IsNullOrWhiteSpace(successorNameEn) ? faction.NameEn : successorNameEn;
+        OfficerSuccessionAndPrefectRules.UpdateFactionName(faction, successor);
 
         if (!faction.OfficerIds.Contains(successor.Id))
         {
@@ -1056,7 +1050,7 @@ public partial class CommandResolver
             }
 
             var officer = world.GetOfficer(officerId);
-            if (officer == null)
+            if (officer == null || !officer.IsAliveIn(world.Year))
             {
                 continue;
             }
@@ -1295,7 +1289,7 @@ public partial class CommandResolver
 
     private static bool IsOfficerOldEnoughToJoin(WorldState world, OfficerData officer)
     {
-        if (officer.DeathYear > 0 && world.Year > officer.DeathYear)
+        if (!officer.IsAliveIn(world.Year))
         {
             return false;
         }
@@ -1433,7 +1427,7 @@ public partial class CommandResolver
         foreach (var officerId in displacedOfficerIds)
         {
             var officer = world.GetOfficer(officerId);
-            if (officer == null)
+            if (officer == null || !officer.IsAliveIn(world.Year))
             {
                 continue;
             }

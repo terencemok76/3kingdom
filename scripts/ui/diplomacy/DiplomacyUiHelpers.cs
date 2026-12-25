@@ -80,7 +80,7 @@ internal static class DiplomacyUiHelpers
             .Where(officer =>
                 officer != null &&
                 officer.Id != turnManager.World.GetFaction(selectedCity.OwnerFactionId)?.RulerOfficerId &&
-                officer.CaptiveFactionId <= 0 && (officer.DeathYear <= 0 || turnManager.World.Year <= officer.DeathYear) &&
+                officer.CaptiveFactionId <= 0 && officer.IsAliveIn(turnManager.World.Year) &&
                 !BattleCampaignService.IsOfficerCommitted(turnManager.World, officer.Id) &&
                 !OfficerAvailabilityRules.IsTravelingWithLogistics(turnManager.World, officer.Id) &&
                 !turnManager.World.InternalAffairsSchedules.Any(schedule => schedule.State == InternalAffairsScheduleState.Active && schedule.OfficerId == officer.Id) &&

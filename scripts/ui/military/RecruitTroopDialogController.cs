@@ -270,7 +270,7 @@ internal sealed class RecruitTroopDialogController : FloatingOverlayController
     {
         return officer != null &&
                officer.CaptiveFactionId <= 0 &&
-               (officer.DeathYear <= 0 || world.Year <= officer.DeathYear);
+               officer.IsAliveIn(world.Year);
     }
 
     private string BuildRecruitAdvice(CityData city, TroopType troopType, int requestedCount, LocalizationService localization)

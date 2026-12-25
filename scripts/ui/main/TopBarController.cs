@@ -105,9 +105,13 @@ internal sealed class TopBarController
 
         if (_context.StoryLabel != null)
         {
-            _context.StoryLabel.Text = localization.IsTraditionalChinese
+            var story = localization.IsTraditionalChinese
                 ? (!string.IsNullOrWhiteSpace(world.StoryNameZhHant) ? world.StoryNameZhHant : world.StoryNameEn)
                 : (!string.IsNullOrWhiteSpace(world.StoryNameEn) ? world.StoryNameEn : world.StoryNameZhHant);
+            var mode = localization.T(world.Mode.LabelKey());
+            _context.StoryLabel.AddThemeFontSizeOverride("font_size", localization.IsTraditionalChinese ? 18 : 16);
+            _context.StoryLabel.Text = localization.IsTraditionalChinese ? $"{mode} · {story}" : $"{mode}\n{story}";
+            _context.StoryLabel.TooltipText = $"{mode} · {story}";
         }
 
         if (_context.EndTurnButtonLabel != null)

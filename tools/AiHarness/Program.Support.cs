@@ -169,6 +169,8 @@ internal static partial class Program
             Belongs = officer.Belongs,
             BirthYear = officer.BirthYear,
             DeathYear = officer.DeathYear,
+            HistoricalDeathYear = officer.HistoricalDeathYear,
+            IsDead = officer.IsDead,
             Strength = officer.Strength,
             Intelligence = officer.Intelligence,
             Charm = officer.Charm,
@@ -353,8 +355,10 @@ internal static partial class Program
         for (var seed = 1; seed <= 5000; seed += 1)
         {
             var world = CreateMonthlyEventTestWorld(month, seed, disasterPrevention: 0, loyalty: loyalty ?? 85, defense: defense ?? 70);
-            var services = CreateServices(world);
-            var result = services.Turn.ApplyMonthlyEconomy();
+            // This seed sweep only uses the turn manager. Avoid reloading every locale up to 5000 times.
+            var turn = new TurnManager();
+            turn.Initialize(world);
+            var result = turn.ApplyMonthlyEconomy();
             if (result.PlayerCityEvents.Any(item => item.EventType == eventType))
             {
                 return true;

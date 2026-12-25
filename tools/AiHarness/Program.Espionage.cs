@@ -91,10 +91,11 @@ internal static partial class Program
         Assert(result.Success, "Spy assassination resolves", $"success={result.Success}");
         Assert(!targetCity.OfficerIds.Contains(201), "Spy assassination removes ruler target from city", $"cityHas={targetCity.OfficerIds.Contains(201)}");
         Assert(!world.GetFaction(2)!.OfficerIds.Contains(201), "Spy assassination removes ruler target from faction", $"factionHas={world.GetFaction(2)!.OfficerIds.Contains(201)}");
-        Assert(world.GetOfficer(201)!.DeathYear == world.Year, "Spy assassination marks ruler dead", $"deathYear={world.GetOfficer(201)!.DeathYear}");
+        Assert(world.GetOfficer(201)!.DeathYear == world.Year && !world.GetOfficer(201)!.IsAliveIn(world.Year), "Spy assassination marks ruler dead", $"deathYear={world.GetOfficer(201)!.DeathYear}");
         Assert(world.GetFaction(2)!.RulerOfficerId == 202, "Spy assassination assigns AI successor", $"ruler={world.GetFaction(2)!.RulerOfficerId}");
         Assert(OfficerAppointmentRules.HasAppointment(world.GetOfficer(202)!, OfficerAppointmentRules.Lord), "Spy assassination successor gets ruler appointment", string.Join(',', world.GetOfficer(202)!.Appointments));
-        Assert(world.GetFaction(2)!.NameZhHant == "EnemyGeneral軍", "Spy assassination successor updates faction name", $"name={world.GetFaction(2)!.NameZhHant}");
+        Assert(world.GetFaction(2) is { NameZhHant: "EnemyGeneral", NameEn: "EnemyGeneral" },
+            "Spy assassination successor updates both faction names", $"name={world.GetFaction(2)!.NameZhHant}");
         Assert(targetCity.OfficerIds.Contains(202), "Spy assassination keeps successor alive", $"cityHasSuccessor={targetCity.OfficerIds.Contains(202)}");
     }
 

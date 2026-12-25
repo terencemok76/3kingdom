@@ -314,7 +314,11 @@ public partial class BattleSceneController
 
     private bool IsCurrentTurnAiControlled()
     {
-        return (_aiControlledSides & GetCurrentAiSideFlag()) != 0;
+        if ((_aiControlledSides & GetCurrentAiSideFlag()) == 0) return false;
+        // An allied army stays autonomous until the player's contingent actually deploys.
+        if (_playerSupportSide is not { } side || _isFieldAiRoundStarted ||
+            (side == CampaignBattleSide.Attacker) != (_currentTurnSide == BattleTurnSide.TeamA)) return true;
+        return !GetActingBattlePieces().Any(entry => entry.Occupant.ControllerType == CampaignControllerType.Player);
     }
 
     private bool IsCurrentTurnManagedByAi()
@@ -679,12 +683,12 @@ public partial class BattleSceneController
         var playerFactionId = world?.Factions.FirstOrDefault(faction => faction.IsPlayer)?.Id ?? -1;
         if (_activeCampaign != null && playerFactionId > 0)
         {
-            if (_activeCampaign.AttackerFactionId == playerFactionId)
+            if (_activeCampaign.AttackerFactionId == playerFactionId || _playerSupportSide == CampaignBattleSide.Attacker)
             {
                 return BattleTeamIdentity.AttackerName;
             }
 
-            if (_activeCampaign.DefenderFactionId == playerFactionId)
+            if (_activeCampaign.DefenderFactionId == playerFactionId || _playerSupportSide == CampaignBattleSide.Defender)
             {
                 return BattleTeamIdentity.DefenderName;
             }

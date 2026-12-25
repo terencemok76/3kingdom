@@ -63,7 +63,7 @@ internal sealed class SuccessionDialogController : FloatingOverlayController
                 return officer != null &&
                        officer.CityId > 0 &&
                        officer.CaptiveFactionId <= 0 &&
-                       (officer.DeathYear <= 0 || world.Year <= officer.DeathYear) &&
+                       officer.IsAliveIn(world.Year) &&
                        !BattleCampaignService.IsOfficerCommitted(world, officer.Id);
             })
             .ToList();

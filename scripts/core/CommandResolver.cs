@@ -197,7 +197,7 @@ public partial class CommandResolver
             !faction.OfficerIds.Contains(successorOfficerId) ||
             successor.CityId <= 0 ||
             successor.CaptiveFactionId > 0 ||
-            (successor.DeathYear > 0 && world.Year > successor.DeathYear) ||
+            !successor.IsAliveIn(world.Year) ||
             BattleCampaignService.IsOfficerCommitted(world, successorOfficerId))
         {
             return LocalizedResult(false, "cmd.ruler_change.invalid_successor");
@@ -234,7 +234,7 @@ public partial class CommandResolver
         if (previousRuler == null || successor == null || successor.Id == previousRuler.Id ||
             !faction.OfficerIds.Contains(successor.Id) || successor.CityId <= 0 ||
             successor.CaptiveFactionId > 0 ||
-            (successor.DeathYear > 0 && world.Year > successor.DeathYear) ||
+            !successor.IsAliveIn(world.Year) ||
             BattleCampaignService.IsOfficerCommitted(world, successor.Id))
         {
             return LocalizedResult(false, "cmd.ai_ruler_change.invalid");

@@ -17,7 +17,7 @@ public partial class CommandResolver
 
         var world = _turnManager.World;
         var officer = world.GetOfficer(officerId);
-        if (officer == null)
+        if (officer == null || !officer.IsAliveIn(world.Year))
         {
             world.PendingCapturedOfficerRecords.RemoveAll(record => record.WinnerFactionId == actorFactionId && record.OfficerId == officerId);
             return LocalizedResult(false, "cmd.captured_officer.not_found");
@@ -84,7 +84,7 @@ public partial class CommandResolver
             }
 
             var officer = world.GetOfficer(officerId);
-            if (officer == null || officer.DeathYear > 0 && world.Year > officer.DeathYear)
+            if (officer == null || !officer.IsAliveIn(world.Year))
             {
                 continue;
             }
@@ -259,7 +259,7 @@ public partial class CommandResolver
         int jailedCityId,
         IDictionary<int, int>? deferredRulerSuccessions = null)
     {
-        var removalOutcome = RemoveOfficerFromCurrentService(world, officer, clearDeathYear: false);
+        var removalOutcome = RemoveOfficerFromCurrentService(world, officer);
         if (removalOutcome.RemovedCityId > 0)
         {
             officer.HomeCityId = removalOutcome.RemovedCityId;
@@ -597,7 +597,7 @@ public partial class CommandResolver
             new object[] { GetOfficerDisplayName(officer, GameLanguage.English), GetCityName(city, GameLanguage.English) });
     }
 
-    private (int RemovedCityId, int RemovedFactionId, bool WasRuler) RemoveOfficerFromCurrentService(WorldState world, OfficerData officer, bool clearDeathYear)
+    private (int RemovedCityId, int RemovedFactionId, bool WasRuler) RemoveOfficerFromCurrentService(WorldState world, OfficerData officer)
     {
         var city = officer.CityId > 0 ? world.GetCity(officer.CityId) : null;
         var removedCityId = city?.Id ?? 0;
@@ -630,10 +630,6 @@ public partial class CommandResolver
 
         officer.CityId = 0;
         officer.FreeOfficerStayMonths = 0;
-        if (clearDeathYear)
-        {
-            officer.DeathYear = world.Year;
-        }
 
         ClearAllOfficerAppointments(officer);
 

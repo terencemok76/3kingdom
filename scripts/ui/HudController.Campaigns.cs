@@ -33,7 +33,7 @@ public partial class HudController
 
     }
 
-    private ActiveBattleCampaignData? GetPlayerCampaign()
+    private ActiveBattleCampaignData? GetPlayerCampaign(bool readyOnly = false)
     {
         if (_turnManager?.World == null)
         {
@@ -43,6 +43,7 @@ public partial class HudController
         var playerFactionId = _turnManager.GetPlayerFactionId();
         return _turnManager.World.ActiveBattleCampaigns.Find(campaign =>
             campaign.Stage != CampaignStage.Resolved &&
+            (!readyOnly || BattleCampaignService.IsReadyForMonthlyPlayerBattle(campaign)) &&
             BattleCampaignService.IncludesPlayer(campaign, playerFactionId));
     }
 
@@ -57,8 +58,8 @@ public partial class HudController
 
     private bool TryLaunchPlayerCampaignForCurrentMonth()
     {
-        var campaign = GetPlayerCampaign();
-        if (campaign == null || !BattleCampaignService.IsReadyForMonthlyPlayerBattle(campaign))
+        var campaign = GetPlayerCampaign(readyOnly: true);
+        if (campaign == null)
         {
             return false;
         }

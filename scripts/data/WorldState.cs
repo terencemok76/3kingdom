@@ -3,6 +3,8 @@ using System.Linq;
 
 namespace ThreeKingdom.Data;
 
+public enum CampaignMode { NonHistorical, Historical }
+
 public sealed record RepairAidDelivery(int FactionId, int SourceCityId, int TargetCityId,
     ConstructionProjectType Project, bool Rebuild, int Wood, int Metal, int Stone, bool Construction = false);
 
@@ -140,6 +142,8 @@ public class WorldState
     }
 
     public string StoryId { get; set; } = string.Empty;
+    [System.Text.Json.Serialization.JsonInclude]
+    public CampaignMode Mode { get; internal set; } = CampaignMode.NonHistorical;
     public string StoryNameEn { get; set; } = string.Empty;
     public string StoryNameZhHant { get; set; } = string.Empty;
     public int Year { get; set; }

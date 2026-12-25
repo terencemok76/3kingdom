@@ -71,6 +71,7 @@ public partial class GameBootstrap : Node
                 new GameStartMenuController.ScenarioEntry(DefaultScenarioPath)
             });
         startMenuController.StartGameConfirmed += OnStartGameConfirmed;
+        startMenuController.CustomGameConfirmed += world => EnterGameplay(world);
         startMenuController.LoadGameConfirmed += OnLoadGameConfirmed;
         startMenuController.BattleRequested += OnBattleRequested;
         if (CampaignRuntimeContext.TryConsumeReturningWorld(out var returningWorld))
@@ -82,9 +83,9 @@ public partial class GameBootstrap : Node
         startMenuController.ShowMainMenu();
     }
 
-    private void OnStartGameConfirmed(string scenarioPath, int factionId)
+    private void OnStartGameConfirmed(string scenarioPath, int factionId, CampaignMode mode)
     {
-        var world = _worldRepository.LoadScenario(scenarioPath);
+        var world = _worldRepository.LoadScenario(scenarioPath, mode);
         if (world == null)
         {
             GD.PushError($"Failed to load scenario: {scenarioPath}");

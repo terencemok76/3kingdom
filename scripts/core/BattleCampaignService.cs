@@ -70,7 +70,7 @@ public static class BattleCampaignService
             .Where(id => id > 0 && faction?.OfficerIds.Contains(id) == true)
             .Select(world.GetOfficer)
             .Where(officer => officer != null && officer.CaptiveFactionId <= 0 &&
-                (officer.DeathYear <= 0 || world.Year <= officer.DeathYear))
+                officer.IsAliveIn(world.Year))
             .Select(officer => Math.Clamp(officer!.Intelligence, 0, 100))
             .DefaultIfEmpty(0).Max();
         var cautionPenalty = Math.Max(0, opponentThreat - 50) * decisionMakers / 1000;
@@ -150,7 +150,7 @@ public static class BattleCampaignService
     {
         var faction = world.GetFaction(factionId);
         var ruler = faction == null ? null : world.GetOfficer(faction.RulerOfficerId);
-        return ruler != null && ruler.CaptiveFactionId <= 0 && (ruler.DeathYear <= 0 || world.Year <= ruler.DeathYear) &&
+        return ruler != null && ruler.CaptiveFactionId <= 0 && ruler.IsAliveIn(world.Year) &&
             faction!.OfficerIds.Contains(ruler.Id) && IsOfficerWithActiveCampaign(world, ruler.Id);
     }
 
@@ -178,7 +178,7 @@ public static class BattleCampaignService
     {
         var envoy = world.GetOfficer(request.EnvoyOfficerId);
         return envoy != null && world.GetFaction(request.InviterFactionId)?.OfficerIds.Contains(envoy.Id) == true &&
-            envoy.CaptiveFactionId <= 0 && (envoy.DeathYear <= 0 || world.Year <= envoy.DeathYear) &&
+            envoy.CaptiveFactionId <= 0 && envoy.IsAliveIn(world.Year) &&
             world.GetCity(envoy.CityId) is { } city && city.OwnerFactionId == request.InviterFactionId && city.OfficerIds.Contains(envoy.Id) ? envoy : null;
     }
 
@@ -329,7 +329,7 @@ public static class BattleCampaignService
         var envoy = world.GetOfficer(invitation.EnvoyOfficerId);
         var faction = world.GetFaction(invitation.InviterFactionId);
         if (envoy != null && faction?.OfficerIds.Contains(envoy.Id) == true && envoy.CaptiveFactionId <= 0 &&
-            (envoy.DeathYear <= 0 || world.Year <= envoy.DeathYear)) return false;
+            envoy.IsAliveIn(world.Year)) return false;
 
         invitation.Status = BattleInvitationStatus.Declined;
         invitation.DecisionReason = "Envoy is no longer available.";
@@ -373,7 +373,7 @@ public static class BattleCampaignService
         var faction = world.GetFaction(invitation.InviterFactionId);
         if (campaign.Stage == CampaignStage.Resolved || invitation.Status is not (BattleInvitationStatus.Declined or BattleInvitationStatus.Accepted) ||
             officer == null || faction == null || !faction.OfficerIds.Contains(officer.Id) || officer.CaptiveFactionId > 0 ||
-            (officer.DeathYear > 0 && world.Year > officer.DeathYear) ||
+            !officer.IsAliveIn(world.Year) ||
             campaign.Teams.Concat(campaign.Reinforcements.SelectMany(order => order.Teams)).Any(team => team.OfficerId == officer.Id)) return;
 
         campaign.Teams.Add(new CampaignBattleTeamData
@@ -736,7 +736,7 @@ public static class BattleCampaignService
         var selectedOfficers = sourceCity.OfficerIds
             .Select(world.GetOfficer)
             .Where(officer => officer != null && officer.CityId == sourceCity.Id && officer.CaptiveFactionId <= 0 &&
-                (officer.DeathYear <= 0 || world.Year <= officer.DeathYear) &&
+                officer.IsAliveIn(world.Year) &&
                 world.GetFaction(sourceCity.OwnerFactionId)?.OfficerIds.Contains(officer.Id) == true &&
                 !IsOfficerCommitted(world, officer.Id) &&
                 !OfficerAvailabilityRules.IsTravelingWithLogistics(world, officer.Id) &&

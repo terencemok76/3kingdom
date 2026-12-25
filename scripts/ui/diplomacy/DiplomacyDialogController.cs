@@ -785,7 +785,7 @@ internal sealed class DiplomacyDialogController : FloatingOverlayController
     {
         return officer != null &&
                officer.CaptiveFactionId <= 0 &&
-               (officer.DeathYear <= 0 || world.Year <= officer.DeathYear);
+               officer.IsAliveIn(world.Year);
     }
 
     private string BuildDiplomacyAdvice(WorldState world, CityData city, int targetFactionId, LocalizationService localization)

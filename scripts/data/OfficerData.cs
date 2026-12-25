@@ -14,8 +14,17 @@ public class OfficerData
     public string Sex { get; set; } = string.Empty;
     [JsonPropertyName("birth_year")]
     public int BirthYear { get; set; }
-    [JsonPropertyName("death_year")]
+    // A roster date is biographical information only, never a gameplay deadline.
+    [JsonPropertyName("death_year"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public int HistoricalDeathYear { get; set; }
+    [JsonPropertyName("campaign_death_year")]
     public int DeathYear { get; set; }
+    public bool IsDead { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool IsCustomRuler { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool IsRenamedRuler { get; set; }
+    public bool IsAliveIn(int year) => !IsDead && (BirthYear <= 0 || BirthYear <= year);
     public int Strength { get; set; }
     public int Intelligence { get; set; }
     public int Charm { get; set; }

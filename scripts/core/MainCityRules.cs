@@ -11,7 +11,7 @@ public static class MainCityRules
         var ruler = world.GetOfficer(world.GetFaction(factionId)?.RulerOfficerId ?? 0);
         var city = ruler == null ? null : world.GetCity(ruler.CityId);
         if (ruler != null && ruler.CaptiveFactionId <= 0 &&
-            (ruler.DeathYear <= 0 || world.Year <= ruler.DeathYear) &&
+            ruler.IsAliveIn(world.Year) &&
             !OfficerAvailabilityRules.IsTravelingWithLogistics(world, ruler.Id) &&
             !BattleCampaignService.IsOfficerCommitted(world, ruler.Id) &&
             city?.OwnerFactionId == factionId && city.OfficerIds.Contains(ruler.Id))

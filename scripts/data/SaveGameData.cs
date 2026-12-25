@@ -8,6 +8,8 @@ public static class SaveSlotSettings
 
 public class SaveGameData
 {
+    public const int CurrentVersion = 1;
+    public int FormatVersion { get; set; }
     public int SlotIndex { get; set; }
     public string Description { get; set; } = string.Empty;
     public string SavedAtUtc { get; set; } = string.Empty;
@@ -20,6 +22,9 @@ public class SaveGameData
 
 public class SaveSlotSummary
 {
+    public CampaignMode Mode { get; set; }
+    public bool Incompatible { get; set; }
+    public bool CanLoad => Exists && !Incompatible;
     public int SlotIndex { get; set; }
     public bool Exists { get; set; }
     public string Description { get; set; } = string.Empty;

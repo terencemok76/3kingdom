@@ -97,7 +97,7 @@ internal sealed class SpyUiContext : IFloatingOverlayContext
                 officer.CityId == city.Id &&
                 officer.CaptiveFactionId <= 0 &&
                 playerFaction.OfficerIds.Contains(officer.Id) &&
-                (officer.DeathYear <= 0 || world.Year <= officer.DeathYear) &&
+                officer.IsAliveIn(world.Year) &&
                 !OfficerAvailabilityRules.IsTravelingWithLogistics(world, officer.Id) &&
                 !(officer.LastAssignedYear == world.Year &&
                   officer.LastAssignedMonth == world.Month) &&

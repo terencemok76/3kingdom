@@ -117,6 +117,7 @@ public partial class HudController
 
     private string BuildSaveSlotListText(SaveSlotSummary summary)
     {
+        if (summary.Incompatible) return GetSlotPrefix(summary.SlotIndex) + " " + Localize("mode.incompatible", "Incompatible save format");
         var description = !summary.Exists
             ? GetEmptySlotText()
             : (string.IsNullOrWhiteSpace(summary.Description) ? GetNoDescriptionText() : summary.Description);
@@ -132,6 +133,7 @@ public partial class HudController
 
     private string BuildSaveSlotSummaryText(SaveSlotSummary summary)
     {
+        if (summary.Incompatible) return Localize("mode.incompatible", "Incompatible save format");
         if (!summary.Exists)
         {
             return Localize("fmt.save_slot_empty_summary", "This save slot is empty.\nEnter a description and save the game here.");
@@ -206,7 +208,8 @@ public partial class HudController
     private string GetNoDescriptionText() => Localize("ui.no_description", "No Description");
     private string GetSaveSlotTypeText(SaveSlotSummary summary) => Localize(
         summary.IsCampaignBattleSave ? "ui.save_type_campaign_battle" : "ui.save_type_gameplay",
-        summary.IsCampaignBattleSave ? "Campaign Battle" : "Gameplay");
+        summary.IsCampaignBattleSave ? "Campaign Battle" : "Gameplay") + " · " +
+        Localize(summary.Mode.LabelKey(), summary.Mode.ToString());
     private string GetSlotPrefix(int slotIndex) => LocalizeFormat("fmt.save_slot_prefix", "Slot {0}", slotIndex);
 
     private string GetAudioToggleButtonText(bool isBgm, bool enabled)

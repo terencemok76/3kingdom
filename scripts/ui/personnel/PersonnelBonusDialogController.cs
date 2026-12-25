@@ -237,7 +237,7 @@ internal sealed class PersonnelBonusDialogController : FloatingOverlayController
     {
         return officer != null &&
                officer.CaptiveFactionId <= 0 &&
-               (officer.DeathYear <= 0 || world.Year <= officer.DeathYear);
+               officer.IsAliveIn(world.Year);
     }
 
     private string BuildBonusAdvice(WorldState world, CityData city, LocalizationService localization)

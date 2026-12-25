@@ -125,7 +125,7 @@ internal static class CampaignRetreatService
         else
         {
             team.DisbandedTroops += Math.Max(0, team.ActiveTroops) + Math.Max(0, team.WoundedTroops);
-            if (team.OfficerId > 0 && world.GetOfficer(team.OfficerId) is { } officer)
+            if (CanReturnOfficer(world, team.OfficerId) && world.GetOfficer(team.OfficerId) is { } officer)
             {
                 RemoveOfficerFromAllCities(world, officer.Id);
                 if (!destination.OfficerIds.Contains(officer.Id)) destination.OfficerIds.Add(officer.Id);
@@ -273,11 +273,7 @@ internal static class CampaignRetreatService
     private static bool CanReturnOfficer(WorldState world, int officerId)
     {
         var officer = officerId > 0 ? world.GetOfficer(officerId) : null;
-        if (officer == null || officer.CaptiveFactionId > 0 || officer.DeathYear > 0 && officer.DeathYear < world.Year) return false;
-        // Natural deaths remove faction membership and location immediately,
-        // even though DeathYear is also used as an inclusive historical year.
-        return officer.DeathYear <= 0 || officer.DeathYear != world.Year || officer.CityId > 0 ||
-            world.Factions.Any(faction => faction.OfficerIds.Contains(officerId) || faction.RulerOfficerId == officerId);
+        return officer != null && officer.CaptiveFactionId <= 0 && officer.IsAliveIn(world.Year);
     }
 
     private static void AddBattleEquipment(CityData city, BattleEquipmentType equipmentType)
@@ -352,6 +348,7 @@ internal static class CampaignRetreatService
 
     internal static void ReleaseOfficerToFreeStatus(WorldState world, FactionData owner, OfficerData officer, int preferredCityId)
     {
+        if (!officer.IsAliveIn(world.Year)) return;
         RemoveOfficerFromAllCities(world, officer.Id);
         owner.OfficerIds.Remove(officer.Id);
         if (owner.ChancellorOfficerId == officer.Id) owner.ChancellorOfficerId = 0;

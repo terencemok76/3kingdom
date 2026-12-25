@@ -10,6 +10,7 @@ public partial class HudController
 
     public override void _UnhandledInput(InputEvent @event)
     {
+        if (!Visible || _campaignBattleSceneLoading) return;
         if (_battleArchive != null || _battleReportDialog != null)
         {
             GetViewport().SetInputAsHandled();
@@ -66,7 +67,12 @@ public partial class HudController
             return;
         }
 
-        var document = _worldRepository.LoadSaveDocument(QuickSavePath);
+        var document = _worldRepository.LoadSaveDocument(QuickSavePath, out var incompatible);
+        if (incompatible)
+        {
+            AddLog(Localize("mode.incompatible", "Incompatible save format"), isPlayerRelated: true);
+            return;
+        }
         if (document?.World is not { } loadedWorld)
         {
             AddLog(_localization?.T("log.quick_load_missing") ?? "Quick save file not found.", isPlayerRelated: true);

@@ -14,7 +14,7 @@ public static class CovertOfficerRules
         return agent.SponsorFactionId > 0 && agent.OriginalFactionId > 0 &&
             agent.SponsorFactionId != agent.OriginalFactionId && world.GetFaction(agent.SponsorFactionId) != null &&
             original != null && original.RulerOfficerId != agent.OfficerId && original.OfficerIds.Contains(agent.OfficerId) &&
-            officer != null && officer.CaptiveFactionId <= 0 && (officer.DeathYear <= 0 || world.Year <= officer.DeathYear);
+            officer != null && officer.CaptiveFactionId <= 0 && officer.IsAliveIn(world.Year);
     }
 
     public const int AnnualMaintenance = 100;
@@ -159,7 +159,7 @@ public static class CovertOfficerRules
             }
             if (officer != null && officer.CityId == city.Id && original.OfficerIds.Contains(officer.Id) &&
                 original.RulerOfficerId != officer.Id && officer.CaptiveFactionId <= 0 &&
-                (officer.DeathYear <= 0 || world.Year <= officer.DeathYear) &&
+                officer.IsAliveIn(world.Year) &&
                 !BattleCampaignService.IsOfficerCommitted(world, officer.Id) &&
                 !OfficerAvailabilityRules.IsTravelingWithLogistics(world, officer.Id) &&
                 WillFollowGovernor(world, officer, governor, city.Id))

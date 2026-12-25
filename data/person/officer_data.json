@@ -23,6 +23,7 @@
 	    "劉永": "family,blood",
 	    "劉理": "family,blood"
 	  },
+	  "death_year": 223,
 	  "birth_year": 161
 	},
 	{
@@ -45,6 +46,7 @@
 		"關興": "family,blood",
 		"關索": "family,blood"
 	  },
+	  "death_year": 219,
 	  "birth_year": 162
 	},
 	{
@@ -65,6 +67,7 @@
 		"關羽": "family,non-blood",
 		"張苞": "family,blood"
 	  },
+	  "death_year": 221,
 	  "birth_year": 166
 	},
 	{
@@ -81,12 +84,14 @@
 	  "ambition": 72,
 	  "combat": 55,
 	  "relationship_type": {
+		"諸葛瑾": "family,blood",
 		"諸葛瞻": "family,blood",
 		"諸葛尚": "family,blood",
 		"諸葛誕": "family,non-blood",
 		"諸葛恪": "family,blood"
 	  },
 	  "advice_profile": "long_view_planner",
+	  "death_year": 234,
 	  "birth_year": 181
 	},
 	{
@@ -103,6 +108,7 @@
 	  "ambition": 52,
 	  "combat": 98,
 	  "relationship_type": {},
+	  "death_year": 229,
 	  "birth_year": 158
 	},
 	{
@@ -123,6 +129,7 @@
 			"馬休":"family,blood",
 			"馬鐵":"family,blood"
 	  },
+	  "death_year": 222,
 	  "birth_year": 176
 	},
 	{
@@ -139,6 +146,7 @@
 	  "ambition": 50,
 	  "combat": 92,
 	  "relationship_type": {},
+	  "death_year": 220,
 	  "birth_year": 148
 	},
 	{
@@ -155,6 +163,7 @@
 	  "ambition": 72,
 	  "combat": 89,
 	  "relationship_type": {},
+	  "death_year": 264,
 	  "birth_year": 202
 	},
 	{
@@ -171,6 +180,7 @@
 	  "ambition": 76,
 	  "combat": 50,
 	  "relationship_type": {},
+	  "death_year": 214,
 	  "birth_year": 179
 	},
 	{
@@ -187,6 +197,7 @@
 	  "ambition": 64,
 	  "combat": 48,
 	  "relationship_type": {},
+	  "death_year": 220,
 	  "birth_year": 176
 	},
 	{
@@ -203,6 +214,7 @@
 	  "ambition": 84,
 	  "combat": 89,
 	  "relationship_type": {},
+	  "death_year": 234,
 	  "birth_year": 175
 	},
 	{
@@ -219,6 +231,7 @@
 	  "ambition": 48,
 	  "combat": 38,
 	  "relationship_type": {},
+	  "death_year": 246,
 	  "birth_year": 175
 	},
 	{
@@ -235,6 +248,7 @@
 	  "ambition": 45,
 	  "combat": 35,
 	  "relationship_type": {},
+	  "death_year": 253,
 	  "birth_year": 193
 	},
 	{
@@ -255,6 +269,7 @@
 		  "關興":"family,blood",
 		  "關索":"family,blood"
 	  },
+	  "death_year": 219,
 	  "birth_year": 182
 	},
 	{
@@ -325,6 +340,7 @@
 	  "ambition": 79,
 	  "combat": 64,
 	  "relationship_type": {},
+	  "death_year": 234,
 	  "birth_year": 185
 	},
 	{
@@ -346,6 +362,7 @@
 	    "劉理": "family,blood",
 	    "劉璿": "family,blood"
 	  },
+	  "death_year": 271,
 	  "birth_year": 207
 	},
 	{
@@ -390,6 +407,7 @@
 		"曹純": "family,non-blood",
 		"曹植": "family,blood"
 	  },
+	  "death_year": 220,
 	  "birth_year": 155
 	},
 	{
@@ -411,6 +429,7 @@
 		"曹彰": "family,blood",
 		"曹植": "family,blood"
 	  },
+	  "death_year": 226,
 	  "birth_year": 187
 	},
 	{
@@ -431,6 +450,7 @@
 		  "曹丕":"family,blood",
 		  "曹彰":"family,blood"
 	  },
+	  "death_year": 239,
 	  "birth_year": 204
 	},
 	{
@@ -450,6 +470,7 @@
 		  "夏侯淵":"family,non-blood",
 			"夏侯霸":"family,non-blood"
 	  },
+	  "death_year": 220,
 	  "birth_year": 157
 	},
 	{
@@ -470,6 +491,7 @@
 	    "夏侯霸": "family,blood",
 	    "夏侯惠": "family,blood"
 	  },
+	  "death_year": 219,
 	  "birth_year": 158
 	},
 	{
@@ -486,6 +508,7 @@
 	  "ambition": 67,
 	  "combat": 93,
 	  "relationship_type": {},
+	  "death_year": 222,
 	  "birth_year": 169
 	},
 	{
@@ -502,6 +525,7 @@
 	  "ambition": 58,
 	  "combat": 88,
 	  "relationship_type": {},
+	  "death_year": 227,
 	  "birth_year": 169
 	},
 	{
@@ -518,6 +542,7 @@
 	  "ambition": 61,
 	  "combat": 87,
 	  "relationship_type": {},
+	  "death_year": 231,
 	  "birth_year": 167
 	},
 	{
@@ -534,6 +559,7 @@
 	  "ambition": 57,
 	  "combat": 84,
 	  "relationship_type": {},
+	  "death_year": 218,
 	  "birth_year": 159
 	},
 	{
@@ -550,6 +576,7 @@
 	  "ambition": 54,
 	  "combat": 78,
 	  "relationship_type": {},
+	  "death_year": 221,
 	  "birth_year": 159
 	},
 	{
@@ -566,6 +593,7 @@
 	  "ambition": 46,
 	  "combat": 94,
 	  "relationship_type": {},
+	  "death_year": 197,
 	  "birth_year": 160
 	},
 	{
@@ -603,6 +631,7 @@
 		  "司馬師":"family,blood",
 		  "司馬朗":"family,blood"
 	  },
+	  "death_year": 251,
 	  "birth_year": 179
 	},
 	{
@@ -622,6 +651,7 @@
 			"司馬懿":"family,blood",
 			"司馬師":"family,blood"
 	  },
+	  "death_year": 265,
 	  "birth_year": 211
 	},
 	{
@@ -641,6 +671,7 @@
 		"司馬懿":"family,blood",
 		"司馬昭":"family,blood"
 	  },
+	  "death_year": 255,
 	  "birth_year": 208
 	},
 	{
@@ -660,6 +691,7 @@
 	  "relationship_type": {
 		  "荀攸":"family,non-blood"
 	  },
+	  "death_year": 212,
 	  "birth_year": 163
 	},
 	{
@@ -678,6 +710,7 @@
 	  "relationship_type": {
 		  "荀彧":"family,non-blood"
 	  },
+	  "death_year": 214,
 	  "birth_year": 157
 	},
 	{
@@ -695,6 +728,7 @@
 	  "ambition": 62,
 	  "combat": 32,
 	  "relationship_type": {},
+	  "death_year": 223,
 	  "birth_year": 147
 	},
 	{
@@ -730,6 +764,7 @@
 	  "ambition": 61,
 	  "combat": 31,
 	  "relationship_type": {},
+	  "death_year": 207,
 	  "birth_year": 170
 	},
 	{
@@ -746,6 +781,7 @@
 	  "ambition": 84,
 	  "combat": 62,
 	  "relationship_type": {
+	    "吳夫人": "family,blood",
 	    "孫策": "family,blood",
 	    "孫堅": "family,blood",
 	    "孫尚香": "family,blood",
@@ -755,6 +791,7 @@
 	    "孫和": "family,blood",
 	    "孫霸": "family,blood"
 	  },
+	  "death_year": 252,
 	  "birth_year": 182
 	},
 	{
@@ -771,6 +808,7 @@
 	  "ambition": 93,
 	  "combat": 91,
 	  "relationship_type": {
+	    "吳夫人": "family,blood",
 	    "孫權": "family,blood",
 	    "孫堅": "family,blood",
 	    "孫尚香": "family,blood",
@@ -778,6 +816,7 @@
 	    "孫翊": "family,blood",
 	    "孫匡": "family,blood"
 	  },
+	  "death_year": 200,
 	  "birth_year": 175
 	},
 	{
@@ -794,6 +833,7 @@
 	  "ambition": 80,
 	  "combat": 87,
 	  "relationship_type": {
+	    "吳夫人": "family,non-blood",
 	    "孫策": "family,blood",
 	    "孫權": "family,blood",
 	    "孫尚香": "family,blood",
@@ -820,6 +860,7 @@
 	  "relationship_type": {
 		  "小喬":"family,non-blood"
 	  },
+	  "death_year": 210,
 	  "birth_year": 175
 	},
 	{
@@ -837,6 +878,7 @@
 	  "ambition": 48,
 	  "combat": 36,
 	  "relationship_type": {},
+	  "death_year": 217,
 	  "birth_year": 172
 	},
 	{
@@ -853,6 +895,7 @@
 	  "ambition": 67,
 	  "combat": 86,
 	  "relationship_type": {},
+	  "death_year": 219,
 	  "birth_year": 178
 	},
 	{
@@ -872,6 +915,7 @@
 	  "relationship_type": {
 	    "陸瑁": "family,blood"
 	  },
+	  "death_year": 245,
 	  "birth_year": 182
 	},
 	{
@@ -904,6 +948,7 @@
 	  "ambition": 62,
 	  "combat": 90,
 	  "relationship_type": {},
+	  "death_year": 206,
 	  "birth_year": 169
 	},
 	{
@@ -1006,6 +1051,7 @@
 	    "張奮": "family,blood",
 	    "張休": "family,blood"
 	  },
+	  "death_year": 236,
 	  "birth_year": 156
 	},
 	{
@@ -1026,6 +1072,7 @@
 	    "顧譚": "family,blood",
 	    "顧承": "family,blood"
 	  },
+	  "death_year": 243,
 	  "birth_year": 168
 	},
 	{
@@ -1046,6 +1093,7 @@
 	    "諸葛恪": "family,blood",
 	    "諸葛融": "family,blood"
 	  },
+	  "death_year": 241,
 	  "birth_year": 174
 	},
 	{
@@ -1062,6 +1110,7 @@
 	  "ambition": 61,
 	  "combat": 74,
 	  "relationship_type": {
+	    "吳夫人": "family,blood",
 	    "孫權": "family,blood",
 	    "孫策": "family,blood",
 	    "孫堅": "family,blood",
@@ -1084,6 +1133,7 @@
 	  "ambition": 45,
 	  "combat": 30,
 	  "relationship_type": {},
+	  "death_year": 247,
 	  "birth_year": 180
 	},
 	{
@@ -1100,6 +1150,7 @@
 	  "ambition": 57,
 	  "combat": 84,
 	  "relationship_type": {},
+	  "death_year": 271,
 	  "birth_year": 190
 	},
 	{
@@ -1117,6 +1168,7 @@
 	  "combat": 100,
 	  "relationship_type": {
 	  },
+	  "death_year": 198,
 	  "birth_year": 156
 	},
 	{
@@ -1134,6 +1186,7 @@
 	  "combat": 78,
 	  "relationship_type": {
 	  },
+	  "death_year": 192,
 	  "birth_year": 139
 	},
 	{
@@ -1156,6 +1209,7 @@
 	    "袁尚": "family,blood",
 	    "袁遺": "family,blood"
 	  },
+	  "death_year": 202,
 	  "birth_year": 154
 	},
 	{
@@ -1175,6 +1229,7 @@
 	    "袁紹": "family,blood",
 	    "袁遺": "family,blood"
 	  },
+	  "death_year": 199,
 	  "birth_year": 155
 	},
 	{
@@ -1194,6 +1249,7 @@
 		  "公孫越":"family,blood",
 		  "公孫範":"family,blood"
 	  },
+	  "death_year": 199,
 	  "birth_year": 153
 	},
 	{
@@ -1213,6 +1269,7 @@
 		"張寶": "family,blood",
 		"張梁": "family,blood"
 	  },
+	  "death_year": 184,
 	  "birth_year": 140
 	},
 	{
@@ -1232,6 +1289,7 @@
 		"張角": "family,blood",
 		"張梁": "family,blood"
 	  },
+	  "death_year": 184,
 	  "birth_year": 148
 	},
 	{
@@ -1251,6 +1309,7 @@
 		"張角": "family,blood",
 		"張寶": "family,blood"
 	  },
+	  "death_year": 184,
 	  "birth_year": 153
 	},
 	{
@@ -1267,6 +1326,7 @@
 	  "ambition": 60,
 	  "combat": 88,
 	  "relationship_type": {},
+	  "death_year": 191,
 	  "birth_year": 155
 	},
 	{
@@ -1283,6 +1343,7 @@
 	  "ambition": 55,
 	  "combat": 90,
 	  "relationship_type": {},
+	  "death_year": 200,
 	  "birth_year": 160
 	},
 	{
@@ -1299,6 +1360,7 @@
 	  "ambition": 55,
 	  "combat": 89,
 	  "relationship_type": {},
+	  "death_year": 200,
 	  "birth_year": 161
 	},
 	{
@@ -1331,6 +1393,7 @@
 	  "ambition": 80,
 	  "combat": 77,
 	  "relationship_type": {},
+	  "death_year": 197,
 	  "birth_year": 146
 	},
 	{
@@ -1351,6 +1414,7 @@
 		  "馬鐵":"family,blood",
 		  "馬休":"family,blood"
 	  },
+	  "death_year": 212,
 	  "birth_year": 156
 	},
 	{
@@ -1367,6 +1431,7 @@
 	  "ambition": 88,
 	  "combat": 70,
 	  "relationship_type": {},
+	  "death_year": 215,
 	  "birth_year": 146
 	},
 	{
@@ -1383,6 +1448,7 @@
 	  "ambition": 38,
 	  "combat": 20,
 	  "relationship_type": {},
+	  "death_year": 208,
 	  "birth_year": 153
 	},
 	{
@@ -1399,6 +1465,7 @@
 	  "ambition": 25,
 	  "combat": 15,
 	  "relationship_type": {},
+	  "death_year": 192,
 	  "birth_year": 132
 	},
 	{
@@ -1431,6 +1498,7 @@
 	  "ambition": 58,
 	  "combat": 20,
 	  "relationship_type": {},
+	  "death_year": 192,
 	  "birth_year": 137
 	},
 	{
@@ -1465,6 +1533,7 @@
 	  "relationship_type": {
 		"董和": "family,blood"
 	  },
+	  "death_year": 246,
 	  "birth_year": 174
 	},
 	{
@@ -1481,6 +1550,7 @@
 	  "ambition": 42,
 	  "combat": 80,
 	  "relationship_type": {},
+	  "death_year": 222,
 	  "birth_year": 168
 	},
 	{
@@ -1551,6 +1621,7 @@
 	  "relationship_type": {
 		  "馬謖":"family,blood"
 	  },
+	  "death_year": 222,
 	  "birth_year": 187
 	},
 	{
@@ -1569,6 +1640,7 @@
 	  "relationship_type": {
 		  "馬良":"family,blood"
 	  },
+	  "death_year": 228,
 	  "birth_year": 187
 	},
 	{
@@ -1585,6 +1657,7 @@
 	  "ambition": 50,
 	  "combat": 79,
 	  "relationship_type": {},
+	  "death_year": 248,
 	  "birth_year": 182
 	},
 	{
@@ -1601,6 +1674,7 @@
 	  "ambition": 36,
 	  "combat": 25,
 	  "relationship_type": {},
+	  "death_year": 251,
 	  "birth_year": 182
 	},
 	{
@@ -1617,6 +1691,7 @@
 	  "ambition": 52,
 	  "combat": 32,
 	  "relationship_type": {},
+	  "death_year": 231,
 	  "birth_year": 175
 	},
 	{
@@ -1667,6 +1742,7 @@
 	  "ambition": 50,
 	  "combat": 78,
 	  "relationship_type": {},
+	  "death_year": 254,
 	  "birth_year": 190
 	},
 	{
@@ -1683,6 +1759,7 @@
 	  "ambition": 48,
 	  "combat": 76,
 	  "relationship_type": {},
+	  "death_year": 264,
 	  "birth_year": 172
 	},
 	{
@@ -1738,6 +1815,7 @@
 		  "諸葛亮":"family,blood",
 		  "諸葛尚":"family,blood"
 	  },
+	  "death_year": 263,
 	  "birth_year": 227
 	},
 	{
@@ -1757,6 +1835,7 @@
 		  "諸葛亮":"family,blood",
 		  "諸葛瞻":"family,blood"
 	  },
+	  "death_year": 263,
 	  "birth_year": 244
 	},
 	{
@@ -1773,6 +1852,7 @@
 	  "ambition": 82,
 	  "combat": 66,
 	  "relationship_type": {},
+	  "death_year": 228,
 	  "birth_year": 172
 	},
 	{
@@ -1789,6 +1869,7 @@
 	  "ambition": 70,
 	  "combat": 88,
 	  "relationship_type": {},
+	  "death_year": 222,
 	  "birth_year": 167
 	},
 	{
@@ -1805,7 +1886,8 @@
 		"ambition":90,
 		"combat":86,
 		"relationship_type": {},
-		"birth_year": 197
+		"death_year": 264,
+	  "birth_year": 197
 	},
 	{
 		"id": 102,
@@ -1824,7 +1906,8 @@
 		"鍾繇": "family,blood",
 		"鍾毓": "family,blood"
 	  },
-		"birth_year": 225
+		"death_year": 264,
+	  "birth_year": 225
 	},
 	{
 		"id": 103,
@@ -1840,7 +1923,8 @@
 		"ambition":62,
 		"combat":79,
 		"relationship_type": {},
-		"birth_year": 187
+		"death_year": 255,
+	  "birth_year": 187
 	},
 	{
 		"id": 104,
@@ -1859,7 +1943,8 @@
 		"曹操": "family,non-blood",
 		"曹爽": "family,blood"
 	  },
-		"birth_year": 185
+		"death_year": 231,
+	  "birth_year": 185
 	},
 	{
 		"id": 105,
@@ -1877,7 +1962,8 @@
 		"relationship_type": {
 			"曹操":"family,non-blood"
 		},
-		"birth_year": 168
+		"death_year": 223,
+	  "birth_year": 168
 	},
 	{
 		"id": 106,
@@ -1893,7 +1979,8 @@
 		"ambition":60,
 		"combat":72,
 		"relationship_type": {},
-		"birth_year": 170
+		"death_year": 242,
+	  "birth_year": 170
 	},
 	{
 		"id": 107,
@@ -1927,7 +2014,8 @@
 		"relationship_type": {
 			"曹操":"family,non-blood"
 		},
-		"birth_year": 169
+		"death_year": 232,
+	  "birth_year": 169
 	},
 	{
 		"id": 109,
@@ -1943,7 +2031,8 @@
 		"ambition":65,
 		"combat":92,
 		"relationship_type": {},
-		"birth_year": 179
+		"death_year": 219,
+	  "birth_year": 179
 	},
 	{
 		"id": 110,
@@ -1975,7 +2064,8 @@
 		"ambition":70,
 		"combat":40,
 		"relationship_type": {},
-		"birth_year": 191
+		"death_year": 249,
+	  "birth_year": 191
 	},
 	{
 		"id": 112,
@@ -1993,7 +2083,8 @@
 		"relationship_type": {
 		"陳泰": "family,blood"
 	  },
-		"birth_year": 175
+		"death_year": 236,
+	  "birth_year": 175
 	},
 	{
 		"id": 113,
@@ -2009,7 +2100,8 @@
 		"ambition":48,
 		"combat":74,
 		"relationship_type": {},
-		"birth_year": 146
+		"death_year": 200,
+	  "birth_year": 146
 	},
 	{
 		"id": 114,
@@ -2025,7 +2117,8 @@
 		"ambition":55,
 		"combat":63,
 		"relationship_type": {},
-		"birth_year": 221
+		"death_year": 278,
+	  "birth_year": 221
 	},
 	{
 		"id": 115,
@@ -2041,7 +2134,8 @@
 		"ambition":60,
 		"combat":60,
 		"relationship_type": {},
-		"birth_year": 222
+		"death_year": 284,
+	  "birth_year": 222
 	},
 	{
 		"id": 116,
@@ -2057,7 +2151,8 @@
 		"ambition":65,
 		"combat":86,
 		"relationship_type": {},
-		"birth_year": 226
+		"death_year": 274,
+	  "birth_year": 226
 	},
 	{
 		"id": 117,
@@ -2075,7 +2170,8 @@
 		"relationship_type": {
 	    "施績": "family,blood"
 	  },
-		"birth_year": 182
+		"death_year": 249,
+	  "birth_year": 182
 	},
 	{
 		"id": 118,
@@ -2123,7 +2219,8 @@
 		"ambition":85,
 		"combat":84,
 		"relationship_type": {},
-		"birth_year": 171
+		"death_year": 234,
+	  "birth_year": 171
 	},
 	{
 		"id": 121,
@@ -2141,7 +2238,8 @@
 		"relationship_type": {
 		"朱異": "family,blood"
 	  },
-		"birth_year": 177
+		"death_year": 238,
+	  "birth_year": 177
 	},
 	{
 		"id": 122,
@@ -2198,7 +2296,7 @@
 		"intelligence":63,
 		"strength":10,
 		"charm":98,
-		"sex": "Male",
+		"sex": "Female",
 		"leadership":12,
 		"politics":54,
 		"loyalty":88,
@@ -2217,7 +2315,7 @@
 		"intelligence":66,
 		"strength":10,
 		"charm":99,
-		"sex": "Male",
+		"sex": "Female",
 		"leadership":12,
 		"politics":55,
 		"loyalty":89,
@@ -2243,7 +2341,8 @@
 		"ambition":82,
 		"combat":66,
 		"relationship_type": {},
-		"birth_year": 135
+		"death_year": 189,
+	  "birth_year": 135
 	},
 	{
 		"id": 128,
@@ -2261,7 +2360,8 @@
 		"relationship_type": {
 		"盧毓": "family,blood"
 	  },
-		"birth_year": 139
+		"death_year": 192,
+	  "birth_year": 139
 	},
 	{
 		"id": 129,
@@ -2277,7 +2377,8 @@
 		"ambition":45,
 		"combat":81,
 		"relationship_type": {},
-		"birth_year": 139
+		"death_year": 195,
+	  "birth_year": 139
 	},
 	{
 		"id": 130,
@@ -2293,7 +2394,8 @@
 		"ambition":52,
 		"combat":78,
 		"relationship_type": {},
-		"birth_year": 149
+		"death_year": 195,
+	  "birth_year": 149
 	},
 	{
 		"id": 131,
@@ -2309,7 +2411,8 @@
 		"ambition":72,
 		"combat":48,
 		"relationship_type": {},
-		"birth_year": 154
+		"death_year": 198,
+	  "birth_year": 154
 	},
 	{
 		"id": 132,
@@ -2325,7 +2428,8 @@
 		"ambition":28,
 		"combat":90,
 		"relationship_type": {},
-		"birth_year": 158
+		"death_year": 198,
+	  "birth_year": 158
 	},
 	{
 		"id": 133,
@@ -2357,7 +2461,8 @@
 		"ambition":40,
 		"combat":35,
 		"relationship_type": {},
-		"birth_year": 162
+		"death_year": 200,
+	  "birth_year": 162
 	},
 	{
 		"id": 135,
@@ -2373,7 +2478,8 @@
 		"ambition":38,
 		"combat":35,
 		"relationship_type": {},
-		"birth_year": 156
+		"death_year": 200,
+	  "birth_year": 156
 	},
 	{
 		"id": 136,
@@ -2389,7 +2495,8 @@
 		"ambition":40,
 		"combat":63,
 		"relationship_type": {},
-		"birth_year": 156
+		"death_year": 204,
+	  "birth_year": 156
 	},
 	{
 		"id": 137,
@@ -2409,7 +2516,7 @@
 	},
 	{
 		"id": 138,
-		"name":"Yan Wen",
+		"name":"Yan Pu",
 		"name_cn":"閻圃",
 		"intelligence":84,
 		"strength":38,
@@ -2472,7 +2579,8 @@
 	    "劉琮": "family,blood",
 	    "劉琦": "family,blood"
 	  },
-		"birth_year": 142
+		"death_year": 208,
+	  "birth_year": 142
 	},
 	{
 		"id": 142,
@@ -2488,7 +2596,8 @@
 		"ambition":75,
 		"combat":28,
 		"relationship_type": {},
-		"birth_year": 137
+		"death_year": 194,
+	  "birth_year": 137
 	},
 	{
 		"id": 143,
@@ -2531,7 +2640,7 @@
 		"intelligence":60,
 		"strength":86,
 		"charm":88,
-		"sex": "Male",
+		"sex": "Female",
 		"leadership":77,
 		"politics":36,
 		"loyalty":90,
@@ -2597,7 +2706,7 @@
 		"intelligence":55,
 		"strength":10,
 		"charm":92,
-		"sex": "Male",
+		"sex": "Female",
 		"leadership":8,
 		"politics":52,
 		"loyalty":65,
@@ -2613,14 +2722,15 @@
 		"intelligence":79,
 		"strength":10,
 		"charm":88,
-		"sex": "Male",
+		"sex": "Female",
 		"leadership":30,
 		"politics":84,
 		"loyalty":96,
 		"ambition":45,
 		"combat":5,
 		"relationship_type": {},
-		"birth_year": 161
+		"death_year": 230,
+	  "birth_year": 161
 	},
 	
 	{
@@ -2639,7 +2749,8 @@
 		"relationship_type": {
 		"王肅": "family,blood"
 	  },
-		"birth_year": 152
+		"death_year": 228,
+	  "birth_year": 152
 	},
 	{
 		"id": 152,
@@ -2655,7 +2766,8 @@
 		"ambition":52,
 		"combat":18,
 		"relationship_type": {},
-		"birth_year": 157
+		"death_year": 231,
+	  "birth_year": 157
 	},
 	{
 		"id": 153,
@@ -2671,7 +2783,8 @@
 		"ambition":28,
 		"combat":25,
 		"relationship_type": {},
-		"birth_year": 180
+		"death_year": 272,
+	  "birth_year": 180
 	},
 	{
 		"id": 154,
@@ -2687,7 +2800,8 @@
 		"ambition":54,
 		"combat":67,
 		"relationship_type": {},
-		"birth_year": 190
+		"death_year": 261,
+	  "birth_year": 190
 	},
 	{
 		"id": 155,
@@ -2721,7 +2835,8 @@
 		"relationship_type": {
 			"曹操":"family,non-blood"
 		},
-		"birth_year": 190
+		"death_year": 228,
+	  "birth_year": 190
 	},
 	{
 		"id": 157,
@@ -2742,7 +2857,8 @@
 		"曹丕": "family,blood",
 		"曹植": "family,blood"
 	  },
-		"birth_year": 190
+		"death_year": 223,
+	  "birth_year": 190
 	},
 	{
 		"id": 158,
@@ -2776,7 +2892,8 @@
 		"relationship_type": {
 			"諸葛亮":"family,non-blood"
 		},
-		"birth_year": 184
+		"death_year": 258,
+	  "birth_year": 184
 	},
 	{
 		"id": 160,
@@ -2831,7 +2948,8 @@
 		"ambition":74,
 		"combat":28,
 		"relationship_type": {},
-		"birth_year": 156
+		"death_year": 236,
+	  "birth_year": 156
 	},
 	{
 		"id": 163,
@@ -2866,7 +2984,8 @@
 		  "司馬懿":"family,blood"
 
 		},
-		"birth_year": 171
+		"death_year": 217,
+	  "birth_year": 171
 	},
 	{
 		"id": 165,
@@ -2919,7 +3038,8 @@
 		"relationship_type": {
 		"呂據": "family,blood"
 	  },
-		"birth_year": 169
+		"death_year": 228,
+	  "birth_year": 169
 	},
 	{
 		"id": 168,
@@ -2986,7 +3106,8 @@
 		"曹操": "family,blood",
 		"曹植": "family,blood"
 	  },
-		"birth_year": 175
+		"death_year": 197,
+	  "birth_year": 175
 	},
 	{
 		"id": 172,
@@ -3004,23 +3125,33 @@
 		"relationship_type": {
 			"曹操":"family,non-blood"
 		},
-		"birth_year": 168
+		"death_year": 210,
+	  "birth_year": 168
 	},
 	{
 		"id": 173,
-		"name":"Bianshi",
-		"name_cn":"卞氏",
-		"intelligence":76,
-		"strength":10,
-		"charm":89,
-		"sex": "Male",
-		"leadership":26,
-		"politics":82,
+		"name":"Lady Wu",
+		"name_cn":"吳夫人",
+		"intelligence":85,
+		"strength":18,
+		"charm":88,
+		"sex": "Female",
+		"leadership":62,
+		"politics":90,
 		"loyalty":97,
-		"ambition":28,
-		"combat":5,
-		"relationship_type": {},
-		"birth_year": 161
+		"ambition":38,
+		"combat":12,
+		"relationship_type": {
+			"孫堅": "family,non-blood",
+			"孫策": "family,blood",
+			"孫權": "family,blood",
+			"孫翊": "family,blood",
+			"孫匡": "family,blood",
+			"孫尚香": "family,blood"
+		},
+		"birth_year": 156,
+		"birth_year_estimated": true,
+		"sanguozhi_volume": 50
 	},
 	{
 		"id": 174,
@@ -3029,14 +3160,15 @@
 		"intelligence":72,
 		"strength":10,
 		"charm":97,
-		"sex": "Male",
+		"sex": "Female",
 		"leadership":18,
 		"politics":66,
 		"loyalty":88,
 		"ambition":20,
 		"combat":5,
 		"relationship_type": {},
-		"birth_year": 183
+		"death_year": 221,
+	  "birth_year": 183
 	},
 	{	
 		"id": 175,
@@ -3052,7 +3184,8 @@
 		"ambition":70,
 		"combat":74,
 		"relationship_type": {},
-		"birth_year": 156
+		"death_year": 184,
+	  "birth_year": 156
 	},
 	{
 		"id": 176,
@@ -3068,7 +3201,8 @@
 		"ambition":74,
 		"combat":77,
 		"relationship_type": {},
-		"birth_year": 156
+		"death_year": 184,
+	  "birth_year": 156
 	},
 	{
 		"id": 177,
@@ -3116,7 +3250,8 @@
 		"ambition":24,
 		"combat":10,
 		"relationship_type": {},
-		"birth_year": 175
+		"death_year": 222,
+	  "birth_year": 175
 	},
 	{
 		"id": 180,
@@ -3132,7 +3267,8 @@
 		"ambition":25,
 		"combat":12,
 		"relationship_type": {},
-		"birth_year": 182
+		"death_year": 226,
+	  "birth_year": 182
 	},
 	{
 		"id": 181,
@@ -3166,7 +3302,8 @@
 		"relationship_type": {
 			"劉備":"family,non-blood"
 		},
-		"birth_year": 190
+		"death_year": 220,
+	  "birth_year": 190
 	},
 	{
 		"id": 183,
@@ -3231,7 +3368,8 @@
 		"ambition":80,
 		"combat":75,
 		"relationship_type": {},
-		"birth_year": 162
+		"death_year": 197,
+	  "birth_year": 162
 	},
 	{
 		"id": 187,
@@ -3247,7 +3385,8 @@
 		"ambition":77,
 		"combat":76,
 		"relationship_type": {},
-		"birth_year": 160
+		"death_year": 197,
+	  "birth_year": 160
 	},
 	{
 		"id": 188,
@@ -3279,7 +3418,8 @@
 		"ambition":73,
 		"combat":72,
 		"relationship_type": {},
-		"birth_year": 159
+		"death_year": 192,
+	  "birth_year": 159
 	},
 	{
 		"id": 190,
@@ -3295,7 +3435,8 @@
 		"ambition":48,
 		"combat":84,
 		"relationship_type": {},
-		"birth_year": 147
+		"death_year": 192,
+	  "birth_year": 147
 	},
 	{
 		"id": 191,
@@ -3313,7 +3454,8 @@
 		"relationship_type": {
 		"鮑勳": "family,blood"
 	  },
-		"birth_year": 152
+		"death_year": 192,
+	  "birth_year": 152
 	},
 	{
 		"id": 192,
@@ -3345,7 +3487,8 @@
 		"ambition":26,
 		"combat":25,
 		"relationship_type": {},
-		"birth_year": 162
+		"death_year": 194,
+	  "birth_year": 162
 	},
 	{
 		"id": 194,
@@ -3379,7 +3522,8 @@
 		"relationship_type": {
 			"橋玄":"family,blood"
 		},
-		"birth_year": 150
+		"death_year": 190,
+	  "birth_year": 150
 	},
 	{
 		"id": 196,
@@ -3483,7 +3627,8 @@
 		"ambition":38,
 		"combat":70,
 		"relationship_type": {},
-		"birth_year": 156
+		"death_year": 224,
+	  "birth_year": 156
 	},
 	{
 		"id": 202,
@@ -3499,7 +3644,8 @@
 		"ambition":58,
 		"combat":68,
 		"relationship_type": {},
-		"birth_year": 137
+		"death_year": 189,
+	  "birth_year": 137
 	},
 	{
 		"id": 203,
@@ -3515,7 +3661,8 @@
 		"ambition":52,
 		"combat":74,
 		"relationship_type": {},
-		"birth_year": 138
+		"death_year": 198,
+	  "birth_year": 138
 	},
 	{
 		"id": 204,
@@ -3570,7 +3717,8 @@
 		  "公孫瓚":"family,blood",
 		  "公孫範":"family,blood"
 		},
-		"birth_year": 132
+		"death_year": 191,
+	  "birth_year": 132
 	},
 	{
 		"id": 207,
@@ -3605,11 +3753,12 @@
 		"ambition":38,
 		"combat":83,
 		"relationship_type": {},
-		"birth_year": 163
+		"death_year": 192,
+	  "birth_year": 163
 	},
 	{
 		"id": 209,
-		"name":"Yan Gang",
+		"name":"Liang Xing",
 		"name_cn":"梁興",
 		"intelligence":50,
 		"strength":76,
@@ -3621,11 +3770,12 @@
 		"ambition":78,
 		"combat":77,
 		"relationship_type": {},
-		"birth_year": 169
+		"death_year": 212,
+	  "birth_year": 169
 	},
 	{
 		"id": 210,
-		"name":"Yan Gang",
+		"name":"Cheng Yin",
 		"name_cn":"程銀",
 		"intelligence":54,
 		"strength":74,
@@ -3669,7 +3819,8 @@
 		"ambition":64,
 		"combat":65,
 		"relationship_type": {},
-		"birth_year": 169
+		"death_year": 196,
+	  "birth_year": 169
 	},
 	{
 	  "id": 213,
@@ -3689,6 +3840,7 @@
 	    "袁熙": "family,blood",
 	    "袁尚": "family,blood"
 	  },
+	  "death_year": 205,
 	  "birth_year": 173,
 	  "birth_year_estimated": true,
 	  "sanguozhi_volume": 6
@@ -3711,6 +3863,7 @@
 	    "袁譚": "family,blood",
 	    "袁尚": "family,blood"
 	  },
+	  "death_year": 207,
 	  "birth_year": 176,
 	  "birth_year_estimated": true,
 	  "sanguozhi_volume": 6
@@ -3733,6 +3886,7 @@
 	    "袁譚": "family,blood",
 	    "袁熙": "family,blood"
 	  },
+	  "death_year": 207,
 	  "birth_year": 180,
 	  "birth_year_estimated": true,
 	  "sanguozhi_volume": 6
@@ -3774,6 +3928,7 @@
 	  "relationship_type": {
 	    "張超": "family,blood"
 	  },
+	  "death_year": 195,
 	  "birth_year": 151,
 	  "birth_year_estimated": true,
 	  "sanguozhi_volume": 7
@@ -3830,6 +3985,7 @@
 	  "ambition": 33,
 	  "combat": 35,
 	  "relationship_type": {},
+	  "death_year": 193,
 	  "birth_year": 138,
 	  "birth_year_estimated": true,
 	  "sanguozhi_volume": 8
@@ -3850,6 +4006,7 @@
 	  "relationship_type": {
 	    "公孫淵": "family,blood"
 	  },
+	  "death_year": 204,
 	  "birth_year": 151,
 	  "birth_year_estimated": true,
 	  "sanguozhi_volume": 8
@@ -3870,6 +4027,7 @@
 	  "relationship_type": {
 	    "公孫度": "family,blood"
 	  },
+	  "death_year": 238,
 	  "birth_year": 201,
 	  "birth_year_estimated": true,
 	  "sanguozhi_volume": 8
@@ -3906,6 +4064,7 @@
 	  "ambition": 70,
 	  "combat": 82,
 	  "relationship_type": {},
+	  "death_year": 207,
 	  "birth_year": 166,
 	  "birth_year_estimated": true,
 	  "sanguozhi_volume": 8
@@ -3942,6 +4101,7 @@
 	  "ambition": 44,
 	  "combat": 76,
 	  "relationship_type": {},
+	  "death_year": 209,
 	  "birth_year": 164,
 	  "birth_year_estimated": true,
 	  "sanguozhi_volume": 9
@@ -3962,6 +4122,7 @@
 	  "relationship_type": {
 	    "曹真": "family,blood"
 	  },
+	  "death_year": 249,
 	  "birth_year": 207,
 	  "birth_year_estimated": true,
 	  "sanguozhi_volume": 9
@@ -3980,6 +4141,7 @@
 	  "ambition": 75,
 	  "combat": 32,
 	  "relationship_type": {},
+	  "death_year": 249,
 	  "birth_year": 200,
 	  "birth_year_estimated": true,
 	  "sanguozhi_volume": 9
@@ -3998,6 +4160,7 @@
 	  "ambition": 72,
 	  "combat": 24,
 	  "relationship_type": {},
+	  "death_year": 249,
 	  "birth_year": 195,
 	  "birth_year_estimated": true,
 	  "sanguozhi_volume": 9
@@ -4038,6 +4201,7 @@
 	  "relationship_type": {
 	    "夏侯尚": "family,blood"
 	  },
+	  "death_year": 254,
 	  "birth_year": 209,
 	  "birth_year_estimated": false,
 	  "sanguozhi_volume": 9
@@ -4056,6 +4220,7 @@
 	  "ambition": 39,
 	  "combat": 44,
 	  "relationship_type": {},
+	  "death_year": 260,
 	  "birth_year": 204,
 	  "birth_year_estimated": true,
 	  "sanguozhi_volume": 9
@@ -4092,6 +4257,7 @@
 	  "ambition": 29,
 	  "combat": 25,
 	  "relationship_type": {},
+	  "death_year": 212,
 	  "birth_year": 148,
 	  "birth_year_estimated": true,
 	  "sanguozhi_volume": 11
@@ -4200,6 +4366,7 @@
 	  "ambition": 12,
 	  "combat": 15,
 	  "relationship_type": {},
+	  "death_year": 241,
 	  "birth_year": 158,
 	  "birth_year_estimated": true,
 	  "sanguozhi_volume": 11
@@ -4218,6 +4385,7 @@
 	  "ambition": 44,
 	  "combat": 55,
 	  "relationship_type": {},
+	  "death_year": 216,
 	  "birth_year": 165,
 	  "birth_year_estimated": true,
 	  "sanguozhi_volume": 12
@@ -4292,6 +4460,7 @@
 	  "ambition": 42,
 	  "combat": 32,
 	  "relationship_type": {},
+	  "death_year": 223,
 	  "birth_year": 160,
 	  "birth_year_estimated": true,
 	  "sanguozhi_volume": 12
@@ -4312,6 +4481,7 @@
 	  "relationship_type": {
 	    "鮑信": "family,blood"
 	  },
+	  "death_year": 226,
 	  "birth_year": 188,
 	  "birth_year_estimated": true,
 	  "sanguozhi_volume": 12
@@ -4353,6 +4523,7 @@
 	    "鍾會": "family,blood",
 	    "鍾毓": "family,blood"
 	  },
+	  "death_year": 230,
 	  "birth_year": 151,
 	  "birth_year_estimated": false,
 	  "sanguozhi_volume": 13
@@ -4374,6 +4545,7 @@
 	    "鍾繇": "family,blood",
 	    "鍾會": "family,blood"
 	  },
+	  "death_year": 263,
 	  "birth_year": 191,
 	  "birth_year_estimated": true,
 	  "sanguozhi_volume": 13
@@ -4394,6 +4566,7 @@
 	  "relationship_type": {
 	    "王朗": "family,blood"
 	  },
+	  "death_year": 256,
 	  "birth_year": 195,
 	  "birth_year_estimated": false,
 	  "sanguozhi_volume": 13
@@ -4412,6 +4585,7 @@
 	  "ambition": 62,
 	  "combat": 31,
 	  "relationship_type": {},
+	  "death_year": 250,
 	  "birth_year": 175,
 	  "birth_year_estimated": true,
 	  "sanguozhi_volume": 14
@@ -4432,6 +4606,7 @@
 	  "relationship_type": {
 	    "劉靖": "family,blood"
 	  },
+	  "death_year": 208,
 	  "birth_year": 155,
 	  "birth_year_estimated": true,
 	  "sanguozhi_volume": 15
@@ -4450,6 +4625,7 @@
 	  "ambition": 48,
 	  "combat": 54,
 	  "relationship_type": {},
+	  "death_year": 230,
 	  "birth_year": 161,
 	  "birth_year_estimated": true,
 	  "sanguozhi_volume": 15
@@ -4470,6 +4646,7 @@
 	  "relationship_type": {
 	    "張緝": "family,blood"
 	  },
+	  "death_year": 223,
 	  "birth_year": 170,
 	  "birth_year_estimated": true,
 	  "sanguozhi_volume": 15
@@ -4508,6 +4685,7 @@
 	  "relationship_type": {
 	    "賈充": "family,blood"
 	  },
+	  "death_year": 228,
 	  "birth_year": 174,
 	  "birth_year_estimated": false,
 	  "sanguozhi_volume": 15
@@ -4528,6 +4706,7 @@
 	  "relationship_type": {
 	    "賈逵": "family,blood"
 	  },
+	  "death_year": 282,
 	  "birth_year": 217,
 	  "birth_year_estimated": false,
 	  "sanguozhi_volume": 15
@@ -4546,6 +4725,7 @@
 	  "ambition": 41,
 	  "combat": 55,
 	  "relationship_type": {},
+	  "death_year": 204,
 	  "birth_year": 158,
 	  "birth_year_estimated": true,
 	  "sanguozhi_volume": 16
@@ -4564,6 +4744,7 @@
 	  "ambition": 46,
 	  "combat": 61,
 	  "relationship_type": {},
+	  "death_year": 223,
 	  "birth_year": 165,
 	  "birth_year_estimated": true,
 	  "sanguozhi_volume": 16
@@ -4728,6 +4909,7 @@
 	  "ambition": 26,
 	  "combat": 54,
 	  "relationship_type": {},
+	  "death_year": 213,
 	  "birth_year": 166,
 	  "birth_year_estimated": true,
 	  "sanguozhi_volume": 18
@@ -4751,6 +4933,7 @@
 	    "曹彰": "family,blood",
 	    "曹昂": "family,blood"
 	  },
+	  "death_year": 232,
 	  "birth_year": 192,
 	  "birth_year_estimated": false,
 	  "sanguozhi_volume": 19
@@ -4769,6 +4952,7 @@
 	  "ambition": 47,
 	  "combat": 22,
 	  "relationship_type": {},
+	  "death_year": 217,
 	  "birth_year": 177,
 	  "birth_year_estimated": false,
 	  "sanguozhi_volume": 21
@@ -4787,6 +4971,7 @@
 	  "ambition": 44,
 	  "combat": 22,
 	  "relationship_type": {},
+	  "death_year": 217,
 	  "birth_year": 158,
 	  "birth_year_estimated": true,
 	  "sanguozhi_volume": 21
@@ -4807,6 +4992,7 @@
 	  "relationship_type": {
 	    "楊彪": "family,blood"
 	  },
+	  "death_year": 219,
 	  "birth_year": 175,
 	  "birth_year_estimated": false,
 	  "sanguozhi_volume": 21
@@ -4861,6 +5047,7 @@
 	  "ambition": 60,
 	  "combat": 45,
 	  "relationship_type": {},
+	  "death_year": 255,
 	  "birth_year": 209,
 	  "birth_year_estimated": false,
 	  "sanguozhi_volume": 21
@@ -4899,6 +5086,7 @@
 	  "relationship_type": {
 	    "陳群": "family,blood"
 	  },
+	  "death_year": 260,
 	  "birth_year": 199,
 	  "birth_year_estimated": true,
 	  "sanguozhi_volume": 22
@@ -4917,6 +5105,7 @@
 	  "ambition": 44,
 	  "combat": 46,
 	  "relationship_type": {},
+	  "death_year": 237,
 	  "birth_year": 166,
 	  "birth_year_estimated": true,
 	  "sanguozhi_volume": 22
@@ -4935,6 +5124,7 @@
 	  "ambition": 39,
 	  "combat": 42,
 	  "relationship_type": {},
+	  "death_year": 236,
 	  "birth_year": 168,
 	  "birth_year_estimated": false,
 	  "sanguozhi_volume": 22
@@ -4973,6 +5163,7 @@
 	  "relationship_type": {
 	    "盧植": "family,blood"
 	  },
+	  "death_year": 257,
 	  "birth_year": 183,
 	  "birth_year_estimated": false,
 	  "sanguozhi_volume": 22
@@ -4991,6 +5182,7 @@
 	  "ambition": 47,
 	  "combat": 57,
 	  "relationship_type": {},
+	  "death_year": 245,
 	  "birth_year": 171,
 	  "birth_year_estimated": false,
 	  "sanguozhi_volume": 23
@@ -5009,6 +5201,7 @@
 	  "ambition": 44,
 	  "combat": 39,
 	  "relationship_type": {},
+	  "death_year": 263,
 	  "birth_year": 174,
 	  "birth_year_estimated": false,
 	  "sanguozhi_volume": 24
@@ -5027,6 +5220,7 @@
 	  "ambition": 60,
 	  "combat": 77,
 	  "relationship_type": {},
+	  "death_year": 250,
 	  "birth_year": 183,
 	  "birth_year_estimated": true,
 	  "sanguozhi_volume": 24
@@ -5099,6 +5293,7 @@
 	  "ambition": 46,
 	  "combat": 62,
 	  "relationship_type": {},
+	  "death_year": 249,
 	  "birth_year": 172,
 	  "birth_year_estimated": false,
 	  "sanguozhi_volume": 27
@@ -5117,6 +5312,7 @@
 	  "ambition": 40,
 	  "combat": 60,
 	  "relationship_type": {},
+	  "death_year": 250,
 	  "birth_year": 178,
 	  "birth_year_estimated": true,
 	  "sanguozhi_volume": 27
@@ -5135,6 +5331,7 @@
 	  "ambition": 58,
 	  "combat": 71,
 	  "relationship_type": {},
+	  "death_year": 259,
 	  "birth_year": 184,
 	  "birth_year_estimated": true,
 	  "sanguozhi_volume": 27
@@ -5153,6 +5350,7 @@
 	  "ambition": 81,
 	  "combat": 73,
 	  "relationship_type": {},
+	  "death_year": 251,
 	  "birth_year": 172,
 	  "birth_year_estimated": false,
 	  "sanguozhi_volume": 28
@@ -5171,6 +5369,7 @@
 	  "ambition": 73,
 	  "combat": 78,
 	  "relationship_type": {},
+	  "death_year": 255,
 	  "birth_year": 204,
 	  "birth_year_estimated": true,
 	  "sanguozhi_volume": 28
@@ -5189,6 +5388,7 @@
 	  "ambition": 70,
 	  "combat": 82,
 	  "relationship_type": {},
+	  "death_year": 258,
 	  "birth_year": 199,
 	  "birth_year_estimated": true,
 	  "sanguozhi_volume": 28
@@ -5225,6 +5425,7 @@
 	  "ambition": 26,
 	  "combat": 20,
 	  "relationship_type": {},
+	  "death_year": 256,
 	  "birth_year": 209,
 	  "birth_year_estimated": false,
 	  "sanguozhi_volume": 29
@@ -5243,6 +5444,7 @@
 	  "ambition": 89,
 	  "combat": 84,
 	  "relationship_type": {},
+	  "death_year": 235,
 	  "birth_year": 174,
 	  "birth_year_estimated": true,
 	  "sanguozhi_volume": 30
@@ -5261,6 +5463,7 @@
 	  "ambition": 46,
 	  "combat": 24,
 	  "relationship_type": {},
+	  "death_year": 222,
 	  "birth_year": 150,
 	  "birth_year_estimated": false,
 	  "sanguozhi_volume": 38
@@ -5317,6 +5520,7 @@
 	  "ambition": 43,
 	  "combat": 40,
 	  "relationship_type": {},
+	  "death_year": 235,
 	  "birth_year": 171,
 	  "birth_year_estimated": true,
 	  "sanguozhi_volume": 39
@@ -5335,6 +5539,7 @@
 	  "ambition": 38,
 	  "combat": 48,
 	  "relationship_type": {},
+	  "death_year": 251,
 	  "birth_year": 190,
 	  "birth_year_estimated": true,
 	  "sanguozhi_volume": 39
@@ -5389,6 +5594,7 @@
 	  "ambition": 62,
 	  "combat": 51,
 	  "relationship_type": {},
+	  "death_year": 234,
 	  "birth_year": 168,
 	  "birth_year_estimated": true,
 	  "sanguozhi_volume": 40
@@ -5407,6 +5613,7 @@
 	  "ambition": 85,
 	  "combat": 47,
 	  "relationship_type": {},
+	  "death_year": 235,
 	  "birth_year": 188,
 	  "birth_year_estimated": true,
 	  "sanguozhi_volume": 40
@@ -5465,6 +5672,7 @@
 	  "relationship_type": {
 	    "向寵": "family,blood"
 	  },
+	  "death_year": 247,
 	  "birth_year": 168,
 	  "birth_year_estimated": false,
 	  "sanguozhi_volume": 41
@@ -5485,6 +5693,7 @@
 	  "relationship_type": {
 	    "向朗": "family,blood"
 	  },
+	  "death_year": 240,
 	  "birth_year": 195,
 	  "birth_year_estimated": true,
 	  "sanguozhi_volume": 41
@@ -5503,6 +5712,7 @@
 	  "ambition": 49,
 	  "combat": 47,
 	  "relationship_type": {},
+	  "death_year": 230,
 	  "birth_year": 167,
 	  "birth_year_estimated": true,
 	  "sanguozhi_volume": 41
@@ -5521,6 +5731,7 @@
 	  "ambition": 50,
 	  "combat": 47,
 	  "relationship_type": {},
+	  "death_year": 228,
 	  "birth_year": 163,
 	  "birth_year_estimated": true,
 	  "sanguozhi_volume": 41
@@ -5557,6 +5768,7 @@
 	  "ambition": 37,
 	  "combat": 19,
 	  "relationship_type": {},
+	  "death_year": 270,
 	  "birth_year": 201,
 	  "birth_year_estimated": false,
 	  "sanguozhi_volume": 42
@@ -5575,6 +5787,7 @@
 	  "ambition": 32,
 	  "combat": 28,
 	  "relationship_type": {},
+	  "death_year": 278,
 	  "birth_year": 218,
 	  "birth_year_estimated": true,
 	  "sanguozhi_volume": 42
@@ -5593,6 +5806,7 @@
 	  "ambition": 58,
 	  "combat": 64,
 	  "relationship_type": {},
+	  "death_year": 240,
 	  "birth_year": 167,
 	  "birth_year_estimated": true,
 	  "sanguozhi_volume": 43
@@ -5629,6 +5843,7 @@
 	  "ambition": 53,
 	  "combat": 77,
 	  "relationship_type": {},
+	  "death_year": 249,
 	  "birth_year": 190,
 	  "birth_year_estimated": true,
 	  "sanguozhi_volume": 43
@@ -5647,6 +5862,7 @@
 	  "ambition": 53,
 	  "combat": 78,
 	  "relationship_type": {},
+	  "death_year": 264,
 	  "birth_year": 192,
 	  "birth_year_estimated": true,
 	  "sanguozhi_volume": 45
@@ -5665,6 +5881,7 @@
 	  "ambition": 47,
 	  "combat": 60,
 	  "relationship_type": {},
+	  "death_year": 264,
 	  "birth_year": 188,
 	  "birth_year_estimated": false,
 	  "sanguozhi_volume": 45
@@ -5683,6 +5900,7 @@
 	  "ambition": 38,
 	  "combat": 36,
 	  "relationship_type": {},
+	  "death_year": 261,
 	  "birth_year": 190,
 	  "birth_year_estimated": true,
 	  "sanguozhi_volume": 45
@@ -5740,6 +5958,7 @@
 	  "ambition": 63,
 	  "combat": 47,
 	  "relationship_type": {},
+	  "death_year": 226,
 	  "birth_year": 137,
 	  "birth_year_estimated": false,
 	  "sanguozhi_volume": 49
@@ -5785,6 +6004,7 @@
 	    "孫皎": "family,blood",
 	    "孫奐": "family,blood"
 	  },
+	  "death_year": 215,
 	  "birth_year": 177,
 	  "birth_year_estimated": false,
 	  "sanguozhi_volume": 51
@@ -5807,6 +6027,7 @@
 	    "孫瑜": "family,blood",
 	    "孫奐": "family,blood"
 	  },
+	  "death_year": 219,
 	  "birth_year": 186,
 	  "birth_year_estimated": false,
 	  "sanguozhi_volume": 51
@@ -5845,12 +6066,14 @@
 	  "ambition": 65,
 	  "combat": 81,
 	  "relationship_type": {
+	    "吳夫人": "family,blood",
 	    "孫堅": "family,blood",
 	    "孫權": "family,blood",
 	    "孫策": "family,blood",
 	    "孫尚香": "family,blood",
 	    "孫匡": "family,blood"
 	  },
+	  "death_year": 204,
 	  "birth_year": 184,
 	  "birth_year_estimated": false,
 	  "sanguozhi_volume": 51
@@ -5869,6 +6092,7 @@
 	  "ambition": 52,
 	  "combat": 76,
 	  "relationship_type": {},
+	  "death_year": 241,
 	  "birth_year": 188,
 	  "birth_year_estimated": false,
 	  "sanguozhi_volume": 51
@@ -5908,6 +6132,7 @@
 	    "張昭": "family,blood",
 	    "張休": "family,blood"
 	  },
+	  "death_year": 244,
 	  "birth_year": 178,
 	  "birth_year_estimated": false,
 	  "sanguozhi_volume": 52
@@ -5984,6 +6209,7 @@
 	  "ambition": 46,
 	  "combat": 34,
 	  "relationship_type": {},
+	  "death_year": 243,
 	  "birth_year": 170,
 	  "birth_year_estimated": true,
 	  "sanguozhi_volume": 53
@@ -6004,6 +6230,7 @@
 	  "relationship_type": {
 	    "薛瑩": "family,blood"
 	  },
+	  "death_year": 243,
 	  "birth_year": 177,
 	  "birth_year_estimated": true,
 	  "sanguozhi_volume": 53
@@ -6024,6 +6251,7 @@
 	  "relationship_type": {
 	    "陳表": "family,blood"
 	  },
+	  "death_year": 215,
 	  "birth_year": 178,
 	  "birth_year_estimated": true,
 	  "sanguozhi_volume": 55
@@ -6062,6 +6290,7 @@
 	  "relationship_type": {
 	    "呂範": "family,blood"
 	  },
+	  "death_year": 256,
 	  "birth_year": 197,
 	  "birth_year_estimated": true,
 	  "sanguozhi_volume": 56
@@ -6082,6 +6311,7 @@
 	  "relationship_type": {
 	    "朱桓": "family,blood"
 	  },
+	  "death_year": 257,
 	  "birth_year": 202,
 	  "birth_year_estimated": true,
 	  "sanguozhi_volume": 56
@@ -6118,6 +6348,7 @@
 	  "ambition": 60,
 	  "combat": 37,
 	  "relationship_type": {},
+	  "death_year": 230,
 	  "birth_year": 193,
 	  "birth_year_estimated": false,
 	  "sanguozhi_volume": 57
@@ -6136,6 +6367,7 @@
 	  "ambition": 53,
 	  "combat": 63,
 	  "relationship_type": {},
+	  "death_year": 228,
 	  "birth_year": 193,
 	  "birth_year_estimated": false,
 	  "sanguozhi_volume": 57
@@ -6154,6 +6386,7 @@
 	  "ambition": 58,
 	  "combat": 73,
 	  "relationship_type": {},
+	  "death_year": 250,
 	  "birth_year": 194,
 	  "birth_year_estimated": false,
 	  "sanguozhi_volume": 57
@@ -6172,6 +6405,7 @@
 	  "ambition": 55,
 	  "combat": 71,
 	  "relationship_type": {},
+	  "death_year": 256,
 	  "birth_year": 161,
 	  "birth_year_estimated": false,
 	  "sanguozhi_volume": 60
@@ -6208,6 +6442,7 @@
 	  "ambition": 57,
 	  "combat": 56,
 	  "relationship_type": {},
+	  "death_year": 239,
 	  "birth_year": 172,
 	  "birth_year_estimated": true,
 	  "sanguozhi_volume": 61
@@ -6228,6 +6463,7 @@
 	  "relationship_type": {
 	    "陸胤": "family,blood"
 	  },
+	  "death_year": 269,
 	  "birth_year": 198,
 	  "birth_year_estimated": false,
 	  "sanguozhi_volume": 61
@@ -6268,6 +6504,7 @@
 	    "諸葛亮": "family,blood",
 	    "諸葛融": "family,blood"
 	  },
+	  "death_year": 253,
 	  "birth_year": 203,
 	  "birth_year_estimated": false,
 	  "sanguozhi_volume": 64
@@ -6306,6 +6543,7 @@
 	  "relationship_type": {
 	    "劉繇": "family,blood"
 	  },
+	  "death_year": 192,
 	  "birth_year": 149,
 	  "birth_year_estimated": true,
 	  "sanguozhi_volume": 1
@@ -6344,6 +6582,7 @@
 	  "relationship_type": {
 	    "張邈": "family,blood"
 	  },
+	  "death_year": 195,
 	  "birth_year": 158,
 	  "birth_year_estimated": true,
 	  "sanguozhi_volume": 1
@@ -6383,6 +6622,7 @@
 	  "ambition": 71,
 	  "combat": 72,
 	  "relationship_type": {},
+	  "death_year": 199,
 	  "birth_year": 165,
 	  "birth_year_estimated": true,
 	  "sanguozhi_volume": 1
@@ -6403,6 +6643,7 @@
 	  "relationship_type": {
 	    "楊修": "family,blood"
 	  },
+	  "death_year": 225,
 	  "birth_year": 142,
 	  "birth_year_estimated": false,
 	  "sanguozhi_volume": 6
@@ -6421,6 +6662,7 @@
 	  "ambition": 41,
 	  "combat": 45,
 	  "relationship_type": {},
+	  "death_year": 192,
 	  "birth_year": 141,
 	  "birth_year_estimated": false,
 	  "sanguozhi_volume": 6
@@ -6457,6 +6699,7 @@
 	  "ambition": 51,
 	  "combat": 65,
 	  "relationship_type": {},
+	  "death_year": 199,
 	  "birth_year": 160,
 	  "birth_year_estimated": true,
 	  "sanguozhi_volume": 8
@@ -6493,6 +6736,7 @@
 	  "ambition": 60,
 	  "combat": 53,
 	  "relationship_type": {},
+	  "death_year": 200,
 	  "birth_year": 155,
 	  "birth_year_estimated": true,
 	  "sanguozhi_volume": 32
@@ -6619,6 +6863,7 @@
 	  "ambition": 57,
 	  "combat": 72,
 	  "relationship_type": {},
+	  "death_year": 208,
 	  "birth_year": 151,
 	  "birth_year_estimated": true,
 	  "sanguozhi_volume": 46
@@ -6731,6 +6976,7 @@
 	  "relationship_type": {
 	    "何夔": "family,blood"
 	  },
+	  "death_year": 278,
 	  "birth_year": 199,
 	  "birth_year_estimated": false,
 	  "sanguozhi_volume": 12
@@ -6811,6 +7057,7 @@
 	  "relationship_type": {
 	    "劉馥": "family,blood"
 	  },
+	  "death_year": 254,
 	  "birth_year": 188,
 	  "birth_year_estimated": true,
 	  "sanguozhi_volume": 15
@@ -6849,6 +7096,7 @@
 	  "relationship_type": {
 	    "張既": "family,blood"
 	  },
+	  "death_year": 254,
 	  "birth_year": 196,
 	  "birth_year_estimated": true,
 	  "sanguozhi_volume": 15
@@ -6887,6 +7135,7 @@
 	  "relationship_type": {
 	    "杜畿": "family,blood"
 	  },
+	  "death_year": 252,
 	  "birth_year": 198,
 	  "birth_year_estimated": false,
 	  "sanguozhi_volume": 16
@@ -6905,6 +7154,7 @@
 	  "ambition": 42,
 	  "combat": 41,
 	  "relationship_type": {},
+	  "death_year": 268,
 	  "birth_year": 185,
 	  "birth_year_estimated": true,
 	  "sanguozhi_volume": 18
@@ -6941,6 +7191,7 @@
 	  "ambition": 38,
 	  "combat": 26,
 	  "relationship_type": {},
+	  "death_year": 217,
 	  "birth_year": 171,
 	  "birth_year_estimated": false,
 	  "sanguozhi_volume": 21
@@ -6961,6 +7212,7 @@
 	  "relationship_type": {
 	    "阮籍": "family,blood"
 	  },
+	  "death_year": 212,
 	  "birth_year": 165,
 	  "birth_year_estimated": true,
 	  "sanguozhi_volume": 21
@@ -6981,6 +7233,7 @@
 	  "relationship_type": {
 	    "應璩": "family,blood"
 	  },
+	  "death_year": 217,
 	  "birth_year": 175,
 	  "birth_year_estimated": true,
 	  "sanguozhi_volume": 21
@@ -6999,6 +7252,7 @@
 	  "ambition": 50,
 	  "combat": 32,
 	  "relationship_type": {},
+	  "death_year": 217,
 	  "birth_year": 179,
 	  "birth_year_estimated": true,
 	  "sanguozhi_volume": 21
@@ -7019,6 +7273,7 @@
 	  "relationship_type": {
 	    "丁廙": "family,blood"
 	  },
+	  "death_year": 220,
 	  "birth_year": 181,
 	  "birth_year_estimated": true,
 	  "sanguozhi_volume": 21
@@ -7039,6 +7294,7 @@
 	  "relationship_type": {
 	    "丁儀": "family,blood"
 	  },
+	  "death_year": 220,
 	  "birth_year": 185,
 	  "birth_year_estimated": true,
 	  "sanguozhi_volume": 21
@@ -7059,6 +7315,7 @@
 	  "relationship_type": {
 	    "應瑒": "family,blood"
 	  },
+	  "death_year": 252,
 	  "birth_year": 190,
 	  "birth_year_estimated": false,
 	  "sanguozhi_volume": 21
@@ -7079,6 +7336,7 @@
 	  "relationship_type": {
 	    "阮瑀": "family,blood"
 	  },
+	  "death_year": 263,
 	  "birth_year": 210,
 	  "birth_year_estimated": false,
 	  "sanguozhi_volume": 21
@@ -7115,6 +7373,7 @@
 	  "ambition": 75,
 	  "combat": 51,
 	  "relationship_type": {},
+	  "death_year": 230,
 	  "birth_year": 177,
 	  "birth_year_estimated": false,
 	  "sanguozhi_volume": 21
@@ -7133,6 +7392,7 @@
 	  "ambition": 52,
 	  "combat": 44,
 	  "relationship_type": {},
+	  "death_year": 221,
 	  "birth_year": 180,
 	  "birth_year_estimated": false,
 	  "sanguozhi_volume": 21
@@ -7151,6 +7411,7 @@
 	  "ambition": 42,
 	  "combat": 38,
 	  "relationship_type": {},
+	  "death_year": 220,
 	  "birth_year": 179,
 	  "birth_year_estimated": false,
 	  "sanguozhi_volume": 21
@@ -7190,6 +7451,7 @@
 	  "ambition": 56,
 	  "combat": 51,
 	  "relationship_type": {},
+	  "death_year": 244,
 	  "birth_year": 173,
 	  "birth_year_estimated": true,
 	  "sanguozhi_volume": 23
@@ -7208,6 +7470,7 @@
 	  "ambition": 43,
 	  "combat": 50,
 	  "relationship_type": {},
+	  "death_year": 260,
 	  "birth_year": 178,
 	  "birth_year_estimated": true,
 	  "sanguozhi_volume": 24
@@ -7226,6 +7489,7 @@
 	  "ambition": 40,
 	  "combat": 41,
 	  "relationship_type": {},
+	  "death_year": 237,
 	  "birth_year": 172,
 	  "birth_year_estimated": true,
 	  "sanguozhi_volume": 25
@@ -7262,6 +7526,7 @@
 	  "ambition": 62,
 	  "combat": 79,
 	  "relationship_type": {},
+	  "death_year": 261,
 	  "birth_year": 199,
 	  "birth_year_estimated": true,
 	  "sanguozhi_volume": 28
@@ -7280,6 +7545,7 @@
 	  "ambition": 47,
 	  "combat": 28,
 	  "relationship_type": {},
+	  "death_year": 249,
 	  "birth_year": 226,
 	  "birth_year_estimated": false,
 	  "sanguozhi_volume": 28
@@ -7342,6 +7608,7 @@
 	    "劉禪": "family,blood",
 	    "劉永": "family,blood"
 	  },
+	  "death_year": 244,
 	  "birth_year": 215,
 	  "birth_year_estimated": true,
 	  "sanguozhi_volume": 34
@@ -7362,6 +7629,7 @@
 	  "relationship_type": {
 	    "劉禪": "family,blood"
 	  },
+	  "death_year": 264,
 	  "birth_year": 224,
 	  "birth_year_estimated": true,
 	  "sanguozhi_volume": 34
@@ -7401,6 +7669,7 @@
 	    "劉表": "family,blood",
 	    "劉琮": "family,blood"
 	  },
+	  "death_year": 209,
 	  "birth_year": 177,
 	  "birth_year_estimated": true,
 	  "sanguozhi_volume": 35
@@ -7437,6 +7706,7 @@
 	  "ambition": 72,
 	  "combat": 42,
 	  "relationship_type": {},
+	  "death_year": 258,
 	  "birth_year": 198,
 	  "birth_year_estimated": true,
 	  "sanguozhi_volume": 39
@@ -7527,6 +7797,7 @@
 	  "ambition": 36,
 	  "combat": 32,
 	  "relationship_type": {},
+	  "death_year": 250,
 	  "birth_year": 180,
 	  "birth_year_estimated": true,
 	  "sanguozhi_volume": 42
@@ -7641,6 +7912,7 @@
 	    "孫瑜": "family,blood",
 	    "孫皎": "family,blood"
 	  },
+	  "death_year": 234,
 	  "birth_year": 195,
 	  "birth_year_estimated": false,
 	  "sanguozhi_volume": 51
@@ -7679,6 +7951,7 @@
 	  "ambition": 56,
 	  "combat": 52,
 	  "relationship_type": {
+	    "吳夫人": "family,blood",
 	    "孫堅": "family,blood",
 	    "孫權": "family,blood",
 	    "孫策": "family,blood",
@@ -7791,6 +8064,7 @@
 	    "諸葛瑾": "family,blood",
 	    "諸葛恪": "family,blood"
 	  },
+	  "death_year": 253,
 	  "birth_year": 211,
 	  "birth_year_estimated": true,
 	  "sanguozhi_volume": 52
@@ -7829,6 +8103,7 @@
 	  "relationship_type": {
 	    "薛綜": "family,blood"
 	  },
+	  "death_year": 282,
 	  "birth_year": 209,
 	  "birth_year_estimated": true,
 	  "sanguozhi_volume": 53
@@ -7869,6 +8144,7 @@
 	  "relationship_type": {
 	    "朱然": "family,blood"
 	  },
+	  "death_year": 270,
 	  "birth_year": 200,
 	  "birth_year_estimated": true,
 	  "sanguozhi_volume": 56
@@ -7909,6 +8185,7 @@
 	  "relationship_type": {
 	    "陸遜": "family,blood"
 	  },
+	  "death_year": 239,
 	  "birth_year": 186,
 	  "birth_year_estimated": true,
 	  "sanguozhi_volume": 57
@@ -7949,6 +8226,7 @@
 	    "孫和": "family,blood",
 	    "孫霸": "family,blood"
 	  },
+	  "death_year": 241,
 	  "birth_year": 209,
 	  "birth_year_estimated": false,
 	  "sanguozhi_volume": 59
@@ -7971,6 +8249,7 @@
 	    "孫登": "family,blood",
 	    "孫霸": "family,blood"
 	  },
+	  "death_year": 253,
 	  "birth_year": 224,
 	  "birth_year_estimated": false,
 	  "sanguozhi_volume": 59
@@ -7993,6 +8272,7 @@
 	    "孫登": "family,blood",
 	    "孫和": "family,blood"
 	  },
+	  "death_year": 250,
 	  "birth_year": 225,
 	  "birth_year_estimated": true,
 	  "sanguozhi_volume": 59
@@ -8049,6 +8329,7 @@
 	  "ambition": 58,
 	  "combat": 56,
 	  "relationship_type": {},
+	  "death_year": 243,
 	  "birth_year": 183,
 	  "birth_year_estimated": false,
 	  "sanguozhi_volume": 62
@@ -8103,6 +8384,7 @@
 	  "ambition": 61,
 	  "combat": 59,
 	  "relationship_type": {},
+	  "death_year": 256,
 	  "birth_year": 200,
 	  "birth_year_estimated": true,
 	  "sanguozhi_volume": 64
@@ -8123,6 +8405,7 @@
 	  "relationship_type": {
 	    "孫綝": "family,blood"
 	  },
+	  "death_year": 256,
 	  "birth_year": 219,
 	  "birth_year_estimated": false,
 	  "sanguozhi_volume": 64
@@ -8143,6 +8426,7 @@
 	  "relationship_type": {
 	    "孫峻": "family,blood"
 	  },
+	  "death_year": 258,
 	  "birth_year": 231,
 	  "birth_year_estimated": false,
 	  "sanguozhi_volume": 64
@@ -8161,6 +8445,7 @@
 	  "ambition": 77,
 	  "combat": 45,
 	  "relationship_type": {},
+	  "death_year": 264,
 	  "birth_year": 205,
 	  "birth_year_estimated": true,
 	  "sanguozhi_volume": 64
@@ -8179,6 +8464,7 @@
 	  "ambition": 53,
 	  "combat": 87,
 	  "relationship_type": {},
+	  "death_year": 255,
 	  "birth_year": 183,
 	  "birth_year_estimated": false,
 	  "sanguozhi_volume": 64

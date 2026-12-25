@@ -231,7 +231,7 @@ public static class FreeOfficerMovement
 
     private static bool IsOldEnough(WorldState world, OfficerData officer)
     {
-        if (officer.DeathYear > 0 && world.Year > officer.DeathYear)
+        if (!officer.IsAliveIn(world.Year))
         {
             return false;
         }
@@ -288,6 +288,14 @@ public static class FreeOfficerMovement
 
     private static void InitializeNewlyEligibleOfficer(WorldState world, OfficerData officer, Random random)
     {
+        if (CampaignModeRules.PreferredDebutCity(world, officer) is { } city &&
+            CountVisibleFreeOfficers(world, city.Id) < MaxVisibleFreeOfficersPerCity)
+        {
+            officer.CityId = city.Id;
+            officer.FreeOfficerStayMonths = RollStayMonths(random);
+            return;
+        }
+
         if (random.Next(100) < InitialVisiblePercent)
         {
             if (!TryAssignRelationshipCity(world, officer, random))
@@ -336,7 +344,7 @@ public static class FreeOfficerMovement
 
     private static bool IsOfficerAlive(WorldState world, OfficerData officer)
     {
-        return officer.DeathYear <= 0 || world.Year <= officer.DeathYear;
+        return officer.IsAliveIn(world.Year);
     }
 
     private static int GetOfficerAge(WorldState world, OfficerData officer)

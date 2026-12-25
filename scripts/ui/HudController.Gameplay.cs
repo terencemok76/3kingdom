@@ -390,7 +390,7 @@ public partial class HudController : CanvasLayer
             .ToHashSet() ?? new HashSet<int>();
         var hasLivingPlayerOfficer = world.Officers.Any(officer =>
             (playerOfficerIds.Contains(officer.Id) || officer.Belongs == playerFactionId.ToString()) &&
-            (officer.DeathYear <= 0 || officer.DeathYear >= world.Year));
+            officer.IsAliveIn(world.Year));
         if (!hasLivingPlayerOfficer)
         {
             _gameEnded = true;

@@ -114,7 +114,7 @@ public partial class HudController
             if (city != null)
                 foreach (var item in city.OfficerIds.Select(world.GetOfficer).Where(item => item != null &&
                              item.CityId == city.Id && world.GetFaction(playerId)?.OfficerIds.Contains(item.Id) == true &&
-                             item.CaptiveFactionId <= 0 && (item.DeathYear <= 0 || world.Year <= item.DeathYear) &&
+                             item.CaptiveFactionId <= 0 && item.IsAliveIn(world.Year) &&
                              !BattleCampaignService.IsOfficerCommitted(world, item.Id) && !OfficerAvailabilityRules.IsTravelingWithLogistics(world, item.Id) &&
                              !(item.LastAssignedYear == world.Year && item.LastAssignedMonth == world.Month) &&
                              !world.InternalAffairsSchedules.Any(schedule => schedule.State == InternalAffairsScheduleState.Active && schedule.OfficerId == item.Id)).OrderBy(item => item!.Id))
