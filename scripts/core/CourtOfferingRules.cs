@@ -34,6 +34,8 @@ internal static class CourtOfferingRules
         if (world.PendingCommands.Any(c => c.Type == CommandType.Diplomacy && c.SourceCityId == city.Id &&
             !ReferenceEquals(c, order))) return "offering.cityBusy";
         if (gold > city.Gold || food > city.Food) return "offering.shortage";
+        if (court.Treasury > int.MaxValue - gold || court.Granary > int.MaxValue - food)
+            return "offering.unavailable";
         if (world.GetOfficer(officerId) is not { } officer || !officer.IsAliveIn(world.Year) ||
             officer.CityId != city.Id || !city.OfficerIds.Contains(officerId) || !faction.OfficerIds.Contains(officerId) ||
             faction.RulerOfficerId == officerId || officer.CaptiveFactionId > 0 ||

@@ -181,7 +181,8 @@ internal static partial class Program
         var turn = new TurnManager();
         turn.Initialize(state);
         turn.AdvanceMonth();
-        Assert(state.StoryEvents.Single().Status == StoryEventStatus.Expired && capital.Gold == 449,
+        Assert(state.StoryEvents.Single().Status == StoryEventStatus.Expired &&
+            state.ImperialCourt!.LastStatement?.Subsidy is { CityId: 9, Gold: 40 } && capital.Gold == 409,
             "Month change expires unresolved decision", "April");
     }
 
@@ -304,12 +305,165 @@ internal static partial class Program
             "Optional court in other scenarios", world.Mode.ToString());
     }
 
+    private static void TestCourtProtection(WorldState world)
+    {
+        var court = world.ImperialCourt!;
+        var seat = world.GetCity(court.SeatCityId)!;
+        foreach (var f in world.Factions) f.IsPlayer = f.Id == 2;
+        string mode = world.Mode.ToString();
+        seat.Gold = seat.Food = 5000;
+        var initial = new CourtStanding(49, 11);
+        court.Standings[2] = initial;
+        Assert(!CourtProtection.SetPolicy(world, 1, CourtPolicy.Suspended) &&
+            !CourtProtection.SetPolicy(world, 2, (CourtPolicy)99) &&
+            CourtProtection.Preview(world) is { Paid: CourtPolicy.Normal, Gold: 40, Food: 30, Favor: 0 },
+            "Protector ownership and default policy", mode);
+        void Pay()
+        {
+            if (++world.Month > 12) { world.Month = 1; world.Year++; }
+            CourtFinance.Settle(world);
+            CourtFinance.Settle(world);
+        }
+        Pay();
+        Assert(seat.Gold == 4960 && seat.Food == 4970 && court.Treasury == 1180 && court.Granary == 790 &&
+            court.Standings[2] == initial && court.LastStatement is { GoldIncome: 0, FoodIncome: 0,
+                Subsidy: { FactionId: 2, Gold: 40, Food: 30, Favor: 0 } }, "Protector normal payment once, no progression", mode);
+        CourtProtection.SetPolicy(world, 2, CourtPolicy.Generous);
+        Pay();
+        Pay();
+        Assert(court.Standings[2] is { Favor: 50, Merit: 11, LastOffering: null } &&
+            court.LastStatement?.Subsidy is { Gold: 80, Food: 60, Favor: 0 } && court.Treasury == 1220 &&
+            court.Granary == 830, "Protector generous cap and no merit", mode);
+        ImperialCourtRules.AdjustFavor(world, 2, 20);
+        Pay();
+        Assert(court.Standings[2].Favor == 70, "Protector generous preserves favor above cap", mode);
+        seat.Gold = 240;
+        seat.Food = 330;
+        Pay();
+        Assert(court.LastStatement?.Subsidy is { Requested: CourtPolicy.Generous, Paid: CourtPolicy.Normal } &&
+            seat.Gold == 200 && seat.Food == 300, "Protector exact minimum reserves", mode);
+        seat.Gold = 220;
+        seat.Food = 315;
+        Pay();
+        Assert(court.LastStatement?.Subsidy is { Paid: CourtPolicy.Frugal, Favor: -1 } &&
+            court.Standings[2].Favor == 69 && seat.Gold == 200 && seat.Food == 300,
+            "Protector fallback to frugal", mode);
+        seat.InfantryTroops = 20000;
+        seat.Gold = 1000;
+        seat.Food = CourtProtection.FoodReserve(seat) + 14;
+        int food = seat.Food;
+        Pay();
+        Assert(food > 1000 && seat.Food == food && seat.Gold == 1000 && court.Standings[2].Favor == 66 &&
+            court.LastStatement?.Subsidy is { Paid: CourtPolicy.Suspended, Favor: -3 },
+            "Protector two-month military reserve blocks both payments", mode);
+        seat.Food += 1000;
+        Pay();
+        Assert(court.LastStatement?.Subsidy is { Paid: CourtPolicy.Generous, Favor: 0 } &&
+            court.Standings[2].Merit == 11, "Protector requested policy resumes", mode);
+        court.Standings[2] = new(5, 12);
+        var first = court.Standings[2];
+        Assert(CourtOfficeRules.Qualified(world, 2, first, false) &&
+            !CourtOfficeRules.Qualified(world, 2, first with { Merit = 11 }, false) &&
+            !CourtOfficeRules.Qualified(world, 1, first, false) &&
+            CourtOfficeRules.TreatyBonus(world, 2, DiplomacyActionType.Truce) == 5 &&
+            CourtOfficeRules.TreatyBonus(world, 2, DiplomacyActionType.Demand) == 0,
+            "Protector reduced favor only and peaceful treaty bonus", mode);
+        seat.OwnerFactionId = 1;
+        Assert(CourtOfficeRules.TreatyBonus(world, 1, DiplomacyActionType.Alliance) == 5 &&
+            CourtOfficeRules.TreatyBonus(world, 2, DiplomacyActionType.Alliance) == 0 &&
+            !CourtProtection.SetPolicy(world, 2, CourtPolicy.Suspended) &&
+            !CourtProtection.SetPolicy(world, 1, CourtPolicy.Generous), "Protector transfer immediate, AI policy locked", mode);
+        Pay();
+        Assert(court.LastStatement?.Subsidy is { FactionId: 1, Paid: CourtPolicy.Normal } &&
+            court.Standings[2] == first, "Protector new AI pays next month", mode);
+        seat.OwnerFactionId = 0;
+        int balance = seat.Gold;
+        Pay();
+        Assert(seat.Gold == balance && court.LastStatement?.Subsidy == null &&
+            !CourtProtection.IsProtector(world, 1), "Protector neutral seat has no obligation", mode);
+        seat.OwnerFactionId = 2;
+        CourtProtection.SetPolicy(world, 2, CourtPolicy.Suspended);
+        Pay();
+        Assert(court.Standings[2].Favor == 2 && seat.Gold == balance, "Protector voluntary suspension", mode);
+    }
+
+    private static void TestCourtFinance(WorldState world)
+    {
+        var court = world.ImperialCourt!;
+        var seat = world.GetCity(court.SeatCityId)!;
+        var turn = new TurnManager();
+        turn.Initialize(world);
+        foreach (var f in world.Factions) f.IsPlayer = f.Id == 2;
+        string mode = world.Mode.ToString();
+        Assert(court is { Treasury: 1200, Granary: 800, MonthlyGoldCost: 60, MonthlyFoodCost: 40,
+            LastStatement: null }, "Finance starts independently", mode);
+        seat.Food = 0;
+        seat.Gold = CourtProtection.GoldReserve;
+        int gold = seat.Gold;
+        DynamicEdicts.Collect(world, 2);
+        Assert(!court.Edicts.Any(), "Finance empty city does not trigger imperial shortage", mode);
+        world.Month = 12;
+        turn.AdvanceMonth();
+        CourtFinance.Settle(world);
+        Assert(court is { Treasury: 1140, Granary: 760, Authority: 85 } && seat.Gold == gold && seat.Food == 0,
+            "Finance January costs once and no seat deduction", mode);
+        seat.OwnerFactionId = 0;
+        turn.AdvanceMonth();
+        var report = MonthlyReportSnapshot.Capture(world, 2, new MonthlyEconomyResult());
+        Assert(court.Treasury == 1080 && court.Granary == 720 && report.CourtAccounts is { FoodPaid: 40, GoldPaid: 60 },
+            "Finance unprotected court pays own upkeep", mode);
+        court.Treasury = 12;
+        court.Granary = 5;
+        seat.OwnerFactionId = 2;
+        seat.Food = 9000;
+        turn.AdvanceMonth();
+        Assert(court is { Treasury: 0, Granary: 0, Authority: 83, LastStatement: { GoldShort: 48, FoodShort: 35 } } &&
+            seat.Food == 9000 && seat.Gold == gold && report.CourtAccounts?.Granary == 720,
+            "Finance partial payment, authority loss and immutable history", mode);
+        DynamicEdicts.Collect(world, 2);
+        var stock = court.Edicts.Single(e => DynamicEdicts.Key(e.Id) == DynamicEdicts.Stock);
+        Assert(EdictRules.Reply(world, stock, true) && world.Quests.Single(q => q.Id == stock.Id).Current == 0,
+            "Finance full city does not satisfy court grain quest", mode);
+        CourtFinance.Deposit(court, new(world.Year, world.Month, 10, 1, 0, 400, 0, 0));
+        court.Authority = 0;
+        turn.AdvanceMonth();
+        Assert(stock.Status == EdictStatus.Completed && court is { Granary: 360, Treasury: 0, Authority: 0 } &&
+            court.LastStatement is { FoodIncome: 400, FoodPaid: 40, FoodShort: 0 } && seat.Food == 9000,
+            "Finance checks 400 grain before upkeep, no negative authority", mode);
+        var repository = new WorldRepository(refreshOfficerReferenceDataOnLoad: false);
+        string file = Path.Combine(Path.GetTempPath(), $"court-finance-{Guid.NewGuid():N}.json");
+        try
+        {
+            repository.SaveGame(file, world);
+            var loaded = repository.LoadSavedGame(file)!;
+            CourtFinance.Settle(loaded);
+            Assert(loaded.ImperialCourt is { Granary: 360, Treasury: 0 } &&
+                loaded.ImperialCourt.LastStatement == court.LastStatement, "Finance save reload does not bill twice", mode);
+        }
+        finally { if (File.Exists(file)) File.Delete(file); }
+        court.Standings[1] = new(10, 12);
+        court.Standings[2] = new(10, 12);
+        world.Month = 6;
+        court.Granary = 101;
+        court.Treasury = 60;
+        turn.AdvanceMonth();
+        Assert(court.Standings[1].LastAward?.GrainPaid == 30 && court.Standings[2].LastAward?.GrainPaid == 30 &&
+            court.Granary == 1 && court.LastStatement is { Awards: 60, FoodPaid: 40, GoldPaid: 60, GoldShort: 0 },
+            "Finance prorates concurrent awards after upkeep", mode);
+        court.Standings[1] = new CourtStanding(100, 500) { Rank = 1 };
+        world.Month = 9;
+        turn.AdvanceMonth();
+        Assert(court.Standings[1] is { Rank: 2, Title: 0, LastAward.GrainPaid: 0 } && court.Granary == 0,
+            "Finance empty stores allow promotion without minting grain", mode);
+    }
+
     private static void TestCourtOffices(Func<WorldState> create)
     {
         var w = create();
         var turn = new TurnManager();
         turn.Initialize(w);
         var standings = w.ImperialCourt!.Standings;
+        w.ImperialCourt.Granary = 6000;
         var faction = w.GetFaction(2)!;
         var ruler = w.GetOfficer(faction.RulerOfficerId)!;
         var city = w.GetCity(ruler.CityId)!;
@@ -379,7 +533,8 @@ internal static partial class Program
         Review(1);
         Assert(standings[2] is { Rank: 10, Title: 5 } && city.Food == finalFood &&
             QuestAchievements.Prestige(w, ruler.Id) == 75 &&
-            CourtOfficeRules.TreatyBonus(w, 2, DiplomacyActionType.Alliance) == 5 &&
+            CourtOfficeRules.TreatyBonus(w, 2, DiplomacyActionType.Alliance) ==
+                (w.GetCity(9)!.OwnerFactionId == 2 ? 10 : 5) &&
             CourtOfficeRules.TreatyBonus(w, 2, DiplomacyActionType.Surrender) == 0,
             "Court caps, personal prestige and treaty bonus", "");
         faction.RulerOfficerId = faction.OfficerIds.First(i => i != ruler.Id);
@@ -415,6 +570,184 @@ internal static partial class Program
             return manager.ApplyMonthlyEconomy().AnnualGoldCollected;
         }
         Assert(Taxes(true) > Taxes(false), "Court office increases April revenue", "");
+    }
+
+    private static void TestExpeditionOrders(Func<WorldState> create, LocalizationService locale)
+    {
+        foreach (var route in ExpeditionOrders.Routes)
+        {
+            var w = create();
+            int id = route.Faction;
+            if (route.Stance is { } stance)
+            {
+                var start = new CustomRulerStart("青川", false, 30, true, 8, 70, 70, 70, 70, 70, 70,
+                    CustomRulerStart.DrawStartingOfficers(w), 500, Array.Empty<CustomRelative>());
+                if (start.Apply(w) != null) throw new InvalidOperationException("custom expedition");
+                id = w.Factions.Single(f => f.IsPlayer).Id;
+                w.Month = 2;
+                StoryRules.Collect(w);
+                StoryRules.Finish(w, id, StoryRules.Pending(w, id)!);
+                if (!RulerStanceRules.Choose(w, id, stance)) throw new InvalidOperationException("expedition stance");
+            }
+            else foreach (var f in w.Factions) f.IsPlayer = f.Id == id;
+            w.Month = 3;
+            var seat = w.GetCity(9)!;
+            seat.Gold = 600;
+            seat.Defense = 50;
+            EdictRules.Issue(w, id);
+            StoryRules.Collect(w);
+            StoryEventRules.Collect(w);
+            if (id == 2)
+            {
+                Assert(EdictRules.PendingCount(w, id) == 1 && StoryEventRules.Resolve(w,
+                    StoryEventRules.Pending(w, id)!, route.Guard == StoryEventStatus.Accepted),
+                    "Expedition awaits Luoyang choice", route.Id);
+            }
+            StoryEventRules.Collect(w);
+            StoryRules.Finish(w, id, StoryRules.Pending(w, id)!);
+            ExpeditionOrders.Collect(w);
+            Assert(Enum.GetValues<GameLanguage>().All(lang =>
+                !locale.TForLanguage(lang, "quest.desc." + route.Id).StartsWith("quest.")) &&
+                StoryRules.Find(w, id, StoryRules.Expedition)?.Seen == true,
+                "Expedition chapter and localized objective", route.Id);
+            if (route.Resistance)
+            {
+                Assert(!w.ImperialCourt!.Edicts.Any() && w.Quests.Count(q => q.Id == route.Id) == 1,
+                    "Expedition resistance without imperial edict", route.Id);
+                continue;
+            }
+            var order = EdictRules.Find(w, id, route.Id);
+            Assert(order != null && EdictRules.PendingCount(w, id) == 2 &&
+                !w.Quests.Any(q => q.Id == route.Id) && EdictRules.Reply(w, order, true) &&
+                !EdictRules.Reply(w, order, false) && EdictRules.PendingCount(w, id) == 1 &&
+                EdictRules.Find(w, id)?.Status == EdictStatus.Pending, "Expedition independent edicts", route.Id);
+            var task = w.Quests.Single(q => q.Id == route.Id);
+            var city = w.GetCity(task.CityId)!;
+            int merit = ImperialCourtRules.Standing(w, id)!.Merit;
+            switch (route.Metric)
+            {
+                case "horses": city.Horses += route.Target; break;
+                case "troops": city.InfantryTroops += route.Target; break;
+                case "officers": w.GetFaction(id)!.OfficerIds.Add(9999); break;
+                default: w.BattleReports.Add(new() { Id = 1, AttackerFactionId = id, DefenderFactionId = 4, WinnerFactionId = id }); break;
+            }
+            QuestRules.Update(w, true);
+            QuestRules.Update(w, true);
+            Assert(task.Status == QuestStatus.Completed && order!.Status == EdictStatus.Completed &&
+                task.ScoreEarned == 100 && ImperialCourtRules.Standing(w, id)!.Merit == merit + 20 &&
+                (id != 2 || task.CityId == 9), "Expedition payout once", route.Id);
+        }
+        var blocked = create();
+        foreach (var f in blocked.Factions) f.IsPlayer = f.Id == 1;
+        blocked.Month = 3;
+        blocked.GetOfficer(127)!.CaptiveFactionId = 4;
+        StoryRules.Collect(blocked);
+        StoryEventRules.Collect(blocked);
+        Assert(EdictRules.PendingCount(blocked, 1) == 0, "Expedition requires chapter", "");
+    }
+
+    private static void TestDynamicEdicts(Func<WorldState> create, LocalizationService locale)
+    {
+        WorldState Start(int id)
+        {
+            var w = create();
+            foreach (var f in w.Factions) f.IsPlayer = f.Id == id;
+            w.Month = 5;
+            w.GetCity(9)!.Food = 900;
+            return w;
+        }
+        var world = Start(2);
+        var seat = world.GetCity(9)!;
+        var court = world.ImperialCourt!;
+        var siege = new ActiveBattleCampaignData { AttackerFactionId = 1, DefenderFactionId = 2,
+            Stage = CampaignStage.SiegePreparation, TargetCityId = 9, IsCaravanEscortBattle = true };
+        world.ActiveBattleCampaigns.Add(siege);
+        DynamicEdicts.Collect(world, 2);
+        Assert(court.Edicts.Count == 0, "Dynamic escort excluded", "");
+        siege.IsCaravanEscortBattle = false;
+        DynamicEdicts.Collect(world, 2);
+        DynamicEdicts.Collect(world, 2);
+        var defense = court.Edicts.Single();
+        Assert(DynamicEdicts.Key(defense.Id) == DynamicEdicts.Defend && EdictRules.Reply(world, defense, true),
+            "Dynamic siege issued once", "");
+        QuestRules.Update(world, true);
+        Assert(defense.Status == EdictStatus.Accepted, "Dynamic ongoing siege not completed", "");
+        siege.Stage = CampaignStage.Resolved;
+        world.Month++;
+        QuestRules.Update(world, true);
+        DynamicEdicts.Collect(world, 2);
+        Assert(defense.Status == EdictStatus.Completed && QuestAchievements.Score(world, 2) == 100,
+            "Dynamic siege lifted", "");
+        siege.Stage = CampaignStage.CityBattle;
+        world.Month++;
+        DynamicEdicts.Collect(world, 2);
+        Assert(court.Edicts.Count == 1, "Dynamic cooldown", "");
+        world.Month = 11;
+        DynamicEdicts.Collect(world, 2);
+        var second = court.Edicts.Last();
+        Assert(court.Edicts.Count == 2 && defense.Id != second.Id && EdictRules.Reply(world, second, true),
+            "Dynamic new crisis separate ledger", "");
+        seat.OwnerFactionId = 1;
+        QuestRules.Update(world, true);
+        Assert(second.Status == EdictStatus.Failed && QuestAchievements.Score(world, 2) == 100,
+            "Dynamic lost seat retains earlier score", "");
+        var neutral = Start(2);
+        neutral.GetCity(9)!.OwnerFactionId = 0;
+        var neighbor = neutral.GetCity(10)!;
+        neighbor.ConnectedCityIds.Remove(9);
+        DynamicEdicts.Collect(neutral, 2);
+        Assert(EdictRules.PendingCount(neutral, 2) == 0, "Dynamic neutral seat requires connection", "");
+        neighbor.ConnectedCityIds.Add(9);
+        DynamicEdicts.Collect(neutral, 2);
+        var secure = neutral.ImperialCourt!.Edicts.Single();
+        EdictRules.Reply(neutral, secure, true);
+        QuestRules.Update(neutral, true);
+        Assert(secure.Status == EdictStatus.Accepted, "Dynamic neutral seat can stay active", "");
+        neutral.GetCity(9)!.OwnerFactionId = 2;
+        QuestRules.Update(neutral, true);
+        Assert(secure.Status == EdictStatus.Completed, "Dynamic throne protected", "");
+        var supply = Start(1);
+        var city = supply.GetCity(1)!;
+        var destination = supply.GetCity(9)!;
+        destination.Food = 5000;
+        supply.ImperialCourt!.Granary = 0;
+        supply.ActiveBattleCampaigns.Add(siege);
+        DynamicEdicts.Collect(supply, 1);
+        Assert(EdictRules.PendingCount(supply, 1) == 0, "Dynamic aggressor excluded", "");
+        supply.ActiveBattleCampaigns.Clear();
+        EdictRules.Issue(supply, 1);
+        DynamicEdicts.Collect(supply, 1);
+        Assert(supply.ImperialCourt!.Edicts.Count == 1, "Dynamic no double grain order", "");
+        EdictRules.Reply(supply, EdictRules.Find(supply, 1)!, false);
+        DynamicEdicts.Collect(supply, 1);
+        var relief = supply.ImperialCourt.Edicts.Last();
+        Assert(DynamicEdicts.Key(relief.Id) == DynamicEdicts.Aid && EdictRules.Reply(supply, relief, true),
+            "Dynamic foreign aid accepted", "");
+        var turn = new TurnManager();
+        turn.Initialize(supply);
+        var resolver = new CommandResolver();
+        resolver.Initialize(turn, new CombatResolver(), locale);
+        city.Food = 1000;
+        int envoy = city.OfficerIds.First(i => i != supply.GetFaction(1)!.RulerOfficerId &&
+            CommandOfficerAssignmentRules.CanReceiveOrder(supply, supply.GetOfficer(i)!));
+        var sent = resolver.Execute(new CommandRequest { Type = CommandType.Diplomacy, ActorFactionId = 1,
+            SourceCityId = 1, OfficerIds = new() { envoy }, DiplomacyActionType = DiplomacyActionType.CourtGrain, FoodToSend = 600 });
+        Assert(sent.Success && supply.ImperialCourt.Granary == 0 && resolver.ResolvePendingCommand(supply.PendingCommands.Single()).Success &&
+            city.Food == 400 && destination.Food == 5000 && supply.ImperialCourt.Granary == 600 &&
+            supply.Quests.Single(q => q.Id == relief.Id).Current == 400, "Dynamic full court deposit, capped task credit", "");
+        QuestRules.Update(supply, true);
+        Assert(relief.Status == EdictStatus.Completed && QuestAchievements.Score(supply, 1) == 100,
+            "Dynamic foreign aid paid once", "");
+        var stock = Start(2);
+        var tm = new TurnManager();
+        tm.Initialize(stock);
+        stock.ImperialCourt!.Granary = 39;
+        tm.ApplyMonthlyEconomy();
+        var shortage = stock.ImperialCourt!.Edicts.Single();
+        stock.ImperialCourt.Granary = 900;
+        DynamicEdicts.Collect(stock, 2);
+        Assert(shortage.Status == EdictStatus.Expired && shortage.PrestigeChange == 0 &&
+            !EdictRules.Reply(stock, shortage, true), "Dynamic resolved before answer voids without penalty", "");
     }
 
     private static void TestImperialEdicts(Func<WorldState> create, LocalizationService locale)
@@ -525,9 +858,11 @@ internal static partial class Program
         w.PendingCommands.Remove(order);
         Assert(CourtOfferingRules.Quote(w, 2, city, envoy, DiplomacyActionType.CourtGrain, 0, 200, out _) == "offering.used",
             "Court receipt blocks second offering", "");
+        city.Food = 630;
         turn.AdvanceMonth();
-        Assert(resolver.Execute(Gift(0, 600, envoy)).Success && resolver.ResolvePendingCommand(w.PendingCommands.Single()).Success &&
-            city.Food == 0 && city.Gold == 300 && ImperialCourtRules.Standing(w, 2) is { Favor: 100, Merit: 18 },
+        Assert(city.Food == 600 && resolver.Execute(Gift(0, 600, envoy)).Success &&
+            resolver.ResolvePendingCommand(w.PendingCommands.Single()).Success &&
+            city.Food == 0 && city.Gold == 260 && ImperialCourtRules.Standing(w, 2) is { Favor: 100, Merit: 18 },
             "Court grain next month can earn merit at max favor", "");
     }
 
@@ -697,8 +1032,19 @@ internal static partial class Program
         foreach (var courtMode in Enum.GetValues<CampaignMode>())
             TestImperialCourt(WorldRepository.LoadScenarioFiles(Path.Combine(scenarios, "story1_scenario.json"), path,
                 Path.Combine(scenarios, "map_locations.json"), Path.Combine(scenarios, "map_roads.json"), locale, courtMode));
+        TestExpeditionOrders(() => WorldRepository.LoadScenarioFiles(Path.Combine(scenarios, "story1_scenario.json"), path,
+            Path.Combine(scenarios, "map_locations.json"), Path.Combine(scenarios, "map_roads.json"), locale, CampaignMode.Historical), locale);
+        TestDynamicEdicts(() => WorldRepository.LoadScenarioFiles(Path.Combine(scenarios, "story1_scenario.json"), path,
+            Path.Combine(scenarios, "map_locations.json"), Path.Combine(scenarios, "map_roads.json"), locale), locale);
         TestImperialEdicts(() => WorldRepository.LoadScenarioFiles(Path.Combine(scenarios, "story1_scenario.json"), path,
             Path.Combine(scenarios, "map_locations.json"), Path.Combine(scenarios, "map_roads.json"), locale), locale);
+        foreach (var financeMode in Enum.GetValues<CampaignMode>())
+        {
+            TestCourtProtection(WorldRepository.LoadScenarioFiles(Path.Combine(scenarios, "story1_scenario.json"), path,
+                Path.Combine(scenarios, "map_locations.json"), Path.Combine(scenarios, "map_roads.json"), locale, financeMode));
+            TestCourtFinance(WorldRepository.LoadScenarioFiles(Path.Combine(scenarios, "story1_scenario.json"), path,
+                Path.Combine(scenarios, "map_locations.json"), Path.Combine(scenarios, "map_roads.json"), locale, financeMode));
+        }
         TestCourtOffices(() => WorldRepository.LoadScenarioFiles(Path.Combine(scenarios, "story1_scenario.json"), path,
             Path.Combine(scenarios, "map_locations.json"), Path.Combine(scenarios, "map_roads.json"), locale));
         TestCourtOfferings(WorldRepository.LoadScenarioFiles(Path.Combine(scenarios, "story1_scenario.json"), path,

@@ -1,0 +1,126 @@
+{
+  "edict.expedition": {
+    "zhHant": "{0}　{1} 頒詔，請於 {2} 結束前答覆。\n三軍既出，各州當各盡其力。卿其奉命行事，毋誤軍期。",
+    "en": "{0} issues a decree in {1}. Reply by the end of {2}.\nThree armies have taken the field. Each province must do its part."
+  },
+  "quest.order_youzhou": {
+    "zhHant": "幽州調馬",
+    "en": "Youzhou remounts"
+  },
+  "quest.desc.order_youzhou": {
+    "zhHant": "8 個月內，指定城池馬匹增加 40。",
+    "en": "Increase horses in the named city by 40 within 8 months."
+  },
+  "quest.order_garrison": {
+    "zhHant": "增兵拱衛京師",
+    "en": "Reinforce the capital"
+  },
+  "quest.desc.order_garrison": {
+    "zhHant": "已決意加固洛陽，請於 8 個月內在洛陽增兵 800。",
+    "en": "After fortifying Luoyang, increase its troops by 800 within 8 months."
+  },
+  "quest.order_relief": {
+    "zhHant": "徵才調度京畿",
+    "en": "Recruit for the capital"
+  },
+  "quest.desc.order_relief": {
+    "zhHant": "暫緩修城，改徵賢才。8 個月內，麾下武將淨增 1 人。",
+    "en": "With repairs deferred, increase your officer roster by one within 8 months."
+  },
+  "quest.order_changsha": {
+    "zhHant": "江南整軍",
+    "en": "Southern levy"
+  },
+  "quest.desc.order_changsha": {
+    "zhHant": "8 個月內，指定城池兵力增加 600。",
+    "en": "Increase troops in the named city by 600 within 8 months."
+  },
+  "quest.resist_han": {
+    "zhHant": "迎擊漢軍",
+    "en": "Repel the Han army"
+  },
+  "quest.desc.resist_han": {
+    "zhHant": "12 個月內，對何進軍取得一場勝利。",
+    "en": "Win a battle against He Jin within 12 months."
+  },
+  "quest.order_bingzhou": {
+    "zhHant": "并州備騎",
+    "en": "Bingzhou cavalry"
+  },
+  "quest.desc.order_bingzhou": {
+    "zhHant": "9 個月內，指定城池馬匹增加 60。",
+    "en": "Increase horses in the named city by 60 within 9 months."
+  },
+  "quest.order_west": {
+    "zhHant": "西軍討黃巾",
+    "en": "Western expedition"
+  },
+  "quest.desc.order_west": {
+    "zhHant": "12 個月內，對黃巾軍取得一場勝利。",
+    "en": "Win a battle against the Yellow Turbans within 12 months."
+  },
+  "quest.order_patrol": {
+    "zhHant": "出塞揚威",
+    "en": "Frontier patrol"
+  },
+  "quest.desc.order_patrol": {
+    "zhHant": "10 個月內，取得一場戰役勝利。",
+    "en": "Win a battle within 10 months."
+  },
+  "quest.order_liang": {
+    "zhHant": "涼州募兵",
+    "en": "Liangzhou levy"
+  },
+  "quest.desc.order_liang": {
+    "zhHant": "8 個月內，指定城池兵力增加 500。",
+    "en": "Increase troops in the named city by 500 within 8 months."
+  },
+  "quest.order_xuzhou": {
+    "zhHant": "徐州訪賢",
+    "en": "Seek talent in Xuzhou"
+  },
+  "quest.desc.order_xuzhou": {
+    "zhHant": "8 個月內，麾下武將淨增 1 人。",
+    "en": "Increase your officer roster by one within 8 months."
+  },
+  "quest.order_east": {
+    "zhHant": "東郡備馬",
+    "en": "Eastern remounts"
+  },
+  "quest.desc.order_east": {
+    "zhHant": "7 個月內，指定城池馬匹增加 30。",
+    "en": "Increase horses in the named city by 30 within 7 months."
+  },
+  "quest.order_loyal": {
+    "zhHant": "奉漢備馬",
+    "en": "Horses for the Han"
+  },
+  "quest.desc.order_loyal": {
+    "zhHant": "8 個月內，指定城池馬匹增加 30。",
+    "en": "Increase horses in the named city by 30 within 8 months."
+  },
+  "quest.resist_supply": {
+    "zhHant": "集眾禦敵",
+    "en": "Rally the resistance"
+  },
+  "quest.desc.resist_supply": {
+    "zhHant": "8 個月內，指定城池兵力增加 400。",
+    "en": "Increase troops in the named city by 400 within 8 months."
+  },
+  "quest.order_neutral": {
+    "zhHant": "守土安民",
+    "en": "Secure the district"
+  },
+  "quest.desc.order_neutral": {
+    "zhHant": "6 個月內，指定城池兵力增加 300。",
+    "en": "Increase troops in the named city by 300 within 6 months."
+  },
+  "quest.order_independent": {
+    "zhHant": "立威一方",
+    "en": "Prove your strength"
+  },
+  "quest.desc.order_independent": {
+    "zhHant": "10 個月內，取得一場戰役勝利。",
+    "en": "Win a battle within 10 months."
+  }
+}

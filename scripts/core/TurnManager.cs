@@ -431,6 +431,7 @@ public class TurnManager
         StoryRules.Collect(World);
         FactionMissions.Collect(World);
         StoryEventRules.Collect(World);
+        DynamicEdicts.Collect(World, playerFactionId);
         return result;
     }
 
@@ -490,7 +491,7 @@ public class TurnManager
         AdvanceCapturedOfficerEscapes();
         FreeOfficerMovement.Advance(World);
         QuestRules.Update(World, settle: true);
-        CourtOfficeRules.Settle(World);
+        CourtFinance.Settle(World);
         EdictRules.Issue(World, GetPlayerFactionId());
         foreach (var entry in World.StoryEvents.Where(e => e.Status == StoryEventStatus.Pending &&
                      (e.Year != World.Year || e.Month != World.Month)))

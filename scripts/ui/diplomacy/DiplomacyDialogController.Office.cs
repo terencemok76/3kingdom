@@ -120,7 +120,8 @@ internal sealed partial class DiplomacyDialogController
             else
             {
                 var tier = CourtOfficeRules.Ladder[i];
-                line = t.Format("office.tier", NameOf(false, i), tier.Favor, tier.Merit, tier.Grain, tier.Tax, tier.Cities);
+                line = t.Format("office.tier", NameOf(false, i), CourtOfficeRules.RequiredFavor(world, id, tier),
+                    tier.Merit, tier.Grain, tier.Tax, tier.Cities);
             }
             _tiers[i].Text = (i == level ? "✓ " : i == level + 1 ? "▸ " : "    ") + line;
             _tiers[i].AddThemeColorOverride("font_color", new Color(i == level ? "a8d8bd" :
@@ -144,7 +145,7 @@ internal sealed partial class DiplomacyDialogController
             var target = CourtOfficeRules.Ladder[next];
             _officeStatus.Text = _showTitles
                 ? t.Format("office.titleProgress", NameOf(true, next), s.Merit, CourtOfficeRules.Titles[next].Merit, status)
-                : t.Format("office.rankProgress", NameOf(false, next), s.Favor, target.Favor, s.Merit, target.Merit,
+                : t.Format("office.rankProgress", NameOf(false, next), s.Favor, CourtOfficeRules.RequiredFavor(world, id, target), s.Merit, target.Merit,
                     world.Cities.Count(c => c.OwnerFactionId == id), target.Cities, status);
             if (!_showTitles && city != null) _officeStatus.Text += "  " + t.Format("office.city", t.GetCityName(city));
         }

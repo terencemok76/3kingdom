@@ -1,0 +1,54 @@
+{
+  "edict.delivery": {
+    "zhHant": "其中 {0} 糧計入輸糧勤王進度。",
+    "en": "{0} grain counts toward Supply the court."
+  },
+  "quest.court_defend": {
+    "zhHant": "勤王解圍",
+    "en": "Lift the siege"
+  },
+  "quest.desc.court_defend": {
+    "zhHant": "3 個月內守住朝廷所在城池並解除圍城。失城即失敗。",
+    "en": "Keep the imperial seat and lift the siege within 3 months. Losing the city fails the order."
+  },
+  "edict.court_defend": {
+    "zhHant": "{0}　{1} 頒詔，請於 {2} 結束前答覆。\n兵臨帝都，卿當堅守城池，速解重圍。",
+    "en": "{0} issues a decree in {1}. Reply by the end of {2}.\nThe imperial seat is under siege. Hold the city and break the siege."
+  },
+  "quest.court_secure": {
+    "zhHant": "迎奉天子",
+    "en": "Protect the emperor"
+  },
+  "quest.desc.court_secure": {
+    "zhHant": "6 個月內占領無主的朝廷所在城池。若其他勢力先占，詔書失效，免罰。",
+    "en": "Occupy the neutral seat within 6 months. If another faction takes it, the order lapses without penalty."
+  },
+  "edict.court_secure": {
+    "zhHant": "{0}　{1} 頒詔，請於 {2} 結束前答覆。\n天子失去護衛，命卿進駐行在，安定朝局。",
+    "en": "{0} issues a decree in {1}. Reply by the end of {2}.\nThe emperor has lost his guard. Secure the imperial seat."
+  },
+  "quest.court_stock": {
+    "zhHant": "充實御倉",
+    "en": "Restock the granary"
+  },
+  "quest.desc.court_stock": {
+    "zhHant": "3 個月內守住朝廷所在城池，透過進獻將朝廷糧倉補至 400 糧。月結先核對御倉，再扣每月開支。",
+    "en": "Hold the seat and bring the imperial granary to 400 through offerings within 3 months. Checked before monthly costs."
+  },
+  "edict.court_stock": {
+    "zhHant": "{0}　{1} 頒詔，請於 {2} 結束前答覆。\n御倉存糧不足一月，命卿急籌糧秣。",
+    "en": "{0} issues a decree in {1}. Reply by the end of {2}.\nLess than a month of supplies remains. Refill the granary."
+  },
+  "quest.court_aid": {
+    "zhHant": "輸糧勤王",
+    "en": "Supply the court"
+  },
+  "quest.desc.court_aid": {
+    "zhHant": "3 個月內透過「外交 → 朝廷 → 進獻糧草」累計送糧 400。全數存入朝廷糧倉。參與攻城會導致失敗。",
+    "en": "Send 400 grain within 3 months via Diplomacy → Court → Grain offering. All grain enters the imperial granary. Joining the attack fails the order."
+  },
+  "edict.court_aid": {
+    "zhHant": "{0}　{1} 頒詔，請於 {2} 結束前答覆。\n朝廷受圍或軍糧告急，命卿調糧接濟。",
+    "en": "{0} issues a decree in {1}. Reply by the end of {2}.\nThe court urgently needs provisions. Send grain to the imperial seat."
+  }
+}

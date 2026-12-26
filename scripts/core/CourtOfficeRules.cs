@@ -26,10 +26,16 @@ internal static class CourtOfficeRules
             if (s.Rank == 4) court.Standings[id] = s with { Rank = 7 };
     }
 
-    internal static int TreatyBonus(WorldState world, int id, DiplomacyActionType action) =>
-        action is DiplomacyActionType.Alliance or DiplomacyActionType.Truce &&
-        world.ImperialCourt?.Standings.TryGetValue(id, out var s) == true &&
-        s.Title > 0 && s.Title < Titles.Length ? Titles[s.Title].Treaty : 0;
+    internal static int TreatyBonus(WorldState world, int id, DiplomacyActionType action)
+    {
+        if (action is not (DiplomacyActionType.Alliance or DiplomacyActionType.Truce)) return 0;
+        int title = world.ImperialCourt?.Standings.TryGetValue(id, out var s) == true &&
+            s.Title > 0 && s.Title < Titles.Length ? Titles[s.Title].Treaty : 0;
+        return title + (CourtProtection.IsProtector(world, id) ? 5 : 0);
+    }
+
+    internal static int RequiredFavor(WorldState world, int id, Office office) =>
+        System.Math.Max(0, office.Favor - (CourtProtection.IsProtector(world, id) ? 5 : 0));
 
     internal static int TaxBonus(WorldState world, int factionId) =>
         world.ImperialCourt?.Standings.TryGetValue(factionId, out var s) == true &&
@@ -59,7 +65,7 @@ internal static class CourtOfficeRules
         if (title) return s.Title >= 0 && s.Title + 1 < Titles.Length && s.Merit >= Titles[s.Title + 1].Merit;
         if (s.Rank < 0 || s.Rank >= Ladder.Length - 1) return false;
         var next = Ladder[s.Rank + 1];
-        return s.Favor >= next.Favor && s.Merit >= next.Merit &&
+        return s.Favor >= RequiredFavor(world, id, next) && s.Merit >= next.Merit &&
             world.Cities.Count(c => c.OwnerFactionId == id) >= next.Cities;
     }
 
@@ -70,6 +76,7 @@ internal static class CourtOfficeRules
             court.LastReviewPeriod >= period) return;
         court.LastReviewPeriod = period;
         bool reviewTitles = (world.Month - 1) % Interval(true) == 0;
+        var grants = new System.Collections.Generic.List<(int Id, int Ruler, CityData City, CourtStanding Standing, int Rank, int Title)>();
         foreach (var faction in world.Factions)
         {
             int id = faction.Id;
@@ -77,8 +84,16 @@ internal static class CourtOfficeRules
             int rank = Qualified(world, id, s, false) ? s.Rank + 1 : 0;
             int title = reviewTitles && Qualified(world, id, s, true) ? s.Title + 1 : 0;
             if ((rank == 0 && title == 0) || RewardCity(world, faction) is not { } city) continue;
-            if (rank > 0) city.Food += Ladder[rank].Grain;
-            int ruler = faction.RulerOfficerId;
+            grants.Add((id, faction.RulerOfficerId, city, s, rank, title));
+        }
+        // Scale simultaneous awards against the same balance. Rounding stays in the court granary.
+        int requested = grants.Sum(g => Ladder[g.Rank].Grain);
+        int available = System.Math.Min(requested, court.Granary);
+        foreach (var (id, ruler, city, s, rank, title) in grants)
+        {
+            int grain = requested == 0 ? 0 : (int)((long)Ladder[rank].Grain * available / requested);
+            court.Granary -= grain;
+            city.Food += grain;
             if (title > 0)
             {
                 court.TitlePrestigeByRuler.TryGetValue(ruler, out int earned);
@@ -87,7 +102,7 @@ internal static class CourtOfficeRules
             court.Standings[id] = s with
             {
                 Rank = rank > 0 ? rank : s.Rank, Title = title > 0 ? title : s.Title,
-                LastAward = new(world.Year, world.Month, ruler, city.Id, rank, title)
+                LastAward = new(world.Year, world.Month, ruler, city.Id, rank, title, grain)
             };
         }
     }
@@ -104,9 +119,9 @@ internal static class CourtOfficeRules
         var title = Titles[award.Title];
         if (award.Rank > 0 && award.Title > 0)
             return t.Format("office.both", name, t.T("office.rank" + award.Rank), t.T("office.title" + award.Title),
-                city, office.Grain, title.Prestige, office.Tax, title.Treaty);
+                city, award.GrainPaid ?? office.Grain, title.Prestige, office.Tax, title.Treaty);
         if (award.Title > 0)
             return t.Format("office.ennobled", name, t.T("office.title" + award.Title), title.Prestige, title.Treaty);
-        return t.Format("office.granted", name, t.T("office.rank" + award.Rank), city, office.Grain, office.Tax);
+        return t.Format("office.granted", name, t.T("office.rank" + award.Rank), city, award.GrainPaid ?? office.Grain, office.Tax);
     }
 }

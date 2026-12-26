@@ -82,6 +82,7 @@ internal static class StoryEventRules
                 terms.Defense > 0 && city.Defense < 80 && city.Gold >= terms.Gold + 300);
             Resolve(world, entry, accept);
         }
+        ExpeditionOrders.Collect(world);
     }
 
     private static bool Validate(WorldState world, StoryEventRecord entry)
@@ -129,6 +130,8 @@ internal static class StoryEventRules
         }
         entry.Status = accept ? StoryEventStatus.Accepted : StoryEventStatus.Declined;
         if (accept) StoryLinks.OnAccepted(world, entry);
+        if (entry.EventId == "luoyang_guard" && world.GetFaction(entry.FactionId)?.IsPlayer == true)
+            ExpeditionOrders.Collect(world);
         return true;
     }
 }

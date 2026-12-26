@@ -1,0 +1,70 @@
+{
+  "support.tab": {
+    "zhHant": "供養政策",
+    "en": "Support policy"
+  },
+  "support.ledger": {
+    "zhHant": "朝廷收支",
+    "en": "Accounts"
+  },
+  "support.Suspended": {
+    "zhHant": "停止供養",
+    "en": "Suspended"
+  },
+  "support.Frugal": {
+    "zhHant": "節省供養",
+    "en": "Frugal"
+  },
+  "support.Normal": {
+    "zhHant": "正常供養",
+    "en": "Normal"
+  },
+  "support.Generous": {
+    "zhHant": "優厚供養",
+    "en": "Generous"
+  },
+  "support.payer": {
+    "zhHant": "保護勢力　{0}　·　供養城池　{1}",
+    "en": "Protector  {0}   ·   Paying city  {1}"
+  },
+  "support.none": {
+    "zhHant": "目前沒有保護勢力，本月不收供養。",
+    "en": "No protector. No support is due."
+  },
+  "support.option": {
+    "zhHant": "{0}　金錢 {1}　糧草 {2}　好感 {3}",
+    "en": "{0}   Gold {1}   Grain {2}   Favor {3}"
+  },
+  "support.next": {
+    "zhHant": "下月預計　{0}　金錢 {1}　糧草 {2}　好感 {3}\n朝廷扣除開支後淨收支　金錢 {4}　糧草 {5}",
+    "en": "Next month  {0} · Gold {1} · Grain {2} · Favor {3}\nAfter upkeep   Gold {4}   Grain {5}"
+  },
+  "support.reserve": {
+    "zhHant": "駐地至少保留金錢 {0}、糧草 {1}。不足時僅當月降低供養，選定政策會保留。",
+    "en": "The city keeps at least {0} gold and {1} grain. A shortfall reduces support for one month only."
+  },
+  "support.benefits": {
+    "zhHant": "保護勢力結盟、停戰成功率 +5 個百分點，官職好感門檻 −5。供養不給功績，優厚供養僅可將好感提升至 50。",
+    "en": "The protector gains 5 percentage points on alliance and truce rolls. Office favor requirements drop by 5. Support earns no merit. Generous support raises favor only up to 50."
+  },
+  "support.viewer": {
+    "zhHant": "僅保護勢力可調整供養政策。",
+    "en": "Only the protector can change this policy."
+  },
+  "support.receipt": {
+    "zhHant": "供養入庫　{0}　金錢 +{1}　糧草 +{2}　好感變化 {3}",
+    "en": "Support  {0} · Gold +{1} · Grain +{2} · Favor change {3}"
+  },
+  "support.brief": {
+    "zhHant": "供養 {0} 金、{1} 糧",
+    "en": "Support {0} gold, {1} grain"
+  },
+  "support.foodAlert": {
+    "zhHant": "朝廷預警　計入供養後，預計下次結算時御倉將不足一個月開支。",
+    "en": "Court alert  After support and upkeep, less than a month of grain will remain."
+  },
+  "support.goldAlert": {
+    "zhHant": "朝廷預警　計入供養後，金庫仍不足支付下月開支。",
+    "en": "Court alert  Support will not cover next month's gold shortfall."
+  }
+}

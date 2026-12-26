@@ -34,6 +34,7 @@ public partial class CommandResolver
         var standing = ImperialCourtRules.Standing(world, order.ActorFactionId)!;
         city.Gold -= offer.Gold;
         city.Food -= offer.Food;
+        CourtFinance.Deposit(world.ImperialCourt!, offer);
         EdictRules.CreditGrain(world, order.ActorFactionId, offer.Food);
         world.ImperialCourt!.Standings[order.ActorFactionId] = standing with
         {

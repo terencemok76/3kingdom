@@ -24,8 +24,8 @@
     "en": "General of Special Designation"
   },
   "office.info": {
-    "zhHant": "每季自動考核，最多升一級。授官賞糧一次，四月稅收按現職加成。",
-    "en": "Quarterly review grants up to one promotion. Grain is paid once. April taxes reflect your current office."
+    "zhHant": "每季最多升一級。賞糧從御倉支出，存糧不足時按比例分配。四月稅收按現職加成。",
+    "en": "One promotion per quarter. Grain awards are prorated if court stocks run short. April taxes reflect your current office."
   },
   "office.tier": {
     "zhHant": "{0}　好感 {1}　功績 {2}　{5} 城　糧 {3}　稅 +{4}%",

@@ -285,6 +285,18 @@ public partial class CustomRulerFlow : Node
                         Find<Label>("CourtFavor").Text.EndsWith(expected.ToString("+0;-0;0")) &&
                         Find<Button>("CourtBack").GetGlobalRect().End.Y <= GetViewport().GetVisibleRect().End.Y,
                         "court panel contents");
+                    await Press("CourtFinance");
+                    Check(Find<Label>("CourtReserves").Text.Contains(world.ImperialCourt!.Treasury.ToString()) &&
+                        Find<Label>("CourtReserves").Text.Contains(world.ImperialCourt.Granary.ToString()) &&
+                        Find<Label>("CourtUpkeep").Text.Contains("60") && Find<Label>("CourtUpkeep").Text.Contains("40") &&
+                        Find<Button>("FinanceBack").GetGlobalRect().End.Y <= GetViewport().GetVisibleRect().End.Y,
+                        "independent court finances");
+                    await Press("FinanceSupport");
+                    Check(Find<OptionButton>("SupportPolicy").Disabled &&
+                        Find<Label>("SupportBenefits").Text.Contains("50"), "only protector may change policy");
+                    await Press("FinanceLedger");
+                    await Press("FinanceBack");
+                    GD.Print($"COURT FINANCE {rules} OK");
                     await Press("CourtBack");
                     Check(target.IsVisibleInTree() && target.Selected == selected &&
                         before == System.Text.Json.JsonSerializer.Serialize(world), "court inspection is read-only");
@@ -294,7 +306,57 @@ public partial class CustomRulerFlow : Node
                     Check(!dialog.IsVisibleInTree(), "close diplomacy");
                     GD.Print($"IMPERIAL COURT {rules} favor={expected} OK");
                 }
-                if (mode == 2) await CheckCourt(0);
+                if (mode == 2)
+                {
+                    await CheckCourt(0);
+                    var map = hud.MainHudMapController!;
+                    var original = hud.MainHudSelectedCity;
+                    var court = world.ImperialCourt!;
+                    var snapshot = System.Text.Json.JsonSerializer.Serialize(world);
+                    map.CenterOnCity(court.SeatCityId);
+                    await WaitFrames();
+                    foreach (var name in new[] { "WorldCourtMarker", "StrategyCourtMarker" })
+                    {
+                        if (name == "StrategyCourtMarker")
+                        {
+                            hud.MainHudOpenStrategicMap();
+                            await WaitFrames();
+                            var marker = Find<Button>(name);
+                            if (marker == null) throw new InvalidOperationException($"Missing marker, canvas {Find<Control>("StrategicMapCanvas")?.Size}");
+                            Check(!marker.GetParent().GetChildren().OfType<Button>().Any(b => b != marker &&
+                                b.GetRect().Intersects(marker.GetRect())), "court icon overlaps city");
+                        }
+                        await Press(name);
+                        var popup = Find<Button>(name).GetNodeOrNull<PopupPanel>("CourtMapInfo");
+                        Check(popup?.Visible == true, $"open {name} at {Find<Button>(name).GetGlobalRect()}");
+                        Check(popup!.FindChildren("*", "Label", true, false).OfType<Label>().Any(l =>
+                            l.Text == hud.MainHudLocalization!.Format("finance.balance", court.Treasury, court.Granary)),
+                            "court balance");
+                        popup.Hide();
+                        await WaitFrames();
+                    }
+                    foreach (bool down in new[] { true, false })
+                        GetViewport().PushInput(new InputEventKey { Keycode = Key.Escape, Pressed = down }, true);
+                    await WaitFrames();
+                    Check(!Find<Button>("StrategyCourtMarker").IsVisibleInTree() && original == hud.MainHudSelectedCity &&
+                        snapshot == System.Text.Json.JsonSerializer.Serialize(world), "map inspection is read-only");
+                    var seat = world.GetCity(court.SeatCityId)!;
+                    var icon = Find<Button>("WorldCourtMarker");
+                    var position = icon.Position;
+                    court.SeatCityId = world.Cities.First(c => c.Id != seat.Id && c.OwnerFactionId <= 0).Id;
+                    map.RefreshVisuals();
+                    Check(icon.Position != position && icon.TooltipText.Contains(hud.MainHudLocalization!.T("court.unprotected")),
+                        "court moved to neutral city");
+                    court.SeatCityId = seat.Id;
+                    var grain = court.Granary;
+                    court.Granary = 0;
+                    map.RefreshVisuals();
+                    Check(icon.TooltipText.Contains(hud.MainHudLocalization!.T("courtMap.low")), "court shortage");
+                    court.Granary = grain;
+                    map.RefreshVisuals();
+                    Check(icon.Position == position, "court returned");
+                    GD.Print($"MAP COURT {rules} OK");
+                }
                 async Task CheckSharedChapter()
                 {
                     hud.MainHudTurnManager!.AdvanceMonth();
@@ -420,7 +482,10 @@ public partial class CustomRulerFlow : Node
                     var gift = savedCourt.PendingCommands.Single(c => CourtOfferingRules.IsOffering(c.DiplomacyActionType));
                     var source = savedCourt.GetCity(gift.SourceCityId)!;
                     int goldBefore = source.Gold, foodBefore = source.Food;
+                    int treasuryBefore = savedCourt.ImperialCourt!.Treasury, granaryBefore = savedCourt.ImperialCourt.Granary;
                     Check(settlement.ResolvePendingCommand(gift).Success && !settlement.ResolvePendingCommand(gift).Success &&
+                        savedCourt.ImperialCourt.Treasury == treasuryBefore + (goldGift ? 200 : 0) &&
+                        savedCourt.ImperialCourt.Granary == granaryBefore + (goldGift ? 0 : 400) &&
                         source.Gold == goldBefore - (goldGift ? 200 : 0) && source.Food == foodBefore - (goldGift ? 0 : 400),
                         "settle loaded offering once");
                     savedCourt.PendingCommands.Remove(gift);
@@ -480,6 +545,52 @@ public partial class CustomRulerFlow : Node
                         (rules == CampaignMode.Historical ? EdictStatus.Accepted : EdictStatus.Declined), "saved edict decision");
                     await Press("QuestClose");
                     GD.Print($"EDICT {rules} OK");
+                    world.ImperialCourt.SeatCityId = 1;
+                    world.ImperialCourt.Granary = 0;
+                    world.GetCity(1)!.Food = 5000;
+                    world.GetCity(1)!.Gold = 1000;
+                    hud.MainHudOpenDiplomacy();
+                    await WaitFrames();
+                    await Press("CourtButton");
+                    await Press("CourtFinance");
+                    await Press("FinanceSupport");
+                    var policy = Find<OptionButton>("SupportPolicy");
+                    Check(!policy.Disabled && policy.ItemCount == 4 && policy.GetSelectedId() == (int)CourtPolicy.Normal,
+                        "new protector starts normal");
+                    policy.Select(3);
+                    policy.EmitSignal(OptionButton.SignalName.ItemSelected, 3L);
+                    await WaitFrames();
+                    Check(Find<Label>("SupportPayment").Text.Contains("80") &&
+                        Find<Label>("SupportAlert").Text.Contains("預警") &&
+                        Find<Button>("FinanceBack").GetGlobalRect().End.Y <= GetViewport().GetVisibleRect().End.Y &&
+                        repo.SaveGame(path, world) && CourtProtection.Preview(repo.LoadSavedGame(path)!)?.Requested == CourtPolicy.Generous,
+                        "protector policy preview and save");
+                    await Press("FinanceBack");
+                    await Press("CourtBack");
+                    foreach (bool down in new[] { true, false })
+                        GetViewport().PushInput(new InputEventKey { Keycode = Key.Escape, Pressed = down }, true);
+                    await WaitFrames();
+                    GD.Print($"COURT SUPPORT {rules} OK");
+                    DynamicEdicts.Collect(world, player.Id);
+                    var urgent = world.ImperialCourt.Edicts.Single(e => DynamicEdicts.Key(e.Id) == DynamicEdicts.Stock);
+                    await Press("QuestButton");
+                    await Press("Filter_court");
+                    await Press("Quest_" + urgent.Id);
+                    Check(Find<Label>("EdictText").Text.Contains("御倉") &&
+                        Find<Button>("EdictAccept").GetGlobalRect().End.Y <= GetViewport().GetVisibleRect().End.Y,
+                        "dynamic order preview");
+                    await Press("EdictAccept");
+                    await Press("QuestTrack");
+                    await Press("QuestClose");
+                    Check(repo.SaveGame(path, world), "dynamic order save");
+                    var crisis = repo.LoadSavedGame(path)!;
+                    Check(crisis.ImperialCourt!.Granary == 0 && crisis.GetCity(1)!.Food == 5000, "separate stores saved");
+                    crisis.ImperialCourt.Granary = 400;
+                    QuestRules.Update(crisis, true);
+                    QuestRules.Update(crisis, true);
+                    Check(EdictRules.Find(crisis, player.Id, urgent.Id)?.Status == EdictStatus.Completed &&
+                        QuestAchievements.Score(crisis, player.Id) == 100, "dynamic order restored and paid once");
+                    GD.Print($"DYNAMIC EDICT {rules} OK");
                     GD.Print($"COURT OFFICE {rules} OK");
                     GD.Print($"OFFERING {rules} OK");
                     GD.Print($"CUSTOM original rules={rules} OK");
@@ -747,6 +858,24 @@ public partial class CustomRulerFlow : Node
                         StoryEventRules.Pending(finished, faction) == null && finished.GetCity(result.CityId)!.Food == after.Food,
                         "no repeated event after load");
                     GD.Print($"STORY {result.EventId} {result.Status} OK");
+                    if (faction == 2)
+                    {
+                        Check(EdictRules.PendingCount(resumed, faction) == 2 &&
+                            EdictRules.Find(resumed, faction, "order_relief")?.CityId == 9, "guard branch edict");
+                        await Press("QuestButton");
+                        await Press("Filter_court");
+                        await Press("Quest_order_relief");
+                        Check(Find<Label>("EdictText").Text.Contains("三軍") &&
+                            Find<Button>("EdictAccept").GetGlobalRect().End.Y <= GetViewport().GetVisibleRect().End.Y,
+                            "expedition edict preview");
+                        await Press("EdictAccept");
+                        Check(EdictRules.PendingCount(resumed, faction) == 1 &&
+                            EdictRules.Find(resumed, faction)?.Status == EdictStatus.Pending &&
+                            resumed.StoryRecordings.Single(r => r.Scene == StoryRules.Expedition).Quests.Single().Id == "order_relief",
+                            "independent decisions and archive");
+                        await Press("QuestClose");
+                        GD.Print("EXPEDITION EDICT UI OK");
+                    }
                     if (faction == 4)
                     {
                         StoryArchive.UseTestProfile(profile + "-import");

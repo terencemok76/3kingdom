@@ -112,6 +112,15 @@ public partial class HudController
         var overview = new Label { Text = MonthlyOverview(cityRows) };
         overview.AddThemeFontSizeOverride("font_size", 19);
         content.AddChild(overview);
+        if (snapshot.CourtAccounts is { } accounts)
+        {
+            var balance = new Label { Name = "MonthlyCourtFinance", Text = _localization.Format("finance.report",
+                accounts.Treasury, accounts.Granary, accounts.Awards, accounts.AuthorityLost) };
+            if (accounts.Subsidy is { } subsidy)
+                balance.Text += "   ·   " + _localization.Format("support.brief", subsidy.Gold, subsidy.Food);
+            balance.AddThemeColorOverride("font_color", new Color(accounts.GoldShort + accounts.FoodShort > 0 ? "ff967b" : "ffda86"));
+            content.AddChild(balance);
+        }
         if (snapshot.Award is { } award)
         {
             var row = new HBoxContainer { Name = "MonthlyCourtAward" };

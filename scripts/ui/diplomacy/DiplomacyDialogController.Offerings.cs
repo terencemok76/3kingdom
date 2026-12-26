@@ -116,6 +116,10 @@ internal sealed partial class DiplomacyDialogController
         var standing = ImperialCourtRules.Standing(world, player)!;
         _estimate.Text = t.Format("offering.preview", standing.Favor, standing.Favor + offer.Favor,
             standing.Merit, standing.Merit + offer.Merit);
+        var court = world.ImperialCourt!;
+        _estimate.Text += "\n" + t.Format("finance.preview", court.Treasury + gold, court.Granary + food);
+        if (food > 0 && DynamicEdicts.Delivery(world, player) is { } aid)
+            _estimate.Text += "\n" + t.Format("edict.delivery", System.Math.Min(food, aid.Goal - aid.Current));
         _sendOffering.Disabled = false;
         return new CommandRequest { Type = CommandType.Diplomacy, DiplomacyActionType = _offeringType,
             ActorFactionId = player, SourceCityId = city.Id, OfficerIds = new() { envoy }, GoldToSend = gold, FoodToSend = food };

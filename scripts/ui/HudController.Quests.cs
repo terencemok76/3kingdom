@@ -10,7 +10,7 @@ namespace ThreeKingdom.UI;
 public partial class HudController
 {
     private Control? _questDialog;
-    internal void OpenEdicts() => OpenQuests(EdictRules.Grain, "court");
+    internal void OpenEdicts() => OpenQuests(null, "court");
     private VBoxContainer? _questHud;
     private sealed record QuestRow(string Id, string Category, string Title, QuestStatus Status, int City,
         QuestProgress? Quest = null, StoryEventRecord? Story = null);
@@ -60,12 +60,12 @@ public partial class HudController
         QuestRules.Update(world, settle: false);
         StoryArchive.Sync(world, t);
         QuestPersonalBest.Update(QuestAchievements.Score(world, player));
-        var quests = world.Quests.Where(q => q.FactionId == player && QuestRules.Catalog.Any(t => t.Id == q.Id)).ToList();
+        var quests = world.Quests.Where(q => q.FactionId == player && QuestRules.Spec(q.Id) != null).ToList();
         int count = quests.Count(q => !q.Seen && q.Status != QuestStatus.Locked) +
             world.StoryEvents.Count(e => e.FactionId == player && e.Status == StoryEventStatus.Pending);
-        bool pendingEdict = EdictRules.Find(world, player)?.Status == EdictStatus.Pending;
+        int pendingEdict = EdictRules.PendingCount(world, player);
         var launch = QuestButton(_questHud, "QuestButton", t.T("quest.title") + (count > 0 ? $"  ({count})" : "") +
-            (pendingEdict ? "  ·  " + t.T("edict.alert") : ""),
+            (pendingEdict > 0 ? "  ·  " + t.T("edict.alert") + $" ({pendingEdict})" : ""),
             () => OpenQuests(), true);
         launch.TooltipText = t.T("quest.tip");
         launch.CustomMinimumSize = new(130, 42);
@@ -81,7 +81,7 @@ public partial class HudController
         if (world.QuestTrackerCollapsed) return;
         foreach (var q in tracked)
         {
-            var item = QuestButton(_questHud, "Pin_" + q.Id, t.T("quest." + q.Id) + $"   {q.Current}/{q.Goal}   " +
+            var item = QuestButton(_questHud, "Pin_" + q.Id, t.T("quest." + DynamicEdicts.Key(q.Id)) + $"   {q.Current}/{q.Goal}   " +
                 t.Format("quest.left", q.Deadline - QuestRules.Date(world)), () => OpenQuests(q.Id));
             item.ClipText = true;
             item.TooltipText = item.Text;
@@ -107,6 +107,8 @@ public partial class HudController
         QuestRules.Update(world, settle: false);
         StoryEventRules.Pending(world, player);
         var rows = new List<QuestRow>();
+        string OrderName(ImperialEdict order) => t.T("quest." + DynamicEdicts.Key(order.Id)) +
+            (DynamicEdicts.Spec(order.Id) == null ? "" : "  ·  " + t.FormatYearMonth(order.Issued / 12, order.Issued % 12 + 1));
         foreach (var e in world.StoryEvents.Where(e => e.FactionId == player && e.StoryId == world.StoryId &&
             StoryEventRules.Events.Any(d => d.Key.EventId == e.EventId)))
             rows.Add(new(e.EventId, "history", t.T("story." + e.EventId), e.Status switch
@@ -116,14 +118,20 @@ public partial class HudController
                 StoryEventStatus.Pending => QuestStatus.Pending,
                 _ => QuestStatus.Expired
             }, e.CityId, Story: e));
-        var edict = EdictRules.Find(world, player);
-        if (edict is { Status: EdictStatus.Pending or EdictStatus.Declined or EdictStatus.Expired })
-            rows.Add(new(edict.Id, "court", t.T("quest." + edict.Id), edict.Status switch
+        foreach (var order in world.ImperialCourt?.Edicts ?? new List<ImperialEdict>())
+        {
+            if (order.FactionId != player || order.Status is not (EdictStatus.Pending or EdictStatus.Declined or EdictStatus.Expired)) continue;
+            if (world.Quests.Any(q => q.FactionId == player && q.Id == order.Id)) continue;
+            rows.Add(new(order.Id, "court", OrderName(order), order.Status switch
             {
                 EdictStatus.Pending => QuestStatus.Pending,
                 EdictStatus.Declined => QuestStatus.Abandoned,
                 _ => QuestStatus.Expired
-            }, 0));
+            }, order.CityId));
+        }
+        foreach (var q in world.Quests.Where(q => q.FactionId == player && DynamicEdicts.Spec(q.Id) != null))
+            if (EdictRules.Find(world, player, q.Id) is { } linked)
+                rows.Add(new(q.Id, "court", OrderName(linked), QuestRules.Display(world, q), q.CityId, q));
         foreach (var task in QuestRules.Catalog)
         {
             var q = world.Quests.FirstOrDefault(q => q.FactionId == player && q.Id == task.Id);
@@ -201,7 +209,11 @@ public partial class HudController
         card.AddChild(detail);
         QuestLabel(detail, current.Title, 26, "ffda76");
         var city = world.GetCity(current.City);
+        var edict = EdictRules.Find(world, player, current.Id);
+        var route = ExpeditionOrders.For(current.Id);
         QuestLabel(detail, t.T("quest." + current.Status) + "   ·   " + t.T("quest." + current.Category) +
+            (route == null ? "" : "   ·   " + t.T("chapter." + StoryRules.Expedition)) +
+            (route?.Guard == null ? "" : "   ·   " + t.T("story.luoyang_guard")) +
             (city == null ? "" : "   ·   " + t.GetCityName(city)), 18,
             current.Status is QuestStatus.Urgent or QuestStatus.Failed ? "ff967b" : "a8d8bd");
         var actions = new HBoxContainer();
@@ -228,7 +240,7 @@ public partial class HudController
                 }
             }
         }
-        if (current.Id == EdictRules.Grain && edict != null && current.Quest == null)
+        if (edict != null && current.Quest == null)
         {
             var emperor = world.ImperialCourt!.Emperor;
             string issuer = emperor == null ? t.T("ui.unknown") : t.IsTraditionalChinese ? emperor.NameZhHant : emperor.NameEn;
@@ -238,9 +250,11 @@ public partial class HudController
                 CustomMinimumSize = new(0, 82), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
                 StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered
             });
-            QuestLabel(detail, t.Format("edict.body", issuer, t.FormatYearMonth(edict.Issued / 12, edict.Issued % 12 + 1),
+            string bodyKey = DynamicEdicts.Spec(edict.Id) != null ? "edict." + DynamicEdicts.Key(edict.Id) :
+                route == null ? "edict.body" : "edict.expedition";
+            QuestLabel(detail, t.Format(bodyKey, issuer, t.FormatYearMonth(edict.Issued / 12, edict.Issued % 12 + 1),
                 t.FormatYearMonth(edict.ReplyBy / 12, edict.ReplyBy % 12 + 1)), 18, "ffdc89").Name = "EdictText";
-            QuestLabel(detail, t.T("quest.desc." + edict.Id));
+            QuestLabel(detail, t.T("quest.desc." + DynamicEdicts.Key(edict.Id)));
             if (edict.Status == EdictStatus.Pending)
             {
                 QuestLabel(detail, t.T("edict.effects"), 17, "a8d8bd");
@@ -269,13 +283,13 @@ public partial class HudController
         else if (current.Quest is { } taskState)
         {
             var q = taskState;
-            var spec = QuestRules.Catalog.Single(s => s.Id == q.Id);
+            var spec = QuestRules.Spec(q.Id)!;
             var mission = FactionMissions.For(q.Id);
             if (mission != null)
                 QuestLabel(detail, (mission.Stance is { } choice ? t.Format("stance.stage", t.T("stance." + choice), mission.Stage)
                     : t.T("chapter." + mission.Chapter)) + "   ·   " +
                     t.GetOfficerName(world.GetOfficer(q.AssignedRulerId)!), 17, "e2c387");
-            QuestLabel(detail, t.T("quest.desc." + q.Id), 20);
+            QuestLabel(detail, t.T("quest.desc." + DynamicEdicts.Key(q.Id)), 20);
             if (mission is { Stance: { } stance, Stage: 1 } && q.Status == QuestStatus.Active)
             {
                 var next = RulerStanceRules.Step(stance, 2).Task;
@@ -295,12 +309,12 @@ public partial class HudController
             var reward = q.Status == QuestStatus.Completed
                 ? QuestAchievements.Paid(t, q.Reward, q.ScoreEarned, q.PrestigeEarned)
                 : t.Format("ach.reward", q.Reward, bonus.Score, bonus.Prestige);
-            if (q.Id == EdictRules.Grain && edict != null)
+            if (edict != null)
                 reward = edict.Status == EdictStatus.Accepted ? t.T("edict.reward") : EdictRules.Message(t, edict);
             QuestLabel(detail, new string('★', QuestAchievements.Difficulty(q)) + "   " + reward, 18, "f4cd81").Name = "QuestReward";
-            if (q.Id == EdictRules.Grain && q.Status == QuestStatus.Active)
+            if (edict != null && q.Status == QuestStatus.Active)
                 QuestLabel(detail, t.T("edict.commitment"), 16, "c2bdb4");
-            else if (q.Id != EdictRules.Grain) QuestLabel(detail, t.T(mission != null && q.Status == QuestStatus.Expired ? "stance.expired" :
+            else if (edict == null) QuestLabel(detail, t.T(mission != null && q.Status == QuestStatus.Expired ? "stance.expired" :
                 (source != null ? "chain.note." : "quest.note.") + q.Status), 16, "c2bdb4");
             if (q.Status == QuestStatus.Available)
                 QuestButton(actions, "QuestAccept", t.T("quest.accept"), () => { QuestRules.Accept(world, q); Reload(); }, true);
@@ -316,7 +330,7 @@ public partial class HudController
                     bool full = !q.Tracked && rows.Count(r => r.Quest?.Tracked == true) >= QuestRules.TrackLimit;
                     QuestButton(actions, "QuestTrack", t.T(full ? "quest.full" : q.Tracked ? "quest.untrack" : "quest.track"),
                         () => { QuestRules.ToggleTrack(world, q); Reload(); }, true).Disabled = full;
-                    if (q.Id != EdictRules.Grain)
+                    if (edict == null)
                         QuestButton(actions, "QuestAbandon", t.T("quest.abandon"), () => OpenQuests(q.Id, filter, true));
                 }
             }

@@ -534,15 +534,14 @@ public partial class HudController
             .Select(invitation => (Campaign: campaign, Invitation: invitation))).ToList();
         var pendingPrewarReplies = world.PrewarAllianceRequests.Where(item => item.IsPending && item.InviterFactionId == playerFactionId).ToList();
         var activeQuests = world.Quests.Where(q => q.FactionId == playerFactionId && q.Status == QuestStatus.Active).ToList();
-        var previousEdict = EdictRules.Find(world, playerFactionId)?.Status;
+        var previousEdicts = world.ImperialCourt?.Edicts.Where(e => e.FactionId == playerFactionId)
+            .ToDictionary(e => e.Id, e => e.Status);
         _turnManager.AdvanceMonth();
-        if (EdictRules.Find(world, playerFactionId) is { } edict && edict.Status != previousEdict)
-            AddLog(_localization.T("quest." + edict.Id) + "  ·  " + EdictRules.Message(_localization, edict), isPlayerRelated: true);
         if (CourtOfficeRules.ThisMonth(world, playerFactionId) is { } decree)
             AddLog(CourtOfficeRules.Outcome(world, _localization, decree), isPlayerRelated: true);
         foreach (var quest in activeQuests.Where(q => q.Status != QuestStatus.Active))
         {
-            if (quest.Id == EdictRules.Grain) continue;
+            if (EdictRules.IsOrder(quest.Id)) continue;
             var outcome = quest.Status == QuestStatus.Completed ? QuestAchievements.Paid(_localization, quest.Reward, quest.ScoreEarned, quest.PrestigeEarned)
                 : _localization.T("quest." + quest.Status);
             AddLog(_localization.T("quest." + quest.Id) + "  ·  " + outcome, isPlayerRelated: true);
@@ -627,6 +626,16 @@ public partial class HudController
                 isPlayerRelated: escapeEvent.CaptorFactionId == playerFactionId);
         }
         var economyResult = _turnManager.ApplyMonthlyEconomy();
+        if (world.ImperialCourt?.LastStatement?.Subsidy is { } subsidy && subsidy.FactionId == playerFactionId)
+            AddLog(_localization.Format("support.receipt", _localization.T("support." + subsidy.Paid),
+                subsidy.Gold, subsidy.Food, subsidy.Favor), isPlayerRelated: true);
+        if (CourtProtection.Preview(world) is { } forecast && forecast.FactionId == playerFactionId &&
+            CourtProtection.Warning(world, forecast) is { } warning)
+            AddLog(_localization.T(warning), isPlayerRelated: true);
+        if (world.ImperialCourt is { } court)
+            foreach (var edict in court.Edicts.Where(e => e.FactionId == playerFactionId))
+                if (previousEdicts == null || !previousEdicts.TryGetValue(edict.Id, out var oldStatus) || oldStatus != edict.Status)
+                    AddLog(_localization.T("quest." + DynamicEdicts.Key(edict.Id)) + "  ·  " + EdictRules.Message(_localization, edict), isPlayerRelated: true);
         var snapshot = MonthlyReportSnapshot.Capture(world, playerFactionId, economyResult);
         LogMonthlySummary(world, economyResult);
 

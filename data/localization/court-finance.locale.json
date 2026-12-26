@@ -1,0 +1,50 @@
+{
+  "finance.title": {
+    "zhHant": "朝廷財政",
+    "en": "Court finances"
+  },
+  "finance.open": {
+    "zhHant": "朝廷財政　·　金庫 {0}　糧倉 {1}",
+    "en": "Finances  ·  Gold {0}  ·  Grain {1}"
+  },
+  "finance.balance": {
+    "zhHant": "朝廷金庫　{0}　　 朝廷糧倉　{1}",
+    "en": "Treasury  {0}     Granary  {1}"
+  },
+  "finance.upkeep": {
+    "zhHant": "每月開支　金錢 {0}　糧草 {1}",
+    "en": "Monthly upkeep   {0} gold   {1} grain"
+  },
+  "finance.warning": {
+    "zhHant": "下月缺口　金錢 {0}　糧草 {1}",
+    "en": "Next shortfall   {0} gold   {1} grain"
+  },
+  "finance.covered": {
+    "zhHant": "計入預計供養後，可支付下月開支。",
+    "en": "Reserves and expected support cover next month’s costs."
+  },
+  "finance.last": {
+    "zhHant": "{0}　朝廷收支",
+    "en": "{0}  ·  Court accounts"
+  },
+  "finance.first": {
+    "zhHant": "尚未結算首月收支。",
+    "en": "No settlement recorded yet."
+  },
+  "finance.ledger": {
+    "zhHant": "朝貢與進獻　金錢 +{0}　糧草 +{1}\n皇室與百官　金錢 −{2}　糧草 −{3}\n授官封賞　　糧草 −{4}\n未能支付　　金錢 {5}　糧草 {6}\n威望損失　　{7}",
+    "en": "Offerings   +{0} gold   +{1} grain\nCourt upkeep   −{2} gold   −{3} grain\nAppointments   −{4} grain\nUnpaid   {5} gold   {6} grain\nAuthority lost   {7}"
+  },
+  "finance.note": {
+    "zhHant": "朝廷與駐地各自記帳。月結先收供養，再扣開支及發賞。每項未付開支扣 1 點威望，不結轉。",
+    "en": "Support precedes upkeep and awards. Each unpaid resource costs 1 authority. Shortfalls do not carry over."
+  },
+  "finance.report": {
+    "zhHant": "朝廷　金庫 {0}　糧倉 {1}　封賞 {2} 糧　威望損失 {3}",
+    "en": "Court   Gold {0}   Grain {1}   Awards {2} grain   Authority lost {3}"
+  },
+  "finance.preview": {
+    "zhHant": "入庫後、扣開支前　朝廷金庫 {0}　糧倉 {1}",
+    "en": "Court before costs   Gold {0}   Grain {1}"
+  }
+}

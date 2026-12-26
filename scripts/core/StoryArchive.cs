@@ -48,6 +48,12 @@ internal static class StoryArchive
         foreach (var r in world.StoryRecordings)
         {
             bool changed = Retry.Contains(r.Id);
+            if (r.Scene == StoryRules.Expedition && world.ImperialCourt?.Edicts.FirstOrDefault(e =>
+                e.FactionId == r.Viewer && ExpeditionOrders.For(e.Id) != null) is { } order)
+            {
+                string summary = text.T("quest." + order.Id) + "  ·  " + EdictRules.Message(text, order);
+                if (r.Effect != summary) { r.Effect = summary; changed = true; }
+            }
             if (r.Scene == StoryRules.Proclamation && world.CustomStance is { } decision &&
                 decision.FactionId == r.Viewer && r.Effect.Length == 0)
             {
@@ -69,7 +75,8 @@ internal static class StoryArchive
             if (r.Event == null || r.Decision == StoryEventStatus.Accepted)
             {
                 var results = world.Quests.Where(q => q.FactionId == r.Viewer && (r.Event == null
-                    ? FactionMissions.For(q.Id)?.Chapter == r.Scene
+                    ? FactionMissions.For(q.Id)?.Chapter == r.Scene ||
+                        (r.Scene == StoryRules.Expedition && ExpeditionOrders.For(q.Id) != null)
                     : StoryLinks.Source(q.Id) == r.Event || r.Quests.Any(old => old.Id == q.Id)))
                     .Select(q => new RecordedQuest(q.Id, r.Quests.FirstOrDefault(old => old.Id == q.Id)?.Title ??
                         text.T("quest." + q.Id), q.Status, q.Current, q.Goal, q.Reward, q.ScoreEarned, q.PrestigeEarned)).ToArray();

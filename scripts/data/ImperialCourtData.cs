@@ -9,11 +9,23 @@ public sealed record CourtOffering(int Year, int Month, int CityId, int OfficerI
     int Gold, int Food, int Favor, int Merit);
 
 // Zero denotes an unchanged track. Both can advance on the same review.
-public sealed record CourtAward(int Year, int Month, int RulerId, int CityId, int Rank, int Title);
+public sealed record CourtAward(int Year, int Month, int RulerId, int CityId, int Rank, int Title, int? GrainPaid = null);
+
+public enum CourtPolicy { Suspended, Frugal, Normal, Generous }
+
+public sealed record CourtSubsidy(int FactionId, int CityId, CourtPolicy Requested, CourtPolicy Paid,
+    int Gold, int Food, int Favor);
+
+public sealed record CourtStatement(int Year, int Month, int GoldIncome, int FoodIncome,
+    int GoldPaid, int FoodPaid, int GoldShort, int FoodShort, int Awards, int AuthorityLost,
+    int Treasury, int Granary, CourtSubsidy? Subsidy = null);
 
 public enum EdictStatus { Pending, Accepted, Declined, Expired, Completed, Failed }
 public sealed record ImperialEdict(string Id, int FactionId, int RulerId, int Issued, int ReplyBy)
 {
+    public int CityId { get; init; }
+    public int ProtectorId { get; init; }
+    public bool CrisisEnded { get; set; }
     public EdictStatus Status { get; set; }
     public int PrestigeChange { get; set; }
     public int PrestigeRulerId { get; set; }
@@ -37,5 +49,14 @@ public sealed class ImperialCourtData
     public EmperorData? Emperor { get; set; }
     public int SeatCityId { get; set; }
     public int Authority { get; set; }
+    public int Treasury { get; set; } = 1200;
+    public int Granary { get; set; } = 800;
+    public int MonthlyGoldCost { get; set; } = 60;
+    public int MonthlyFoodCost { get; set; } = 40;
+    public int GoldReceived { get; set; }
+    public int FoodReceived { get; set; }
+    public int PolicyFactionId { get; set; }
+    public CourtPolicy Policy { get; set; } = CourtPolicy.Normal;
+    public CourtStatement? LastStatement { get; set; }
     public Dictionary<int, CourtStanding> Standings { get; set; } = new();
 }

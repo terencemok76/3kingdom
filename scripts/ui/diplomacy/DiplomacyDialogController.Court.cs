@@ -19,12 +19,12 @@ internal sealed partial class DiplomacyDialogController
         _courtPanel = new VBoxContainer { Name = "CourtPanel", Visible = false,
             SizeFlagsVertical = Control.SizeFlags.ExpandFill };
         root.AddChild(_courtPanel);
-        _courtPanel.AddThemeConstantOverride("separation", 9);
+        _courtPanel.AddThemeConstantOverride("separation", 7);
         _courtPanel.AddChild(new TextureRect
         {
             Texture = GD.Load<Texture2D>(StoryDialogue.BackgroundPath(StoryDialogue.Background.Palace)),
             ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered,
-            CustomMinimumSize = new(0, 92), MouseFilter = Control.MouseFilterEnum.Ignore
+            CustomMinimumSize = new(0, 76), MouseFilter = Control.MouseFilterEnum.Ignore
         });
         Label Caption(string name, int size, string color)
         {
@@ -39,6 +39,7 @@ internal sealed partial class DiplomacyDialogController
         _seat = Caption("CourtSeat", 18, "f3e7d3");
         _protector = Caption("CourtProtector", 18, "f3e7d3");
         _authority = Caption("CourtAuthority", 18, "f3e7d3");
+        BuildFinance(root);
         _courtPanel.AddChild(new HSeparator());
         _standing = Caption("CourtStanding", 20, "ffdb93");
         _favor = Caption("CourtFavor", 18, "f3e7d3");
@@ -68,6 +69,7 @@ internal sealed partial class DiplomacyDialogController
         if (OverlayContentRoot == null) return;
         _offeringForm.Hide();
         _officePanel.Hide();
+        _financePanel.Hide();
         foreach (string section in new[] { "HeaderSection", "MiddleSection", "FooterSection" })
             OverlayContentRoot.GetNode<Control>(section).Visible = !show;
         _courtPanel.Visible = show;
@@ -85,13 +87,18 @@ internal sealed partial class DiplomacyDialogController
             ImperialCourtRules.Standing(world, manager.GetPlayerFactionId()) is not { } standing)
         {
             _courtButton.Hide();
-            if (_courtPanel.Visible || _offeringForm.Visible || _officePanel.Visible) SetCourtVisible(false);
+            if (_courtPanel.Visible || _offeringForm.Visible || _officePanel.Visible || _financePanel.Visible) SetCourtVisible(false);
             return;
         }
         _courtButton.Show();
-        bool pending = EdictRules.Find(world, manager.GetPlayerFactionId())?.Status == ThreeKingdom.Data.EdictStatus.Pending;
-        _courtButton.Text = t.T("court.button") + (pending ? " !" : "");
-        _edicts.Text = t.T("edict.button") + (pending ? " (1)" : "");
+        if (_financePanel.Visible)
+        {
+            RefreshFinance();
+            return;
+        }
+        int pending = EdictRules.PendingCount(world, manager.GetPlayerFactionId());
+        _courtButton.Text = t.T("court.button") + (pending > 0 ? " !" : "");
+        _edicts.Text = t.T("edict.button") + (pending > 0 ? $" ({pending})" : "");
         if (_officePanel.Visible)
         {
             RefreshOffice();
@@ -111,6 +118,10 @@ internal sealed partial class DiplomacyDialogController
         _protector.Text = t.T("court.protector") + "    " +
             (protector == null ? t.T("court.unprotected") : t.GetFactionName(world, protector.Id));
         _authority.Text = t.T("court.authority") + $"    {court.Authority} / 100";
+        var subsidy = CourtProtection.Preview(world);
+        _financeButton.Text = t.Format("finance.open", court.Treasury, court.Granary) +
+            (court.Treasury + (subsidy?.Gold ?? 0) < court.MonthlyGoldCost ||
+             court.Granary + (subsidy?.Food ?? 0) < court.MonthlyFoodCost ? "  ⚠" : "");
         _standing.Text = t.Format("court.standing", t.GetFactionName(world, manager.GetPlayerFactionId()));
         _favor.Text = t.T("court.favor") + "    " + standing.Favor.ToString("+0;-0;0");
         _favorBar.Value = standing.Favor;

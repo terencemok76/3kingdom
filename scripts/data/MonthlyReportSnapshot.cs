@@ -13,6 +13,7 @@ public sealed class MonthlyReportSnapshot
     public int Month { get; init; }
     public int FactionId { get; init; }
     public CourtAward? Award { get; init; }
+    public CourtStatement? CourtAccounts { get; init; }
     public MonthlyAdvisorSpeakerSelection Speaker { get; init; } = new();
     public string SpeakerName { get; init; } = "";
     public string SpeakerNameZhHant { get; init; } = "";
@@ -35,6 +36,8 @@ public sealed class MonthlyReportSnapshot
         {
             Year = world.Year, Month = world.Month, FactionId = factionId,
             Award = CourtOfficeRules.ThisMonth(world, factionId),
+            CourtAccounts = world.ImperialCourt?.LastStatement is { } accounts &&
+                accounts.Year == world.Year && accounts.Month == world.Month ? accounts : null,
             Speaker = speaker, SpeakerName = officer?.Name ?? "", SpeakerNameZhHant = officer?.NameZhHant ?? "",
             Events = result.PlayerCityEvents.ToList(), Deliveries = result.PlayerRepairAidDeliveries.ToList()
         };

@@ -32,6 +32,7 @@ internal partial class StrategicMapCanvas : Control
     private readonly Dictionary<int, Vector2> _cityCenters = new();
     private readonly List<(Vector2 Start, Vector2 End, RouteVisualStyle Style)> _routes = new();
     private WorldState? _world;
+    private CourtMapMarker? _courtMarker;
     private LocalizationService? _localization;
     private StrategicMapLayer _layer;
     private StrategicMapFactionFilter _filter;
@@ -105,9 +106,11 @@ internal partial class StrategicMapCanvas : Control
     {
         foreach (var child in GetChildren())
         {
+            if (child == _courtMarker) continue;
             child.QueueFree();
         }
 
+        _courtMarker?.Hide();
         _cityCenters.Clear();
         _routes.Clear();
         if (_world == null || Size.X < 100.0f || Size.Y < 100.0f)
@@ -146,7 +149,34 @@ internal partial class StrategicMapCanvas : Control
             AddCityButton(city);
         }
 
+        if (_localization != null && _world.ImperialCourt is { } court &&
+            _cityCenters.TryGetValue(court.SeatCityId, out var seat))
+        {
+            if (_courtMarker == null)
+            {
+                _courtMarker = new CourtMapMarker { Name = "StrategyCourtMarker" };
+                AddChild(_courtMarker);
+            }
+            MoveChild(_courtMarker, -1);
+            _courtMarker.Bind(_world, _localization, seat, CourtPosition(seat), 28);
+            _courtMarker.Show();
+        }
+
         QueueRedraw();
+    }
+
+    private Vector2 CourtPosition(Vector2 seat)
+    {
+        // Search outwards after city relaxation, including the wider selected label.
+        for (int radius = 34; radius < Size.Length(); radius += 5)
+        for (int i = 0; i < 32; i++)
+        {
+            var p = seat + Vector2.Up.Rotated(i * Mathf.Tau / 32) * radius;
+            if (!new Rect2(Vector2.Zero, Size).Grow(-17).HasPoint(p)) continue;
+            if (_cityCenters.Values.All(c => Mathf.Abs(c.X - p.X) >= 49 || Mathf.Abs(c.Y - p.Y) >= 32))
+                return p;
+        }
+        return new Vector2(17, 17);
     }
 
     private void RelaxOverlaps(IReadOnlyList<CityData> cities)

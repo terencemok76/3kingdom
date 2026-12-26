@@ -52,7 +52,9 @@ internal static class StoryLinks
             quests.Select(x => x.Quest).Distinct().Count() != quests.Length ||
             scenes.Any(x => !HasEvent(x.Event) || x.Chapter != null && !StoryRules.Chapters.Any(c => c.Id == x.Chapter)) ||
             quests.Any(x => !HasEvent(x.Event) || !tasks.Any(t => t.Id == x.Quest && t.Metric is "farm" or "defense")) ||
-            tasks.Any(t => t.Metric != null && !quests.Any(x => x.Quest == t.Id) && FactionMissions.For(t.Id) == null) ||
+            tasks.Any(t => t.Metric != null && !quests.Any(x => x.Quest == t.Id) && FactionMissions.For(t.Id) == null &&
+                ExpeditionOrders.For(t.Id) == null) ||
+            ExpeditionOrders.Routes.Any(r => !tasks.Contains(r.Task) || quests.Any(x => x.Quest == r.Id)) ||
             FactionMissions.Routes.Any(r => !tasks.Contains(r.Task) || quests.Any(x => x.Quest == r.Task.Id) ||
                 !StoryRules.Chapters.Any(c => c.Id == r.Chapter)) ||
             events.Any(d => d.Parent != null && (!HasEvent(d.Parent) ||

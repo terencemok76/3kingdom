@@ -15,7 +15,7 @@ internal static class QuestAchievements
     internal static int RankIndex(int score) => Array.FindLastIndex(Ranks, rank => score >= rank.Minimum);
 
     internal static int Difficulty(QuestProgress q) => q.Difficulty > 0 ? q.Difficulty :
-        QuestRules.Catalog.FirstOrDefault(t => t.Id == q.Id)?.Difficulty ?? 1;
+        QuestRules.Spec(q.Id)?.Difficulty ?? 1;
 
     internal static (int Score, int Prestige) Bonus(QuestProgress q) => Difficulty(q) switch
     {

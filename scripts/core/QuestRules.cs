@@ -19,9 +19,10 @@ internal static class QuestRules
         new(EdictRules.Grain, "court", 3, 0, Target: 600, Difficulty: 4),
         new("ye_fields", "history", 3, 80, Metric: "farm"),
         new("luoyang_walls", "history", 3, 80, Metric: "defense")
-    }.Concat(FactionMissions.Routes.Select(r => r.Task)).ToArray();
+    }.Concat(FactionMissions.Routes.Select(r => r.Task)).Concat(ExpeditionOrders.Routes.Select(r => r.Task)).ToArray();
 
     internal static Task[] Catalog { get; set; } = Originals;
+    internal static Task? Spec(string id) => DynamicEdicts.Spec(id) ?? Catalog.FirstOrDefault(t => t.Id == id);
     internal static int Date(WorldState world) => world.Year * 12 + world.Month - 1;
 
     internal static void StartTask(WorldState world, int faction, int city, Task task)
@@ -34,6 +35,7 @@ internal static class QuestRules
         q.Baseline = q.Current = Measure(world, q);
         q.Goal = task.Metric is "farm" or "commerce" or "defense" ?
             Math.Min(100, q.Current + task.Target) : q.Current + task.Target;
+        if (DynamicEdicts.Spec(q.Id) != null) q.Goal = task.Target;
         world.Quests.Add(q);
     }
     internal static void Prepare(WorldState world)
@@ -45,7 +47,7 @@ internal static class QuestRules
         if (home == null) return;
         foreach (var task in Catalog)
         {
-            if (task.Category == "court") continue;
+            if (task.Category == "court" || ExpeditionOrders.For(task.Id) != null) continue;
             if (StoryLinks.Source(task.Id) != null || FactionMissions.For(task.Id) != null) continue;
             var q = world.Quests.FirstOrDefault(q => q.Id == task.Id && q.FactionId == id);
             if (q == null)
@@ -67,8 +69,10 @@ internal static class QuestRules
         }
     }
 
-    private static int Measure(WorldState world, QuestProgress q) => (Catalog.FirstOrDefault(t => t.Id == q.Id)?.Metric ?? q.Id) switch
+    private static int Measure(WorldState world, QuestProgress q) => (Spec(q.Id)?.Metric ?? q.Id) switch
     {
+        DynamicEdicts.Defend or DynamicEdicts.Secure or DynamicEdicts.Stock or DynamicEdicts.Aid =>
+            DynamicEdicts.Progress(world, q),
         "farm" => world.GetCity(q.CityId)?.Farm ?? 0,
         EdictRules.Grain => q.Current,
         "defense" => world.GetCity(q.CityId)?.Defense ?? 0,
@@ -118,7 +122,7 @@ internal static class QuestRules
 
     internal static void Abandon(WorldState world, QuestProgress q)
     {
-        if (!Owned(world, q) || q.Status != QuestStatus.Active || q.Id == EdictRules.Grain) return;
+        if (!Owned(world, q) || q.Status != QuestStatus.Active || EdictRules.IsOrder(q.Id)) return;
         q.Status = QuestStatus.Abandoned;
         q.Tracked = false;
     }
@@ -138,6 +142,13 @@ internal static class QuestRules
             if (source == null && !Owned(world, q)) continue;
             if (source != null && !settle && !Owned(world, q)) continue;
             var city = world.GetCity(q.CityId);
+            bool dynamicOrder = DynamicEdicts.Spec(q.Id) != null;
+            if (dynamicOrder && settle && DynamicEdicts.WithdrawIfInvalid(world, q)) continue;
+            if (EdictRules.IsOrder(q.Id) && !settle)
+            {
+                q.Current = Measure(world, q);
+                continue;
+            }
             if (q.Id == EdictRules.Grain && city?.OwnerFactionId != q.FactionId)
             {
                 if (!settle) continue;
@@ -145,20 +156,20 @@ internal static class QuestRules
                 if (city != null) q.CityId = city.Id;
             }
             var mission = FactionMissions.For(q.Id);
-            if (city?.OwnerFactionId != q.FactionId ||
+            if (city == null || (!dynamicOrder && city.OwnerFactionId != q.FactionId) ||
                 (mission != null && !FactionMissions.Valid(world, q, mission)) ||
                 (source != null && !StoryLinks.StillEligible(world, q, source))) q.Status = QuestStatus.Expired;
             else
             {
                 q.Current = Measure(world, q);
-                int enemy = RulerStanceRules.Enemy(mission?.Task.Metric);
+                int enemy = RulerStanceRules.Enemy(mission?.Task.Metric ?? ExpeditionOrders.For(q.Id)?.Metric);
                 if (q.Current < q.Goal && enemy > 0 &&
                     !world.Cities.Any(c => c.OwnerFactionId == enemy)) q.Status = QuestStatus.Expired;
                 else if (!settle) continue;
                 else if (Date(world) <= q.Deadline && q.Current >= q.Goal)
                 {
                     q.Status = QuestStatus.Completed;
-                    city.Gold += q.Reward;
+                    if (q.Reward > 0) city.Gold += q.Reward;
                     if (world.GetFaction(q.FactionId) is { IsPlayer: true } faction)
                     {
                         var bonus = QuestAchievements.Bonus(q);

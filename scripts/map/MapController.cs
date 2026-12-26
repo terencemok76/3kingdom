@@ -166,6 +166,7 @@ public partial class MapController : Node2D
     private MapPresentationLayer? _overlayLayer;
     private Node2D? _worldRoot;
     private Node2D? _citiesLayer;
+    private CourtMapMarker? _courtMarker;
     private Node2D? _routesLayer;
     private Node2D? _movementLayer;
     private Sprite2D? _backgroundSprite;
@@ -281,6 +282,7 @@ public partial class MapController : Node2D
 
         foreach (Node child in _citiesLayer.GetChildren())
         {
+            if (child == _courtMarker) continue;
             child.QueueFree();
         }
 
@@ -306,6 +308,14 @@ public partial class MapController : Node2D
             _cityNodes.Add((city, cityNode));
         }
 
+        if (_courtMarker == null)
+        {
+            _courtMarker = new CourtMapMarker { Name = "WorldCourtMarker", ZIndex = 21 };
+            _citiesLayer.AddChild(_courtMarker);
+        }
+        _citiesLayer.MoveChild(_courtMarker, -1);
+        RefreshCourtMarker();
+
         if (_routesLayer != null)
         {
             foreach (Node child in _routesLayer.GetChildren())
@@ -328,8 +338,23 @@ public partial class MapController : Node2D
         }
     }
 
+    private void RefreshCourtMarker()
+    {
+        if (_courtMarker == null) return;
+        if (_localization == null || _world?.ImperialCourt is not { } court ||
+            _world.GetCity(court.SeatCityId) is not { } city)
+        {
+            _courtMarker.Hide();
+            return;
+        }
+        var seat = new Vector2(city.MapX, city.MapY);
+        _courtMarker.Bind(_world, _localization, seat, seat + new Vector2(-46, -43), 36);
+        _courtMarker.Show();
+    }
+
     public void RefreshVisuals()
     {
+        RefreshCourtMarker();
         foreach (var entry in _cityNodes)
         {
             entry.Node.SetDisplayLabel(BuildCityLabel(entry.City));
@@ -618,6 +643,7 @@ public partial class MapController : Node2D
 
     private void OnLanguageChanged()
     {
+        RefreshCourtMarker();
         foreach (var entry in _cityNodes)
         {
             entry.Node.SetDisplayLabel(BuildCityLabel(entry.City));

@@ -714,7 +714,7 @@ internal sealed partial class DiplomacyDialogController : FloatingOverlayControl
             _ => 460
         };
 
-        _dialogSize = _courtPanel.Visible || _offeringForm.Visible || _officePanel.Visible
+        _dialogSize = _courtPanel.Visible || _offeringForm.Visible || _officePanel.Visible || _financePanel.Visible
             ? new Vector2(550, 650) : new Vector2(500.0f, desiredHeight);
         if (OverlayRoot != null)
         {

@@ -1,0 +1,8 @@
+{
+  "courtMap.stable": {"zhHant":"朝廷安定","en":"Court secure"},
+  "courtMap.vacant": {"zhHant":"帝位空懸","en":"Throne vacant"},
+  "courtMap.siege": {"zhHant":"駐地遭圍攻","en":"Seat under siege"},
+  "courtMap.raid": {"zhHant":"駐地遭襲","en":"Seat raided"},
+  "courtMap.low": {"zhHant":"朝廷金糧告急","en":"Court reserves low"},
+  "courtMap.preview": {"zhHant":"預計供養　{0}　金錢 {1}　糧草 {2}","en":"Expected support   {0}   {1} gold   {2} grain"}
+}
