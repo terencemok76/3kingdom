@@ -45,6 +45,8 @@ public partial class GameStartMenuController
             if (e.Odds != null) policySummary += "\n" + e.Odds.Summary(t.IsTraditionalChinese);
             if (e.State != null) policySummary += "\n" + e.State.Describe(t.IsTraditionalChinese);
             if (e.Schedule != null) policySummary += "\n" + e.Schedule.Describe(t.IsTraditionalChinese);
+            if (e.Group != null) policySummary += "\n" + e.Group.Describe(t.IsTraditionalChinese);
+            if (e.Targets != null) policySummary += "\n" + e.Targets.Describe(t.IsTraditionalChinese);
             foreach (var option in e.Choices ?? [])
                 policySummary += "\n" + option.Title(t.IsTraditionalChinese) + "    " +
                     StoryEventPolicy.Describe(option.Conditions, t.IsTraditionalChinese) + " → " +
@@ -351,7 +353,7 @@ public partial class GameStartMenuController
         var save = Action(bottom, "EditorSave", L("儲存並套用", "Save & apply"));
         var current = StoryWorkshop.Default(StoryEventRules.Originals[0].Key);
         bool confirm = false;
-        object Snapshot() => (current.Id, current.Branch, current.Policy, current.Choices, current.Schedule, title.Text, intro.Text, report.Text, reply.Text, body.Text, accept.Text,
+        object Snapshot() => (current.Id, current.Branch, current.Policy, current.Choices, current.Schedule, current.Group, current.Targets, title.Text, intro.Text, report.Text, reply.Text, body.Text, accept.Text,
             year.Value, month.Value, faction.Selected, city.Selected, target.Value, cg.Selected, bg.Selected, Track(music));
         object savedStory = Snapshot();
         var discard = new ConfirmationDialog
@@ -423,6 +425,7 @@ public partial class GameStartMenuController
         {
             var key = StoryEventRules.Events.Single(d => d.Key.EventId == id).Key;
             current = StoryWorkshop.Find(id) ?? StoryWorkshop.Default(key);
+            current = current with { Targets = current.Targets ?? StoryEventRules.TargetsFor(id) };
             bool custom = current.Id != current.Template;
             filter.Clear();
             RefreshList();
@@ -500,19 +503,23 @@ public partial class GameStartMenuController
             RefreshList();
             if (id != current.Id) LeaveStory(() => Select(id));
         };
+        StoryEventRecord PreviewKey(int actor, int place) =>
+            StoryEventRules.Originals.Single(d => d.Key.EventId == current.Template).Key with
+            { FactionId = actor, RulerId = world.GetFaction(actor)?.RulerOfficerId ?? 0, CityId = place };
         play.Pressed += () =>
         {
-            var template = StoryEventRules.Originals.Single(d => d.Key.EventId == current.Template).Key;
-            if (world.GetFaction(faction.GetSelectedId()) is not { } ownerFaction ||
-                StoryDialogue.Build(world, template with { FactionId = ownerFaction.Id,
-                    RulerId = ownerFaction.RulerOfficerId, CityId = city.GetSelectedId() }, t) is not { } scene)
+            var template = PreviewKey(faction.GetSelectedId(), city.GetSelectedId());
+            var bound = current.Targets == null ? template : current.Targets.Bind(world, template, StoryWorkshop.PolicyFor(current).Conditions);
+            if (bound == null || StoryDialogue.Build(world, bound, t) is not { } scene)
             {
-                status.Text = L("請確認勢力、君主和城市。", "Check the selected faction, ruler and city.");
+                status.Text = L("開局找不到符合條件的事件對象。", "No matching target at scenario start.");
                 return;
             }
             string[] lines = { intro.Text, report.Text, reply.Text };
+            string Expand(string s) => StoryDialogue.Expand(s.Trim().ReplaceLineEndings(" "), t, current.Template,
+                t.GetOfficerName(world.GetOfficer(bound.RulerId)!), world.GetCity(bound.CityId)!, world, bound);
             var preview = scene with { Picture = (StoryDialogue.Background)bg.Selected, Illustration = cg.Selected, Bgm = Track(music),
-                Lines = scene.Lines.Select((line, i) => line with { Text = lines[i].Trim().ReplaceLineEndings(" ") }).ToArray() };
+                Lines = scene.Lines.Select((line, i) => line with { Text = Expand(lines[i]) }).ToArray() };
             panel.Hide();
             var stage = Add(_root, new StoryStage());
             stage.Present(preview, t, title.Text, BuildOfficerPortraitTexture, panel.Show, decision: false, replay: true);
@@ -588,8 +595,35 @@ public partial class GameStartMenuController
             }
             LabelOf(time, L("勢力", "Faction"));
             var owner = Clone(faction, "BranchFaction");
+            var group = current.Group ?? StoryEventRules.Events.FirstOrDefault(d => d.Key.EventId == current.Id)?.Group;
+            var grouping = Action(header, "BranchGroup", L("事件群組", "Group"));
+            grouping.TooltipText = group?.Describe(zh) ?? "";
+            grouping.Pressed += () =>
+            {
+                form.Hide();
+                ShowEventGroup(panel, zh, current.Id, owner.GetSelectedId(), group, value =>
+                {
+                    group = value;
+                    grouping.TooltipText = value.Describe(zh);
+                    grouping.Text = L("事件群組 ✓", "Group ✓");
+                }, form.Show);
+            };
             LabelOf(time, L("城市", "City"));
             var place = Clone(city, "BranchCity");
+            var targets = current.Targets;
+            var selectTargets = Action(header, "BranchTargets", L("動態對象", "Targets"));
+            selectTargets.TooltipText = targets?.Describe(zh) ?? "";
+            selectTargets.Pressed += () =>
+            {
+                form.Hide();
+                ShowEventTargets(panel, t, world, PreviewKey(owner.GetSelectedId(), place.GetSelectedId()),
+                    StoryWorkshop.PolicyFor(current).Conditions, targets, value =>
+                    {
+                        targets = value;
+                        selectTargets.Text = L("動態對象 ✓", "Targets ✓");
+                        selectTargets.TooltipText = value.Describe(zh);
+                    }, form.Show);
+            };
             OptionButton Choice(string label, string control)
             {
                 var line = Row(form);
@@ -694,7 +728,7 @@ public partial class GameStartMenuController
                     warning.Text = L("請確認事件最早年月及前置事件。", "Check the earliest event date and parent.");
                     return;
                 }
-                current = current with { Schedule = schedule, Branch = new(Value(chapter), Value(parent), (StoryEventRules.Branch)(path.GetSelectedId() % 10),
+                current = current with { Schedule = schedule, Group = group, Targets = targets, Branch = new(Value(chapter), Value(parent), (StoryEventRules.Branch)(path.GetSelectedId() % 10),
                     Value(task), PathChoice(Value(path)), PathResult(Value(path))) };
                 year.Value = y.Value;
                 month.Value = m.Value;
@@ -758,15 +792,19 @@ public partial class GameStartMenuController
             void Update()
             {
                 var policy = Read();
+                var targets = choice == null ? current.Targets : null;
+                var binding = current.Targets?.Bind(world, PreviewKey(faction.GetSelectedId(), city.GetSelectedId()),
+                    choice == null ? policy.Conditions : StoryWorkshop.PolicyFor(current).Conditions);
+                selectedCity = world.GetCity(binding?.CityId ?? city.GetSelectedId())!;
                 var terms = StoryEventPolicy.Offer(selectedCity, policy.Effect);
-                bool matched = policy.Conditions!.Matches(selectedCity) && state?.Matches(world) != false;
-                bool payable = StoryEventRules.CanPay(selectedCity, terms, odds, state);
+                bool matched = (current.Targets == null || binding != null) && policy.Conditions!.Matches(selectedCity) && state?.Matches(world) != false;
+                bool payable = StoryEventRules.CanPay(selectedCity, terms, odds, state, targets);
                 stateButton.Text = L("變數與旗標", "Story state") + (state == null ? "" : " ✓");
                 stateButton.TooltipText = state?.Describe(zh) ?? "";
                 chance.Text = odds == null ? L("成功率與結果", "Outcomes") :
                     L($"成功率 {odds.Chance(selectedCity)}%", $"Success {odds.Chance(selectedCity)}%");
                 chance.TooltipText = odds?.Summary(zh) ?? "";
-                apply.Disabled = !StoryEventPolicy.Valid(policy.Effect, policy.Conditions, state?.HasAction != true) ||
+                apply.Disabled = !StoryEventPolicy.Valid(policy.Effect, policy.Conditions, state?.HasAction != true && targets?.HasEffect != true) ||
                     state?.Valid(odds, choice != null, _ => true) == false;
                 apply.TooltipText = apply.Disabled ? L("檢查收益、變數及結果引用。", "Check gains, state and outcomes.") : "";
                 string resultText = matched ? L("城市條件符合", "City conditions met") : L("城市條件未符合", "City conditions unmet");

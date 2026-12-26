@@ -29,6 +29,10 @@ public partial class StoryContentFlow : Node
                 StoryWorkshop.Load(locale);
                 Check((StoryEventRules.Events.Single(d => d.Key.EventId == "ye_relief").Schedule ==
                     new StorySchedule(true, 0, 3, 2, 12)) == managed, "managed event schedule");
+                Check((StoryEventRules.Events.Single(d => d.Key.EventId == "ye_relief").Group ==
+                    new StoryGroup("relief", 8, 1, true, 2)) == managed, "managed event group");
+                Check((StoryEventRules.TargetsFor("ye_relief") == new StoryTargets(StoryCity.LeastFood,
+                    StoryOfficer.Smartest, StoryFaction.WorstRelations, LoyaltyDelta: 3)) == managed, "managed target rules");
                 Check((StoryLinks.Tasks("ye_relief", "reserve").SingleOrDefault()?.Target == 6) == managed, "managed choices");
                 Check((StoryEventRules.StateFor("ye_relief", "reserve")?.Changes?.Single().Key == "reserve_flag") == managed,
                     "managed choice state");
@@ -57,6 +61,12 @@ public partial class StoryContentFlow : Node
                  "any":[{"field":"Loyalty","op":"Below","value":71},{"field":"Farm","op":"Above","value":60}]}
                 """);
             root["events"]![0]!["illustration"] = 5;
+            root["events"]![0]!["targets"] = JsonNode.Parse("""
+                {"city":"LeastFood","officer":"Smartest","faction":"WorstRelations","loyaltyDelta":3}
+                """);
+            root["events"]![0]!["group"] = JsonNode.Parse("""
+                {"id":"relief","priority":8,"monthlyLimit":1,"exclusive":true,"weight":2}
+                """);
             root["events"]![0]!["schedule"] = JsonNode.Parse("""
                 {"dynamic":true,"delay":0,"interval":3,"limit":2,"window":12}
                 """);
@@ -115,13 +125,15 @@ public partial class StoryContentFlow : Node
             city.Loyalty = 70;
             if (!invalid)
             {
-                city.Food = 999;
+                // The dynamic city selector considers all owned cities, including those outside Ye.
+                foreach (var owned in world.Cities.Where(c => c.OwnerFactionId == 4)) owned.Food = 999;
                 StoryEventRules.Collect(world);
                 Check(StoryEventRules.Pending(world, 4) == null, "MOD event conditions");
             }
             city.Food = 1000;
             StoryEventRules.Collect(world);
             var e = StoryEventRules.Pending(world, 4)!;
+            if (!invalid) Check(e.CityId == city.Id && e.TargetFactionId != null && e.TargetOfficerId != null, "MOD bound targets");
             Check(StoryDialogue.Build(world, e, t)?.Illustration == (invalid ? 2 : 5), "Art");
             Check((t.Original(GameLanguage.TraditionalChinese, "story.ye_relief") == "測試") != invalid, "Text");
             Check(StoryEventRules.Resolve(world, e, true) && city.Food == (invalid ? 800 : 923), "Cost");

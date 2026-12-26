@@ -158,7 +158,8 @@ public partial class GameStartMenuController
                 if (id == selected) start = index;
                 rows.Add(draw);
             }
-            foreach (var d in sim.Due.OrderBy(d => sim.Entry(d.Key.EventId)?.Status != StoryEventStatus.Pending))
+            foreach (var d in sim.Due.OrderBy(d => sim.Entry(d.Key.EventId)?.Status != StoryEventStatus.Pending)
+                .ThenByDescending(d => d.Group?.Priority ?? 0))
             {
                 string id = d.Key.EventId;
                 var e = sim.Current(id);
@@ -176,13 +177,37 @@ public partial class GameStartMenuController
                 else if (e == null && d.Schedule != null && sim.Entry(id) is { } last &&
                     QuestRules.Date(w) < StorySchedule.Date(last) + d.Schedule.Interval)
                     state = L("間隔中", "Cooldown");
+                if (e == null && d.Group is { Named: true } group)
+                {
+                    var s = group.Status(w, d.Key.FactionId);
+                    if (s.Winner != null && s.Winner != id) state = L("互斥鎖定", "Excluded");
+                    else if (s.Limit > 0 && s.Used >= s.Limit) state = L("群組已額滿", "Quota full");
+                }
                 string title = t.T("story." + id) + (e?.Occurrence > 1 ? $"    #{e.Occurrence}" : "");
                 AddRow(id, state + "    " + title, () =>
                 {
                     caption.Text = title + "    ·    " + id;
-                    FocusCity(d.Key.CityId);
-                    if (w.GetCity(d.Key.CityId) is not { } town) { detail.Text = L("缺少城市", "Missing city"); return; }
+                    var binding = e ?? d.Targets?.Bind(w, d.Key, d.Conditions);
+                    int actualCity = binding?.CityId ?? d.Key.CityId;
+                    FocusCity(actualCity);
+                    if (w.GetCity(actualCity) is not { } town) { detail.Text = L("缺少城市", "Missing city"); return; }
                     var lines = new List<string> { t.GetCityName(town) + "    " + StoryEventPolicy.Describe(d.Conditions, zh) };
+                    if (d.Targets != null)
+                    {
+                        lines.Add(d.Targets.Describe(zh));
+                        lines.Add(binding == null ? L("沒有符合條件的對象", "No matching target") :
+                            StoryTargets.Summary(w, binding, t, e == null || e.Status == StoryEventStatus.Pending ? d.Targets : null));
+                    }
+                    if (d.Group is { } g)
+                    {
+                        lines.Add(g.Describe(zh));
+                        if (g.Named)
+                        {
+                            var s = g.Status(w, d.Key.FactionId);
+                            lines.Add(L("本月已發出 ", "Issued this month ") + s.Used + " / " + (s.Limit == 0 ? "∞" : s.Limit.ToString()));
+                            if (s.Winner != null) lines.Add(L("整局鎖定 ", "Exclusive winner ") + t.T("story." + s.Winner));
+                        }
+                    }
                     if (d.State != null) lines.Add(d.State.Describe(zh, w));
                     if (d.Schedule is { } schedule)
                     {
@@ -219,7 +244,7 @@ public partial class GameStartMenuController
                     if (d.Conditions?.Matches(town) == false) lines.Add(L("城市條件不符", "City conditions unmet"));
                     if (e?.Status == StoryEventStatus.Pending && StoryEventRules.Offer(w, e) is { } terms)
                     {
-                        try { lines.Add(StoryDialogue.DecisionText(t, id, t.GetFactionName(w, sim.Player), town)); }
+                        try { lines.Add(StoryDialogue.DecisionText(t, id, t.GetOfficerName(w.GetOfficer(e.RulerId)!), town, w, e)); }
                         catch (FormatException) { lines.Add(L("事件文字格式錯誤", "Invalid event formatting")); }
                         lines.Add(StoryEventPolicy.Describe(terms, zh));
                         rollRow.Visible = d.Odds != null || StoryEventRules.Options(id).Any(o => o.Odds != null);
@@ -227,7 +252,7 @@ public partial class GameStartMenuController
                         ticketLabel.Visible = ticket.Visible = d.Odds?.Weights != null ||
                             StoryEventRules.Options(id).Any(o => o.Odds?.Weights != null);
                         if (d.Odds?.Weights is { } weights) lines.Add(weights.Describe(d.Odds.Chance(town), zh, town));
-                        if (StoryEventRules.CanPay(town, terms, d.Odds, d.State)) yes = () => sim.Decide(e, true,
+                        if (StoryEventRules.CanPay(town, terms, d.Odds, d.State, d.Targets)) yes = () => sim.Decide(e, true,
                             roll: (int)roll.Value, weight: (int)ticket.Value);
                         else lines.Add(L("資源不足或效果已達上限", "Insufficient resources or effect capped"));
                         no = () => sim.Decide(e, false);

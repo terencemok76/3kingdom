@@ -17,12 +17,13 @@ internal static class StoryEventRules
     internal sealed record Definition(StoryEventRecord Key, Terms Effect, string? Parent = null, Branch Path = Branch.Start,
         string? RequiredQuest = null, StoryEventPolicy.Conditions? Conditions = null,
         StoryEventRules.Choice[]? Choices = null, string? ParentChoice = null, StoryOdds? Odds = null, string? ParentResult = null,
-        StoryStateRules? State = null, StorySchedule? Schedule = null);
+        StoryStateRules? State = null, StorySchedule? Schedule = null, StoryGroup? Group = null, StoryTargets? Targets = null);
     internal static readonly Definition[] Originals = StoryContent.Current.Events.Select(e =>
         new Definition(new(StoryContent.Current.Scenario, e.Id, e.Version, e.Year, e.Month, e.Faction, e.Ruler, e.City),
-            e.Effect, e.Parent, e.Path, e.RequiredQuest, e.Conditions, e.Choices, e.ParentChoice, e.Odds, e.ParentResult, e.State, e.Schedule)).ToArray();
+            e.Effect, e.Parent, e.Path, e.RequiredQuest, e.Conditions, e.Choices, e.ParentChoice, e.Odds, e.ParentResult, e.State, e.Schedule, e.Group, e.Targets)).ToArray();
 
     internal static Definition[] Events { get; set; } = Originals;
+    internal static StoryTargets? TargetsFor(string id) => Events.FirstOrDefault(d => d.Key.EventId == id)?.Targets;
     internal static StoryStateRules? StateFor(string id, string? choice = null) => choice == null
         ? Events.FirstOrDefault(d => d.Key.EventId == id)?.State
         : Options(id).FirstOrDefault(c => c.Id == choice)?.State;
@@ -42,7 +43,7 @@ internal static class StoryEventRules
     // Presentation state and settlement amounts are not part of the event identity.
     private static bool Matches(StoryEventRecord e, StoryEventRecord key) =>
         e.StoryId == key.StoryId && e.EventId == key.EventId && e.Version == key.Version &&
-        e.FactionId == key.FactionId && e.RulerId == key.RulerId && e.CityId == key.CityId &&
+        e.FactionId == key.FactionId && e.RulerId == key.RulerId && (e.SourceCityId ?? e.CityId) == key.CityId &&
         (e.OriginMonth ?? StorySchedule.Date(e)) == StorySchedule.Date(key);
 
     private static StoryEventRecord? Prior(WorldState world, string id, int factionId)
@@ -59,10 +60,9 @@ internal static class StoryEventRules
             e.OutcomeSuccess != false && e.ChoiceId == choiceId && e.CityId == city && StillValid(world, e));
     }
 
-    private static bool Eligible(WorldState world, Definition definition)
+    private static bool Eligible(WorldState world, Definition definition, StoryEventRecord key)
     {
-        var key = definition.Key;
-        if (!StillValid(world, key)) return false;
+        if (!StillValid(world, key) || definition.Targets?.ValidBinding(world, key) == false) return false;
         if (definition.Conditions?.Matches(world.GetCity(key.CityId)!) == false) return false;
         if (definition.State?.Matches(world) == false) return false;
         if (definition.Parent == null) return true;
@@ -102,16 +102,31 @@ internal static class StoryEventRules
     {
         foreach (string id in world.StoryTimers.Keys.Where(id => !Events.Any(d => d.Key.EventId == id &&
             d.Schedule is { Delay: > 0 })).ToArray()) world.StoryTimers.Remove(id);
+        var candidates = new System.Collections.Generic.List<(Definition Definition, StoryEventRecord Entry)>();
         foreach (var definition in Events)
         {
             if (!monthly && !(stateChanged && definition.State != null) && definition.Schedule?.Dynamic != true) continue;
             var key = definition.Key;
+            if (definition.Group is { Named: true } group && group.Status(world, key.FactionId).Winner is { } winner &&
+                winner != key.EventId)
+            {
+                world.StoryTimers.Remove(key.EventId);
+                continue;
+            }
+            StoryEventRecord? bound = null;
+            bool Ready()
+            {
+                bound = definition.Targets == null ? key : definition.Targets.Bind(world, key, definition.Conditions);
+                return bound != null && Eligible(world, definition, bound);
+            }
             if (definition.Schedule is { } schedule)
-                schedule.Discover(world, key, () => Eligible(world, definition));
-            else if (world.Year == key.Year && world.Month == key.Month && Eligible(world, definition) &&
+                schedule.Discover(world, key, Ready, entry => candidates.Add((definition, bound! with {
+                    Year = entry.Year, Month = entry.Month, OriginMonth = entry.OriginMonth, Occurrence = entry.Occurrence })));
+            else if (world.Year == key.Year && world.Month == key.Month && Ready() &&
                 !world.StoryEvents.Any(e => e.StoryId == key.StoryId && e.EventId == key.EventId))
-                world.StoryEvents.Add(key with { });
+                candidates.Add((definition, bound! with { }));
         }
+        StoryGroup.Issue(world, candidates);
     }
 
     private static void SettlePending(WorldState world)
@@ -134,8 +149,10 @@ internal static class StoryEventRules
                 if (odds != null && (odds.Chance(city) == 0 || odds.Chance(city) < 100 && !Reserve(odds.Failure))) return false;
                 if (odds?.Weights is { } weights && weights.Possible(odds.Chance(city)).Any(r => !Reserve(r.Effect))) return false;
                 var state = StateFor(entry.EventId, token);
-                return Offer(world, entry, token) is { } terms && CanPay(city, terms, odds, state) && Reserve(terms) &&
-                (state?.HasAction == true && terms == new Terms(0, 0, 0, 0) ||
+                var targets = token == null ? TargetsFor(entry.EventId) : null;
+                return Offer(world, entry, token) is { } terms && CanPay(city, terms, odds, state, targets) && Reserve(terms) &&
+                (targets is { HasEffect: true, LoyaltyDelta: >= 0, RelationDelta: >= 0 } ||
+                state?.HasAction == true && terms == new Terms(0, 0, 0, 0) ||
                 terms.Loyalty > 0 && city.Loyalty < rules.AiLoyaltyBelow ||
                 terms.Defense > 0 && city.Defense < rules.AiDefenseBelow ||
                 (terms.Food < 0 || terms.Gold < 0) && terms.Loyalty >= 0 && terms.Defense >= 0);
@@ -151,7 +168,7 @@ internal static class StoryEventRules
     {
         if (entry.Status != StoryEventStatus.Pending || !world.StoryEvents.Any(e => ReferenceEquals(e, entry))) return false;
         if (entry.Year != world.Year || entry.Month != world.Month ||
-            !Events.Any(d => Matches(entry, d.Key) && Eligible(world, d)))
+            !Events.Any(d => Matches(entry, d.Key) && Eligible(world, d, entry)))
         {
             entry.Status = StoryEventStatus.Expired;
             return false;
@@ -192,14 +209,15 @@ internal static class StoryEventRules
         return label;
     }
 
-    internal static bool CanPay(CityData city, Terms terms, StoryOdds? odds = null, StoryStateRules? state = null)
+    internal static bool CanPay(CityData city, Terms terms, StoryOdds? odds = null, StoryStateRules? state = null,
+        StoryTargets? targets = null)
     {
         bool Affordable(Terms t) => (t.Food <= 0 || city.Food >= t.Food) && (t.Gold <= 0 || city.Gold >= t.Gold);
         int chance = odds?.Chance(city) ?? 100;
         if (chance < 100 && !Affordable(odds!.Failure)) return false;
         if (odds?.Weights is { } weights && weights.Possible(chance).Any(r => !Affordable(r.Effect))) return false;
         return chance == 0 || Affordable(terms) &&
-            (state?.HasAction == true || terms.Loyalty > 0 || terms.Defense > 0 || terms.Food < 0 || terms.Gold < 0);
+            (targets?.HasEffect == true || state?.HasAction == true || terms.Loyalty > 0 || terms.Defense > 0 || terms.Food < 0 || terms.Gold < 0);
     }
 
     internal static bool Resolve(WorldState world, StoryEventRecord entry, bool accept, string? choiceId = null,
@@ -210,7 +228,8 @@ internal static class StoryEventRules
         {
             var city = world.GetCity(entry.CityId)!;
             var odds = OddsFor(entry.EventId, choiceId);
-            if (!CanPay(city, terms, odds, StateFor(entry.EventId, choiceId)) || simulationRoll is < 0 or > 100) return false;
+            var targets = choiceId == null ? TargetsFor(entry.EventId) : null;
+            if (!CanPay(city, terms, odds, StateFor(entry.EventId, choiceId), targets) || simulationRoll is < 0 or > 100) return false;
             if (odds != null)
             {
                 int percent = odds.Chance(city);
@@ -248,6 +267,7 @@ internal static class StoryEventRules
             entry.GoldSpent = terms.Gold;
             entry.LoyaltyGained = terms.Loyalty;
             entry.DefenseGained = terms.Defense;
+            if (entry.OutcomeSuccess != false) targets?.Apply(world, entry);
         }
         entry.Status = accept ? StoryEventStatus.Accepted : StoryEventStatus.Declined;
         bool changed = StateFor(entry.EventId, choiceId)?.Apply(world, entry) == true;

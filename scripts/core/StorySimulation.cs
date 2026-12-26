@@ -208,7 +208,7 @@ internal sealed class StorySimulation
         else World.StoryFlags.Add(key.Key);
         Log($"{key.Key} = {value}");
         World.StoryEvents.RemoveAll(e => e.FactionId == Player && e.Status == StoryEventStatus.Pending &&
-            Due.Any(d => d.Schedule == null && d.Key.EventId == e.EventId && d.State?.Matches(World) == false));
+            Due.Any(d => d.Targets == null && d.Schedule == null && d.Group?.Named != true && d.Key.EventId == e.EventId && d.State?.Matches(World) == false));
         Collect();
     }
 
@@ -235,7 +235,7 @@ internal sealed class StorySimulation
         // Re-evaluate only undecided cases for the edited city. A prior decision must never pay twice.
         World.StoryEvents.RemoveAll(e => e.FactionId == Player && e.CityId == cityId &&
             e.Year == World.Year && e.Month == World.Month && e.Status == StoryEventStatus.Pending &&
-            Due.Any(d => d.Schedule == null && d.Key.EventId == e.EventId && d.Conditions?.Matches(city) == false));
+            Due.Any(d => d.Targets == null && d.Schedule == null && d.Group?.Named != true && d.Key.EventId == e.EventId && d.Conditions?.Matches(city) == false));
         Collect();
         QuestRules.Update(World, false);
     }

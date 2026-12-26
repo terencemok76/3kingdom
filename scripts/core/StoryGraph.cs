@@ -35,6 +35,8 @@ internal sealed class StoryGraph
                 d.Parent != null ? "event/" + d.Parent : owner;
             Add(new("event/" + e.EventId, t.T("story." + e.EventId), story,
                 Date(e.Year, e.Month) + "   " + Faction(e.FactionId) + (d.Schedule == null ? "" : "   " + d.Schedule.Describe(zh)) +
+                    (d.Targets == null ? "" : "   " + d.Targets.Describe(zh)) +
+                    (d.Group == null ? "" : "   " + d.Group.Describe(zh)) +
                     (d.Odds == null ? "" : "   " + d.Odds.Summary(zh)) +
                     (d.State == null ? "" : "\n" + d.State.Describe(zh)),
                 parent, StoryDiagnostics.Branch(d, zh), owner,

@@ -87,9 +87,12 @@ public partial class HudController
         var odds = StoryEventRules.OddsFor(entry.EventId);
         if (odds != null) effect = (text.IsTraditionalChinese ? "成功 " : "Success ") + effect + "\n" +
             odds.Preview(city, text.IsTraditionalChinese);
-        bool available = StoryEventRules.CanPay(city, terms, odds, StoryEventRules.StateFor(entry.EventId));
+        var targets = StoryEventRules.TargetsFor(entry.EventId);
+        if (targets != null) effect += "\n" + (text.IsTraditionalChinese ? "主選項成功　" : "Main choice success    ") +
+            StoryTargets.Summary(world, entry, text, targets);
+        bool available = StoryEventRules.CanPay(city, terms, odds, StoryEventRules.StateFor(entry.EventId), targets);
         content.GetNode<Label>("MessageLabel").Text = StoryDialogue.DecisionText(text, entry.EventId,
-            text.GetOfficerName(ruler), city) + "\n\n" + effect +
+            text.GetOfficerName(ruler), city, world, entry) + "\n\n" + effect +
             (available ? "" : "\n" + text.T("story.unavailable")) + "\n\n" + StoryBranchHint(entry);
         var row = content.GetNode<HBoxContainer>("ButtonRow");
         row.AddThemeConstantOverride("separation", 12);

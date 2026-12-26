@@ -96,11 +96,25 @@ internal static class StoryDiagnostics
                 string body = t.TForLanguage(language, "story." + id + ".body");
                 if (body == "story." + id + ".body") Warn(id, L("缺少事件文字 ", "Missing event text ") + language);
                 else if (System.Text.RegularExpressions.Regex.IsMatch(
-                    System.Text.RegularExpressions.Regex.Replace(body, @"\{[0-4]\}", ""), "[{}]"))
+                    System.Text.RegularExpressions.Regex.Replace(body, @"\{[0-8]\}", ""), "[{}]"))
                     Error(id, L("事件文字格式錯誤 ", "Invalid event formatting ") + language);
+                string script = body + string.Concat(new[] { "intro", "report", "reply" }
+                    .Select(s => t.TForLanguage(language, "dialogue." + id + "." + s)));
+                if ((script.Contains("{5}") || script.Contains("{7}")) &&
+                    (d.Targets == null || d.Targets.Officer == StoryOfficer.None))
+                    Warn(id, L("使用了武將參數但未設定武將 ", "Officer placeholder without officer ") + language);
+                if ((script.Contains("{6}") || script.Contains("{8}")) &&
+                    (d.Targets == null || d.Targets.Faction == StoryFaction.None))
+                    Warn(id, L("使用了勢力參數但未設定外交對象 ", "Faction placeholder without foreign target ") + language);
             }
             if (world.GetCity(e.CityId) is not { } city) Error(id, L("找不到城市 ", "Missing city ") + e.CityId);
-            else if (city.OwnerFactionId != e.FactionId) Warn(id, L("開局城市歸屬不符", "Initial owner mismatch"));
+            else if (city.OwnerFactionId != e.FactionId && (d.Targets == null || d.Targets.City == StoryCity.Fixed))
+                Warn(id, L("開局城市歸屬不符", "Initial owner mismatch"));
+            if (d.Targets is { } targets)
+            {
+                report.Links.Add(id + "    " + targets.Describe(zh));
+                if (targets.Bind(world, e, d.Conditions) == null) Warn(id, L("開局沒有符合條件的對象", "No eligible target at scenario start"));
+            }
             if (!Possible(d.Conditions)) Error(id, L("條件互相矛盾，無法觸發", "Unsatisfiable conditions"));
             foreach (var state in StoryStateRules.For(d))
             {
@@ -127,6 +141,15 @@ internal static class StoryDiagnostics
                     !any.Any(test => Possible(tests with { All = [.. tests.All!, test] })))
                     Error(field, L("選項與事件條件互相矛盾", "Conflicting choice and event conditions"));
                 report.Links.Add(field + string.Concat(StoryLinks.Tasks(id, option.Id).Select(q => " → " + q.Id)));
+            }
+            if (d.Group is { Named: true } group)
+            {
+                var members = group.Members(e.FactionId).ToArray();
+                report.Links.Add(id + "    " + group.Describe(zh));
+                if (members.Any(m => m.Group!.Exclusive) && members.Any(m => m.Key.EventId == d.Parent))
+                    Warn(id, L("前置事件屬於同一整局互斥群組，將阻止本事件出現。", "Exclusive parent blocks this event."));
+                if (members.Select(m => m.Group!.MonthlyLimit).Where(n => n > 0).Distinct().Count() > 1)
+                    Warn(id, L("群組月上限不同，採用最小正數。", "Group uses the lowest positive monthly cap."));
             }
             if (d.Schedule is { } schedule)
             {

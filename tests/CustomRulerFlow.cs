@@ -538,6 +538,108 @@ public partial class CustomRulerFlow : Node
         GD.Print("QUEST EDITOR OK");
     }
 
+    private async Task TestTargets(WorldRepository repo, LocalizationService locale, string path)
+    {
+        const string id = "ye_relief";
+        await Press("StoryBranch");
+        await Press("BranchTargets");
+        void Select(string field, int index)
+        {
+            var picker = Find<OptionButton>("Target" + field);
+            picker.Select(index);
+            picker.EmitSignal(OptionButton.SignalName.ItemSelected, index);
+        }
+        Select("City", (int)StoryCity.OfficerHome);
+        Check(Find<Button>("TargetApply").Disabled, "officer home requires officer");
+        Select("Officer", (int)StoryOfficer.LeastLoyal);
+        Select("Faction", (int)StoryFaction.StrongestRival);
+        Find<SpinBox>("TargetMaxLoyalty").Value = 60;
+        Find<SpinBox>("TargetLoyaltyDelta").Value = 9;
+        Find<SpinBox>("TargetRelationDelta").Value = 7;
+        Check(!Find<Button>("TargetApply").Disabled && Find<Label>("TargetPreview").Text.Length > 0, "target preview");
+        await Press("TargetApply");
+        await Press("BranchApply");
+        await Press("EditorSave");
+        StoryWorkshop.Load(locale);
+        var edit = StoryWorkshop.Find(id)!;
+        var targets = new StoryTargets(StoryCity.OfficerHome, StoryOfficer.LeastLoyal, StoryFaction.StrongestRival, 60, 100, 9, 7);
+        Check(edit.Targets == targets, "target roundtrip");
+        const string words = "{1}/{5}/{6}/{7}/{8}";
+        var copy = StoryWorkshop.Read(edit, locale, GameLanguage.TraditionalChinese) with { Body = words, Report = words };
+        StoryWorkshop.Save(id, edit with { Zh = copy, En = copy, Schedule = new(true, 0, 1),
+            Policy = new(new(0, 0, 0, 0), null, new(60, new(0, 0, 0, 0))) }, locale);
+        var sim = new StorySimulation(repo, "res://data/scenarios/story1_scenario.json", 4, locale);
+        var w = sim.World;
+        var source = StoryEventRules.Events.Single(d => d.Key.EventId == id).Key;
+        var actor = w.GetFaction(4)!;
+        var officers = actor.OfficerIds.Select(w.GetOfficer).OfType<OfficerData>().Where(o =>
+            o.Id != actor.RulerOfficerId && o.CityId == 5 && o.IsAliveIn(w.Year)).ToArray();
+        var first = officers.First();
+        foreach (var oid in actor.OfficerIds) w.GetOfficer(oid)!.Loyalty = 80;
+        var home = w.GetCity(5)!;
+        var town = w.Cities.First(c => c.Id != 5 && c.OwnerFactionId != 4);
+        town.OwnerFactionId = 4;
+        home.OfficerIds.Remove(first.Id);
+        first.CityId = town.Id;
+        town.OfficerIds.Add(first.Id);
+        home.Food = 1000;
+        town.Food = 10;
+        var food = new StoryTargets(StoryCity.LeastFood);
+        Check(food.Bind(w, source, null)?.CityId == town.Id &&
+            food.Bind(w, source, new([new(StoryEventPolicy.Stat.Food, StoryEventPolicy.Comparison.AtLeast, 500)]))?.CityId != town.Id,
+            "filter cities before ranking");
+        sim.Advance();
+        Check(sim.Current(id) == null, "no eligible officer");
+        first.Loyalty = 30;
+        StoryEventRules.CheckDynamic(w);
+        var e = sim.Current(id)!;
+        Check(e != null && e.TargetOfficerId == first.Id && e.CityId == town.Id && e.SourceCityId == 5 &&
+            e.TargetFactionId != null && repo.SaveGame(path, w), "dynamic officer, city and rival");
+        w = repo.LoadSavedGame(path)!;
+        e = w.StoryEvents.Single(x => x.EventId == id);
+        int rival = e.TargetFactionId!.Value;
+        var treaty = CommandDiplomacyRules.GetOrCreateDiplomacyRelation(w, 4, rival);
+        var originalStatus = treaty.Status;
+        int duration = treaty.RemainingMonths;
+        treaty.Status = DiplomacyStatusType.Alliance;
+        treaty.RemainingMonths = 3;
+        Check(targets.Bind(w, source, null)?.TargetFactionId != rival && !targets.ValidBinding(w, e) &&
+            (targets with { Faction = StoryFaction.StrongestAlly }).Bind(w, source, null)?.TargetFactionId != null,
+            "rivals exclude active allies");
+        treaty.Status = originalStatus;
+        treaty.RemainingMonths = duration;
+        first = w.GetOfficer(first.Id)!;
+        int score = e.TargetRelation!.Value;
+        var expected = $"{locale.GetCityName(w.GetCity(town.Id)!)}/{locale.GetOfficerName(first)}/{locale.GetFactionName(w, rival)}/30/{score}";
+        var scene = StoryDialogue.Build(w, e, locale);
+        Check(scene?.Adviser == first.Id && scene.Lines[1].Text == expected &&
+            StoryDialogue.DecisionText(locale, id, "", w.GetCity(e.CityId)!, w, e) == expected, "bound conversation and decision");
+        var other = w.GetCity(5)!.OfficerIds.Select(w.GetOfficer).OfType<OfficerData>()
+            .First(o => o.Id != actor.RulerOfficerId && actor.OfficerIds.Contains(o.Id));
+        other.Loyalty = 15;
+        Check(StoryEventRules.Resolve(w, e, true, simulationRoll: 1) && !StoryEventRules.Resolve(w, e, true) &&
+            first.Loyalty == 39 && other.Loyalty == 15 && w.GetDiplomacyRelation(4, rival)?.RelationScore == Math.Min(100, score + 7) &&
+            w.Quests.Any(q => q.Id == "ye_fields" && q.CityId == town.Id) && StoryEventRules.AcceptedAt(w, id, 4, town.Id),
+            "fixed binding, one settlement and task at selected city");
+        w.Month++;
+        StoryEventRules.Collect(w);
+        var next = w.StoryEvents.Last(x => x.EventId == id);
+        Check(next.TargetOfficerId == other.Id && StoryEventRules.Resolve(w, next, true, simulationRoll: 100) &&
+            other.Loyalty == 15 && next.RelationChange == 0, "repeat retargets, failure skips target effects");
+        w.Month++;
+        StoryEventRules.Collect(w);
+        var stale = w.StoryEvents.Last(x => x.EventId == id);
+        other.CityId = town.Id;
+        Check(!StoryEventRules.Resolve(w, stale, true) && stale.Status == StoryEventStatus.Expired, "no silent replacement");
+        bool invalid = false;
+        try { StoryWorkshop.Save(id, edit with { Targets = new(RelationDelta: 10) }, locale); }
+        catch (System.IO.InvalidDataException) { invalid = true; }
+        Check(invalid, "reject unbound relation effect");
+        await Press("EditorReset");
+        await Press("EditorReset");
+        GD.Print("TARGET EDITOR OK");
+    }
+
     private async Task TestSchedule(WorldRepository repo, LocalizationService locale, string path)
     {
         const string id = "ye_relief";
@@ -555,11 +657,24 @@ public partial class CustomRulerFlow : Node
         Find<SpinBox>("ScheduleWindow").Value = 12;
         Check(Find<Label>("SchedulePreview").Text.Contains("184.07"), "schedule preview");
         await Press("ScheduleApply");
+        await Press("BranchGroup");
+        Find<SpinBox>("GroupLimit").Value = 1;
+        Check(Find<Button>("GroupApply").Disabled, "cap requires group");
+        var name = Find<LineEdit>("GroupId");
+        name.Text = "救濟";
+        name.EmitSignal(LineEdit.SignalName.TextChanged, name.Text);
+        Find<SpinBox>("GroupPriority").Value = 8;
+        Find<SpinBox>("GroupWeight").Value = 3;
+        Find<CheckBox>("GroupExclusive").ButtonPressed = true;
+        Check(!Find<Button>("GroupApply").Disabled && Find<Label>("GroupPreview").Text.Contains("救濟"), "group preview");
+        await Press("GroupApply");
         await Press("BranchApply");
         await Press("EditorSave");
         StoryWorkshop.Load(locale);
         var edit = StoryWorkshop.Find(id)!;
         Check(edit.Schedule == new StorySchedule(true, 1, 2, 3, 12), "schedule roundtrip");
+        Check(edit.Group == new StoryGroup("救濟", 8, 1, true, 3), "group roundtrip");
+        TestEventGroups(repo, locale, path);
         var sim = new StorySimulation(repo, scenario, 4, locale);
         sim.Advance();
         Check(sim.World.StoryTimers[id].Due == 184 * 12 + 2 && sim.Current(id) == null &&
@@ -624,10 +739,76 @@ public partial class CustomRulerFlow : Node
         try { StoryWorkshop.Save(id, edit with { Schedule = new(true, -1) }, locale); }
         catch (System.IO.InvalidDataException) { invalid = true; }
         Check(invalid, "invalid schedule");
+        invalid = false;
+        try { StoryWorkshop.Save(id, edit with { Group = new("bad/id", 1) }, locale); }
+        catch (System.IO.InvalidDataException) { invalid = true; }
+        Check(invalid, "invalid group");
         await Press("EditorReset");
         await Press("EditorReset");
         Check(StoryEventRules.Events.Single(d => d.Key.EventId == id).Schedule == null, "restore fixed event");
         GD.Print("SCHEDULE EDITOR OK");
+    }
+
+    private void TestEventGroups(WorldRepository repo, LocalizationService locale, string path)
+    {
+        var originals = StoryEventRules.Events;
+        var source = originals.Single(d => d.Key.EventId == "ye_relief");
+        StoryEventRules.Definition Make(string id, StoryGroup rule, StorySchedule? schedule = null) =>
+            source with { Key = source.Key with { EventId = id }, Group = rule, Schedule = schedule };
+        WorldState Fresh() => new StorySimulation(repo, "res://data/scenarios/story1_scenario.json", 4, locale).World;
+        try
+        {
+            var w = Fresh();
+            var delayed = Make("late", new("a", 1, 2), new(true, 1));
+            var high = Make("high", new("a", 20, 1), new(false, 1));
+            var other = Make("other", new("b", 10, 1), new(false, 1));
+            StoryEventRules.Events = [delayed, other, high];
+            w.Month = 2;
+            StoryEventRules.Collect(w);
+            w.Month = 3;
+            StoryEventRules.Collect(w);
+            Check(w.StoryEvents.Select(e => e.EventId).SequenceEqual(new[] { "high", "other" }), "priority across groups");
+            Check(StoryEventRules.Resolve(w, w.StoryEvents[0], false), "reject high");
+            StoryEventRules.CheckDynamic(w);
+            Check(w.StoryEvents.Count == 2 && w.StoryTimers.ContainsKey("late"), "refusal consumes slot");
+            w.Month = 4;
+            StoryEventRules.Collect(w);
+            Check(w.StoryEvents.Last().EventId == "late" && w.StoryTimers.Count == 0, "mature timer retries without delay");
+            w = Fresh();
+            StoryEventRules.Events = [Make("low", new("g", Exclusive: true), new(true)),
+                Make("winner", new("g", 9), new(true, 0, 1))];
+            w.Month = 2;
+            StoryEventRules.Collect(w);
+            Check(w.StoryEvents.Single().EventId == "winner" && repo.SaveGame(path, w), "exclusive group winner");
+            w = repo.LoadSavedGame(path)!;
+            w.Month = 3;
+            StoryEventRules.Collect(w);
+            Check(w.StoryEvents.Count == 2 && w.StoryEvents.All(e => e.EventId == "winner"), "exclusive lock persists");
+            StoryEventRules.Events = [Make("x", new("draw", 0, 1, false, 1)), Make("y", new("draw", 0, 1, false, 9))];
+            w = Fresh();
+            w.Month = 2;
+            int hits = 0;
+            for (int seed = 1; seed <= 100; seed++)
+            {
+                w.StorySeed = seed;
+                w.StoryEvents.Clear();
+                StoryEventRules.Collect(w);
+                string pick = w.StoryEvents.Single().EventId;
+                if (pick == "y") hits++;
+                w.StoryEvents.Clear();
+                StoryEventRules.Collect(w);
+                Check(w.StoryEvents.Single().EventId == pick, "stable weighted pick");
+            }
+            Check(hits is > 70 and < 100, "weighted distribution");
+            w.StoryEvents.Clear();
+            StoryEventRules.Events = [Make("first", new("g", MonthlyLimit: 1)), Make("second", new("g"))];
+            w.StoryEvents.Add(source.Key with { EventId = "second", FactionId = 2, Status = StoryEventStatus.Declined });
+            StoryEventRules.Collect(w);
+            Check(w.StoryEvents.Count == 2 && StoryEventRules.Pending(w, 4)?.EventId == "first",
+                "stable ties and separate faction caps");
+            GD.Print("GROUP EDITOR OK");
+        }
+        finally { StoryEventRules.Events = originals; }
     }
 
     private async Task TestStoryState(WorldRepository repo, LocalizationService locale, string path)
@@ -1492,6 +1673,7 @@ public partial class CustomRulerFlow : Node
                 Check(StoryLinks.Tasks("ye_relief").Single().Target == 3 && StoryWorkshop.Find("ye_relief") == null,
                     "restore original target");
                 await TestStoryGraph(repo, locale);
+                await TestTargets(repo, locale, path);
                 await TestSchedule(repo, locale, path);
                 await TestStoryState(repo, locale, path);
                 await TestWeights(repo, locale, path);

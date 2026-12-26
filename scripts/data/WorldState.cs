@@ -22,6 +22,13 @@ public sealed record StoryEventRecord(string StoryId, string EventId, int Versio
 {
     public StoryEventStatus Status { get; set; }
     public int? OriginMonth { get; init; }
+    public int? SourceCityId { get; init; }
+    public int? TargetOfficerId { get; init; }
+    public int? TargetFactionId { get; init; }
+    public int? TargetLoyalty { get; init; }
+    public int? TargetRelation { get; init; }
+    public int OfficerLoyaltyChange { get; set; }
+    public int RelationChange { get; set; }
     public int Occurrence { get; init; } = 1;
     public bool DialogueSeen { get; set; }
     public string? ChoiceId { get; set; }

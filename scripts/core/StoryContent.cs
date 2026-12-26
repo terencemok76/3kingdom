@@ -21,7 +21,7 @@ internal static class StoryContent
         int Illustration, string? Parent = null, StoryEventRules.Branch Path = StoryEventRules.Branch.Start,
         string? RequiredQuest = null, string? Quest = null, string Bgm = "", StoryEventPolicy.Conditions? Conditions = null,
         StoryEventRules.Choice[]? Choices = null, string? ParentChoice = null, StoryOdds? Odds = null, string? ParentResult = null,
-        StoryStateRules? State = null, StorySchedule? Schedule = null);
+        StoryStateRules? State = null, StorySchedule? Schedule = null, StoryGroup? Group = null, StoryTargets? Targets = null);
     internal enum Recipient { Protector, Neighbor, Other }
     internal enum Condition { Unclaimed, Besieged, LowGrain, BelowTarget }
     internal sealed record Trigger(string Id, Recipient Recipient, Condition[]? All = null, Condition[]? Any = null);
@@ -150,8 +150,9 @@ internal static class StoryContent
             Require(Id(e.Id) && events.Add(e.Id) && !chapters.Contains(e.Id) && e.Version > 0 &&
                 Date(e.Year, e.Month) && chapters.Contains(e.Chapter) && e.City > 0 && e.Ruler > 0 && e.Faction > 0 &&
                 e.Illustration is >= 0 and <= 10 && StoryMusic.Valid(e.Bgm) &&
-                StoryEventPolicy.Valid(e.Effect, e.Conditions, e.State?.HasAction != true) && StoryOdds.Valid(e.Odds) &&
-                e.Schedule?.Valid() != false, e.Id);
+                e.Targets?.Valid() != false && StoryEventPolicy.Valid(e.Effect, e.Conditions,
+                    e.State?.HasAction != true && e.Targets?.HasEffect != true) && StoryOdds.Valid(e.Odds) &&
+                e.Schedule?.Valid() != false && e.Group?.Valid() != false, e.Id);
             if (e.Quest != null) Require(links.Add(e.Quest) &&
                 p.Quests.Any(q => q.Id == e.Quest && q.Metric is "farm" or "defense"), e.Quest);
             StoryWorkshop.ValidateOptions(p, e.Id, e.Choices, e.ParentChoice, e.Path,

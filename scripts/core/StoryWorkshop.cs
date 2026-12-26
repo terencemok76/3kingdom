@@ -19,7 +19,7 @@ internal static class StoryWorkshop
     internal sealed record Edit(string Id, string Template, int Year, int Month, int Faction, int Ruler, int City,
         StoryDialogue.Background Background, int Illustration, int Target, Copy? Zh, Copy? En, string? Bgm = null,
         Route? Branch = null, StoryEventPolicy.Settings? Policy = null, StoryEventRules.Choice[]? Choices = null,
-        StorySchedule? Schedule = null);
+        StorySchedule? Schedule = null, StoryGroup? Group = null, StoryTargets? Targets = null);
     internal static StoryEventPolicy.Settings PolicyFor(Edit edit, StoryContent.Pack? pack = null)
     {
         if (edit.Policy != null) return edit.Policy;
@@ -47,7 +47,9 @@ internal static class StoryWorkshop
             StoryLinks.OriginalQuests.FirstOrDefault(x => x.Event == key.EventId) is { } link
                 ? QuestRules.Originals.Single(q => q.Id == link.Quest).Target : 1, null, null,
             Choices: StoryContent.Current.Events.Single(e => e.Id == key.EventId).Choices,
-            Schedule: StoryContent.Current.Events.Single(e => e.Id == key.EventId).Schedule);
+            Schedule: StoryContent.Current.Events.Single(e => e.Id == key.EventId).Schedule,
+            Group: StoryContent.Current.Events.Single(e => e.Id == key.EventId).Group,
+            Targets: StoryContent.Current.Events.Single(e => e.Id == key.EventId).Targets);
 
     internal static Copy Read(Edit e, LocalizationService text, GameLanguage language)
     {
@@ -120,7 +122,7 @@ internal static class StoryWorkshop
         var pack = validateOnly ?? StoryContent.Current;
         var originals = pack.Events.Select(e => new StoryEventRules.Definition(
             new(pack.Scenario, e.Id, e.Version, e.Year, e.Month, e.Faction, e.Ruler, e.City),
-            e.Effect, e.Parent, e.Path, e.RequiredQuest, e.Conditions, e.Choices, e.ParentChoice, e.Odds, e.ParentResult, e.State, e.Schedule)).ToArray();
+            e.Effect, e.Parent, e.Path, e.RequiredQuest, e.Conditions, e.Choices, e.ParentChoice, e.Odds, e.ParentResult, e.State, e.Schedule, e.Group, e.Targets)).ToArray();
         var events = originals.ToList();
         var tasks = pack.Quests.Concat(pack.Missions.Select(m => m.Task)).Concat(pack.Edicts.Orders.Select(o => o.Task)).ToList();
         var scenes = pack.Events.Select(e => new StoryLinks.SceneLink(e.Id, e.Chapter, e.Id)).ToList();
@@ -167,7 +169,7 @@ internal static class StoryWorkshop
                     new[] { c.Title, c.Intro, c.Report, c.Reply, c.Body, c.Accept }.Any(s => s.Any(char.IsControl)) ||
                     c.Title.Length > 50 || c.Accept.Length > 32 || c.Body.Length > 300 ||
                     Math.Max(c.Intro.Length, Math.Max(c.Report.Length, c.Reply.Length)) > 220 ||
-                    Regex.IsMatch(Regex.Replace(c.Body, @"\{[0-4]\}", ""), "[{}]"))
+                    Regex.IsMatch(Regex.Replace(c.Body, @"\{[0-8]\}", ""), "[{}]"))
                     throw new InvalidDataException(e.Id);
                 string key = "story." + e.Id, line = "dialogue." + e.Id;
                 words[(lang, key)] = c.Title;
@@ -195,17 +197,20 @@ internal static class StoryWorkshop
             string? required = route.Path is StoryEventRules.Branch.Success or StoryEventRules.Branch.Setback
                 ? links.SingleOrDefault(l => l.Event == route.Parent)?.Quest : null;
             var policy = PolicyFor(edit, pack);
-            if (!StoryEventPolicy.Valid(policy.Effect, policy.Conditions, policy.State?.HasAction != true) || !StoryOdds.Valid(policy.Odds))
+            var targets = edit.Targets ?? definition.Targets;
+            if (targets?.Valid() == false || !StoryEventPolicy.Valid(policy.Effect, policy.Conditions,
+                policy.State?.HasAction != true && targets?.HasEffect != true) || !StoryOdds.Valid(policy.Odds))
                 throw new InvalidDataException(edit.Id);
             events[i] = definition with { Parent = route.Parent, Path = route.Path, RequiredQuest = required,
                 Effect = policy.Effect, Conditions = policy.Conditions, ParentChoice = route.ParentChoice,
                 Choices = edit.Choices ?? definition.Choices, Odds = policy.Odds, ParentResult = route.ParentResult, State = policy.State,
-                Schedule = edit.Schedule ?? definition.Schedule };
+                Schedule = edit.Schedule ?? definition.Schedule, Group = edit.Group ?? definition.Group, Targets = targets };
         }
         foreach (var d in events)
         {
             var id = d.Key.EventId;
             if (d.Schedule?.Valid() == false) throw new InvalidDataException(id + " / schedule");
+            if (d.Group?.Valid() == false) throw new InvalidDataException(id + " / group");
             var parent = events.FirstOrDefault(a => a.Key.EventId == d.Parent);
             ValidateOptions(pack, id, d.Choices, d.ParentChoice, d.Path, parent?.Choices, parent?.Odds, d.ParentResult);
             StoryStateRules.Validate(id, d.State, d.Odds, d.Choices, source => events.Any(a => a.Key.EventId == source &&

@@ -24,7 +24,7 @@ internal sealed record StorySchedule(bool Dynamic = false, int Delay = 0, int In
 
     internal bool More(StoryEventRecord last) => Interval > 0 && (Limit == 0 || last.Occurrence < Limit);
 
-    internal void Discover(WorldState world, StoryEventRecord key, Func<bool> matches)
+    internal void Discover(WorldState world, StoryEventRecord key, Func<bool> matches, Action<StoryEventRecord> ready)
     {
         string id = key.EventId;
         int now = QuestRules.Date(world);
@@ -64,11 +64,11 @@ internal sealed record StorySchedule(bool Dynamic = false, int Delay = 0, int In
             if (timer != null)
             {
                 if (now < timer.Due) return;
-                world.StoryTimers.Remove(id);
+                if (!Dynamic) world.StoryTimers.Remove(id);
                 if (now > timer.Due && !Dynamic) return;
             }
         }
-        world.StoryEvents.Add(key with { Year = world.Year, Month = world.Month,
+        ready(key with { Year = world.Year, Month = world.Month,
             OriginMonth = Date(key), Occurrence = (last?.Occurrence ?? 0) + 1 });
     }
 

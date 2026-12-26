@@ -47,12 +47,22 @@ internal static class StoryDialogue
     internal static string ChapterBgm(string id) => ChapterWorkshop.Find(id)?.Bgm ??
         StoryContent.Current.Chapters.FirstOrDefault(c => c.Id == id)?.Bgm ?? "";
     internal static string EventBgm(StoryWorkshop.Edit edit) => edit.Bgm ?? Scenes[edit.Template].Bgm;
-    internal static string DecisionText(LocalizationService text, string id, string ruler, CityData city)
+    internal static string DecisionText(LocalizationService text, string id, string ruler, CityData city,
+        WorldState? world = null, StoryEventRecord? entry = null)
+        => Expand(text.T("story." + id + ".body"), text, id, ruler, city, world, entry);
+
+    internal static string Expand(string line, LocalizationService text, string id, string ruler, CityData city,
+        WorldState? world, StoryEventRecord? entry)
     {
+        if (!line.Contains('{')) return line;
         // Old dialogue uses the template's stock type, even after editing the payment.
         var template = Scenes[StoryWorkshop.Find(id)?.Template ?? id];
         int stock = template.Effect.Food != 0 ? city.Food : city.Gold;
-        return text.Format("story." + id + ".body", ruler, text.GetCityName(city), stock, city.Food, city.Gold);
+        string[] fields = [ruler, text.GetCityName(city), stock.ToString(), city.Food.ToString(), city.Gold.ToString(),
+            entry?.TargetOfficerId is int oid && world?.GetOfficer(oid) is { } o ? text.GetOfficerName(o) : "—",
+            entry?.TargetFactionId is int fid && world != null ? text.GetFactionName(world, fid) : "—",
+            entry?.TargetLoyalty?.ToString() ?? "—", entry?.TargetRelation?.ToString() ?? "—"];
+        return System.Text.RegularExpressions.Regex.Replace(line, @"\{[0-8]\}", m => fields[m.Value[1] - '0']);
     }
     internal static Background DefaultBackground(string id) => Scenes[id].Background;
     internal static int DefaultIllustration(string id) => Scenes[id].Illustration;
@@ -83,19 +93,21 @@ internal static class StoryDialogue
             world.GetOfficer(entry.RulerId) is not { } ruler || !ruler.IsAliveIn(world.Year) ||
             world.GetCity(entry.CityId) is not { } city) return null;
 
-        var adviser = city.OfficerIds.Select(world.GetOfficer).OfType<OfficerData>()
+        var adviser = entry.TargetOfficerId is int speaker ? world.GetOfficer(speaker) :
+            city.OfficerIds.Select(world.GetOfficer).OfType<OfficerData>()
             .Where(o => o.Id != ruler.Id && faction.OfficerIds.Contains(o.Id) && o.CityId == city.Id &&
                 o.CaptiveFactionId <= 0 && o.IsAliveIn(world.Year) &&
                 !OfficerAvailabilityRules.IsTravelingWithLogistics(world, o.Id) &&
                 !BattleCampaignService.IsOfficerCommitted(world, o.Id))
             .OrderByDescending(o => o.Id == scene.Adviser).ThenByDescending(o => o.Intelligence).FirstOrDefault();
         string key = "dialogue." + id;
+        string LineText(string suffix) => Expand(text.T(key + suffix), text, id, text.GetOfficerName(ruler), city, world, entry);
         return new(edit?.Background ?? scene.Background, ruler.Id, adviser?.Id ?? 0, new Line[]
         {
-            new(0, text.T("dialogue.narrator"), text.T(key + ".intro")),
+            new(0, text.T("dialogue.narrator"), LineText(".intro")),
             new(adviser?.Id ?? 0, adviser == null ? text.T("dialogue.dispatch") : text.GetOfficerName(adviser),
-                text.T(key + ".report")),
-            new(ruler.Id, text.GetOfficerName(ruler), text.T(key + ".reply"))
+                LineText(".report")),
+            new(ruler.Id, text.GetOfficerName(ruler), LineText(".reply"))
         }, edit?.Illustration ?? DefaultIllustration(id), edit?.Bgm ?? scene.Bgm);
     }
 }
