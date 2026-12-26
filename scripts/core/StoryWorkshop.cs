@@ -19,7 +19,8 @@ internal static class StoryWorkshop
     internal sealed record Edit(string Id, string Template, int Year, int Month, int Faction, int Ruler, int City,
         StoryDialogue.Background Background, int Illustration, int Target, Copy? Zh, Copy? En, string? Bgm = null,
         Route? Branch = null, StoryEventPolicy.Settings? Policy = null, StoryEventRules.Choice[]? Choices = null,
-        StorySchedule? Schedule = null, StoryGroup? Group = null, StoryTargets? Targets = null);
+        StorySchedule? Schedule = null, StoryGroup? Group = null, StoryTargets? Targets = null,
+        StoryPerformance? Performance = null);
     internal static StoryEventPolicy.Settings PolicyFor(Edit edit, StoryContent.Pack? pack = null)
     {
         if (edit.Policy != null) return edit.Policy;
@@ -49,7 +50,8 @@ internal static class StoryWorkshop
             Choices: StoryContent.Current.Events.Single(e => e.Id == key.EventId).Choices,
             Schedule: StoryContent.Current.Events.Single(e => e.Id == key.EventId).Schedule,
             Group: StoryContent.Current.Events.Single(e => e.Id == key.EventId).Group,
-            Targets: StoryContent.Current.Events.Single(e => e.Id == key.EventId).Targets);
+            Targets: StoryContent.Current.Events.Single(e => e.Id == key.EventId).Targets,
+            Performance: StoryContent.Current.Events.Single(e => e.Id == key.EventId).Performance);
 
     internal static Copy Read(Edit e, LocalizationService text, GameLanguage language)
     {
@@ -89,7 +91,7 @@ internal static class StoryWorkshop
 
     internal static void ValidateOptions(StoryContent.Pack pack, string id, StoryEventRules.Choice[]? options,
         string? selected, StoryEventRules.Branch path, StoryEventRules.Choice[]? parent, StoryOdds? parentOdds = null,
-        string? result = null)
+        string? result = null, StoryTargets? targets = null)
     {
         static bool Title(string? s) => !string.IsNullOrWhiteSpace(s) && s.Length <= 32 && !s.Any(char.IsControl);
         var ids = new HashSet<string>();
@@ -97,7 +99,8 @@ internal static class StoryWorkshop
         var english = new HashSet<string>();
         if (options is { Length: > 4 } || (options ?? []).Any(c => c == null || !Regex.IsMatch(c.Id ?? "", @"\A[a-zA-Z0-9_]{1,48}\z") ||
             !ids.Add(c.Id!) || !Title(c.Label) || !Title(c.Title(false)) || !names.Add(c.Label.Trim()) || !english.Add(c.Title(false).Trim()) ||
-            c.Target is < 1 or > 100 || c.Effect == null || !StoryEventPolicy.Valid(c.Effect, c.Conditions, c.State?.HasAction != true) || !StoryOdds.Valid(c.Odds) ||
+            c.Target is < 1 or > 100 || c.Effect == null || !StoryEventPolicy.Valid(c.Effect, c.Conditions,
+                c.State?.HasAction != true && targets?.HasEffectFor(c.Id) != true) || !StoryOdds.Valid(c.Odds) ||
             c.Task != null && !pack.Events.Any(e => e.Quest == c.Task))) throw new InvalidDataException(id);
         if (path is StoryEventRules.Branch.RollSuccess or StoryEventRules.Branch.RollFailure)
         {
@@ -169,7 +172,7 @@ internal static class StoryWorkshop
                     new[] { c.Title, c.Intro, c.Report, c.Reply, c.Body, c.Accept }.Any(s => s.Any(char.IsControl)) ||
                     c.Title.Length > 50 || c.Accept.Length > 32 || c.Body.Length > 300 ||
                     Math.Max(c.Intro.Length, Math.Max(c.Report.Length, c.Reply.Length)) > 220 ||
-                    Regex.IsMatch(Regex.Replace(c.Body, @"\{[0-8]\}", ""), "[{}]"))
+                    Regex.IsMatch(Regex.Replace(c.Body, StoryDialogue.FieldPattern, ""), "[{}]"))
                     throw new InvalidDataException(e.Id);
                 string key = "story." + e.Id, line = "dialogue." + e.Id;
                 words[(lang, key)] = c.Title;
@@ -209,10 +212,18 @@ internal static class StoryWorkshop
         foreach (var d in events)
         {
             var id = d.Key.EventId;
+            var performance = entries.GetValueOrDefault(id)?.Performance ?? pack.Events.FirstOrDefault(a => a.Id == id)?.Performance;
+            if (performance?.Valid(false, d.Targets, d.Choices, source => events.Any(a => a.Key.EventId == source &&
+                StorySchedule.Date(a.Key) < StorySchedule.Date(d.Key))) == false) throw new InvalidDataException(id + " / performance");
             if (d.Schedule?.Valid() == false) throw new InvalidDataException(id + " / schedule");
             if (d.Group?.Valid() == false) throw new InvalidDataException(id + " / group");
             var parent = events.FirstOrDefault(a => a.Key.EventId == d.Parent);
-            ValidateOptions(pack, id, d.Choices, d.ParentChoice, d.Path, parent?.Choices, parent?.Odds, d.ParentResult);
+            ValidateOptions(pack, id, d.Choices, d.ParentChoice, d.Path, parent?.Choices, parent?.Odds, d.ParentResult, d.Targets);
+            if (d.Targets?.ValidLinks(d.Odds, d.Choices, (source, n) => events.FirstOrDefault(a =>
+                    a.Key.EventId == source && a.Key.FactionId == d.Key.FactionId &&
+                    StorySchedule.Date(a.Key) < StorySchedule.Date(d.Key)) is { } earlier
+                    ? (earlier.Targets ?? new StoryTargets()).Slot(n) : null) == false)
+                throw new InvalidDataException(id + " / targets");
             StoryStateRules.Validate(id, d.State, d.Odds, d.Choices, source => events.Any(a => a.Key.EventId == source &&
                 a.Key.Year * 12 + a.Key.Month < d.Key.Year * 12 + d.Key.Month));
             foreach (var option in d.Choices ?? [])

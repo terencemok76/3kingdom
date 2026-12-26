@@ -363,6 +363,7 @@ public partial class HudController
         else if (current.Story is { } story && city != null)
         {
             QuestLabel(detail, t.Format("fmt.hud_date", story.Year, story.Month));
+            foreach (var reply in story.Replies ?? []) QuestLabel(detail, $"#{reply.Line}  →  {reply.Label}");
             if (story.SourceCityId != null) QuestLabel(detail, StoryTargets.Summary(world, story, t,
                 story.Status == StoryEventStatus.Pending ? StoryEventRules.TargetsFor(story.EventId) : null));
             if (StoryEventRules.Offer(world, story) is { } offer)

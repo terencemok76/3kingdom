@@ -10,12 +10,18 @@ public sealed record StanceDecision(RulerStance Choice, int FactionId, int Ruler
 
 public enum StoryEventStatus { Pending, Accepted, Declined, Expired }
 
+public sealed record StoryReply(int Line, int Option, string Label);
+
 public sealed record StoryProgress(string ScenarioId, string SceneId, int ViewerFactionId, int Year, int Month)
 {
     public bool Seen { get; set; }
+    public StoryReply[]? Replies { get; set; }
 }
 
 public sealed record StoryTimer(StoryEventRecord Source, int Started, int Due);
+
+public sealed record StoryTargetBinding(int CityId, int? OfficerId, int? FactionId, int? Loyalty, int? Relation);
+public sealed record StoryTargetDelta(int Slot, int Loyalty, int Relation, int Popularity, int Defense);
 
 public sealed record StoryEventRecord(string StoryId, string EventId, int Version, int Year, int Month,
     int FactionId, int RulerId, int CityId)
@@ -27,10 +33,13 @@ public sealed record StoryEventRecord(string StoryId, string EventId, int Versio
     public int? TargetFactionId { get; init; }
     public int? TargetLoyalty { get; init; }
     public int? TargetRelation { get; init; }
+    public StoryTargetBinding[]? ExtraTargets { get; init; }
+    public StoryTargetDelta[]? TargetChanges { get; set; }
     public int OfficerLoyaltyChange { get; set; }
     public int RelationChange { get; set; }
     public int Occurrence { get; init; } = 1;
     public bool DialogueSeen { get; set; }
+    public StoryReply[]? Replies { get; set; }
     public string? ChoiceId { get; set; }
     public string? ChoiceLabel { get; set; }
     public string? ChoiceEnglish { get; set; }

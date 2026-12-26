@@ -126,6 +126,20 @@ internal sealed class StorySimulation
         Log(L("已推進 120 個月，沒有新進展。", "No change after 120 months."));
     }
 
+    internal void PlayDialogue(StoryEventRecord e, StoryConversation route, int roll = 0, int weight = 0) => Observe(() =>
+    {
+        if (e.FactionId != Player || e.DialogueSeen || !route.Owns(World, e) ||
+            StoryLinks.Dialogue(e.EventId) is not { } scene || StoryEventRules.Offer(World, e) == null) return;
+        if (route.Answer is { } answer &&
+            !StoryEventRules.Resolve(World, e, answer.Accept, answer.Choice, roll, weight, route))
+        {
+            Log(L("未結算，請檢查資源及測試點數。", "Check resources and test rolls."));
+            return;
+        }
+        StoryRules.FinishDialogue(World, e, scene, route);
+        foreach (var reply in route.Replies) Log($"#{reply.Line}  →  {reply.Label}");
+    });
+
     internal void Decide(StoryEventRecord e, bool yes, string? choiceId = null, int roll = 0, int weight = 0) => Observe(() =>
     {
         if (e.FactionId != Player || !StoryEventRules.Resolve(World, e, yes, choiceId, roll, weight))

@@ -9,7 +9,7 @@ namespace ThreeKingdom.UI;
 
 public partial class GameStartMenuController
 {
-    private static void ShowSimulation(Control panel, WorldState preview, LocalizationService t, WorldRepository repo,
+    private void ShowSimulation(Control panel, WorldState preview, LocalizationService t, WorldRepository repo,
         string path, int faction, bool dirty, System.Action back)
     {
         bool zh = t.IsTraditionalChinese;
@@ -56,7 +56,12 @@ public partial class GameStartMenuController
             field.AddThemeConstantOverride("line_separation", 6);
             return field;
         }
-        var caption = LabelOf(right, "", 22);
+        var heading = Row(right);
+        var caption = LabelOf(heading, "", 22);
+        caption.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        var play = Action(heading, "SimDialogue", L("演出對話", "Play dialogue"));
+        System.Action? dialogue = null;
+        play.Pressed += () => dialogue?.Invoke();
         caption.ClipText = true;
         var detail = Output(right, "SimDetail");
         var rollRow = Row(right);
@@ -118,6 +123,8 @@ public partial class GameStartMenuController
             options.Clear();
             selectOption = null;
             rollRow.Hide();
+            play.Hide();
+            dialogue = null;
             caption.Text = detail.Text = "";
             if (index >= 0 && index < rows.Count)
             {
@@ -242,8 +249,24 @@ public partial class GameStartMenuController
                     if (w.GetFaction(sim.Player)?.RulerOfficerId != d.Key.RulerId ||
                         w.GetOfficer(d.Key.RulerId)?.IsAliveIn(w.Year) != true) lines.Add(L("君主條件不符", "Ruler mismatch"));
                     if (d.Conditions?.Matches(town) == false) lines.Add(L("城市條件不符", "City conditions unmet"));
+                    foreach (var reply in e?.Replies ?? []) lines.Add($"#{reply.Line}  →  {reply.Label}");
                     if (e?.Status == StoryEventStatus.Pending && StoryEventRules.Offer(w, e) is { } terms)
                     {
+                        if (!e.DialogueSeen && StoryDialogue.Build(w, e, t) is { Start: not null } scene)
+                        {
+                            play.Show();
+                            dialogue = () =>
+                            {
+                                panel.Hide();
+                                var stage = Add(_root!, new StoryStage());
+                                stage.Present(scene, t, title, BuildOfficerPortraitTexture, () =>
+                                {
+                                    panel.Show();
+                                    sim.PlayDialogue(e, stage.Conversation!, (int)roll.Value, (int)ticket.Value);
+                                    Refresh(Selection());
+                                });
+                            };
+                        }
                         try { lines.Add(StoryDialogue.DecisionText(t, id, t.GetOfficerName(w.GetOfficer(e.RulerId)!), town, w, e)); }
                         catch (FormatException) { lines.Add(L("事件文字格式錯誤", "Invalid event formatting")); }
                         lines.Add(StoryEventPolicy.Describe(terms, zh));

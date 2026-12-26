@@ -94,9 +94,10 @@ internal static class StoryGallery
         {
             if (selected is not { } r) return;
             var scene = new StoryDialogue.Scene((StoryDialogue.Background)r.Backdrop, r.Ruler, r.Adviser,
-                r.Lines.Select(l => new StoryDialogue.Line(l.Actor, l.Name, l.Text)).ToArray(), r.Illustration, r.Bgm);
+                r.Lines.Select(l => new StoryDialogue.Line(l.Actor, l.Name, l.Text, l.Direction)).ToArray(), r.Illustration, r.Bgm);
             var stage = Add(root, new StoryStage());
-            stage.Present(scene, text, r.Title, actor => portrait(actor == r.Ruler ? r.RulerPortrait : r.AdviserPortrait),
+            stage.Present(scene, text, r.Title, actor => portrait(actor == r.Ruler ? r.RulerPortrait :
+                actor == r.Adviser ? r.AdviserPortrait : r.Lines.FirstOrDefault(l => l.Actor == actor)?.Portrait ?? 0),
                 () => { }, decision: false, replay: true);
         }, true);
         var view = ActionButton(actions, "ArchiveExpand", L("放大圖片", "Full image"), () =>

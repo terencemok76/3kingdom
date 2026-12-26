@@ -42,18 +42,32 @@ internal static class StoryRules
             p.Year == c.Year && p.Month == c.Month && CanShow(world, c));
     }
 
-    internal static void Finish(WorldState world, int viewer, Chapter chapter)
+    internal static void Finish(WorldState world, int viewer, Chapter chapter, StoryConversation? conversation = null)
     {
         if (Pending(world, viewer) == chapter && Find(world, viewer, chapter.Id) is { } progress)
+        {
             progress.Seen = true;
+            if (conversation?.Owns(world, null) == true)
+            {
+                progress.Replies = conversation.Replies;
+                if (conversation.Apply(world)) StoryEventRules.DialogueChanged(world);
+            }
+        }
     }
 
-    internal static void FinishDialogue(WorldState world, StoryEventRecord entry, string scene)
+    internal static void FinishDialogue(WorldState world, StoryEventRecord entry, string scene, StoryConversation? conversation = null)
     {
         if (world.GetFaction(entry.FactionId)?.IsPlayer != true ||
-            StoryLinks.Dialogue(entry.EventId) != scene || !world.StoryEvents.Contains(entry)) return;
+            StoryLinks.Dialogue(entry.EventId) != scene || !world.StoryEvents.Any(e => ReferenceEquals(e, entry))) return;
+        bool commit = !entry.DialogueSeen && entry.Status == StoryEventStatus.Pending &&
+            conversation is { Answer: null } && conversation.Owns(world, entry) && StoryEventRules.Offer(world, entry) != null;
         entry.DialogueSeen = true;
         if (Find(world, entry.FactionId, scene) == null)
             world.Stories.Add(new(world.StoryId, scene, entry.FactionId, entry.Year, entry.Month) { Seen = true });
+        if (commit)
+        {
+            entry.Replies = conversation!.Replies;
+            if (conversation.Apply(world)) StoryEventRules.DialogueChanged(world);
+        }
     }
 }

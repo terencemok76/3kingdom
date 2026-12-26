@@ -58,7 +58,7 @@ public partial class GameStartMenuController
     }
 
     private static void ShowChoices(Control panel, LocalizationService t, StoryWorkshop.Edit draft,
-        System.Action<StoryEventRules.Choice[]?> done, System.Action<System.Action, Settings, System.Action<Settings>> rules)
+        System.Action<StoryEventRules.Choice[]?> done, System.Action<System.Action, Settings, System.Action<Settings>, string?> rules)
     {
         bool zh = t.IsTraditionalChinese;
         string L(string a, string b) => zh ? a : b;
@@ -117,7 +117,7 @@ public partial class GameStartMenuController
                         items[i] = items[i] with { Effect = policy.Effect, Conditions = policy.Conditions, Odds = policy.Odds, State = policy.State };
                         Draw();
                         form.Show();
-                    });
+                    }, c.Id);
                 };
                 var remove = Action(row, "ChoiceDelete" + i, L("刪除", "Delete"));
                 remove.Pressed += () => { items.RemoveAt(i); Draw(); };
@@ -139,8 +139,19 @@ public partial class GameStartMenuController
         apply.Pressed += () =>
         {
             var result = items.ToArray();
-            try { StoryWorkshop.ValidateOptions(StoryContent.Current, draft.Id, result, null, Branch.Start, null); }
+            try { StoryWorkshop.ValidateOptions(StoryContent.Current, draft.Id, result, null, Branch.Start, null, targets: draft.Targets); }
             catch (System.IO.InvalidDataException) { hint.Text = L("請填寫不重複的選項名稱。", "Enter unique choice names."); return; }
+            if (StoryDialogue.EventPerformance(draft)?.Lines.SelectMany(c => c.Choices ?? [])
+                .Any(j => j.Decision?.Choice is string key && !result.Any(c => c.Id == key)) == true)
+            {
+                hint.Text = L("請先解除段落演出中引用此選項的決策連結。", "Unlink this choice in the dialogue script first.");
+                return;
+            }
+            if (draft.Targets?.Effects?.Any(x => x.Choice != null && !result.Any(c => c.Id == x.Choice)) == true)
+            {
+                hint.Text = L("請先移除引用此選項的進階效果。", "Remove target effects referencing the deleted choice first.");
+                return;
+            }
             if (StoryEventRules.Events.Any(d => d.Parent == draft.Id && d.ParentChoice != null &&
                 !result.Any(c => c.Id == d.ParentChoice && (d.RequiredQuest == null || c.Task != null))))
             {

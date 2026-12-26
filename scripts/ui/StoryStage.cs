@@ -1,7 +1,9 @@
 using System;
 using System.Linq;
+using System.Collections.Generic;
 using Godot;
 using ThreeKingdom.Core;
+using ThreeKingdom.Data;
 
 namespace ThreeKingdom.UI;
 
@@ -22,6 +24,28 @@ internal partial class StoryStage : ColorRect
     private Texture2D _background = null!;
     private Texture2D _opening = null!;
     private Button? _previous;
+    private readonly List<int> _visited = new();
+    private Func<int, Texture2D?> _portrait = null!;
+    private GridContainer _paths = null!;
+    private string _music = "";
+    private int _leftId, _rightId;
+    internal StoryConversation? Conversation { get; private set; }
+    private bool HasChoices => _scene.Lines[_index].Direction?.Choices is { } choices &&
+        Enumerable.Range(0, choices.Length).Any(i => Conversation?.Available(_index, i, out _) != false);
+
+    // Freeze the route for the gallery. Hidden branches must not be exposed by replay.
+    internal StoryDialogue.Scene Recording()
+    {
+        if (Conversation == null) return _scene;
+        var replies = Conversation.Replies;
+        return _scene with { Start = null, Lines = _visited.Select(i =>
+        {
+            var line = _scene.Lines[i];
+            var reply = replies.FirstOrDefault(r => r.Line == i + 1);
+            return line with { Text = line.Text + (reply == null ? "" : "\n→ " + reply.Label),
+                Direction = line.Direction! with { Choices = null, Next = null } };
+        }).ToArray() };
+    }
 
     private static StyleBoxFlat Frame(string color, int margin, int border = 1)
     {
@@ -71,10 +95,20 @@ internal partial class StoryStage : ColorRect
         Func<int, Texture2D?> portrait, Action finish, bool decision = true, bool replay = false)
     {
         _decision = decision;
+        _portrait = portrait;
+        Conversation = scene.Start?.Invoke();
+        _index = (Conversation?.Next(1) ?? 1) - 1;
         _scene = scene;
         _text = text;
         _finish = finish;
         Name = "StoryStage";
+        if (_index < 0)
+        {
+            SetProcess(false);
+            Callable.From(Finish).CallDeferred();
+            return;
+        }
+        _visited.Add(_index);
         Color = new Color("0c0c10");
         MouseFilter = MouseFilterEnum.Stop;
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
@@ -90,7 +124,8 @@ internal partial class StoryStage : ColorRect
         var headingText = Caption(heading, title, 26, "ffe0a1");
         headingText.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         headingText.ClipText = true;
-        if (GameAudioController.Instance?.BeginStoryMusic(this, scene.Bgm) == false)
+        _music = scene.Lines[_index].Direction?.Bgm ?? scene.Bgm;
+        if (GameAudioController.Instance?.BeginStoryMusic(this, _music) == false)
             Caption(heading, text.IsTraditionalChinese ? "配樂無法載入，沿用目前音樂　" : "Track unavailable · keeping current music    ", 16, "ffcc94");
         _count = Caption(heading, "", 20, "cdb991");
 
@@ -135,6 +170,8 @@ internal partial class StoryStage : ColorRect
         _words.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         _words.CustomMinimumSize = new(0, 106);
         _words.VerticalAlignment = VerticalAlignment.Top;
+        _paths = new GridContainer { Name = "StoryPaths", Columns = 2, Visible = false };
+        box.AddChild(_paths);
         foreach (var control in new Control[] { art, _words, _speaker, _left, _right })
         {
             control.MouseFilter = MouseFilterEnum.Stop;
@@ -157,7 +194,13 @@ internal partial class StoryStage : ColorRect
         ActionButton(actions, "StorySkip", replay ? "exit" : "skip", Finish);
         if (replay) _previous = ActionButton(actions, "StoryPrevious", "previous", () =>
         {
-            if (_index > 0) { _index--; ShowLine(); }
+            if (_visited.Count > 1)
+            {
+                _visited.RemoveAt(_visited.Count - 1);
+                _index = _visited[^1];
+                Conversation?.Rewind(_index);
+                ShowLine();
+            }
         });
         _next = ActionButton(actions, "StoryNext", "next", Advance, true);
         ShowLine();
@@ -168,7 +211,7 @@ internal partial class StoryStage : ColorRect
         var line = _scene.Lines[_index];
         bool narration = line.OfficerId == 0;
         _picture.Texture = narration ? _opening : _background;
-        if (_previous != null) _previous.Disabled = _index == 0;
+        if (_previous != null) _previous.Disabled = _visited.Count == 1;
         _speaker.Text = line.Speaker;
         _words.Text = line.Text;
         _words.VisibleCharacters = 0;
@@ -178,19 +221,105 @@ internal partial class StoryStage : ColorRect
         _right.Visible = !narration && _right.GetChild<TextureRect>(0).Texture != null;
         _left.Modulate = line.OfficerId == _scene.Ruler ? Colors.White : new Color("858182");
         _right.Modulate = line.OfficerId == _scene.Adviser ? Colors.White : new Color("858182");
-        _next.Text = _text.T(_index + 1 < _scene.Lines.Length ? "dialogue.next" :
+        foreach (Node old in _paths.GetChildren()) { _paths.RemoveChild(old); old.QueueFree(); }
+        _paths.Hide();
+        _next.Disabled = _auto.Disabled = false;
+        if (line.Direction != null) Direct(line);
+        int next = line.Direction?.Next ?? _index + 2;
+        _next.Text = _text.T(HasChoices || next > 0 && next <= _scene.Lines.Length ? "dialogue.next" :
             _decision ? "dialogue.decide" : "dialogue.finish");
+    }
+
+    // Reconstruct only the route taken. Returning to a fork must also restore its cast and music.
+    private void Direct(StoryDialogue.Line line)
+    {
+        int left = 0, right = 0;
+        var background = _scene.Picture;
+        string music = _scene.Bgm;
+        foreach (int i in _visited)
+        {
+            var cue = _scene.Lines[i];
+            if (cue.Direction is not { } d) continue;
+            if (d.Backdrop is int b) background = (StoryDialogue.Background)b;
+            music = d.Bgm ?? music;
+            if (d.ClearLeft || left == cue.OfficerId) left = 0;
+            if (d.ClearRight || right == cue.OfficerId) right = 0;
+            if (cue.OfficerId > 0)
+            {
+                if (d.Right) right = cue.OfficerId;
+                else left = cue.OfficerId;
+            }
+        }
+        if (_music != music)
+        {
+            if (music == "") GameAudioController.Instance?.EndStoryMusic(this);
+            else if (GameAudioController.Instance?.BeginStoryMusic(this, music) == false)
+                GD.PushWarning("Unavailable story music: " + music);
+            _music = music;
+        }
+        int cg = line.Direction!.Illustration ?? (_index == 0 && line.OfficerId == 0 &&
+            line.Direction.Backdrop == null ? _scene.Illustration : 0);
+        _picture.Texture = cg > 0 ? GD.Load<Texture2D>(StoryDialogue.Illustrations[cg - 1]) :
+            GD.Load<Texture2D>(StoryDialogue.BackgroundPath(background));
+        void ShowActor(PanelContainer frame, int actor, ref int prior)
+        {
+            var image = frame.GetChild<TextureRect>(0);
+            if (actor > 0 && actor != prior) image.Texture = _portrait(actor);
+            prior = actor;
+            frame.Visible = actor > 0 && image.Texture != null;
+            frame.Modulate = actor == line.OfficerId ? Colors.White : new Color("858182");
+        }
+        ShowActor(_left, left, ref _leftId);
+        ShowActor(_right, right, ref _rightId);
+    }
+
+    private void RevealChoices()
+    {
+        if (_paths.Visible || !HasChoices || _scene.Lines[_index].Direction?.Choices is not { } options) return;
+        int from = _index;
+        _playing = false;
+        _auto.Text = _text.T("dialogue.auto");
+        _next.Disabled = _auto.Disabled = true;
+        for (int i = 0; i < options.Length; i++)
+        {
+            int selected = i;
+            string hint = "";
+            if (Conversation?.Available(from, selected, out hint) == false) continue;
+            var option = options[i];
+            var button = ActionButton(_paths, "StoryPath" + i, "next", () =>
+            {
+                if (_index == from && _paths.Visible && Visible &&
+                    Conversation?.Pick(from, selected, option.Label) != false) Go(option.To);
+            }, true);
+            button.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            button.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            button.TooltipText = hint;
+            button.Text = option.Label + (Conversation?.IsDecision(from, selected) == true ?
+                (_text.IsTraditionalChinese ? "（決策）" : " (decision)") : "");
+        }
+        _paths.Show();
+    }
+
+    private void Go(int number)
+    {
+        number = Conversation?.Next(number) ?? number;
+        if (number <= 0 || number > _scene.Lines.Length) { Finish(); return; }
+        _visited.Add(_index = number - 1);
+        _auto.Disabled = false;
+        ShowLine();
     }
 
     private void ToggleLog()
     {
         var panel = _history.GetParent<ScrollContainer>().GetParent<Control>();
         panel.Visible = !panel.Visible;
-        _auto.Disabled = _next.Disabled = panel.Visible;
+        _paths.Visible = !panel.Visible && _paths.GetChildCount() > 0;
+        _auto.Disabled = _next.Disabled = panel.Visible || _paths.Visible;
         _log.Text = _text.T(panel.Visible ? "dialogue.back" : "dialogue.log");
-        if (_previous != null) _previous.Disabled = panel.Visible || _index == 0;
+        if (_previous != null) _previous.Disabled = panel.Visible || _visited.Count == 1;
         if (panel.Visible)
-            _history.Text = string.Join("\n\n", _scene.Lines.Take(_previous != null ? _scene.Lines.Length : _index + 1)
+            _history.Text = string.Join("\n\n", (_previous != null && _scene.Lines[0].Direction == null ?
+                _scene.Lines.AsEnumerable() : _visited.Select(i => _scene.Lines[i]))
                 .Select(l => l.Speaker + "　" + l.Text));
     }
 
@@ -201,9 +330,10 @@ internal partial class StoryStage : ColorRect
         {
             _words.VisibleCharacters = _words.GetTotalCharacterCount();
             _elapsed = 0;
+            RevealChoices();
         }
-        else if (_index + 1 < _scene.Lines.Length) { _index++; ShowLine(); }
-        else Finish();
+        else if (HasChoices) RevealChoices();
+        else Go(_scene.Lines[_index].Direction?.Next ?? _index + 2);
     }
 
     public override void _ExitTree() => GameAudioController.Instance?.EndStoryMusic(this);
@@ -226,16 +356,16 @@ internal partial class StoryStage : ColorRect
         if (_words.VisibleCharacters < length)
         {
             _words.VisibleCharacters = Math.Min(length, (int)(_elapsed * (_text.IsTraditionalChinese ? 22 : 48)));
-            if (_words.VisibleCharacters == length) _elapsed = 0;
+            if (_words.VisibleCharacters == length) { _elapsed = 0; RevealChoices(); }
         }
         else if (_playing && _elapsed >= 2.4) Advance();
     }
 
     public override void _Input(InputEvent input)
     {
-        if (!IsVisibleInTree() || input is not InputEventKey { Pressed: true, Echo: false } key) return;
+        if (_index < 0 || !IsVisibleInTree() || input is not InputEventKey { Pressed: true, Echo: false } key) return;
         if (key.Keycode is Key.Space or Key.Enter or Key.KpEnter) Advance();
-        else if (key.Keycode == Key.Escape && _next.Disabled) ToggleLog();
+        else if (key.Keycode == Key.Escape && _history.GetParent<ScrollContainer>().GetParent<Control>().Visible) ToggleLog();
         else return;
         GetViewport().SetInputAsHandled();
     }

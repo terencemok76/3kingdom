@@ -52,8 +52,8 @@ public partial class HudController
                 BuildOfficerPortraitTexture, () =>
                 {
                     if (_storyDialog != stage || _turnManager.World != world) return;
-                    StoryRules.Finish(world, player, chapter);
-                    StoryArchive.Capture(world, player, chapter.Id, opening, text);
+                    StoryRules.Finish(world, player, chapter, stage.Conversation);
+                    StoryArchive.Capture(world, player, chapter.Id, stage.Recording(), text);
                     StoryArchive.Sync(world, text);
                     foreach (var q in world.Quests.Where(q => q.FactionId == player &&
                         FactionMissions.For(q.Id)?.Chapter == chapter.Id && q.Status == QuestStatus.Active))
@@ -88,12 +88,23 @@ public partial class HudController
         if (odds != null) effect = (text.IsTraditionalChinese ? "成功 " : "Success ") + effect + "\n" +
             odds.Preview(city, text.IsTraditionalChinese);
         var targets = StoryEventRules.TargetsFor(entry.EventId);
-        if (targets != null) effect += "\n" + (text.IsTraditionalChinese ? "主選項成功　" : "Main choice success    ") +
+        if (targets != null) effect += "\n" + (text.IsTraditionalChinese ? "對象（括號為主選項成功變化）　" : "Targets (main success deltas)    ") +
             StoryTargets.Summary(world, entry, text, targets);
         bool available = StoryEventRules.CanPay(city, terms, odds, StoryEventRules.StateFor(entry.EventId), targets);
-        content.GetNode<Label>("MessageLabel").Text = StoryDialogue.DecisionText(text, entry.EventId,
+        var message = content.GetNode<Label>("MessageLabel");
+        message.Text = StoryDialogue.DecisionText(text, entry.EventId,
             text.GetOfficerName(ruler), city, world, entry) + "\n\n" + effect +
             (available ? "" : "\n" + text.T("story.unavailable")) + "\n\n" + StoryBranchHint(entry);
+        if (entry.ExtraTargets?.Length > 0 || targets?.Effects?.Length > 0)
+        {
+            var details = new ScrollContainer { Name = "TargetDetails", CustomMinimumSize = new(0, 250),
+                HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled, SizeFlagsVertical = Control.SizeFlags.ExpandFill };
+            content.RemoveChild(message);
+            content.AddChild(details);
+            content.MoveChild(details, 0);
+            message.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+            details.AddChild(message);
+        }
         var row = content.GetNode<HBoxContainer>("ButtonRow");
         row.AddThemeConstantOverride("separation", 12);
         var later = row.GetNode<Button>("AcknowledgeButton");
@@ -113,7 +124,7 @@ public partial class HudController
             accept.Text += text.IsTraditionalChinese ? "（多重結果）" : " (weighted)";
             accept.TooltipText = weights.Describe(odds.Chance(city), text.IsTraditionalChinese, city);
         }
-        void Finish(bool? decision, string? choiceId = null)
+        void Finish(bool? decision, string? choiceId = null, StoryConversation? route = null, System.Action? record = null)
         {
             if (_storyDialog != dialog || _turnManager.World != world) return;
             _storyDialog = null;
@@ -121,11 +132,13 @@ public partial class HudController
             if (!decision.HasValue) { _deferredStory = entry; return; }
             _deferredStory = null;
             int priorTasks = world.Quests.Count;
-            if (!StoryEventRules.Resolve(world, entry, decision.Value, choiceId)) return;
+            if (!StoryEventRules.Resolve(world, entry, decision.Value, choiceId, conversation: route)) return;
+            record?.Invoke();
             if (entry.OutcomeSuccess != false && choiceId == null && entry.EventId == StoryContent.Current.Rules.ExpeditionDecision && world.ImperialCourt?.Edicts.FirstOrDefault(e =>
                 e.FactionId == entry.FactionId && ExpeditionOrders.For(e.Id)?.Guard == entry.Status) is { } order)
                 AddLog(text.T("quest." + order.Id) + "  ·  " + EdictRules.Message(text, order), isPlayerRelated: true);
             AddLog(title + "  " + (decision.Value ? StoryEventPolicy.Recorded(entry, text.IsTraditionalChinese) : decline.Text), isPlayerRelated: true);
+            if (entry.TargetChanges?.Length > 0) AddLog(StoryTargets.Summary(world, entry, text), isPlayerRelated: true);
             if (decision.Value && entry.OutcomeSuccess != false)
                 foreach (var task in StoryLinks.Tasks(entry.EventId, choiceId).Where(task =>
                     world.Quests.Skip(priorTasks).Any(q => q.Id == task.Id && q.FactionId == entry.FactionId)))
@@ -148,11 +161,35 @@ public partial class HudController
                 center.Hide();
                 var stage = new StoryStage();
                 dialog.AddChild(stage);
-                stage.Present(scene, text, title, BuildOfficerPortraitTexture, () =>
+                var playback = scene;
+                if (entry.DialogueSeen && scene.Start != null && world.StoryRecordings.FirstOrDefault(r =>
+                    r.Viewer == player && r.Scene == sceneId && r.Year == entry.Year && r.Month == entry.Month) is { } saved)
+                    playback = scene with { Start = null, Lines = saved.Lines.Select(l =>
+                        new StoryDialogue.Line(l.Actor, l.Name, l.Text, l.Direction)).ToArray() };
+                stage.Present(playback, text, title, BuildOfficerPortraitTexture, () =>
                 {
                     if (_storyDialog != dialog || _turnManager.World != world) return;
-                    StoryRules.FinishDialogue(world, entry, sceneId);
-                    StoryArchive.Capture(world, player, sceneId, scene, text, entry);
+                    if (entry.DialogueSeen) { center.Show(); return; }
+                    var route = stage.Conversation;
+                    void Record()
+                    {
+                        StoryRules.FinishDialogue(world, entry, sceneId, route);
+                        StoryArchive.Capture(world, player, sceneId, stage.Recording(), text, entry);
+                        StoryArchive.Sync(world, text);
+                    }
+                    if (route?.Answer is { } answer)
+                    {
+                        Finish(answer.Accept, answer.Choice, route, Record);
+                        return;
+                    }
+                    Record();
+                    if (route?.Replies.Length > 0)
+                    {
+                        _storyDialog = null;
+                        dialog.QueueFree();
+                        TryShowStoryEvent(beforeEndTurn);
+                        return;
+                    }
                     center.Show();
                 });
             }

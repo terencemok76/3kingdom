@@ -21,7 +21,7 @@ internal static class StoryArchive
     internal static void Capture(WorldState world, int viewer, string sceneId, StoryDialogue.Scene scene,
         LocalizationService t, StoryEventRecord? entry = null)
     {
-        if (StoryRules.Find(world, viewer, sceneId) is not { Seen: true } progress ||
+        if (scene.Lines.Length == 0 || StoryRules.Find(world, viewer, sceneId) is not { Seen: true } progress ||
             world.StoryRecordings.Any(r => r.Scene == sceneId && r.Viewer == viewer && r.Scenario == world.StoryId &&
                 (entry == null || r.Year == entry.Year && r.Month == entry.Month))) return;
         int Portrait(int id) => id > 0 ? world.GetOfficer(id)?.EffectivePortraitId ?? 0 : 0;
@@ -29,7 +29,7 @@ internal static class StoryArchive
         var recording = new StoryRecording(Guid.NewGuid(), world.StoryId, sceneId, entry?.EventId, viewer,
             t.GetFactionName(world, viewer), entry?.Year ?? progress.Year, entry?.Month ?? progress.Month, t.T(key), (int)scene.Picture,
             scene.Illustration, scene.Ruler, scene.Adviser, Portrait(scene.Ruler), Portrait(scene.Adviser),
-            scene.Lines.Select(l => new StorySpeech(l.OfficerId, l.Speaker, l.Text)).ToArray(),
+            scene.Lines.Select(l => new StorySpeech(l.OfficerId, l.Speaker, l.Text, Portrait(l.OfficerId), l.Direction)).ToArray(),
             entry == null ? "" : t.T(key + ".accept"), t.T("story.decline")) { Decision = entry?.Status, Bgm = scene.Bgm };
         world.StoryRecordings.Add(recording);
         Publish(recording);
@@ -89,7 +89,12 @@ internal static class StoryArchive
     }
 
     internal static bool Valid(StoryRecording? r) => r is { Lines.Length: > 0, Quests: not null } &&
-        r.Id != Guid.Empty && !string.IsNullOrWhiteSpace(r.Scene) && r.Lines.All(l => l is { Name: not null, Text: not null }) &&
+        r.Id != Guid.Empty && !string.IsNullOrWhiteSpace(r.Scene) && r.Lines.Select((l, i) => l is { Name: not null, Text: not null } &&
+            (l.Direction is not { } d || (d.Backdrop == null || Enum.IsDefined((StoryDialogue.Background)d.Backdrop.Value)) &&
+            (d.Illustration == null || d.Illustration >= 0 && d.Illustration <= StoryDialogue.Illustrations.Length) &&
+            (d.Bgm == null || StoryMusic.Valid(d.Bgm)) && StoryPerformance.Forward(d.Next, i + 1, r.Lines.Length) &&
+            (d.Choices == null || d.Choices.Length is >= 2 and <= 4 && d.Choices.All(j => j?.Label != null &&
+                StoryPerformance.Forward(j.To, i + 1, r.Lines.Length))))).All(valid => valid) &&
         r.Quests.All(q => q != null) && !string.IsNullOrEmpty(r.Title) &&
         Enum.IsDefined((StoryDialogue.Background)r.Backdrop) && r.Illustration >= 0 &&
         r.Illustration <= StoryDialogue.Illustrations.Length;

@@ -91,6 +91,12 @@ internal static class StoryEventRules
         SettlePending(world);
     }
 
+    internal static void DialogueChanged(WorldState world)
+    {
+        Discover(world, stateChanged: true);
+        SettlePending(world);
+    }
+
     internal static void CheckDynamic(WorldState world)
     {
         if (!Events.Any(d => d.Schedule?.Dynamic == true)) return;
@@ -149,9 +155,9 @@ internal static class StoryEventRules
                 if (odds != null && (odds.Chance(city) == 0 || odds.Chance(city) < 100 && !Reserve(odds.Failure))) return false;
                 if (odds?.Weights is { } weights && weights.Possible(odds.Chance(city)).Any(r => !Reserve(r.Effect))) return false;
                 var state = StateFor(entry.EventId, token);
-                var targets = token == null ? TargetsFor(entry.EventId) : null;
-                return Offer(world, entry, token) is { } terms && CanPay(city, terms, odds, state, targets) && Reserve(terms) &&
-                (targets is { HasEffect: true, LoyaltyDelta: >= 0, RelationDelta: >= 0 } ||
+                var targets = TargetsFor(entry.EventId);
+                return Offer(world, entry, token) is { } terms && CanPay(city, terms, odds, state, targets, token) && Reserve(terms) &&
+                (targets?.Beneficial(token) == true ||
                 state?.HasAction == true && terms == new Terms(0, 0, 0, 0) ||
                 terms.Loyalty > 0 && city.Loyalty < rules.AiLoyaltyBelow ||
                 terms.Defense > 0 && city.Defense < rules.AiDefenseBelow ||
@@ -179,7 +185,7 @@ internal static class StoryEventRules
     internal static StoryEventRecord? Pending(WorldState world, int factionId) =>
         world.StoryEvents.FirstOrDefault(e => e.FactionId == factionId && Validate(world, e));
 
-    internal static Terms? Offer(WorldState world, StoryEventRecord entry, string? choiceId = null)
+    internal static Terms? Offer(WorldState world, StoryEventRecord entry, string? choiceId = null, WorldState? dialogueState = null)
     {
         if (!Validate(world, entry)) return null;
         var effect = Events.Single(d => Matches(entry, d.Key)).Effect;
@@ -187,7 +193,7 @@ internal static class StoryEventRules
         if (choiceId != null)
         {
             var option = Options(entry.EventId).SingleOrDefault(c => c.Id == choiceId);
-            if (option == null || option.Conditions?.Matches(city) == false || option.State?.Matches(world) == false) return null;
+            if (option == null || option.Conditions?.Matches(city) == false || option.State?.Matches(dialogueState ?? world) == false) return null;
             effect = option.Effect;
         }
         return StoryEventPolicy.Offer(city, effect);
@@ -197,10 +203,12 @@ internal static class StoryEventRules
     {
         var offer = Offer(world, entry, option.Id);
         var city = world.GetCity(entry.CityId)!;
-        enabled = offer != null && CanPay(city, offer, option.Odds, option.State);
+        var targets = TargetsFor(entry.EventId);
+        enabled = offer != null && CanPay(city, offer, option.Odds, option.State, targets, option.Id);
         var label = option.Title(zh) + "    " + (option.Odds == null ? "" : zh ? "成功 " : "Success ") +
             StoryEventPolicy.Describe(offer ?? option.Effect, zh);
         if (option.Odds != null) label += "    " + option.Odds.Preview(city, zh);
+        if (targets?.EffectsText(option.Id, zh) is { Length: > 0 } impacts) label += "    " + impacts;
         if (option.Task != null && StoryLinks.Tasks(entry.EventId, option.Id).FirstOrDefault() is { } task)
             label += "    " + QuestWorkshop.Objective(task.Metric!, task.Target, zh);
         if (option.State?.Matches(world) == false) label += zh ? "    劇情條件未符合" : "    Story conditions unmet";
@@ -210,26 +218,28 @@ internal static class StoryEventRules
     }
 
     internal static bool CanPay(CityData city, Terms terms, StoryOdds? odds = null, StoryStateRules? state = null,
-        StoryTargets? targets = null)
+        StoryTargets? targets = null, string? choice = null)
     {
         bool Affordable(Terms t) => (t.Food <= 0 || city.Food >= t.Food) && (t.Gold <= 0 || city.Gold >= t.Gold);
         int chance = odds?.Chance(city) ?? 100;
         if (chance < 100 && !Affordable(odds!.Failure)) return false;
         if (odds?.Weights is { } weights && weights.Possible(chance).Any(r => !Affordable(r.Effect))) return false;
         return chance == 0 || Affordable(terms) &&
-            (targets?.HasEffect == true || state?.HasAction == true || terms.Loyalty > 0 || terms.Defense > 0 || terms.Food < 0 || terms.Gold < 0);
+            (targets?.HasEffectFor(choice) == true || state?.HasAction == true || terms.Loyalty > 0 || terms.Defense > 0 || terms.Food < 0 || terms.Gold < 0);
     }
 
     internal static bool Resolve(WorldState world, StoryEventRecord entry, bool accept, string? choiceId = null,
-        int simulationRoll = 0, int simulationWeight = 0)
+        int simulationRoll = 0, int simulationWeight = 0, StoryConversation? conversation = null)
     {
-        if (!accept && choiceId != null || Offer(world, entry, choiceId) is not { } terms) return false;
+        if (conversation != null && (entry.DialogueSeen || !conversation.Owns(world, entry) ||
+            conversation.Answer != new StoryAnswer(accept, choiceId))) return false;
+        if (!accept && choiceId != null || Offer(world, entry, choiceId, conversation?.State) is not { } terms) return false;
         if (accept)
         {
             var city = world.GetCity(entry.CityId)!;
             var odds = OddsFor(entry.EventId, choiceId);
-            var targets = choiceId == null ? TargetsFor(entry.EventId) : null;
-            if (!CanPay(city, terms, odds, StateFor(entry.EventId, choiceId), targets) || simulationRoll is < 0 or > 100) return false;
+            if (!CanPay(city, terms, odds, StateFor(entry.EventId, choiceId), TargetsFor(entry.EventId), choiceId) ||
+                simulationRoll is < 0 or > 100) return false;
             if (odds != null)
             {
                 int percent = odds.Chance(city);
@@ -267,10 +277,12 @@ internal static class StoryEventRules
             entry.GoldSpent = terms.Gold;
             entry.LoyaltyGained = terms.Loyalty;
             entry.DefenseGained = terms.Defense;
-            if (entry.OutcomeSuccess != false) targets?.Apply(world, entry);
         }
         entry.Status = accept ? StoryEventStatus.Accepted : StoryEventStatus.Declined;
-        bool changed = StateFor(entry.EventId, choiceId)?.Apply(world, entry) == true;
+        TargetsFor(entry.EventId)?.Apply(world, entry);
+        bool changed = conversation?.Apply(world) == true;
+        if (conversation != null) entry.Replies = conversation.Replies;
+        changed |= StateFor(entry.EventId, choiceId)?.Apply(world, entry) == true;
         if (accept) StoryLinks.OnAccepted(world, entry);
         if (changed || Events.Any(d => d.Schedule?.Dynamic == true))
         {

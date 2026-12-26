@@ -8,16 +8,22 @@ namespace ThreeKingdom.UI;
 
 public partial class GameStartMenuController
 {
+    private static bool EarlierStoryEvent(string key, string id, int date, bool chapter) =>
+        chapter ? StoryContent.Current.Events.Any(e => e.Id == key && e.Year * 12 + e.Month < date) :
+        key != id && StoryEventRules.Events.Any(d => d.Key.EventId == key && d.Key.Year * 12 + d.Key.Month < date);
+
     private static void ShowStoryState(Control panel, LocalizationService t, string id, int date, bool choice,
-        StoryOdds? odds, StoryStateRules? initial, System.Action<StoryStateRules?> save, System.Action back)
+        StoryOdds? odds, StoryStateRules? initial, System.Action<StoryStateRules?> save, System.Action back,
+        bool lineOnly = false, bool chapter = false, StoryEventRules.Choice[]? options = null,
+        StoryAnswer? answer = null, Action<StoryAnswer?>? link = null)
     {
         bool zh = t.IsTraditionalChinese;
         string L(string a, string b) => zh ? a : b;
         var all = (initial?.All ?? []).ToList();
         var any = (initial?.Any ?? []).ToList();
         var changes = (initial?.Changes ?? []).ToList();
-        var earlier = StoryEventRules.Events.Select(d => d.Key).Where(e => e.EventId != id &&
-            e.Year * 12 + e.Month < date).OrderBy(e => e.Year).ThenBy(e => e.Month).ToArray();
+        var earlier = StoryEventRules.Events.Select(d => d.Key).Where(e => EarlierStoryEvent(e.EventId, id, date, chapter))
+            .OrderBy(e => e.Year).ThenBy(e => e.Month).ToArray();
         var form = Add(panel, new VBoxContainer { Name = "StoryStateForm" });
         form.AddThemeConstantOverride("separation", 12);
         var top = Row(form);
@@ -26,10 +32,24 @@ public partial class GameStartMenuController
         var apply = Action(top, "StateApply", L("套用至規則", "Apply to rules"));
         LabelOf(form, L("本戰局各勢力共用。變數初值為 0，旗標預設關閉。跨事件條件可引用較早月份的事件。",
             "Campaign-wide. Variables start at 0 and flags start off. Event checks use earlier months."));
+        if (!chapter && options != null)
+        {
+            var row = Row(form);
+            LabelOf(row, L("選擇後", "On selection"));
+            var decision = Picker(row, "StateDecision");
+            decision.AddItem(L("依設定跳轉，保留事件決策", "Follow jump and leave event pending"));
+            decision.AddItem(L("結束並接受主選項", "End and accept"));
+            decision.AddItem(L("結束並拒絕事件", "End and decline"));
+            foreach (var o in options) decision.AddItem(L("結束並執行　", "End and choose    ") + o.Title(zh));
+            StoryAnswer?[] links = [null, new(true), new(false), ..options.Select(o => new StoryAnswer(true, o.Id))];
+            decision.Select(Array.IndexOf(links, answer));
+            decision.ItemSelected += n => answer = links[n];
+        }
         var tools = Row(form);
         var addAll = Action(tools, "StateAllAdd", L("新增全部成立", "Add AND"));
         var addAny = Action(tools, "StateAnyAdd", L("新增任一成立", "Add OR"));
         var addChange = Action(tools, "StateChangeAdd", L("新增狀態變更", "Add change"));
+        addChange.Visible = !lineOnly;
         var scroll = Add(form, new ScrollContainer { SizeFlagsVertical = Control.SizeFlags.ExpandFill,
             HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled });
         var rows = Add(scroll, new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill });
@@ -106,7 +126,8 @@ public partial class GameStartMenuController
                     Action(row, prefix + "Remove" + i, L("移除", "Remove")).Pressed += () => { tests.RemoveAt(i); Draw(); };
                 }
             }
-            LabelOf(rows, L("決策後變更", "Changes after decision"), 20);
+            if (!lineOnly) LabelOf(rows, link == null ? L("決策後變更", "Changes after decision") :
+                L("選擇後變更（後續對話立即生效）", "Changes visible to subsequent lines"), 20);
             foreach (int i in Enumerable.Range(0, changes.Count))
             {
                 var change = changes[i];
@@ -165,6 +186,7 @@ public partial class GameStartMenuController
                 status.Text = L("請檢查名稱、前置事件及機率結果。", "Check keys, earlier events and outcomes.");
                 return;
             }
+            link?.Invoke(answer);
             save(all.Count + any.Count + changes.Count == 0 ? null : state);
             Close();
         };

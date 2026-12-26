@@ -51,9 +51,13 @@ internal sealed record StoryStateRules(StoryCheck[]? All = null, StoryCheck[]? A
     internal static bool KeyValid(string? key) => key != null && Regex.IsMatch(key, @"\A[\p{L}\p{Nd}_.-]{1,48}\z");
     internal bool HasAction => Changes?.Any(c => c != null && c.When != StoryWhen.Declined) == true;
     internal static IEnumerable<StoryStateRules> For(StoryEventRules.Definition d) =>
-        (d.Choices ?? []).Select(c => c.State).Prepend(d.State).OfType<StoryStateRules>();
+        (d.Choices ?? []).Select(c => c.State).Prepend(d.State).OfType<StoryStateRules>()
+            .Concat((StoryWorkshop.Find(d.Key.EventId)?.Performance ??
+                StoryContent.Current.Events.FirstOrDefault(a => a.Id == d.Key.EventId)?.Performance)?.States ?? []);
     internal IEnumerable<StoryCheck> Checks => (All ?? []).Concat(Any ?? []);
-    internal static (string Key, bool Flag)[] Keys() => StoryEventRules.Events.SelectMany(For)
+    internal static IEnumerable<StoryStateRules> ChapterStates() => StoryRules.Chapters.SelectMany(c =>
+        StoryDialogue.ChapterPerformance(c.Id)?.States ?? []);
+    internal static (string Key, bool Flag)[] Keys() => StoryEventRules.Events.SelectMany(For).Concat(ChapterStates())
         .SelectMany(s => s.Checks.Where(c => !c.Event).Select(c => (c.Key, Flag: c.Kind != StoryCheckKind.Variable))
             .Concat((s.Changes ?? []).Select(c => (c.Key, Flag: c.Action is StoryWrite.FlagOn or StoryWrite.FlagOff))))
         .Distinct().OrderBy(k => k.Flag).ThenBy(k => k.Key, StringComparer.Ordinal).ToArray();
@@ -85,12 +89,12 @@ internal sealed record StoryStateRules(StoryCheck[]? All = null, StoryCheck[]? A
             throw new InvalidDataException(id + " / state");
     }
 
-    internal bool Apply(WorldState world, StoryEventRecord entry)
+    internal bool Apply(WorldState world, StoryEventRecord? entry)
     {
         bool changed = false;
         foreach (var c in Changes ?? [])
         {
-            if (!c.Applies(entry)) continue;
+            if (entry == null ? c.When != StoryWhen.Selected : !c.Applies(entry)) continue;
             switch (c.Action)
             {
                 case StoryWrite.FlagOn: changed |= world.StoryFlags.Add(c.Key); break;

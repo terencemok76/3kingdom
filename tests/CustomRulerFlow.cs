@@ -538,6 +538,331 @@ public partial class CustomRulerFlow : Node
         GD.Print("QUEST EDITOR OK");
     }
 
+    private async Task TestDialogueDecisions(WorldRepository repo, LocalizationService locale, string path)
+    {
+        void Select(string name, int index)
+        {
+            var p = Find<OptionButton>(name);
+            p.Select(index);
+            p.EmitSignal(OptionButton.SignalName.ItemSelected, index);
+        }
+        void Field(string name, string value)
+        {
+            var field = Find<LineEdit>(name);
+            field.Text = value;
+            field.EmitSignal(LineEdit.SignalName.TextChanged, value);
+        }
+        await Press("EventPerformance");
+        Select("ScriptMode", 1);
+        Field("ScriptLabel0", "開倉");
+        Field("ScriptLabel1", "暫緩");
+        await WaitFrames();
+        await Press("ScriptRule0");
+        await Press("StateChangeAdd");
+        Field("StateKey0", "援助");
+        Find<SpinBox>("StateValue0").Value = 7;
+        Select("StateDecision", 1);
+        await WaitFrames();
+        await Press("StateApply");
+        Check(Find<OptionButton>("ScriptTo0").Disabled, "terminal decision " + Find<Button>("ScriptRule0").Text +
+            " / " + Find<Button>("ScriptRule1").Text + " / " + Find<Button>("ScriptRule0").IsVisibleInTree());
+        await Press("ScriptRule1");
+        Select("StateDecision", 2);
+        await Press("StateApply");
+        Select("ScriptList", 1);
+        await WaitFrames();
+        await Press("ScriptCondition");
+        await Press("StateAllAdd");
+        Field("StateAllKey0", "援助");
+        Find<SpinBox>("StateAllValue0").Value = 7;
+        await Press("StateApply");
+        await Press("ScriptPreview");
+        var stage = Find<StoryStage>("StoryStage");
+        stage._Process(20);
+        await WaitFrames();
+        await Press("StoryPath1");
+        Check(stage.Conversation?.Answer == new StoryAnswer(false) &&
+            stage.Recording().Lines.Single().Direction?.Choices == null, "preview and frozen path");
+        await Press("ScriptApply");
+        await Press("EditorSave");
+        StoryWorkshop.Load(locale);
+        var script = StoryWorkshop.Find("ye_relief")!.Performance!;
+        var sim = new StorySimulation(repo, "res://data/scenarios/story1_scenario.json", 4, locale);
+        var w = sim.World;
+        var city = w.GetCity(5)!;
+        city.Food = 1500;
+        city.Loyalty = 40;
+        sim.Advance();
+        var e = sim.Current("ye_relief")!;
+        var route = StoryDialogue.Build(w, e, locale)!.Start!();
+        int before = city.Food;
+        Check(route.Next(2) == 3 && route.Pick(0, 0, "開倉") && route.Next(2) == 2 &&
+            !w.StoryVariables.ContainsKey("援助"), "conditions and isolated writes");
+        route.Rewind(0);
+        Check(route.Next(2) == 3 && route.Pick(0, 0, "開倉") &&
+            !StoryEventRules.Resolve(w, e, false, conversation: route), "rewind and mismatch");
+        sim.PlayDialogue(e, route);
+        int after = city.Food;
+        sim.PlayDialogue(e, route);
+        Check(e.Status == StoryEventStatus.Accepted && after < before && city.Food == after &&
+            e.DialogueSeen && w.StoryVariables["援助"] == 7, "single payment");
+        Check(repo.SaveGame(path, w), "save dialogue");
+        var saved = repo.LoadSavedGame(path)!;
+        Check(saved.StoryVariables["援助"] == 7 && saved.StoryEvents.Single(x => x.EventId == e.EventId)
+            .Replies!.Single().Label == "開倉", "saved route");
+        StoryPerformance Linked(int to, string? key) => new([new("a", Choices:
+            [new("b", to, Decision: new(true, key)), new("c", 0)]), new("d")]);
+        Check(!script.Valid(true, null) && !Linked(2, null).Valid(false, null) &&
+            !Linked(0, "missing").Valid(false, null), "invalid links");
+        var chapterSim = new StorySimulation(repo, "res://data/scenarios/story1_scenario.json", 4, locale);
+        var campaign = chapterSim.World;
+        chapterSim.Advance();
+        var chapter = StoryRules.Pending(campaign, 4) ?? throw new InvalidOperationException("February proclamation");
+        var memory = new StoryStateRules(Changes: [new(StoryWrite.Add, "信任", 1)]);
+        var gate = new StoryStateRules([new(StoryCheckKind.Variable, "信任", Value: 1)]);
+        var intro = new StoryPerformance([new("使者求見", Choices: [new("召見", 2, State: memory), new("請回", 0)]),
+            new("答覆", Choices: [new("賜座", 0, State: gate), new("告退", 0)])]);
+        var pathTaken = new StoryConversation(intro, campaign, null, null, true);
+        Check(intro.Valid(true, null) && !pathTaken.Available(1, 0, out _) && pathTaken.Pick(0, 0, "召見") &&
+            pathTaken.Pick(1, 0, "賜座"), "conditional chapter option");
+        StoryRules.Finish(campaign, 4, chapter, pathTaken);
+        StoryRules.Finish(campaign, 4, chapter, pathTaken);
+        Check(campaign.StoryVariables["信任"] == 1 && StoryRules.Find(campaign, 4, chapter.Id)?.Replies?.Length == 2,
+            "chapter memory committed once");
+        var pending = chapterSim.Current("ye_relief")!;
+        var follow = new StoryConversation(new([new("答覆", State: gate), intro.Lines[1]]), campaign, pending, null, true);
+        Check(follow.Next(1) == 1 && follow.Pick(1, 0, "賜座"), "cross-scene conditions");
+        chapterSim.PlayDialogue(pending, follow);
+        Check(pending.Status == StoryEventStatus.Pending && pending.Replies?.Length == 1, "leave decision pending");
+        await Press("EditorSimulate");
+        Select("SimPlayer", Find<OptionButton>("SimPlayer").GetItemIndex(4));
+        await WaitFrames();
+        await Press("SimSkip");
+        await Press("SimDialogue");
+        Find<StoryStage>("StoryStage")._Process(20);
+        await WaitFrames();
+        await Press("StoryPath1");
+        Check(Find<RichTextLabel>("SimLog").Text.Contains("暫緩") && !Find<Button>("SimDialogue").Visible,
+            "simulated dialogue decline");
+        await Press("SimBack");
+        await Press("EditorReset");
+        await Press("EditorReset");
+        GD.Print("DIALOGUE DECISIONS OK");
+    }
+
+    private async Task TestPerformance(WorldRepository repo, LocalizationService locale, string path)
+    {
+        void Select(string name, int index)
+        {
+            var p = Find<OptionButton>(name);
+            p.Select(index);
+            p.EmitSignal(OptionButton.SignalName.ItemSelected, index);
+        }
+        void SetText(string value)
+        {
+            var field = Find<TextEdit>("ScriptText");
+            field.Text = value;
+            field.EmitSignal(TextEdit.SignalName.TextChanged);
+        }
+        await Press("EventPerformance");
+        Check(Find<OptionButton>("ScriptList").ItemCount == 3, "script fallback");
+        await Press("ScriptAdd");
+        Check(Find<Button>("ScriptApply").Disabled, "blank cue");
+        SetText("第四幕 {1}");
+        Select("ScriptRole", (int)StoryRole.Officer);
+        var actors = Find<OptionButton>("ScriptOfficer");
+        int actor = Enumerable.Range(0, actors.ItemCount).First(i => actors.GetItemId(i) != 66);
+        Select("ScriptOfficer", actor);
+        int actorId = actors.GetSelectedId();
+        Select("ScriptSide", 1);
+        Select("ScriptExit", 3);
+        Select("ScriptBackground", (int)StoryDialogue.Background.Prison + 1);
+        Select("ScriptCG", 1);
+        Select("ScriptBgm", 2);
+        await Press("ScriptCopy");
+        SetText("結尾");
+        await Press("ScriptUp");
+        await Press("ScriptDown");
+        await Press("ScriptDelete");
+        Select("ScriptList", 0);
+        SetText("第一幕");
+        Select("ScriptMode", 1);
+        foreach (int i in new[] { 0, 1 })
+        {
+            var label = Find<LineEdit>("ScriptLabel" + i);
+            label.Text = i == 0 ? "回報" : "查問";
+            label.EmitSignal(LineEdit.SignalName.TextChanged, label.Text);
+        }
+        var to = Find<OptionButton>("ScriptTo1");
+        Select("ScriptTo1", to.GetItemIndex(4));
+        await Press("ScriptPreview");
+        var stage = Find<StoryStage>("StoryStage");
+        stage._Process(20);
+        await WaitFrames();
+        Check(Find<Button>("StoryNext").Disabled && Find<Button>("StoryAuto").Disabled &&
+            Find<Button>("StoryPath1").Text == "查問", "wait for player choice");
+        await Press("StoryPath1");
+        Check(Find<Label>("StoryLine").Text.StartsWith("第四幕") && !Find<Label>("StoryLine").Text.Contains("{1}") &&
+            Find<TextureRect>("StoryBackground").Texture.ResourcePath.EndsWith("bg11_prison.png") &&
+            !Find<Control>("StoryRuler").Visible && Find<Control>("StoryAdviser").Visible &&
+            !Find<AudioStreamPlayer>("StoryBgmPlayer").Playing, "jump, stage, speaker and silence");
+        await Press("StoryPrevious");
+        Check(Find<Label>("StoryLine").Text == "第一幕", "return along selected path");
+        stage._Process(20);
+        await WaitFrames();
+        await Press("StoryPath0");
+        Check(!Find<Label>("StoryLine").Text.StartsWith("第四幕"), "alternate path");
+        await Press("StorySkip");
+        await Press("ScriptApply");
+        await Press("EditorSave");
+        StoryWorkshop.Load(locale);
+        var edit = StoryWorkshop.Find("ye_relief")!;
+        var performance = edit.Performance!;
+        Check(performance.Lines.Length == 4 && performance.Lines[0].Choices?[1].To == 4, "script roundtrip");
+        var sim = new StorySimulation(repo, "res://data/scenarios/story1_scenario.json", 4, locale);
+        sim.Advance();
+        var w = sim.World;
+        var e = sim.Current("ye_relief")!;
+        var scene = StoryDialogue.Build(w, e, locale)!;
+        Check(scene.Lines[3].OfficerId == actorId && scene.Lines[3].Direction?.Right == true, "script gameplay");
+        StoryRules.FinishDialogue(w, e, e.EventId);
+        StoryArchive.Capture(w, 4, e.EventId, scene, locale, e);
+        Check(repo.SaveGame(path, w), "save script");
+        var archived = repo.LoadSavedGame(path)!.StoryRecordings.Single(r => r.Event == e.EventId);
+        Check(StoryArchive.Valid(archived) && archived.Lines[0].Direction?.Choices?[1].To == 4 &&
+            archived.Lines[3].Portrait == w.GetOfficer(actorId)!.EffectivePortraitId && archived.Lines[3].Direction?.Bgm == "silent",
+            "archived presentation");
+        Check(!new StoryPerformance([new("cycle", Next: 1)]).Valid(false, null) &&
+            !new StoryPerformance([new("path", Bgm: "../test.ogg")]).Valid(false, null) &&
+            !new StoryPerformance([new("missing", StoryRole.Target3)]).Valid(false, null), "invalid scripts rejected");
+        await Press("EditorReset");
+        await Press("EditorReset");
+        GD.Print("PERFORMANCE EDITOR OK");
+    }
+
+    private async Task TestMultiTargets(WorldRepository repo, LocalizationService locale, string path)
+    {
+        const string id = "ye_relief";
+        void Select(string field, int n)
+        {
+            var picker = Find<OptionButton>(field);
+            picker.Select(n);
+            picker.EmitSignal(OptionButton.SignalName.ItemSelected, n);
+        }
+        await Press("StoryBranch");
+        await Press("BranchTargets");
+        Select("TargetOfficer", (int)StoryOfficer.LeastLoyal);
+        Select("TargetFaction", (int)StoryFaction.StrongestRival);
+        await Press("TargetAdd");
+        Select("TargetCity", (int)StoryCity.Fixed);
+        Select("TargetOfficer", (int)StoryOfficer.LeastLoyal);
+        Select("TargetFaction", (int)StoryFaction.StrongestRival);
+        await Press("TargetEffects");
+        await Press("ImpactAdd");
+        Check(Find<Button>("ImpactApply").Disabled, "reject empty effects");
+        Find<SpinBox>("ImpactLoyalty").Value = 8;
+        await Press("ImpactApply");
+        Check(Find<Button>("TargetRemove").Disabled, "referenced slot protected");
+        await Press("TargetApply");
+        await Press("BranchApply");
+        await Press("EditorSave");
+        StoryWorkshop.Load(locale);
+        var edit = StoryWorkshop.Find(id)!;
+        var rules = edit.Targets!;
+        Check(rules.Extra?.Length == 1 && rules.Effects?.Single() is { Slot: 2, Loyalty: 8 }, "multiple slots UI roundtrip");
+        async Task OpenEvent(string eventId)
+        {
+            var list = Find<OptionButton>("EditEvent");
+            Select("EditEvent", Enumerable.Range(0, list.ItemCount).Single(i => list.GetItemMetadata(i).AsString() == eventId));
+            await WaitFrames();
+        }
+        await OpenEvent("ye_reserve");
+        await Press("StoryBranch");
+        await Press("BranchTargets");
+        Select("TargetSource", 2);
+        Select("TargetCity", (int)StoryCity.Remembered);
+        Select("TargetOfficer", (int)StoryOfficer.Remembered);
+        Select("TargetFaction", (int)StoryFaction.Remembered);
+        await Press("TargetApply");
+        await Press("BranchApply");
+        await Press("EditorSave");
+        Check(StoryWorkshop.Find("ye_reserve")?.Targets is { FromEvent: id, FromSlot: 2 }, "memory picker roundtrip");
+        await OpenEvent(id);
+        var zero = new StoryEventRules.Terms(0, 0, 0, 0);
+        var odds = new StoryOdds(50, zero, Weights: new(1, 1, [new("great", "大成功", true, 1, zero)]));
+        var copy = StoryWorkshop.Read(edit, locale, GameLanguage.TraditionalChinese) with { Body = "{5}/{2.5}/{2.6}/{2.1}" };
+        rules = rules with { Effects = [rules.Effects![0], new(1, StoryWhen.Declined, Loyalty: -4),
+            new(2, StoryWhen.Failure, "help", Relation: -7), new(2, StoryWhen.Success, "help", "great", Loyalty: 5),
+            new(1, StoryWhen.Selected, "help", Defense: 3), new(2, StoryWhen.Success, "help", Popularity: 2)] };
+        edit = edit with { Zh = copy, En = copy, Policy = new(zero, null), Targets = rules,
+            Choices = [new("help", "派人協助", zero, Odds: odds)] };
+        StoryWorkshop.Save(id, edit, locale);
+        var child = StoryGraphEdits.Event("ye_reserve");
+        var recall = new StoryTargets(StoryCity.Remembered, StoryOfficer.Remembered, StoryFaction.Remembered,
+            FromEvent: id, FromSlot: 2);
+        Check(child.Targets == recall, "source slot selectors");
+        child = child with { Zh = StoryWorkshop.Read(child, locale, GameLanguage.TraditionalChinese),
+            Targets = recall, Branch = StoryWorkshop.Routing(child) with { Parent = null, Path = StoryEventRules.Branch.Start } };
+        StoryWorkshop.Save(child.Id, child, locale);
+        foreach (var invalid in new[] { recall with { FromSlot = 3 }, recall with { FromEvent = child.Id } })
+        {
+            bool rejected = false;
+            try { StoryWorkshop.Save(child.Id, child with { Targets = invalid }, locale); }
+            catch (System.IO.InvalidDataException) { rejected = true; }
+            Check(rejected, "reject missing or cyclic target memory");
+        }
+        StoryWorkshop.Load(locale);
+        var sim = new StorySimulation(repo, "res://data/scenarios/story1_scenario.json", 4, locale);
+        var world = sim.World;
+        var city = world.GetCity(5)!;
+        city.Defense = 40;
+        city.Loyalty = 40;
+        foreach (int officer in city.OfficerIds) world.GetOfficer(officer)!.Loyalty = 50;
+        sim.Advance();
+        var pending = sim.Current(id)!;
+        var second = StoryTargets.Binding(pending, 2)!;
+        Check(second.OfficerId != pending.TargetOfficerId && second.FactionId != pending.TargetFactionId, "distinct auto targets");
+        string name = locale.GetOfficerName(world.GetOfficer(second.OfficerId!.Value)!);
+        Check(StoryDialogue.DecisionText(locale, id, "", city, world, pending).Contains("/" + name + "/" +
+            locale.GetFactionName(world, second.FactionId!.Value) + "/" + locale.GetCityName(city)), "indexed fields");
+        Check(recall.Bind(world, pending, null) == null, "pending decisions cannot provide memory");
+        var different = new StoryTargets(StoryCity.LeastFood, Extra: [new(StoryCity.LeastFood)]).Bind(world, pending, null);
+        Check(different != null && different.CityId != different.ExtraTargets!.Single().CityId, "distinct ranked cities");
+        Check(repo.SaveGame(path, world), "save multi-target event");
+        foreach (string outcome in new[] { "primary", "decline", "failure", "normal", "great" })
+        {
+            var w = repo.LoadSavedGame(path)!;
+            var e = w.StoryEvents.Single(a => a.EventId == id);
+            var secondary = w.GetOfficer(second.OfficerId.Value)!;
+            var primary = w.GetOfficer(e.TargetOfficerId!.Value)!;
+            var relation = CommandDiplomacyRules.GetOrCreateDiplomacyRelation(w, 4, second.FactionId.Value);
+            relation.RelationScore = 0;
+            bool option = outcome is "failure" or "normal" or "great";
+            Check(StoryEventRules.Resolve(w, e, outcome != "decline", option ? "help" : null,
+                outcome == "failure" ? 99 : 1, outcome == "great" ? 2 : 1) && !StoryEventRules.Resolve(w, e, true),
+                "independent resolution " + outcome);
+            Check(secondary.Loyalty == (outcome == "primary" ? 58 : outcome == "great" ? 55 : 50) &&
+                primary.Loyalty == (outcome == "decline" ? 46 : 50) && relation.RelationScore == (outcome == "failure" ? -7 : 0) &&
+                w.GetCity(5)!.Defense == (option ? 43 : 40) && w.GetCity(5)!.Loyalty == (outcome is "great" or "normal" ? 42 : 40),
+                "effects isolated by choice and result " + outcome);
+            secondary.Loyalty = 99;
+            w.Month = 3;
+            StoryEventRules.Collect(w);
+            var next = w.StoryEvents.Single(x => x.EventId == child.Id);
+            Check(next.TargetOfficerId == second.OfficerId && next.TargetFactionId == second.FactionId &&
+                next.TargetLoyalty == 99 && next.CityId == second.CityId, "reuse identity with fresh stats");
+            if (outcome == "great")
+            {
+                Check(repo.SaveGame(path + ".result", w) && repo.LoadSavedGame(path + ".result")!.StoryEvents
+                    .Single(a => a.EventId == id).TargetChanges?.Length == 2, "actual target changes survive reload");
+            }
+        }
+        StoryWorkshop.Save(child.Id, null, locale);
+        await Press("EditorReset");
+        await Press("EditorReset");
+        GD.Print("MULTI TARGET EDITOR OK");
+    }
+
     private async Task TestTargets(WorldRepository repo, LocalizationService locale, string path)
     {
         const string id = "ye_relief";
@@ -1558,6 +1883,9 @@ public partial class CustomRulerFlow : Node
                 await Press("ChapterCopy");
                 Find<SpinBox>("ChapterMonth").Value = 7;
                 Find<LineEdit>("ChapterTitle").Text = "獨立章節";
+                await Press("ChapterPerformance");
+                await Press("ScriptCopy");
+                await Press("ScriptApply");
                 await Press("ChapterSave");
                 ChapterWorkshop.Load();
                 foreach (var f in chapterWorld.Factions) f.IsPlayer = f.Id == firstChapter.Faction;
@@ -1565,6 +1893,7 @@ public partial class CustomRulerFlow : Node
                 StoryRules.Collect(chapterWorld);
                 var chapterPending = StoryRules.Pending(chapterWorld, firstChapter.Faction);
                 Check(chapterPending != null && chapterText.T("chapter." + chapterPending.Id) == "獨立章節", "custom chapter scheduled");
+                Check(StoryDialogue.BuildChapter(chapterWorld, chapterPending!, chapterText).Lines[0].Direction != null, "chapter performance");
                 await ResetChapter();
                 Check(StoryRules.Chapters.SequenceEqual(StoryRules.Originals), "delete independent chapter");
                 GD.Print("CHAPTER EDITOR OK");
@@ -1673,6 +2002,14 @@ public partial class CustomRulerFlow : Node
                 Check(StoryLinks.Tasks("ye_relief").Single().Target == 3 && StoryWorkshop.Find("ye_relief") == null,
                     "restore original target");
                 await TestStoryGraph(repo, locale);
+                StoryArchive.UseTestProfile(profile + "-performance");
+                try
+                {
+                    await TestDialogueDecisions(repo, locale, path);
+                    await TestPerformance(repo, locale, path);
+                }
+                finally { StoryArchive.UseTestProfile(profile); }
+                await TestMultiTargets(repo, locale, path);
                 await TestTargets(repo, locale, path);
                 await TestSchedule(repo, locale, path);
                 await TestStoryState(repo, locale, path);

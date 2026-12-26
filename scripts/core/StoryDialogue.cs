@@ -6,7 +6,7 @@ namespace ThreeKingdom.Core;
 
 internal static class StoryDialogue
 {
-    internal sealed record Line(int OfficerId, string Speaker, string Text);
+    internal sealed record Line(int OfficerId, string Speaker, string Text, StoryDirection? Direction = null);
     internal enum Background
     {
         Palace, Council, CommandTent, Street, Gate, Farmland, MountainRoad, Battlefield,
@@ -43,36 +43,55 @@ internal static class StoryDialogue
         "res://assets/story/cg/cg09_guangzong.png",
         "res://assets/story/cg/cg10_honors.png"
     };
-    internal sealed record Scene(Background Picture, int Ruler, int Adviser, Line[] Lines, int Illustration = 0, string Bgm = "");
+    internal sealed record Scene(Background Picture, int Ruler, int Adviser, Line[] Lines, int Illustration = 0, string Bgm = "",
+        System.Func<StoryConversation>? Start = null);
     internal static string ChapterBgm(string id) => ChapterWorkshop.Find(id)?.Bgm ??
         StoryContent.Current.Chapters.FirstOrDefault(c => c.Id == id)?.Bgm ?? "";
     internal static string EventBgm(StoryWorkshop.Edit edit) => edit.Bgm ?? Scenes[edit.Template].Bgm;
+    internal static StoryPerformance? EventPerformance(StoryWorkshop.Edit edit) => edit.Performance ??
+        (edit.Id == edit.Template ? Scenes[edit.Template].Performance : null);
+    internal static StoryPerformance? ChapterPerformance(string id) => ChapterWorkshop.Find(id)?.Performance ??
+        StoryContent.Current.Chapters.FirstOrDefault(c => c.Id == id)?.Performance;
     internal static string DecisionText(LocalizationService text, string id, string ruler, CityData city,
         WorldState? world = null, StoryEventRecord? entry = null)
         => Expand(text.T("story." + id + ".body"), text, id, ruler, city, world, entry);
 
+    internal const string FieldPattern = @"\{(?:[1-4]\.)?[0-8]\}";
     internal static string Expand(string line, LocalizationService text, string id, string ruler, CityData city,
         WorldState? world, StoryEventRecord? entry)
     {
         if (!line.Contains('{')) return line;
         // Old dialogue uses the template's stock type, even after editing the payment.
         var template = Scenes[StoryWorkshop.Find(id)?.Template ?? id];
-        int stock = template.Effect.Food != 0 ? city.Food : city.Gold;
-        string[] fields = [ruler, text.GetCityName(city), stock.ToString(), city.Food.ToString(), city.Gold.ToString(),
-            entry?.TargetOfficerId is int oid && world?.GetOfficer(oid) is { } o ? text.GetOfficerName(o) : "—",
-            entry?.TargetFactionId is int fid && world != null ? text.GetFactionName(world, fid) : "—",
-            entry?.TargetLoyalty?.ToString() ?? "—", entry?.TargetRelation?.ToString() ?? "—"];
-        return System.Text.RegularExpressions.Regex.Replace(line, @"\{[0-8]\}", m => fields[m.Value[1] - '0']);
+        return System.Text.RegularExpressions.Regex.Replace(line, FieldPattern, m =>
+        {
+            int slot = m.Length == 3 ? 1 : m.Value[1] - '0';
+            var pick = StoryTargets.Binding(entry, slot);
+            var town = slot == 1 ? city : pick == null ? null : world?.GetCity(pick.CityId);
+            if (town == null) return "—";
+            return m.Value[^2] switch
+            {
+                '0' => ruler, '1' => text.GetCityName(town),
+                '2' => (template.Effect.Food != 0 ? town.Food : town.Gold).ToString(),
+                '3' => town.Food.ToString(), '4' => town.Gold.ToString(),
+                '5' when pick?.OfficerId is int oid && world?.GetOfficer(oid) is { } o => text.GetOfficerName(o),
+                '6' when pick?.FactionId is int fid && world != null => text.GetFactionName(world, fid),
+                '7' => pick?.Loyalty?.ToString() ?? "—", '8' => pick?.Relation?.ToString() ?? "—", _ => "—"
+            };
+        });
     }
     internal static Background DefaultBackground(string id) => Scenes[id].Background;
     internal static int DefaultIllustration(string id) => Scenes[id].Illustration;
-    private static readonly Dictionary<string, StoryContent.Event> Scenes =
-        StoryContent.Current.Events.ToDictionary(e => e.Id);
+    // Art validation runs while the active MOD is still being parsed.
+    private static readonly System.Lazy<Dictionary<string, StoryContent.Event>> Catalog =
+        new(() => StoryContent.Current.Events.ToDictionary(e => e.Id));
+    private static Dictionary<string, StoryContent.Event> Scenes => Catalog.Value;
 
     internal static Scene BuildChapter(WorldState world, StoryRules.Chapter chapter, LocalizationService text)
     {
         string key = "chapter." + chapter.Id;
-        return ChapterScene(world, chapter, text, text.T(key + ".intro"), text.T(key + ".speech"));
+        var scene = ChapterScene(world, chapter, text, text.T(key + ".intro"), text.T(key + ".speech"));
+        return ChapterPerformance(chapter.Id)?.Render(scene, world, text) ?? scene;
     }
 
     internal static Scene ChapterScene(WorldState world, StoryRules.Chapter chapter, LocalizationService text,
@@ -84,7 +103,7 @@ internal static class StoryDialogue
         return new(chapter.Background, speaker.Id, 0, lines.ToArray(), chapter.Illustration, ChapterBgm(chapter.Id));
     }
 
-    internal static Scene? Build(WorldState world, StoryEventRecord entry, LocalizationService text)
+    internal static Scene? Build(WorldState world, StoryEventRecord entry, LocalizationService text, bool scripted = true)
     {
         if (StoryLinks.Dialogue(entry.EventId) is not { } id) return null;
         var edit = StoryWorkshop.Find(id);
@@ -102,12 +121,15 @@ internal static class StoryDialogue
             .OrderByDescending(o => o.Id == scene.Adviser).ThenByDescending(o => o.Intelligence).FirstOrDefault();
         string key = "dialogue." + id;
         string LineText(string suffix) => Expand(text.T(key + suffix), text, id, text.GetOfficerName(ruler), city, world, entry);
-        return new(edit?.Background ?? scene.Background, ruler.Id, adviser?.Id ?? 0, new Line[]
+        var result = new Scene(edit?.Background ?? scene.Background, ruler.Id, adviser?.Id ?? 0, new Line[]
         {
             new(0, text.T("dialogue.narrator"), LineText(".intro")),
             new(adviser?.Id ?? 0, adviser == null ? text.T("dialogue.dispatch") : text.GetOfficerName(adviser),
                 LineText(".report")),
             new(ruler.Id, text.GetOfficerName(ruler), LineText(".reply"))
         }, edit?.Illustration ?? DefaultIllustration(id), edit?.Bgm ?? scene.Bgm);
+        if (!scripted) return result;
+        var performance = edit == null ? scene.Performance : EventPerformance(edit);
+        return performance?.Render(result, world, text, entry) ?? result;
     }
 }

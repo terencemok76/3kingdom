@@ -27,12 +27,13 @@ public partial class StoryContentFlow : Node
                 var locale = new LocalizationService();
                 locale.Load();
                 StoryWorkshop.Load(locale);
+                Check((StoryContent.Current.Events[0].Performance?.Lines.Length == 2) == managed, "managed performance");
                 Check((StoryEventRules.Events.Single(d => d.Key.EventId == "ye_relief").Schedule ==
                     new StorySchedule(true, 0, 3, 2, 12)) == managed, "managed event schedule");
                 Check((StoryEventRules.Events.Single(d => d.Key.EventId == "ye_relief").Group ==
                     new StoryGroup("relief", 8, 1, true, 2)) == managed, "managed event group");
-                Check((StoryEventRules.TargetsFor("ye_relief") == new StoryTargets(StoryCity.LeastFood,
-                    StoryOfficer.Smartest, StoryFaction.WorstRelations, LoyaltyDelta: 3)) == managed, "managed target rules");
+                Check((StoryEventRules.TargetsFor("ye_relief") is { City: StoryCity.LeastFood, Officer: StoryOfficer.Smartest,
+                    Faction: StoryFaction.WorstRelations, LoyaltyDelta: 3, Extra.Length: 1, Effects.Length: 1 }) == managed, "managed target rules");
                 Check((StoryLinks.Tasks("ye_relief", "reserve").SingleOrDefault()?.Target == 6) == managed, "managed choices");
                 Check((StoryEventRules.StateFor("ye_relief", "reserve")?.Changes?.Single().Key == "reserve_flag") == managed,
                     "managed choice state");
@@ -61,8 +62,14 @@ public partial class StoryContentFlow : Node
                  "any":[{"field":"Loyalty","op":"Below","value":71},{"field":"Farm","op":"Above","value":60}]}
                 """);
             root["events"]![0]!["illustration"] = 5;
+            root["events"]![0]!["performance"] = JsonNode.Parse("""
+                {"lines":[{"text":"{5}請見","choices":[{"label":"傳","to":2,"state":{"changes":[{"action":"FlagOn","key":"audience"}]}},
+                  {"label":"稍候","to":0,"decision":{"accept":false}}]},
+                 {"role":"Target1","text":"主公","right":true,"background":"Palace","bgm":"silent"}]}
+                """);
             root["events"]![0]!["targets"] = JsonNode.Parse("""
-                {"city":"LeastFood","officer":"Smartest","faction":"WorstRelations","loyaltyDelta":3}
+                {"city":"LeastFood","officer":"Smartest","faction":"WorstRelations","loyaltyDelta":3,
+                 "extra":[{"city":"Fixed"}],"effects":[{"slot":2,"when":"Success","defense":2}]}
                 """);
             root["events"]![0]!["group"] = JsonNode.Parse("""
                 {"id":"relief","priority":8,"monthlyLimit":1,"exclusive":true,"weight":2}
@@ -134,9 +141,18 @@ public partial class StoryContentFlow : Node
             StoryEventRules.Collect(world);
             var e = StoryEventRules.Pending(world, 4)!;
             if (!invalid) Check(e.CityId == city.Id && e.TargetFactionId != null && e.TargetOfficerId != null, "MOD bound targets");
-            Check(StoryDialogue.Build(world, e, t)?.Illustration == (invalid ? 2 : 5), "Art");
+            Check(StoryDialogue.DefaultIllustration("ye_relief") == (invalid ? 2 : 5) &&
+                StoryDialogue.Build(world, e, t)?.Illustration == (invalid ? 2 : 5), "active pack dialogue catalog and art");
+            if (!invalid) Check(StoryDialogue.Build(world, e, t)?.Lines[1].OfficerId == e.TargetOfficerId, "MOD performance role");
+            if (!invalid)
+            {
+                var route = StoryDialogue.Build(world, e, t)!.Start!();
+                Check(route.Pick(0, 0, "傳") && route.State.StoryFlags.Contains("audience") &&
+                    !world.StoryFlags.Contains("audience"), "MOD branch isolation");
+            }
             Check((t.Original(GameLanguage.TraditionalChinese, "story.ye_relief") == "測試") != invalid, "Text");
             Check(StoryEventRules.Resolve(world, e, true) && city.Food == (invalid ? 800 : 923), "Cost");
+            if (!invalid) Check(e.ExtraTargets?.Length == 1 && e.TargetChanges?.Any(x => x.Slot == 2) == true, "MOD multi-target effects");
             Check(world.StoryVariables.GetValueOrDefault("relief") == (invalid ? 0 : 3), "MOD state mutation");
             Check(world.Quests.Single(q => q.Id == "ye_fields").Goal == (invalid ? 53 : 58), "Quest");
             foreach (var f in world.Factions) f.IsPlayer = f.Id == 1;

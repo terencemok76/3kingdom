@@ -11,7 +11,8 @@ namespace ThreeKingdom.Core;
 internal static class ChapterWorkshop
 {
     internal sealed record Words(string Title, string Intro, string Speech);
-    internal sealed record Edit(StoryRules.Chapter Chapter, Words? Zh, Words? En, string? Bgm = null);
+    internal sealed record Edit(StoryRules.Chapter Chapter, Words? Zh, Words? En, string? Bgm = null,
+        StoryPerformance? Performance = null);
     private static string Path => StoryMods.WorkshopPath("chapter");
     private static Dictionary<string, Edit> _edits = new();
     private static Dictionary<(GameLanguage, string), string> _words = new();
@@ -60,7 +61,9 @@ internal static class ChapterWorkshop
             int index = Array.FindIndex(originals, item => item.Id == c.Id);
             if (e.Bgm != null && !StoryMusic.Valid(e.Bgm) || c.Scenario != pack.Scenario || !Enum.IsDefined(c.Background) ||
                 c.Illustration < 0 || c.Illustration > StoryDialogue.Illustrations.Length ||
-                (e.Zh == null && e.En == null)) throw new InvalidDataException(c.Id);
+                e.Performance?.Valid(true, null, earlier: id => pack.Events.Any(a => a.Id == id &&
+                    a.Year * 12 + a.Month < c.Year * 12 + c.Month)) == false || (e.Zh == null && e.En == null))
+                throw new InvalidDataException(c.Id);
             if (index >= 0)
             {
                 var original = originals[index];

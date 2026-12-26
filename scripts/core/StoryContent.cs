@@ -15,13 +15,14 @@ internal static class StoryContent
         int CourtFaction, int RebelFaction, int FirstCopyYear, int FirstCopyMonth,
         int AiLoyaltyBelow, int AiDefenseBelow, int AiFoodReserve, int AiGoldReserve);
     internal sealed record Chapter(string Id, int Year, int Month, int Faction, int Speaker,
-        StoryDialogue.Background Background, int Illustration, int RequireLandOf = 0, string Bgm = "");
+        StoryDialogue.Background Background, int Illustration, int RequireLandOf = 0, string Bgm = "", StoryPerformance? Performance = null);
     internal sealed record Event(string Id, int Version, int Year, int Month, int Faction, int Ruler, int City,
         string Chapter, StoryEventRules.Terms Effect, StoryDialogue.Background Background, int Adviser,
         int Illustration, string? Parent = null, StoryEventRules.Branch Path = StoryEventRules.Branch.Start,
         string? RequiredQuest = null, string? Quest = null, string Bgm = "", StoryEventPolicy.Conditions? Conditions = null,
         StoryEventRules.Choice[]? Choices = null, string? ParentChoice = null, StoryOdds? Odds = null, string? ParentResult = null,
-        StoryStateRules? State = null, StorySchedule? Schedule = null, StoryGroup? Group = null, StoryTargets? Targets = null);
+        StoryStateRules? State = null, StorySchedule? Schedule = null, StoryGroup? Group = null, StoryTargets? Targets = null,
+        StoryPerformance? Performance = null);
     internal enum Recipient { Protector, Neighbor, Other }
     internal enum Condition { Unclaimed, Besieged, LowGrain, BelowTarget }
     internal sealed record Trigger(string Id, Recipient Recipient, Condition[]? All = null, Condition[]? Any = null);
@@ -115,7 +116,8 @@ internal static class StoryContent
         var chapters = new HashSet<string>();
         foreach (var c in p.Chapters)
             Require(Id(c.Id) && chapters.Add(c.Id) && Date(c.Year, c.Month) && c.Faction > 0 && c.Speaker > 0 &&
-                c.Illustration is >= 0 and <= 10 && StoryMusic.Valid(c.Bgm), c.Id);
+                c.Illustration is >= 0 and <= 10 && StoryMusic.Valid(c.Bgm) && c.Performance?.Valid(true, null, earlier:
+                    id => p.Events.Any(a => a.Id == id && a.Year * 12 + a.Month < c.Year * 12 + c.Month)) != false, c.Id);
         Require(chapters.Contains(rules.OpeningChapter) && chapters.Contains(rules.ExpeditionChapter) &&
             p.Events.Any(e => e.Id == rules.ExpeditionDecision), "chapter links");
         var tasks = new HashSet<string>();
@@ -152,11 +154,15 @@ internal static class StoryContent
                 e.Illustration is >= 0 and <= 10 && StoryMusic.Valid(e.Bgm) &&
                 e.Targets?.Valid() != false && StoryEventPolicy.Valid(e.Effect, e.Conditions,
                     e.State?.HasAction != true && e.Targets?.HasEffect != true) && StoryOdds.Valid(e.Odds) &&
-                e.Schedule?.Valid() != false && e.Group?.Valid() != false, e.Id);
+                e.Schedule?.Valid() != false && e.Group?.Valid() != false && e.Performance?.Valid(false, e.Targets, e.Choices,
+                    id => p.Events.Any(a => a.Id == id && a.Year * 12 + a.Month < e.Year * 12 + e.Month)) != false, e.Id);
             if (e.Quest != null) Require(links.Add(e.Quest) &&
                 p.Quests.Any(q => q.Id == e.Quest && q.Metric is "farm" or "defense"), e.Quest);
             StoryWorkshop.ValidateOptions(p, e.Id, e.Choices, e.ParentChoice, e.Path,
-                p.Events.FirstOrDefault(a => a.Id == e.Parent)?.Choices, p.Events.FirstOrDefault(a => a.Id == e.Parent)?.Odds, e.ParentResult);
+                p.Events.FirstOrDefault(a => a.Id == e.Parent)?.Choices, p.Events.FirstOrDefault(a => a.Id == e.Parent)?.Odds, e.ParentResult, e.Targets);
+            Require(e.Targets?.ValidLinks(e.Odds, e.Choices, (source, n) => p.Events.FirstOrDefault(a =>
+                a.Id == source && a.Faction == e.Faction && a.Year * 12 + a.Month < e.Year * 12 + e.Month) is { } earlier
+                ? (earlier.Targets ?? new StoryTargets()).Slot(n) : null) != false, e.Id + " / targets");
             StoryStateRules.Validate(e.Id, e.State, e.Odds, e.Choices, id => p.Events.Any(a => a.Id == id &&
                 a.Year * 12 + a.Month < e.Year * 12 + e.Month));
             if (e.Parent == null) Require(e.Path == StoryEventRules.Branch.Start && e.RequiredQuest == null, e.Id);

@@ -75,8 +75,25 @@ internal static class StoryDiagnostics
             else if (f.RulerOfficerId != ruler || !o.IsAliveIn(year))
                 Warn(id, L("開局君主或生存年份不符", "Starting ruler or lifetime mismatch"));
         }
+        void Performance(string id, StoryPerformance? performance)
+        {
+            if (performance == null || performance.Lines.Length == 0) return;
+            var lines = performance.Lines;
+            var reachable = new System.Collections.Generic.HashSet<int> { 1 };
+            for (int i = 1; i <= lines.Length; i++)
+            {
+                var cue = lines[i - 1];
+                if (cue.Bgm != null) Music(id, cue.Bgm);
+                if (cue.Role == StoryRole.Officer && world.GetOfficer(cue.Officer) == null)
+                    Error(id, L("演出找不到武將 ", "Missing cast officer ") + cue.Officer);
+                if (!reachable.Contains(i)) { Warn(id, L("無法到達段落 ", "Unreachable line ") + i); continue; }
+                if (cue.Choices != null) foreach (var jump in cue.Choices) reachable.Add(jump.To);
+                else reachable.Add(cue.Next ?? i + 1);
+            }
+        }
         foreach (var c in StoryRules.Chapters)
         {
+            Performance(c.Id, StoryDialogue.ChapterPerformance(c.Id));
             Actor(c.Id, c.Faction, c.Speaker, c.Year);
             if (c.RequireLandOf != 0 && world.GetFaction(c.RequireLandOf) == null)
                 Error(c.Id, L("缺少領地條件勢力 ", "Missing land requirement faction ") + c.RequireLandOf);
@@ -87,6 +104,7 @@ internal static class StoryDiagnostics
         {
             var e = d.Key;
             string id = e.EventId;
+            Performance(id, StoryDialogue.EventPerformance(StoryWorkshop.Find(id) ?? StoryWorkshop.Default(e)));
             Actor(id, e.FactionId, e.RulerId, e.Year);
             var source = StoryContent.Current.Events.Single(x => x.Id == (StoryWorkshop.Find(id)?.Template ?? id));
             if (source.Adviser > 0 && world.GetOfficer(source.Adviser) == null)
@@ -96,16 +114,17 @@ internal static class StoryDiagnostics
                 string body = t.TForLanguage(language, "story." + id + ".body");
                 if (body == "story." + id + ".body") Warn(id, L("缺少事件文字 ", "Missing event text ") + language);
                 else if (System.Text.RegularExpressions.Regex.IsMatch(
-                    System.Text.RegularExpressions.Regex.Replace(body, @"\{[0-8]\}", ""), "[{}]"))
+                    System.Text.RegularExpressions.Regex.Replace(body, StoryDialogue.FieldPattern, ""), "[{}]"))
                     Error(id, L("事件文字格式錯誤 ", "Invalid event formatting ") + language);
                 string script = body + string.Concat(new[] { "intro", "report", "reply" }
                     .Select(s => t.TForLanguage(language, "dialogue." + id + "." + s)));
-                if ((script.Contains("{5}") || script.Contains("{7}")) &&
-                    (d.Targets == null || d.Targets.Officer == StoryOfficer.None))
-                    Warn(id, L("使用了武將參數但未設定武將 ", "Officer placeholder without officer ") + language);
-                if ((script.Contains("{6}") || script.Contains("{8}")) &&
-                    (d.Targets == null || d.Targets.Faction == StoryFaction.None))
-                    Warn(id, L("使用了勢力參數但未設定外交對象 ", "Faction placeholder without foreign target ") + language);
+                foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(script, StoryDialogue.FieldPattern))
+                {
+                    var slot = (d.Targets ?? new StoryTargets()).Slot(m.Length == 3 ? 1 : m.Value[1] - '0');
+                    if (slot == null || m.Value[^2] is '5' or '7' && slot.Officer == StoryOfficer.None ||
+                        m.Value[^2] is '6' or '8' && slot.Faction == StoryFaction.None)
+                        Warn(id, L("參數缺少對象 ", "Missing target for ") + m.Value + " " + language);
+                }
             }
             if (world.GetCity(e.CityId) is not { } city) Error(id, L("找不到城市 ", "Missing city ") + e.CityId);
             else if (city.OwnerFactionId != e.FactionId && (d.Targets == null || d.Targets.City == StoryCity.Fixed))
@@ -113,7 +132,8 @@ internal static class StoryDiagnostics
             if (d.Targets is { } targets)
             {
                 report.Links.Add(id + "    " + targets.Describe(zh));
-                if (targets.Bind(world, e, d.Conditions) == null) Warn(id, L("開局沒有符合條件的對象", "No eligible target at scenario start"));
+                if (!targets.Slots.Any(s => s.UsesMemory) && targets.Bind(world, e, d.Conditions) == null)
+                    Warn(id, L("開局沒有符合條件的對象", "No eligible target at scenario start"));
             }
             if (!Possible(d.Conditions)) Error(id, L("條件互相矛盾，無法觸發", "Unsatisfiable conditions"));
             foreach (var state in StoryStateRules.For(d))
@@ -123,7 +143,7 @@ internal static class StoryDiagnostics
                 {
                     bool flag = check.Kind != StoryCheckKind.Variable;
                     bool writer = StoryEventRules.Events.Where(a => a.Key.Year * 12 + a.Key.Month <= e.Year * 12 + e.Month)
-                        .SelectMany(StoryStateRules.For).Any(s => s.Changes?.Any(c => c.Key == check.Key &&
+                        .SelectMany(StoryStateRules.For).Concat(StoryStateRules.ChapterStates()).Any(s => s.Changes?.Any(c => c.Key == check.Key &&
                             flag == (c.Action is StoryWrite.FlagOn or StoryWrite.FlagOff)) == true);
                     if (!writer) Warn(id, L("找不到設定此劇情狀態的事件　", "No writer for state    ") + check.Key);
                 }

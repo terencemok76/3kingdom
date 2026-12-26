@@ -230,6 +230,7 @@ public partial class GameStartMenuController
         var filter = Add(top, new LineEdit { Name = "StorySearch", ClearButtonEnabled = true,
             PlaceholderText = L("搜尋事件或城市", "Find event or city"), CustomMinimumSize = new(220, 40) });
         var list = Picker(top, "EditEvent");
+        var direct = Action(top, "EventPerformance", L("段落演出", "Script"));
         var play = Action(top, "EditorPreview", L("預覽對話", "Preview"));
         var duplicate = Action(top, "StoryCopy", L("複製為新事件", "Copy as new"));
         var columns = Row(box);
@@ -353,7 +354,7 @@ public partial class GameStartMenuController
         var save = Action(bottom, "EditorSave", L("儲存並套用", "Save & apply"));
         var current = StoryWorkshop.Default(StoryEventRules.Originals[0].Key);
         bool confirm = false;
-        object Snapshot() => (current.Id, current.Branch, current.Policy, current.Choices, current.Schedule, current.Group, current.Targets, title.Text, intro.Text, report.Text, reply.Text, body.Text, accept.Text,
+        object Snapshot() => (current.Id, current.Branch, current.Policy, current.Choices, current.Schedule, current.Group, current.Targets, current.Performance, title.Text, intro.Text, report.Text, reply.Text, body.Text, accept.Text,
             year.Value, month.Value, faction.Selected, city.Selected, target.Value, cg.Selected, bg.Selected, Track(music));
         object savedStory = Snapshot();
         var discard = new ConfirmationDialog
@@ -421,11 +422,23 @@ public partial class GameStartMenuController
                 task.Metric == "farm" ? L("任務目標　農業增加", "Target   Agriculture +") :
                 L("任務目標　城防增加", "Target   Defense +");
         }
+        void UpdateScript()
+        {
+            int count = current.Performance?.Lines.Length ?? 0;
+            direct.Text = L("段落演出", "Script") + (count == 0 ? "" : $" ({count})");
+            foreach (var field in new[] { intro, report, reply })
+            {
+                field.Editable = count == 0;
+                field.TooltipText = count == 0 ? "" : L("目前使用段落演出。這裡保留原有台詞。", "Script active. These are the fallback lines.");
+            }
+        }
         void Select(string id)
         {
             var key = StoryEventRules.Events.Single(d => d.Key.EventId == id).Key;
             current = StoryWorkshop.Find(id) ?? StoryWorkshop.Default(key);
-            current = current with { Targets = current.Targets ?? StoryEventRules.TargetsFor(id) };
+            current = current with { Targets = current.Targets ?? StoryEventRules.TargetsFor(id),
+                Performance = StoryDialogue.EventPerformance(current) };
+            UpdateScript();
             bool custom = current.Id != current.Template;
             filter.Clear();
             RefreshList();
@@ -480,6 +493,15 @@ public partial class GameStartMenuController
                 status.Text = L("未儲存。請檢查章節、前置年月、勢力及任務。刪除前請先解除後續分支。",
                     "Not saved. Check chapter, parent date, faction and quest. Unlink children before deleting.");
             }
+            catch (System.IO.InvalidDataException ex) when (ex.Message.EndsWith(" / performance", StringComparison.Ordinal))
+            {
+                status.Text = L("請檢查段落演出的角色、對象及跳轉。", "Check script speakers, targets and jumps.");
+            }
+            catch (System.IO.InvalidDataException ex) when (ex.Message.EndsWith(" / targets", StringComparison.Ordinal))
+            {
+                status.Text = L("未儲存。請檢查先前事件的對象組別、選項及進階效果。", "Check earlier slots, choices and advanced effects.");
+                status.TooltipText = ex.Message;
+            }
             catch (System.IO.InvalidDataException ex) when (ex.Message.EndsWith(" / state", StringComparison.Ordinal))
             {
                 status.Text = L("未儲存。請檢查劇情條件、前置事件及結果。", "Check story conditions, earlier events and results.");
@@ -506,11 +528,11 @@ public partial class GameStartMenuController
         StoryEventRecord PreviewKey(int actor, int place) =>
             StoryEventRules.Originals.Single(d => d.Key.EventId == current.Template).Key with
             { FactionId = actor, RulerId = world.GetFaction(actor)?.RulerOfficerId ?? 0, CityId = place };
-        play.Pressed += () =>
+        void PlayEvent(StoryPerformance? performance)
         {
             var template = PreviewKey(faction.GetSelectedId(), city.GetSelectedId());
             var bound = current.Targets == null ? template : current.Targets.Bind(world, template, StoryWorkshop.PolicyFor(current).Conditions);
-            if (bound == null || StoryDialogue.Build(world, bound, t) is not { } scene)
+            if (bound == null || StoryDialogue.Build(world, bound, t, false) is not { } scene)
             {
                 status.Text = L("開局找不到符合條件的事件對象。", "No matching target at scenario start.");
                 return;
@@ -520,9 +542,20 @@ public partial class GameStartMenuController
                 t.GetOfficerName(world.GetOfficer(bound.RulerId)!), world.GetCity(bound.CityId)!, world, bound);
             var preview = scene with { Picture = (StoryDialogue.Background)bg.Selected, Illustration = cg.Selected, Bgm = Track(music),
                 Lines = scene.Lines.Select((line, i) => line with { Text = Expand(lines[i]) }).ToArray() };
+            preview = performance?.Render(preview, world, t, bound, current) ?? preview;
             panel.Hide();
             var stage = Add(_root, new StoryStage());
             stage.Present(preview, t, title.Text, BuildOfficerPortraitTexture, panel.Show, decision: false, replay: true);
+        }
+        play.Pressed += () => PlayEvent(current.Performance);
+        direct.Pressed += () =>
+        {
+            shell.Hide();
+            var fallback = new[] { new StoryCue(intro.Text), new StoryCue(report.Text, StoryRole.Adviser, Right: true),
+                new StoryCue(reply.Text, StoryRole.Ruler) };
+            ShowPerformance(panel, world, t, false, bg, cg, current.Targets, current.Performance, fallback,
+                current.Id, (int)year.Value * 12 + (int)month.Value, current.Choices ?? StoryEventRules.Options(current.Id),
+                p => { current = current with { Performance = p }; UpdateScript(); }, shell.Show, PlayEvent);
         };
         void CopyEvent(bool follow)
         {
@@ -616,8 +649,9 @@ public partial class GameStartMenuController
             selectTargets.Pressed += () =>
             {
                 form.Hide();
-                ShowEventTargets(panel, t, world, PreviewKey(owner.GetSelectedId(), place.GetSelectedId()),
-                    StoryWorkshop.PolicyFor(current).Conditions, targets, value =>
+                ShowEventTargets(panel, t, world, PreviewKey(owner.GetSelectedId(), place.GetSelectedId()) with
+                    { Year = (int)y.Value, Month = (int)m.Value, EventId = current.Id },
+                    StoryWorkshop.PolicyFor(current), current.Choices ?? StoryEventRules.Options(current.Id), targets, value =>
                     {
                         targets = value;
                         selectTargets.Text = L("動態對象 ✓", "Targets ✓");
@@ -744,7 +778,7 @@ public partial class GameStartMenuController
         }
         branchButton.Pressed += () => EditBranch();
         void EditPolicy(System.Action? onCancel = null, StoryEventPolicy.Settings? choice = null,
-            System.Action<StoryEventPolicy.Settings>? onChoice = null)
+            System.Action<StoryEventPolicy.Settings>? onChoice = null, string? choiceId = null)
         {
             if (world.GetCity(city.GetSelectedId()) is not { } selectedCity) return;
             shell.Hide();
@@ -792,19 +826,19 @@ public partial class GameStartMenuController
             void Update()
             {
                 var policy = Read();
-                var targets = choice == null ? current.Targets : null;
+                var targets = current.Targets;
                 var binding = current.Targets?.Bind(world, PreviewKey(faction.GetSelectedId(), city.GetSelectedId()),
                     choice == null ? policy.Conditions : StoryWorkshop.PolicyFor(current).Conditions);
                 selectedCity = world.GetCity(binding?.CityId ?? city.GetSelectedId())!;
                 var terms = StoryEventPolicy.Offer(selectedCity, policy.Effect);
                 bool matched = (current.Targets == null || binding != null) && policy.Conditions!.Matches(selectedCity) && state?.Matches(world) != false;
-                bool payable = StoryEventRules.CanPay(selectedCity, terms, odds, state, targets);
+                bool payable = StoryEventRules.CanPay(selectedCity, terms, odds, state, targets, choiceId);
                 stateButton.Text = L("變數與旗標", "Story state") + (state == null ? "" : " ✓");
                 stateButton.TooltipText = state?.Describe(zh) ?? "";
                 chance.Text = odds == null ? L("成功率與結果", "Outcomes") :
                     L($"成功率 {odds.Chance(selectedCity)}%", $"Success {odds.Chance(selectedCity)}%");
                 chance.TooltipText = odds?.Summary(zh) ?? "";
-                apply.Disabled = !StoryEventPolicy.Valid(policy.Effect, policy.Conditions, state?.HasAction != true && targets?.HasEffect != true) ||
+                apply.Disabled = !StoryEventPolicy.Valid(policy.Effect, policy.Conditions, state?.HasAction != true && targets?.HasEffectFor(choiceId) != true) ||
                     state?.Valid(odds, choice != null, _ => true) == false;
                 apply.TooltipText = apply.Disabled ? L("檢查收益、變數及結果引用。", "Check gains, state and outcomes.") : "";
                 string resultText = matched ? L("城市條件符合", "City conditions met") : L("城市條件未符合", "City conditions unmet");
@@ -1224,6 +1258,7 @@ public partial class GameStartMenuController
             var name = Add(bar, new LineEdit { Name = "ChapterTitle", MaxLength = 50,
                 SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, Text = (asCopy ? L("副本 · ", "Copy · ") : "") + t.T(key) });
             var preview = Action(bar, "ChapterPreview", L("預覽章節", "Preview"));
+            var directChapter = Action(bar, "ChapterPerformance", L("段落演出", "Script"));
             var back = Action(bar, "ChapterBack", L("返回章節", "Back"));
             var bodyRow = Row(form);
             bodyRow.SizeFlagsVertical = Control.SizeFlags.ExpandFill;
@@ -1300,8 +1335,25 @@ public partial class GameStartMenuController
             }
             var narration = Lines(L("旁白", "Narration"), "ChapterIntro", ".intro");
             var speech = Lines(L("君主台詞", "Ruler dialogue"), "ChapterSpeech", ".speech");
+            var performance = StoryDialogue.ChapterPerformance(original.Id);
+            void UpdateChapterScript()
+            {
+                int count = performance?.Lines.Length ?? 0;
+                directChapter.Text = L("段落演出", "Script") + (count == 0 ? "" : $" ({count})");
+                narration.Editable = speech.Editable = count == 0;
+            }
+            UpdateChapterScript();
             var controls = Row(form);
             var message = LabelOf(controls, L("預覽不會寫入檔案。", "Preview does not save."));
+            directChapter.Pressed += () =>
+            {
+                form.Hide();
+                var fallback = narration.Text.Split('\n').Select(s => new StoryCue(s))
+                    .Concat(speech.Text.Split('\n').Select(s => new StoryCue(s, StoryRole.Ruler))).ToArray();
+                ShowPerformance(panel, raw, t, true, backdrop, illustration, null, performance, fallback,
+                    id, (int)y.Value * 12 + (int)m.Value, [],
+                    p => { performance = p; UpdateChapterScript(); }, form.Show, p => Submit(false, p));
+            };
             message.Name = "ChapterStatus";
             message.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
             message.ClipText = true;
@@ -1313,7 +1365,7 @@ public partial class GameStartMenuController
                 remove.TooltipText = L("請先解除關聯事件。", "Unlink events before deleting.");
             }
             var write = Action(controls, "ChapterSave", L("儲存章節", "Save chapter"));
-            object State() => (name.Text, narration.Text, speech.Text, y.Value, m.Value, speaker.Selected, illustration.Selected, backdrop.Selected, Track(chapterMusic));
+            object State() => (name.Text, narration.Text, speech.Text, y.Value, m.Value, speaker.Selected, illustration.Selected, backdrop.Selected, Track(chapterMusic), performance);
             object initial = State();
             void Finish(bool refresh)
             {
@@ -1354,7 +1406,7 @@ public partial class GameStartMenuController
             }
             remove.Pressed += () => Confirm(custom ? L("刪除此獨立章節？", "Delete this chapter?") :
                 L("還原此章節的所有語言及畫面？", "Restore art and all languages?"), () => Persist(null));
-            void Submit(bool persist)
+            void Submit(bool persist, StoryPerformance? draft = null)
             {
                 var words = new ChapterWorkshop.Words(name.Text.Trim(), narration.Text.Trim(), speech.Text.Trim());
                 if (words.Title.Length == 0 || !ChapterWorkshop.ValidLines(words.Intro) || !ChapterWorkshop.ValidLines(words.Speech))
@@ -1376,10 +1428,11 @@ public partial class GameStartMenuController
                 }
                 if (raw.GetOfficer(chapter.Speaker) == null) { message.Text = L("找不到君主。", "Unknown ruler."); return; }
                 if (persist)
-                    Persist(new(chapter, zh ? words : prior?.Zh, zh ? prior?.En : words, Track(chapterMusic)));
+                    Persist(new(chapter, zh ? words : prior?.Zh, zh ? prior?.En : words, Track(chapterMusic), performance));
                 else
                 {
                     var scene = StoryDialogue.ChapterScene(raw, chapter, t, words.Intro, words.Speech) with { Bgm = Track(chapterMusic) };
+                    scene = (draft ?? performance)?.Render(scene, raw, t) ?? scene;
                     panel.Hide();
                     Add(_root, new StoryStage()).Present(scene, t, words.Title, BuildOfficerPortraitTexture, panel.Show, decision: false, replay: true);
                 }
