@@ -1351,6 +1351,14 @@ public partial class CommandResolver
             pendingCommand.DefenderOfficerDeployments,
             defenderAllocation);
 
+        int guards = CourtSecurity.ResolveBreach(world, targetCity.Id, attackingTroops, combat);
+        void AppendPalaceResult(CommandResult result)
+        {
+            if (guards == 0 || world.ImperialCourt is not { } court) return;
+            var notice = LocalizedResult(true, "palace.result", new object[] { court.ImperialGuards, guards, court.PalaceDefense },
+                new object[] { court.ImperialGuards, guards, court.PalaceDefense });
+            AppendLocalizedText(result, notice.MessageZhHant, notice.MessageEn);
+        }
         var effectiveAttackerLoss = combat.AttackerLosses;
         if (effectiveAttackerLoss > attackingTroops)
         {
@@ -1465,6 +1473,7 @@ public partial class CommandResolver
                     returnedFood
                 });
             failedResult.AttackerRulerOfficerId = attackingRulerOfficerId;
+            AppendPalaceResult(failedResult);
             failedResult.FollowUpResults = aiCapturedOfficerResults;
             if (battleDeathSummaries.Count > 0)
             {
@@ -1546,6 +1555,7 @@ public partial class CommandResolver
                 pendingCommand.FoodToSend
             });
         successResult.AttackerRulerOfficerId = attackingRulerOfficerId;
+        AppendPalaceResult(successResult);
         successResult.FollowUpResults = aiCapturedOfficerResultsAfterVictory;
         if (battleDeathSummaries.Count > 0)
         {

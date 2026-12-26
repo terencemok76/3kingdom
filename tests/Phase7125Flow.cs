@@ -144,6 +144,93 @@ public partial class Phase7125Flow : Node
         var world = turn.World!;
         var home = world.GetCity(1)!;
         Check(turn.GetPlayerFactionId() == 1 && Hud.MainHudSelectedCity == home, "story 1 home");
+        if (OS.GetCmdlineUserArgs().Contains("--palace"))
+        {
+            if (OS.GetCmdlineUserArgs().Contains("--northwest"))
+                world.ImperialCourt!.SeatCityId = world.Cities.First(c => c.Id % 2 == 0 &&
+                    c.OwnerFactionId > 1 && c.OfficerIds.Count > 0 && c.Troops > 0).Id;
+            // Isolated fixture: connect the human faction's starting city directly to the seat.
+            home.ConnectedCityIds.Add(world.ImperialCourt!.SeatCityId);
+            var trial = OS.GetCmdlineUserArgs().Contains("--g7");
+            var siege = OS.GetCmdlineUserArgs().Contains("--siege");
+            var mixed = trial && OS.GetCmdlineUserArgs().Contains("--mixed");
+            if (trial) GD.Seed(7157);
+            var force = trial ? int.Parse(OS.GetCmdlineUserArgs().First(a => a.StartsWith("--force="))[8..]) : 1500;
+            var palace = BattleCampaignService.CreateCampaign(world, new PendingCommandData
+            {
+                Type = CommandType.Attack, SourceCityId = home.Id, ActorFactionId = home.OwnerFactionId,
+                TargetCityId = world.ImperialCourt!.SeatCityId, TroopsToSend = force, FoodToSend = trial ? 30000 : 500,
+                BattleSupport = new() { Ram = trial && siege, Catapult = trial && siege },
+                AttackOfficerDeployments = mixed ? new[] { TroopType.Infantry, TroopType.Archer, TroopType.Cavalry }
+                    .Select((type, i) => new AttackOfficerDeploymentData { OfficerId = home.OfficerIds[i],
+                        TroopType = type, TroopCount = force / 3 }).ToList() :
+                    [new() { OfficerId = home.OfficerIds.First(), TroopCount = force }]
+            }, DefenderBattlePlan.CityDefense);
+            Hud.Call("LaunchCampaignBattle", palace.Id);
+            await Changed(main, true);
+            var battle = (BattleSceneController)Scene;
+            if (trial)
+            {
+                bool extended = OS.GetCmdlineUserArgs().Contains("--extended");
+                bool shortMonth = OS.GetCmdlineUserArgs().Contains("--g8");
+                int months = extended ? 3 : shortMonth ? 2 : 1;
+                for (int period = 1; period <= months; period++)
+                {
+                    if (!await battle.RunPalaceTrial(siege, resume: period > 1))
+                    {
+                        Check(!extended && period == months, "trial reached configured round cap");
+                        break;
+                    }
+                    await Changed(battle, false);
+                    var mapBeforeResume = Scene;
+                    var next = Hud.MainHudTurnManager!;
+                    var live = next.World!;
+                    if (extended && !CourtSecurity.InBattle(live))
+                    {
+                        var report = live.BattleReports.Single(r => r.TargetCityId == palace.TargetCityId &&
+                            r.AttackerFactionId == palace.AttackerFactionId);
+                        Check(!report.IncompleteSettlement && report.PalaceGuardInitial == 3000 &&
+                            report.PalaceGuardRemaining == live.ImperialCourt!.ImperialGuards &&
+                            (report.WinnerFactionId == 0 || live.GetCity(palace.TargetCityId)!.OwnerFactionId == report.WinnerFactionId),
+                            $"settlement winner={report.WinnerFactionId} guards={report.PalaceGuardRemaining}");
+                        break;
+                    }
+                    if (period == months) break;
+                    var pendingSiege = live.ActiveBattleCampaigns.Single(c => c.Id == palace.Id);
+                    var previous = pendingSiege.BattleSnapshotJson;
+                    var guards = live.ImperialCourt!.ImperialGuards;
+                    var defense = live.ImperialCourt.PalaceDefense;
+                    Check(pendingSiege.BattleDaysThisMonth > 0 && CourtSecurity.InBattle(live), "guard siege paused");
+                    next.AdvanceMonth();
+                    next.ApplyMonthlyEconomy();
+                    Check(BattleCampaignService.IsReadyForMonthlyPlayerBattle(pendingSiege) &&
+                        live.ImperialCourt.ImperialGuards == guards && live.ImperialCourt.PalaceDefense == defense,
+                        "court casualties counted once");
+                    Hud.Call("LaunchCampaignBattle", pendingSiege.Id);
+                    await Changed(mapBeforeResume, true);
+                    battle = (BattleSceneController)Scene;
+                    battle.CheckGuardMonth(previous);
+                }
+                if (shortMonth || extended) GD.Print("G8 PASS");
+                return;
+            }
+            battle.CheckPalaceDeployment();
+            await Slot(1, false);
+            await Slot(1, true);
+            await Until(() => !Scene.Call("IsTurnBannerInputLocked").AsBool(), "palace turn ready");
+            ((BattleSceneController)Scene).BeginPalaceLastStand();
+            await Tick(5);
+            ((BattleSceneController)Scene).CheckPalaceMap();
+            await Snap("palace");
+            await Slot(2, false);
+            await Slot(2, true);
+            await Until(() => !Scene.Call("IsTurnBannerInputLocked").AsBool(), "palace reloaded");
+            ((BattleSceneController)Scene).CheckPalaceMap();
+            await Snap("palace-reloaded");
+            await ((BattleSceneController)Scene).CheckPalaceLastStand();
+            GD.Print("PALACE PASS");
+            return;
+        }
         var resolver = Hud.InternalAffairsCommandResolver!;
         var farm = home.Farm;
         var job = resolver.ScheduleInternalAffairs(1, 1, home.OfficerIds.Last(), InternalAffairsJobType.Farm, 1, ConstructionProjectType.None);

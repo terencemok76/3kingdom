@@ -17,6 +17,8 @@ public partial class GameStartMenuController
     private readonly SpinBox[] _stats = new SpinBox[6];
     private int[] _startingOfficers = Array.Empty<int>();
     private CustomRulerStart? _founderDraft;
+    private Action? _returnToWorkshop;
+    private ScenarioWorkshop? _rulerWorkshop;
     private Label _startInfo = null!, _startError = null!, _budget = null!;
 
     private void OpenCustomRuler()
@@ -67,7 +69,13 @@ public partial class GameStartMenuController
             return label;
         }
 
-        Heading("custom.identity");
+        var identityTitle = Row();
+        Heading("custom.identity", identityTitle).SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        var saved = (_rulerWorkshop ?? ScenarioWorkshop.Read())?.Ruler;
+        var preset = new Button { Name = "LoadRulerPreset", Text = text.IsTraditionalChinese ? "載入範本" : "Load preset",
+            Visible = saved != null };
+        identityTitle.AddChild(preset);
+        ApplyButtonTheme(preset);
         _rulerName = Field(form, new LineEdit { Name = "RulerName", MaxLength = 16,
             PlaceholderText = text.T("custom.name_hint"), ClearButtonEnabled = true });
         var identity = Row();
@@ -134,6 +142,26 @@ public partial class GameStartMenuController
             _startMode.Select(1);
         }
         PopulateCustomTargets(world);
+        void Restore()
+        {
+            if (saved == null) return;
+            if (saved.Validate(world) is { } issue) { _startError.Text = text.T(issue); return; }
+            _startMode.Select(saved.FoundFaction ? 0 : 1);
+            PopulateCustomTargets(world);
+            _startTarget.Select(_startTarget.GetItemIndex(saved.TargetId));
+            if (saved.FoundFaction)
+            {
+                _startingOfficers = saved.StartingOfficers.ToArray();
+                _relatives = saved.Relatives.ToArray();
+            }
+            _portraitId = saved.PortraitId;
+            picked = true;
+            SetFields(saved.Name, saved.Age, saved.Female, saved.FoundFaction,
+                saved.Leadership, saved.Strength, saved.Intelligence, saved.Politics, saved.Charm, saved.Combat);
+            UpdateCustomPreview(world);
+        }
+        preset.Pressed += Restore;
+        if (_rulerWorkshop != null) Restore();
         _rulerName.GrabFocus();
     }
 
@@ -267,11 +295,37 @@ public partial class GameStartMenuController
     private void ConfirmCustomRuler()
     {
         if (_localization == null) return;
+        if (_rulerWorkshop != null)
+        {
+            var draft = CustomDraft();
+            if (LoadScenarioPreview(_selectedScenarioPath) is not { } preview || draft.Validate(preview) != null) return;
+            var previous = _rulerWorkshop.Ruler;
+            _rulerWorkshop.Ruler = draft;
+            if (!_rulerWorkshop.Save())
+            {
+                _rulerWorkshop.Ruler = previous;
+                _startError.Text = _localization.IsTraditionalChinese ? "範本儲存失敗" : "Could not save preset";
+                return;
+            }
+            LeaveRulerWorkshop();
+            return;
+        }
         var world = _worldRepository?.LoadScenario(_selectedScenarioPath, SelectedMode);
         var problem = world == null ? "ui.story_load_failed" : CustomDraft().Apply(world);
         if (problem != null) { _startError.Text = _localization.T(problem); return; }
         CloseCustomRuler();
         CustomGameConfirmed?.Invoke(world!);
+    }
+
+    private void LeaveRulerWorkshop()
+    {
+        var back = _returnToWorkshop;
+        _returnToWorkshop = null;
+        _rulerWorkshop = null;
+        SetVisibleScreen(MenuScreen.Main);
+        _lordConfirmButton!.Text = _localization!.T("ui.start_campaign");
+        _lordBackButton!.Text = _localization.T("ui.back");
+        back?.Invoke();
     }
 
     private void CloseCustomRuler()

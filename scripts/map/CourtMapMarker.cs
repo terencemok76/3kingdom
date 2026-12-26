@@ -41,8 +41,11 @@ internal partial class CourtMapMarker : Button
         if (world.ImperialCourt?.Emperor == null) return ("courtMap.vacant", "a9adb4");
         if (CityDisruption.Get(world, seat).Besieged) return ("courtMap.siege", "ff7971");
         if (CourtProtection.Preview(world) is not { } payment) return ("court.unprotected", "ff7971");
+        var security = CourtSecurity.Assess(world);
+        if (security is { Security: < 30 }) return ("palace.critical", "ff7971");
         if (seat.Raided) return ("courtMap.raid", "ffac52");
         if (CourtProtection.Warning(world, payment) != null) return ("courtMap.low", "ffac52");
+        if (security is { Security: < 70 }) return ("palace.alert", "ffac52");
         return ("courtMap.stable", "ffdb86");
     }
 
@@ -99,6 +102,11 @@ internal partial class CourtMapMarker : Button
         var payment = CourtProtection.Preview(_world);
         Row(t.T("court.protector") + "    " + (payment == null ? t.T("court.unprotected") : t.GetFactionName(_world, payment.FactionId)));
         Row(t.T("court.authority") + $"    {court.Authority} / 100");
+        if (CourtSecurity.Assess(_world) is { } palace)
+        {
+            Row(t.Format("palace.score", palace.Security, t.T(CourtSecurity.Level(palace.Security))), 19, color);
+            Row(t.Format("palace.forces", palace.Guards, palace.Defense));
+        }
         rows.AddChild(new HSeparator());
         Row(t.Format("finance.balance", court.Treasury, court.Granary), 19, "ffdb93");
         Row(t.Format("finance.upkeep", court.MonthlyGoldCost, court.MonthlyFoodCost));

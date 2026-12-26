@@ -104,12 +104,34 @@ public partial class CustomRulerFlow : Node
                 Check(!FileAccess.FileExists("user://story-workshop-v1.json"), "use a clean test profile");
                 await Press("StoryEditorButton");
                 Check(Find<TextureRect>("StoryPreview").Texture.ResourcePath == pictures[1], "CG preview");
+                var query = Find<LineEdit>("StorySearch");
+                query.Text = "luoyang_guard";
+                query.EmitSignal(LineEdit.SignalName.TextChanged, query.Text);
+                var events = Find<OptionButton>("EditEvent");
+                Check(events.ItemCount == 1 && events.GetItemMetadata(0).AsString() == "luoyang_guard", "event filter");
+                events.EmitSignal(OptionButton.SignalName.ItemSelected, 0);
+                Check(events.GetItemMetadata(events.Selected).AsString() == "luoyang_guard", "filtered selection");
+                events.EmitSignal(OptionButton.SignalName.ItemSelected, 0);
+                Check(events.GetItemMetadata(events.Selected).AsString() == "ye_relief", "return to original");
                 await Press("StoryCopy");
                 Find<LineEdit>("EditTitle").Text = "測試開倉";
                 Find<SpinBox>("EditTarget").Value = 7;
                 Find<SpinBox>("EditMonth").Value = 7;
                 Find<OptionButton>("EditCG").Select(4);
                 Find<OptionButton>("EditBackground").Select(3);
+                Find<TextEdit>("EditIntro").Text = "編輯中預覽";
+                await Press("EditorPreview");
+                Check(Find<Label>("StoryLine").Text == "編輯中預覽" &&
+                    Find<TextureRect>("StoryBackground").Texture.ResourcePath == pictures[3], "unsaved dialogue preview");
+                await Press("StorySkip");
+                Check(Find<LineEdit>("EditTitle").Text == "測試開倉" && !FileAccess.FileExists("user://story-workshop-v1.json"),
+                    "preview preserves draft without saving");
+                await Press("EditorClose");
+                var prompt = Find<ConfirmationDialog>("DiscardStory");
+                Check(prompt.Visible, "discard warning");
+                prompt.Hide();
+                prompt.EmitSignal(ConfirmationDialog.SignalName.Canceled);
+                await WaitFrames();
                 await Press("EditorSave");
                 var locale = new LocalizationService();
                 locale.Load();
@@ -291,6 +313,12 @@ public partial class CustomRulerFlow : Node
                         Find<Label>("CourtUpkeep").Text.Contains("60") && Find<Label>("CourtUpkeep").Text.Contains("40") &&
                         Find<Button>("FinanceBack").GetGlobalRect().End.Y <= GetViewport().GetVisibleRect().End.Y,
                         "independent court finances");
+                    await Press("FinancePalace");
+                    Check(Find<Label>("CourtSecurity").Text.Contains("100 / 100") &&
+                        Find<Label>("ImperialGuards").Text.Contains("3000 / 3000") &&
+                        Find<Label>("PalaceForecast").Text.Contains("威望") &&
+                        Find<Button>("FinanceBack").GetGlobalRect().End.Y <= GetViewport().GetVisibleRect().End.Y,
+                        "palace defense and forecast");
                     await Press("FinanceSupport");
                     Check(Find<OptionButton>("SupportPolicy").Disabled &&
                         Find<Label>("SupportBenefits").Text.Contains("50"), "only protector may change policy");
@@ -332,6 +360,9 @@ public partial class CustomRulerFlow : Node
                         Check(popup!.FindChildren("*", "Label", true, false).OfType<Label>().Any(l =>
                             l.Text == hud.MainHudLocalization!.Format("finance.balance", court.Treasury, court.Granary)),
                             "court balance");
+                        Check(popup.FindChildren("*", "Label", true, false).OfType<Label>().Any(l =>
+                            l.Text == hud.MainHudLocalization!.Format("palace.forces", court.ImperialGuards, court.PalaceDefense)),
+                            "map palace strength");
                         popup.Hide();
                         await WaitFrames();
                     }
@@ -343,6 +374,14 @@ public partial class CustomRulerFlow : Node
                     var seat = world.GetCity(court.SeatCityId)!;
                     var icon = Find<Button>("WorldCourtMarker");
                     var position = icon.Position;
+                    court.ImperialGuards = 0;
+                    map.RefreshVisuals();
+                    Check(icon.TooltipText.Contains(hud.MainHudLocalization!.T("palace.alert")), "court on alert");
+                    court.PalaceDefense = 0;
+                    map.RefreshVisuals();
+                    Check(icon.TooltipText.Contains(hud.MainHudLocalization!.T("palace.critical")), "court critical");
+                    court.ImperialGuards = CourtSecurity.Capacity;
+                    court.PalaceDefense = 100;
                     court.SeatCityId = world.Cities.First(c => c.Id != seat.Id && c.OwnerFactionId <= 0).Id;
                     map.RefreshVisuals();
                     Check(icon.Position != position && icon.TooltipText.Contains(hud.MainHudLocalization!.T("court.unprotected")),

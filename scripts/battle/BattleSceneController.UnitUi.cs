@@ -32,6 +32,7 @@ public partial class BattleSceneController
 
     private string FormatLogUnit(BattleOccupantInfo unit)
     {
+        if (IsPalaceGuard(unit)) return FormatMarkerName("", unit.DisplayName, unit.TroopType);
         if (!string.IsNullOrWhiteSpace(unit.OfficerName) &&
             !string.Equals(unit.OfficerName, "Worker", StringComparison.OrdinalIgnoreCase))
         {
@@ -137,6 +138,7 @@ public partial class BattleSceneController
 
     private string FormatMarkerName(string officerName, string displayName, string troopType)
     {
+        if (displayName == "palace.guard") return BattleText(displayName, "Imperial Guard") + "·" + FormatTroopType(troopType);
         if (!string.IsNullOrWhiteSpace(officerName) &&
             !string.Equals(officerName, "Worker", StringComparison.OrdinalIgnoreCase))
         {

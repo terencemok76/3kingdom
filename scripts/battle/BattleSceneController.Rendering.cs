@@ -52,12 +52,79 @@ public partial class BattleSceneController
         _castleDepthSpritesByGrid.Clear();
     }
 
+    private Node2D? _palacePaving;
+
+    private void BuildPalacePaving()
+    {
+        if (_groundLayer == null || _objectLayer == null || _mapRoot == null) return;
+        var paving = new Node2D { Name = "PalacePaving", ZIndex = 2 };
+        _mapRoot.AddChild(paving);
+        _palacePaving = paving;
+        // Decorative gardens extend beyond the playable diamond without creating walkable cells.
+        var lawns = new TileMapLayer { TileSet = _groundLayer.TileSet, ZIndex = -4, Modulate = new Color("63766b") };
+        var groves = new TileMapLayer { TileSet = _objectLayer.TileSet, ZIndex = -3, Modulate = new Color("879582") };
+        paving.AddChild(lawns);
+        paving.AddChild(groves);
+        for (int y = -24; y < BattleMapData.Height + 24; y++)
+        for (int x = -24; x < BattleMapData.Width + 24; x++)
+        {
+            var grid = new Vector2I(x, y);
+            if (IsWithinMap(grid)) continue;
+            lawns.SetCell(grid, 0, Vector2I.Zero);
+            if (Math.Abs(x * 73 + y * 19 + x * y) % 7 < 3)
+                groves.SetCell(grid, 0, Vector2I.Zero);
+        }
+        var origin = _groundLayer.MapToLocal(Vector2I.Zero);
+        var east = _groundLayer.MapToLocal(Vector2I.Right) - origin;
+        var south = _groundLayer.MapToLocal(Vector2I.Down) - origin;
+        Vector2 Point(float x, float y) => origin + x * east + y * south;
+        void Strip(float x, float y, float w, float h, string color)
+        {
+            paving.AddChild(new Polygon2D { Color = new Color(color), Antialiased = true,
+                Polygon = [Point(x,y), Point(x+w,y), Point(x+w,y+h), Point(x,y+h)] });
+        }
+        // Stone coping follows the impassable water tiles. The center lane remains walkable.
+        foreach (int start in new[] { 5, 15 })
+        {
+            foreach (var (width, color) in new[] { (0.19f, "574234"), (0.14f, "e5d0a4"), (0.045f, "a38863") })
+            {
+                foreach (var x in new[] { start - .5f, start + 4.5f }) Strip(x-width/2, 9.5f, width, 4, color);
+                foreach (var y in new[] { 9.5f, 13.5f }) Strip(start-.5f-width/2, y-width/2, 5+width, width, color);
+            }
+        }
+        Strip(11.29f, 5.5f, 1.42f, 10, "66261f");
+        Strip(11.33f, 5.5f, 1.34f, 9.96f, "dda94c");
+        Strip(11.39f, 5.5f, 1.22f, 9.9f, "913022");
+        Strip(11.47f, 5.5f, 1.06f, 9.82f, "a83625d9");
+        for (int y = 7; y <= 15; y++)
+        {
+            foreach (var (size, color) in new[] { (.35f, "e1a449"), (.29f, "8b251e"), (.16f, "f4ce76") })
+                paving.AddChild(new Polygon2D { Color = new Color(color), Antialiased = true,
+                    Polygon = Enumerable.Range(0, 16).Select(i =>
+                    {
+                        float radius = i % 2 == 0 ? size : size * .58f;
+                        return Point(12 + radius * Mathf.Cos(i * Mathf.Pi / 8), y + radius * Mathf.Sin(i * Mathf.Pi / 8));
+                    }).ToArray() });
+        }
+    }
+
     private void BuildBuildingDepthVisuals()
     {
         ClearBuildingDepthVisuals();
         if (_battleDepthLayer == null || _objectLayer == null || _mapData == null)
         {
             return;
+        }
+
+        if (_mapData.ScenarioDefinition.ScenarioType == BattleScenarioType.PalaceDefense)
+        {
+            BuildPalacePaving();
+            var hall = GD.Load<PackedScene>("res://scenes/battle/ImperialHall.tscn").Instantiate<Sprite2D>();
+            var center = BattleMapData.HallCenter;
+            hall.Position = GetCastleDepthSpritePosition(center);
+            _battleDepthLayer.AddChild(hall);
+            _buildingDepthSpritesByGrid[center] = hall;
+            RegisterBattleDepthEntry(hall, ToGroundGridKey(center), BattleDepthRenderKind.BuildingVisual);
         }
 
         for (var y = 0; y < BattleMapData.Height; y++)
@@ -102,6 +169,8 @@ public partial class BattleSceneController
 
     private void ClearBuildingDepthVisuals()
     {
+        _palacePaving?.QueueFree();
+        _palacePaving = null;
         foreach (var sprite in _buildingDepthSpritesByGrid.Values)
         {
             _battleDepthEntries.Remove(sprite);

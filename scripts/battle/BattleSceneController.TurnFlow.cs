@@ -288,7 +288,7 @@ public partial class BattleSceneController
 
             var refreshed = occupant with
             {
-                Energy = energyCap,
+                Energy = IsPalaceGuard(occupant) ? DefaultUnitEnergy : energyCap,
                 HasAttackedThisTurn = false,
                 RemainingMoveRange = GetTeamMoveRangeCap(occupant),
                 IsGuarding = false,
@@ -328,7 +328,7 @@ public partial class BattleSceneController
 
     private bool IsPlayerControllableCurrentTurnPiece(BattleOccupantInfo occupant)
     {
-        if (_isResolvingAlliedAiTurn || _isResolvingCampaignAiTurn || !IsCurrentTurnPiece(occupant))
+        if (IsPalaceGuard(occupant) || _isResolvingAlliedAiTurn || _isResolvingCampaignAiTurn || !IsCurrentTurnPiece(occupant))
         {
             return false;
         }

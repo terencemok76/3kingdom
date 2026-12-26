@@ -7,18 +7,15 @@ namespace ThreeKingdom.Core;
 
 internal static class OpeningDeployment
 {
-    private sealed record Plan(string Id, int Faction, int Ruler, int Seat, int First, int Second, int Infantry);
-    private static readonly Plan[] Plans =
-    {
-        new("yellow_turban", 4, 66, 5, 15, 16, 300),
-        new("imperial", 2, 127, 10, 9, 10, 400)
-    };
+    internal sealed record Plan(string Id, int Version, int Year, int Month, int Faction, int Ruler,
+        int Seat, int First, int Second, int Infantry, int FoodCost);
+    private static readonly Plan[] Plans = StoryContent.Current.Openings;
 
     internal static IEnumerable<OpeningDecision> Choices(WorldState world, int factionId)
     {
         var plan = Plans.FirstOrDefault(p => p.Faction == factionId);
-        if (plan == null || world.Mode != CampaignMode.Historical || world.StoryId != "yellow_turban_rebellion" ||
-            world.Year != 184 || world.Month != 1 ||
+        if (plan == null || world.Mode != CampaignMode.Historical || world.StoryId != StoryContent.Current.Scenario ||
+            world.Year != plan.Year || world.Month != plan.Month ||
             world.OpeningDecisions.Any(d => d.StoryId == world.StoryId && d.EventId == plan.Id) ||
             world.GetFaction(factionId) is not { } faction || faction.RulerOfficerId != plan.Ruler ||
             !faction.OfficerIds.Contains(plan.Ruler) || world.GetOfficer(plan.Ruler) is not { } ruler ||
@@ -26,15 +23,15 @@ internal static class OpeningDeployment
             world.GetCity(plan.Seat) is not { } seat || seat.OwnerFactionId != factionId ||
             !seat.OfficerIds.Contains(plan.Ruler)) yield break;
 
-        yield return new(world.StoryId, plan.Id, 1, factionId, plan.Ruler, 0, 0, 0, 0);
+        yield return new(world.StoryId, plan.Id, plan.Version, factionId, plan.Ruler, 0, 0, 0, 0);
         foreach (int target in new[] { plan.First, plan.Second })
         {
             int source = target == plan.Seat ? plan.First : plan.Seat;
-            int cost = plan.Infantry / 2;
+            int cost = plan.FoodCost;
             if (world.GetCity(source) is not { } from || from.OwnerFactionId != factionId ||
                 world.GetCity(target)?.OwnerFactionId != factionId || from.InfantryTroops < plan.Infantry ||
                 from.Food < cost) continue;
-            yield return new(world.StoryId, plan.Id, 1, factionId, plan.Ruler, source, target, plan.Infantry, cost);
+            yield return new(world.StoryId, plan.Id, plan.Version, factionId, plan.Ruler, source, target, plan.Infantry, cost);
         }
     }
 

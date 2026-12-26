@@ -452,6 +452,11 @@ public partial class BattleSceneController
             return;
         }
 
+        if (IsPalaceGuard(_selectedUnit))
+        {
+            _windowTitleLabel.Text = BattleText("palace.guard", "Imperial Guard");
+            return;
+        }
         var world = CampaignRuntimeContext.World;
         var faction = _activeCampaign != null && _selectedUnit.FactionId > 0
             ? world?.GetFaction(_selectedUnit.FactionId)

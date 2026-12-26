@@ -9,6 +9,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="data/story/story.json" LogicalName="StoryPack.json" />
     <Compile Remove="tmpbuild\**\*.cs" />
     <None Remove="tmpbuild\**\*" />
     <Compile Remove="tools\AiHarness\**\*.cs" />

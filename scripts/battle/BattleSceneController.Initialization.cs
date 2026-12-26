@@ -315,6 +315,11 @@ public partial class BattleSceneController
             _mapRoot.Position = GetClampedMapPosition(_mapRoot.Position);
         }
 
-        ShowOpeningOfficerSpeechAfterDelay();
+        if (ScenarioType == BattleScenarioType.PalaceDefense)
+        {
+            ShowTurnBanner();
+            FramePalace();
+        }
+        else ShowOpeningOfficerSpeechAfterDelay();
     }
 }

@@ -26,7 +26,8 @@ public enum BattleScenarioType
 {
     SiegeAssault,
     FieldBattle,
-    MoatSiegeBattle
+    MoatSiegeBattle,
+    PalaceDefense
 }
 
 public enum BattleStructureType
@@ -40,7 +41,8 @@ public enum BattleStructureType
     Trap,
     Tree,
     RockBig,
-    RockSmall
+    RockSmall,
+    ImperialHall
 }
 
 public enum BattleDeploymentZone
@@ -178,10 +180,43 @@ public sealed class BattleMapData
         var definition = scenarioDefinition ?? BattleScenarioDefinition.CreateBuiltIn(BattleScenarioType.SiegeAssault);
         return definition.ScenarioType switch
         {
+            BattleScenarioType.PalaceDefense => CreatePalace(definition),
             BattleScenarioType.FieldBattle => CreateFieldBattle(definition, fieldObjectLayer),
             BattleScenarioType.MoatSiegeBattle => CreateMoatSiegeAssault(definition),
             _ => CreateSiegeAssault(definition)
         };
+    }
+
+    internal static readonly Vector2I PalaceSteps = new(12, 6);
+    internal static readonly Vector2I HallCenter = new(12, 3);
+
+    private static BattleMapData CreatePalace(BattleScenarioDefinition definition)
+    {
+        var map = new BattleMapData();
+        map.ApplyScenarioDefinition(definition);
+        map.ForEachGrid(grid =>
+        {
+            int x = Math.Abs(grid.X - HallCenter.X), y = grid.Y;
+            var cell = map.GetCell(grid.X, y);
+            // The ceremonial court has a central causeway, two ponds and sheltered side approaches.
+            cell.Terrain = (x <= 7 && y <= 9) || x <= 2 || (y >= 15 && y <= 19 && x <= 8)
+                ? BattleTerrainType.Courtyard : BattleTerrainType.Grass;
+            if (x is 8 or 9 || y is 9 or 14 or 21) cell.Terrain = BattleTerrainType.Road;
+            if (x is >= 3 and <= 7 && y is >= 10 and <= 13) cell.Terrain = BattleTerrainType.River;
+            if (x <= 2 && y is >= 1 and <= 5) cell.Structure = BattleStructureType.ImperialHall;
+            else if ((x == 5 && y is 4 or 8 or 15) || (x == 10 && y is 6 or 12 or 18))
+            {
+                cell.Structure = BattleStructureType.Building;
+                cell.BuildingAtlasCoords = new Vector2I(y % 3, 0);
+            }
+            else if ((x == 11 && y % 3 == 1) || (x == 7 && y is 2 or 5 or 16 or 19) ||
+                     (x is 4 or 6 or 8 && y is 0 or 23))
+                cell.Structure = BattleStructureType.Tree;
+            if (x <= 6 && y is >= 16 and <= 20) cell.DeploymentZone = BattleDeploymentZone.Attacker;
+            if (x <= 4 && y is >= 6 and <= 8) cell.DeploymentZone = BattleDeploymentZone.Defender;
+        });
+        map.ApplyDerivedCellRules();
+        return map;
     }
 
     private static BattleMapData CreateSiegeAssault(BattleScenarioDefinition scenarioDefinition)
@@ -691,6 +726,7 @@ public sealed class BattleMapData
                     // Building art represents a defensible position; one battle team may occupy it.
                     cell.BlocksMovement = false;
                     break;
+                case BattleStructureType.ImperialHall:
                 case BattleStructureType.Trap:
                 case BattleStructureType.Tree:
                 case BattleStructureType.RockBig:

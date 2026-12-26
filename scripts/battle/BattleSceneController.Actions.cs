@@ -99,7 +99,7 @@ public partial class BattleSceneController
 
     private bool CanRetreatFromGrid(BattleGridKey grid, BattleOccupantInfo unit)
     {
-        if (!IsBattlePiece(unit) || grid.Level != 0)
+        if (IsPalaceGuard(unit) || !IsBattlePiece(unit) || grid.Level != 0)
         {
             return false;
         }
@@ -178,6 +178,10 @@ public partial class BattleSceneController
             return false;
         }
 
+        if (IsPalaceGuard(unit) && intent.Kind is not (BattleActionKind.Guard or BattleActionKind.Attack or BattleActionKind.Extinguish or
+            BattleActionKind.Move or BattleActionKind.Charge or BattleActionKind.Work or
+            BattleActionKind.Supply or BattleActionKind.ResupplyWeapon))
+            return false;
         if (!BattleActionValidator.IsStructurallyValid(intent))
         {
             return false;

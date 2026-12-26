@@ -373,7 +373,8 @@ public partial class GameStartMenuController : CanvasLayer
         {
             _lordBackButton.Pressed += () =>
             {
-                if (_customForm != null) CloseCustomRuler();
+                if (_returnToWorkshop != null) LeaveRulerWorkshop();
+                else if (_customForm != null) CloseCustomRuler();
                 else SetVisibleScreen(MenuScreen.Story);
             };
         }
@@ -604,7 +605,7 @@ public partial class GameStartMenuController : CanvasLayer
 
         _galleryButton.Text = _localization.T("ui.gallery");
         _mainMenuPanel!.GetNode<Button>("StoryGalleryButton").Text = _localization.T("gallery.stories");
-        _mainMenuPanel!.GetNode<Button>("StoryEditorButton").Text = _localization.IsTraditionalChinese ? "劇情編輯器" : "Story Editor";
+        _mainMenuPanel!.GetNode<Button>("StoryEditorButton").Text = _localization.IsTraditionalChinese ? "遊戲編輯器" : "Game Editor";
         if (_battlePrototypeButton != null)
             _battlePrototypeButton.Text = _localization.T("ui.prototype_battle");
         if (_battlePrototypeDialogTitleLabel != null)

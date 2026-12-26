@@ -6,6 +6,11 @@ namespace ThreeKingdom.Battle;
 // Compares facts collected by the scene without accessing nodes or battle state.
 internal static class BattleAiSiegePlanner
 {
+    // A local fallback has no proof that stepping sideways leads anywhere.
+    // Full routes may still detour around a wall, as may escapes from fire.
+    internal static bool HoldBlockedApproach(bool fullRoute, bool safe, int current, int next) =>
+        !fullRoute && safe && current <= 3 && next >= current;
+
     internal static bool CanYieldForRam(string troop, bool assigned, bool disabled) =>
         !assigned && !disabled && troop is not (TroopRam or TroopLadder);
 

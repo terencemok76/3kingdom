@@ -100,6 +100,9 @@ public partial class HudController
         }
         AddRate("AttackerPanel", report.AttackerCommittedTroops, report.AttackerLostTroops, "f29978");
         AddRate("DefenderPanel", report.DefenderCommittedTroops, report.DefenderLostTroops, "8dcbea");
+        if (report.PalaceGuardInitial > 0)
+            TextLine(overview, loc.Format("palace.result", report.PalaceGuardRemaining,
+                report.PalaceGuardInitial, report.PalaceDefenseRemaining), 18, "ffda86");
         var captured = content.GetNode<Label>("CapturedLabel");
         captured.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         captured.Reparent(overview, false);

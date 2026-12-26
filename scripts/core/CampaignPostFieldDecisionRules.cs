@@ -14,6 +14,8 @@ public static class CampaignPostFieldDecisionRules
             team.Location == CampaignTeamLocation.InnerCity && team.ActiveTroops > 0).ToList();
         var attackingTroops = attackers.Sum(team => (long)team.ActiveTroops);
         var defendingTroops = defenders.Sum(team => (long)team.ActiveTroops);
+        if (CourtSecurity.CanDefend(world, campaign))
+            defendingTroops += Math.Min(CourtSecurity.Capacity, world.ImperialCourt!.ImperialGuards);
         if (attackingTroops == 0) return PostFieldBattleDecision.Withdraw;
 
         // Battle upkeep uses five food per 100 active soldiers per day.

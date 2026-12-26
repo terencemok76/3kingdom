@@ -8,7 +8,9 @@ internal sealed partial class DiplomacyDialogController
 {
     private VBoxContainer _financePanel = null!;
     private VBoxContainer _supportPanel = null!, _ledgerPanel = null!;
-    private Button _supportTab = null!, _ledgerTab = null!;
+    private Button _supportTab = null!, _ledgerTab = null!, _palaceTab = null!;
+    private VBoxContainer _palacePanel = null!;
+    private Label _security = null!, _guards = null!, _forecast = null!, _securityHelp = null!;
     private OptionButton _policy = null!;
     private Label _payer = null!, _reserveRule = null!, _payment = null!, _benefits = null!, _alert = null!;
     private Button _financeButton = null!, _financeBack = null!;
@@ -39,16 +41,25 @@ internal sealed partial class DiplomacyDialogController
         _budgetNotice = Line("CourtBudgetNotice", 17, "a8d8bd");
         var tabs = new HBoxContainer();
         _financePanel.AddChild(tabs);
-        Button Tab(string name, bool support)
+        Button Tab(string name)
         {
             var tab = new Button { Name = name, CustomMinimumSize = new(0, 38), SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
             _context.ApplyCommandButtonTheme(tab);
             tabs.AddChild(tab);
-            tab.Pressed += () => ShowSupport(support);
+            tab.Pressed += () => ShowFinanceTab(tab);
             return tab;
         }
-        _ledgerTab = Tab("FinanceLedger", false);
-        _supportTab = Tab("FinanceSupport", true);
+        _ledgerTab = Tab("FinanceLedger");
+        _supportTab = Tab("FinanceSupport");
+        _palaceTab = Tab("FinancePalace");
+        _palacePanel = new VBoxContainer { Visible = false, SizeFlagsVertical = Control.SizeFlags.ExpandFill };
+        _palacePanel.AddThemeConstantOverride("separation", 10);
+        _financePanel.AddChild(_palacePanel);
+        group = _palacePanel;
+        _security = Line("CourtSecurity", 21, "ffda86");
+        _guards = Line("ImperialGuards", 18, "f3e7d3");
+        _forecast = Line("PalaceForecast", 17, "a8d8bd");
+        _securityHelp = Line("PalaceHelp", 16, "cfbfaa");
         _ledgerPanel = new VBoxContainer { SizeFlagsVertical = Control.SizeFlags.ExpandFill };
         _ledgerPanel.AddThemeConstantOverride("separation", 10);
         _financePanel.AddChild(_ledgerPanel);
@@ -82,16 +93,17 @@ internal sealed partial class DiplomacyDialogController
         {
             _courtPanel.Hide();
             _financePanel.Show();
-            ShowSupport(false);
+            ShowFinanceTab(_ledgerTab);
             UpdateDialogSize();
             Callable.From(UpdateOverlayLayoutNow).CallDeferred();
         };
     }
 
-    private void ShowSupport(bool support)
+    private void ShowFinanceTab(Button tab)
     {
-        _ledgerPanel.Visible = _ledgerTab.Disabled = !support;
-        _supportPanel.Visible = _supportTab.Disabled = support;
+        _ledgerPanel.Visible = _ledgerTab.Disabled = tab == _ledgerTab;
+        _supportPanel.Visible = _supportTab.Disabled = tab == _supportTab;
+        _palacePanel.Visible = _palaceTab.Disabled = tab == _palaceTab;
         RefreshFinance();
         Callable.From(UpdateOverlayLayoutNow).CallDeferred();
     }
@@ -117,6 +129,18 @@ internal sealed partial class DiplomacyDialogController
         _financeBack.Text = t.T("offering.back");
         _supportTab.Text = t.T("support.tab");
         _ledgerTab.Text = t.T("support.ledger");
+        _palaceTab.Text = t.T("palace.tab");
+        _security.Text = t.T("ui.unknown");
+        _guards.Text = _forecast.Text = _securityHelp.Text = "";
+        if (CourtSecurity.Assess(world) is { } current && CourtSecurity.Assess(world, projectMonth: true) is { } next)
+        {
+            _security.Text = t.Format("palace.score", current.Security, t.T(CourtSecurity.Level(current.Security)));
+            _guards.Text = t.Format("palace.forces", current.Guards, current.Defense);
+            _forecast.Text = t.T("palace.next") + "\n" + t.Format("palace.change", next.GuardChange,
+                next.DefenseChange, next.Security, next.AuthorityLost);
+            _forecast.AddThemeColorOverride("font_color", new Color(next.Security < 70 ? "ff967b" : "a8d8bd"));
+            _securityHelp.Text = t.T(CourtSecurity.InBattle(world) ? "palace.live" : "palace.help");
+        }
         if (court.LastStatement?.Subsidy is { } paid)
             _statementBody.Text += "\n" + t.Format("support.receipt", t.T("support." + paid.Paid), paid.Gold, paid.Food, paid.Favor);
         _policy.Clear();

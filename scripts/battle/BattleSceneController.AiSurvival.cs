@@ -31,7 +31,7 @@ public partial class BattleSceneController
             foreach (var targetGrid in CalculateAttackableGrids(source, unit))
             {
                 if (!TryGetAiOrdinaryAttackTarget(targetGrid, unit.TeamName, out var target) || target.Category != CategoryUnit) continue;
-                var damage = CapUnitCasualties(target, GetAttackDamageAgainst(unit, target), NormalAttackCasualtyCapRatio);
+                var damage = CapUnitCasualties(target, GetAttackDamageAgainst(unit, target));
                 if (!BattleAiScoring.IsWorthwhileWeakTeamAttack(damage, target.TroopCount, threat, combat, intelligence)) continue;
                 var score = GetAiOffensiveActionScore(targetGrid, unit.TeamName, target, damage, supportCount: 0);
                 return TryExecuteAiAttack(source, unit, targetGrid, score, GetAiDecisionNoise(source, targetGrid, 1));
@@ -84,7 +84,7 @@ public partial class BattleSceneController
             .Distinct()
             .Any(grid => TryGetAiOrdinaryAttackTarget(grid, unit.TeamName, out var target) &&
                 target.Category == CategoryUnit &&
-                BattleAiScoring.IsWorthwhileWeakTeamAttack(CapUnitCasualties(target, GetAttackDamageAgainst(unit, target), NormalAttackCasualtyCapRatio), target.TroopCount, threat, combat, intelligence));
+                BattleAiScoring.IsWorthwhileWeakTeamAttack(CapUnitCasualties(target, GetAttackDamageAgainst(unit, target)), target.TroopCount, threat, combat, intelligence));
     }
 
     private bool TryExecuteBestAiSurvivalAction(IReadOnlyList<(BattleGridKey Grid, BattleOccupantInfo Occupant)> candidates)
@@ -99,6 +99,12 @@ public partial class BattleSceneController
 
             var intelligence = GetOfficerTacticalIntelligence(unit.OfficerName);
             var threat = GetAiThreatScore(sourceGrid, unit);
+            // Equal cover on opposite sides of the palace ponds caused isolated attackers
+            // to shuttle indefinitely. With no threat or relief cart, resume the assault.
+            if (ScenarioType == BattleScenarioType.PalaceDefense && IsAttackerPiece(unit) &&
+                threat == 0 && IsAiDefensivePosition(sourceGrid, unit.TeamName) &&
+                !GetAllBattlePieces().Any(p => p.Occupant.TeamName == unit.TeamName &&
+                    p.Occupant.TroopType == TroopSupplyCart)) continue;
             var immediateAttackScore = GetAiBestOffensiveActionScore(sourceGrid, unit);
             var enemyFoodPressure = GetAiEnemyFoodPressureScore(unit.TeamName);
             var safetyAction = GetAiBestSafetyMove(sourceGrid, unit, intelligence, enemyFoodPressure);
@@ -181,7 +187,8 @@ public partial class BattleSceneController
     private AiSurvivalAction? GetAiBestSafetyMove(BattleGridKey sourceGrid, BattleOccupantInfo unit, int intelligence, int enemyFoodPressure)
     {
         var supplyGrids = GetAllBattlePieces()
-            .Where(entry => entry.Occupant.TeamName == unit.TeamName && entry.Occupant.TroopType == TroopSupplyCart)
+            .Where(entry => entry.Occupant.TeamName == unit.TeamName && entry.Occupant.TroopType == TroopSupplyCart &&
+                            IsPalaceGuard(entry.Occupant) == IsPalaceGuard(unit))
             .Select(entry => entry.Grid)
             .ToList();
         var candidates = CalculateReachableGrids(sourceGrid, GetAvailableMoveEnergy(unit), GetAvailableMoveRange(unit))

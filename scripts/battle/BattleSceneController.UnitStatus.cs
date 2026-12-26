@@ -1,5 +1,6 @@
 using System.Linq;
 using System.Text;
+using ThreeKingdom.Core;
 using Godot;
 using static ThreeKingdom.Battle.BattleBalanceSettings;
 using static ThreeKingdom.Battle.BattleUnitTypes;
@@ -43,6 +44,9 @@ public partial class BattleSceneController
             ? BattleFormat("ui.battle.menu_hp", "HP: {0}/{1}", unit.HitPoints, unit.MaxHitPoints)
             : BattleFormat("ui.battle.unit_strength", "Troops {0:N0}   Morale {1}", unit.TroopCount, FormatMorale(unit));
         text.AppendLine(FormatLogUnit(unit));
+        if (IsPalaceGuard(unit) && CampaignRuntimeContext.World?.ImperialCourt is { } court)
+            text.AppendLine(BattleFormat("palace.hold", "Hold position · Defense {0} · Damage −{1}%",
+                court.PalaceDefense, court.PalaceDefense / 4f));
         text.AppendLine(strength);
         text.AppendLine(BattleFormat("ui.battle.unit_budget", "Energy {0}   Move {1}/{2}", unit.Energy, GetAvailableMoveRange(unit), GetTeamMoveRangeCap(unit)));
 

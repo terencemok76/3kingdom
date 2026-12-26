@@ -4,8 +4,8 @@
     "en": "Court finances"
   },
   "finance.open": {
-    "zhHant": "朝廷財政　·　金庫 {0}　糧倉 {1}",
-    "en": "Finances  ·  Gold {0}  ·  Grain {1}"
+    "zhHant": "朝廷財政與宮防　·　金庫 {0}　糧倉 {1}",
+    "en": "Finances & defense  ·  Gold {0}  ·  Grain {1}"
   },
   "finance.balance": {
     "zhHant": "朝廷金庫　{0}　　 朝廷糧倉　{1}",

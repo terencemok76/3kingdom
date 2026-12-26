@@ -9,21 +9,10 @@ internal static class StoryLinks
 {
     internal sealed record SceneLink(string Event, string? Chapter, string? Dialogue);
     internal sealed record QuestLink(string Event, string Quest);
-    internal static readonly SceneLink[] OriginalScenes =
-    {
-        new("ye_relief", StoryRules.Proclamation, "ye_relief"),
-        new("luoyang_guard", StoryRules.Expedition, "luoyang_guard"),
-        new("ye_reserve", StoryRules.Proclamation, "ye_reserve"),
-        new("ye_settlement", StoryRules.Proclamation, "ye_settlement"),
-        new("ye_shortage", StoryRules.Proclamation, "ye_shortage"),
-        new("luoyang_patrol", StoryRules.Expedition, "luoyang_patrol"),
-        new("luoyang_watch", StoryRules.Expedition, "luoyang_watch"),
-        new("luoyang_repairs", StoryRules.Expedition, "luoyang_repairs")
-    };
-    internal static readonly QuestLink[] OriginalQuests =
-    {
-        new("ye_relief", "ye_fields"), new("luoyang_guard", "luoyang_walls")
-    };
+    internal static readonly SceneLink[] OriginalScenes = StoryContent.Current.Events
+        .Select(e => new SceneLink(e.Id, e.Chapter, e.Id)).ToArray();
+    internal static readonly QuestLink[] OriginalQuests = StoryContent.Current.Events.Where(e => e.Quest != null)
+        .Select(e => new QuestLink(e.Id, e.Quest!)).ToArray();
     private static SceneLink[] _scenes = OriginalScenes;
     private static QuestLink[] _quests = OriginalQuests;
     internal static string? Dialogue(string id) => _scenes.FirstOrDefault(x => x.Event == id)?.Dialogue;

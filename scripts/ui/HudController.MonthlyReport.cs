@@ -120,6 +120,14 @@ public partial class HudController
                 balance.Text += "   ·   " + _localization.Format("support.brief", subsidy.Gold, subsidy.Food);
             balance.AddThemeColorOverride("font_color", new Color(accounts.GoldShort + accounts.FoodShort > 0 ? "ff967b" : "ffda86"));
             content.AddChild(balance);
+            if (accounts.Palace is { } palace)
+            {
+                var security = new Label { Name = "MonthlyCourtSecurity", Text = _localization.T("palace.tab") +
+                    "   ·   " + _localization.Format("palace.change", palace.GuardChange, palace.DefenseChange,
+                        palace.Security, palace.AuthorityLost) };
+                security.AddThemeColorOverride("font_color", new Color(palace.Security < 70 ? "ff967b" : "a8d8bd"));
+                content.AddChild(security);
+            }
         }
         if (snapshot.Award is { } award)
         {

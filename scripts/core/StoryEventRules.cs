@@ -9,17 +9,9 @@ internal static class StoryEventRules
     internal sealed record Terms(int Food, int Gold, int Loyalty, int Defense);
     internal enum Branch { Start, Declined, Success, Setback }
     internal sealed record Definition(StoryEventRecord Key, Terms Effect, string? Parent = null, Branch Path = Branch.Start, string? RequiredQuest = null);
-    internal static readonly Definition[] Originals =
-    {
-        new(new("yellow_turban_rebellion", "ye_relief", 1, 184, 2, 4, 66, 5), new(200, 0, 8, 0)),
-        new(new("yellow_turban_rebellion", "luoyang_guard", 1, 184, 3, 2, 127, 9), new(0, 150, 0, 6)),
-        new(new("yellow_turban_rebellion", "ye_reserve", 1, 184, 3, 4, 66, 5), new(0, 90, 0, 3), "ye_relief", Branch.Declined),
-        new(new("yellow_turban_rebellion", "ye_settlement", 1, 184, 5, 4, 66, 5), new(100, 0, 6, 0), "ye_relief", Branch.Success, "ye_fields"),
-        new(new("yellow_turban_rebellion", "ye_shortage", 1, 184, 5, 4, 66, 5), new(160, 0, 3, 0), "ye_relief", Branch.Setback, "ye_fields"),
-        new(new("yellow_turban_rebellion", "luoyang_patrol", 1, 184, 4, 2, 127, 9), new(100, 0, 3, 0), "luoyang_guard", Branch.Declined),
-        new(new("yellow_turban_rebellion", "luoyang_watch", 1, 184, 6, 2, 127, 9), new(0, 80, 0, 5), "luoyang_guard", Branch.Success, "luoyang_walls"),
-        new(new("yellow_turban_rebellion", "luoyang_repairs", 1, 184, 6, 2, 127, 9), new(0, 120, 0, 2), "luoyang_guard", Branch.Setback, "luoyang_walls")
-    };
+    internal static readonly Definition[] Originals = StoryContent.Current.Events.Select(e =>
+        new Definition(new(StoryContent.Current.Scenario, e.Id, e.Version, e.Year, e.Month, e.Faction, e.Ruler, e.City),
+            e.Effect, e.Parent, e.Path, e.RequiredQuest)).ToArray();
 
     internal static Definition[] Events { get; set; } = Originals;
     internal static string? ParentOf(string eventId) => Events.FirstOrDefault(d => d.Key.EventId == eventId)?.Parent;
@@ -77,9 +69,10 @@ internal static class StoryEventRules
             if (!Validate(world, entry) || world.GetFaction(entry.FactionId)!.IsPlayer) continue;
             var city = world.GetCity(entry.CityId)!;
             var terms = Offer(world, entry);
+            var rules = StoryContent.Current.Rules;
             bool accept = terms != null && CanPay(city, terms) &&
-                (terms.Loyalty > 0 && city.Loyalty < 85 && city.Food >= terms.Food + 500 ||
-                terms.Defense > 0 && city.Defense < 80 && city.Gold >= terms.Gold + 300);
+                (terms.Loyalty > 0 && city.Loyalty < rules.AiLoyaltyBelow && city.Food >= terms.Food + rules.AiFoodReserve ||
+                terms.Defense > 0 && city.Defense < rules.AiDefenseBelow && city.Gold >= terms.Gold + rules.AiGoldReserve);
             Resolve(world, entry, accept);
         }
         ExpeditionOrders.Collect(world);
@@ -130,7 +123,7 @@ internal static class StoryEventRules
         }
         entry.Status = accept ? StoryEventStatus.Accepted : StoryEventStatus.Declined;
         if (accept) StoryLinks.OnAccepted(world, entry);
-        if (entry.EventId == "luoyang_guard" && world.GetFaction(entry.FactionId)?.IsPlayer == true)
+        if (entry.EventId == StoryContent.Current.Rules.ExpeditionDecision && world.GetFaction(entry.FactionId)?.IsPlayer == true)
             ExpeditionOrders.Collect(world);
         return true;
     }

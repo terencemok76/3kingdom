@@ -62,7 +62,7 @@ public partial class BattleSceneController
     private string DescribeHit(BattleOccupantInfo attacker, BattleOccupantInfo target, BattleGridKey grid,
         BattleGridKey counterGrid, int raw, bool ambush, bool charge, out bool risk)
     {
-        var capped = CapUnitCasualties(target, raw, charge ? ChargeCasualtyCapRatio : NormalAttackCasualtyCapRatio);
+        var capped = CapUnitCasualties(target, raw, charge);
         var hit = CalculateCasualties(grid, target, capped, NormalDamageKilledRatio, out var guard,
             isGuardReducibleAttack: !charge && IsGuardReducibleAttack(attacker));
         var after = hit.UpdatedTarget;

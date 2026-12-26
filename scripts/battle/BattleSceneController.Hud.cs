@@ -335,7 +335,6 @@ public partial class BattleSceneController
         // Keep these legacy labels hidden even if an older scene override enables them.
         summaryLabel?.Hide();
         teamBLabel?.Hide();
-        if (battleTypeLabel != null) battleTypeLabel.Text = GetBattleHudWarType();
         if (battlePlaceLabel != null) battlePlaceLabel.Text = GetBattleHudPlace();
         if (battleDateLabel != null && battleDayLabel != null)
         {
@@ -428,6 +427,7 @@ public partial class BattleSceneController
         RefreshHiddenUnitVisibility();
         RefreshInfoPanel();
         RefreshBattleResultState();
+        if (battleTypeLabel != null) battleTypeLabel.Text = GetBattleHudWarType();
     }
 
     private string FormatScenarioName(string scenarioName)
@@ -489,6 +489,7 @@ public partial class BattleSceneController
 
         if (_activeCampaign != null)
         {
+            if (_activeCampaign.PalaceLastStand) return BattleText("palace.battle", "Palace Defense");
             return _activeCampaign.Stage == CampaignStage.FieldBattle
                 ? BattleText("ui.battle.top_type_field", "Field Battle")
                 : BattleText("ui.battle.top_type_siege", "Siege Battle");

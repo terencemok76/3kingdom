@@ -9,17 +9,8 @@ internal static class QuestRules
     internal const int TrackLimit = 3;
     internal sealed record Task(string Id, string Category, int Months, int Reward, string? Requires = null,
         int Target = 3, string? Metric = null, int Difficulty = 1);
-    internal static readonly Task[] Originals = new Task[]
-    {
-        new("farm", "realm", 6, 120),
-        new("defense", "realm", 6, 120, "farm", Difficulty: 2),
-        new("officers", "officer", 8, 150, Difficulty: 2),
-        new("expand", "realm", 12, 200, Difficulty: 3),
-        new("victory", "battle", 12, 180, Difficulty: 3),
-        new(EdictRules.Grain, "court", 3, 0, Target: 600, Difficulty: 4),
-        new("ye_fields", "history", 3, 80, Metric: "farm"),
-        new("luoyang_walls", "history", 3, 80, Metric: "defense")
-    }.Concat(FactionMissions.Routes.Select(r => r.Task)).Concat(ExpeditionOrders.Routes.Select(r => r.Task)).ToArray();
+    internal static readonly Task[] Originals = StoryContent.Current.Quests
+        .Concat(FactionMissions.Routes.Select(r => r.Task)).Concat(ExpeditionOrders.Routes.Select(r => r.Task)).ToArray();
 
     internal static Task[] Catalog { get; set; } = Originals;
     internal static Task? Spec(string id) => DynamicEdicts.Spec(id) ?? Catalog.FirstOrDefault(t => t.Id == id);
@@ -52,7 +43,8 @@ internal static class QuestRules
             var q = world.Quests.FirstOrDefault(q => q.Id == task.Id && q.FactionId == id);
             if (q == null)
             {
-                q = new QuestProgress { Id = task.Id, FactionId = id, Reward = task.Reward, Difficulty = task.Difficulty };
+                q = new QuestProgress { Id = task.Id, FactionId = id,
+                    Reward = world.TaskRewards.TryGetValue(task.Id, out int reward) ? reward : task.Reward, Difficulty = task.Difficulty };
                 world.Quests.Add(q);
             }
             if (q.Status is not (QuestStatus.Available or QuestStatus.Locked)) continue;
@@ -62,9 +54,9 @@ internal static class QuestRules
             q.Baseline = q.Current = Measure(world, q);
             q.Goal = task.Id switch
             {
-                "farm" or "defense" => Math.Min(100, q.Current + 5),
-                "victory" => 1,
-                _ => q.Current + 1
+                "farm" or "defense" => Math.Min(100, q.Current + task.Target),
+                "victory" => task.Target,
+                _ => q.Current + task.Target
             };
         }
     }
@@ -106,11 +98,14 @@ internal static class QuestRules
             StoryLinks.Source(q.Id) != null || FactionMissions.For(q.Id) != null ||
             Catalog.FirstOrDefault(t => t.Id == q.Id) is not { } task) return false;
         q.Status = QuestStatus.Active;
-        q.Deadline = Date(world) + task.Months;
+        q.Deadline = Date(world) + Duration(world, task);
         q.LastReportId = world.BattleReports.Select(r => r.Id).DefaultIfEmpty().Max();
         q.Seen = true;
         return true;
     }
+
+    internal static int Duration(WorldState world, Task task) =>
+        world.TaskMonths.TryGetValue(task.Id, out int months) ? months : task.Months;
 
     internal static bool ToggleTrack(WorldState world, QuestProgress q)
     {

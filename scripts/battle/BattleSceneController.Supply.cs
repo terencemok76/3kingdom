@@ -60,7 +60,7 @@ public partial class BattleSceneController
         var result = BattleSupplySystem.ResolvePeriodUpkeep(
             team.Gold,
             team.Food,
-            team.TotalTroops,
+            GetTeamActiveTroops(teamName),
             team.GoldUpkeepRemainder,
             team.FoodUpkeepRemainder);
         team.Gold = result.Gold;
@@ -89,7 +89,7 @@ public partial class BattleSceneController
     private void ResolveEndOfDaySupplyEffectsForTeam(string teamName, BattleTeamState team)
     {
         UpdateTeamZeroFoodDays(teamName);
-        var dailyFoodNeed = CalculateDailyFoodNeed(team.TotalTroops);
+        var dailyFoodNeed = CalculateDailyFoodNeed(GetTeamActiveTroops(teamName));
         if (team.HadFoodShortageThisDay)
         {
             ApplyTeamMoralePenalty(teamName, StarvingMoralePenalty, "food shortage");
@@ -107,6 +107,7 @@ public partial class BattleSceneController
     {
         var affectedUnits = GetAllBattlePieces()
             .Where(entry => entry.Occupant.TeamName == teamName &&
+                            !IsPalaceGuard(entry.Occupant) &&
                             entry.Occupant.Category == CategoryUnit &&
                             entry.Occupant.TroopCount > 0)
             .ToList();
@@ -176,7 +177,7 @@ public partial class BattleSceneController
         {
             foreach (var unit in occupants.ToList())
             {
-                if (unit.Category != CategoryUnit ||
+                if ((IsPalaceGuard(unit) && reason is "food shortage" or "low food") || unit.Category != CategoryUnit ||
                     unit.TeamName != teamName ||
                     unit.Morale == null)
                 {
@@ -320,7 +321,9 @@ public partial class BattleSceneController
 
     private int GetTeamActiveTroops(string teamName)
     {
-        return GetBattleTeamState(teamName).TotalTroops;
+        int total = GetBattleTeamState(teamName).TotalTroops;
+        if (_activeCampaign?.PalaceGuardInitial == null || !IsDefenderTeamName(teamName)) return total;
+        return Math.Max(0, total - PalaceStrength());
     }
 
     private bool IsAiAttackerHiddenEnemyFortressMission(string teamName)
@@ -492,6 +495,7 @@ public partial class BattleSceneController
 
     private (int GoldLoss, int FoodLoss) ApplySupplyCartLostPenalty(BattleOccupantInfo supplyCart, string reason)
     {
+        if (IsPalaceGuard(supplyCart)) return (0, 0);
         var resourceLoss = ApplySupplyCartLostResourcePenalty(supplyCart, reason);
         var affectedUnits = new List<BattleOccupantInfo>();
         foreach (var (grid, occupants) in _occupantsByGrid.ToList())

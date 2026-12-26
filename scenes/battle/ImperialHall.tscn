@@ -1,0 +1,9 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Texture2D" path="res://assets/battle/object/imperial_palace.png" id="1"]
+
+[node name="ImperialHall" type="Sprite2D"]
+texture = ExtResource("1")
+scale = Vector2(0.416667, 0.416667)
+offset = Vector2(-92, -182)
+texture_filter = 2

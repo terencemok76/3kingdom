@@ -18,6 +18,8 @@
     "granary": 800,
     "monthlyGoldCost": 60,
     "monthlyFoodCost": 40,
+    "imperialGuards": 3000,
+    "palaceDefense": 100,
     "authority": 85
   },
   "factions": [

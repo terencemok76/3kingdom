@@ -326,6 +326,13 @@ internal static partial class Program
 
     private static void RunBattleAiSiegePlannerTest()
     {
+        Assert(BattleAiSiegePlanner.HoldBlockedApproach(false, true, 2, 2) &&
+               BattleAiSiegePlanner.HoldBlockedApproach(false, true, 2, 3) &&
+               !BattleAiSiegePlanner.HoldBlockedApproach(false, true, 2, 1) &&
+               !BattleAiSiegePlanner.HoldBlockedApproach(true, true, 2, 3) &&
+               !BattleAiSiegePlanner.HoldBlockedApproach(false, false, 2, 3) &&
+               !BattleAiSiegePlanner.HoldBlockedApproach(false, true, 5, 5),
+            "Hold at a blocked choke", "avoid lateral loops, retain progress, routes, fire escapes and distant approaches");
         Assert(BattleAiSiegePlanner.NeedsGateAid(1800, 900, 3, 2) &&
                BattleAiSiegePlanner.NeedsGateAid(900, 900, 1, 1) &&
                !BattleAiSiegePlanner.NeedsGateAid(900, 900, 1, 2) &&

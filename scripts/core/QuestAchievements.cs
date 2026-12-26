@@ -8,24 +8,18 @@ namespace ThreeKingdom.Core;
 internal static class QuestAchievements
 {
     internal static readonly (int Minimum, string Grade)[] Ranks =
-    {
-        (0, "E"), (100, "D"), (300, "C"), (600, "B"), (1000, "A"), (1500, "S"), (2500, "SS")
-    };
+        StoryContent.Current.Ranks.Select(r => (r.Minimum, r.Grade)).ToArray();
 
     internal static int RankIndex(int score) => Array.FindLastIndex(Ranks, rank => score >= rank.Minimum);
 
     internal static int Difficulty(QuestProgress q) => q.Difficulty > 0 ? q.Difficulty :
         QuestRules.Spec(q.Id)?.Difficulty ?? 1;
 
-    internal static (int Score, int Prestige) Bonus(QuestProgress q) => Difficulty(q) switch
+    internal static (int Score, int Prestige) Bonus(QuestProgress q)
     {
-        1 => (10, 1),
-        2 => (25, 2),
-        3 => (50, 5),
-        4 => (100, 10),
-        5 => (200, 20),
-        _ => throw new ArgumentOutOfRangeException(nameof(q))
-    };
+        var reward = StoryContent.Current.Rewards[Difficulty(q) - 1];
+        return (reward.Score, reward.Prestige);
+    }
 
     internal static string Paid(LocalizationService text, int gold, int score, int prestige) =>
         score > 0 ? text.Format("ach.paid", gold, score, prestige) : text.Format("quest.paid", gold);

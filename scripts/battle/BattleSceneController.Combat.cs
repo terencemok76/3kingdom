@@ -197,7 +197,7 @@ public partial class BattleSceneController
             return;
         }
 
-        damage = CapUnitCasualties(target, damage, NormalAttackCasualtyCapRatio);
+        damage = CapUnitCasualties(target, damage);
         var casualtyResult = ApplyUnitCasualties(targetGrid, target, damage, NormalDamageKilledRatio, isGuardReducibleAttack: IsGuardReducibleAttack(attacker));
         var updatedTarget = casualtyResult.UpdatedTarget;
 
@@ -235,7 +235,7 @@ public partial class BattleSceneController
     {
         var damage = GetAttackDamageAgainst(defender, attacker);
         if (!charge) damage = Mathf.Max(1, Mathf.RoundToInt(damage * GuardCounterAttackRatio));
-        return CapUnitCasualties(attacker, damage, charge ? ChargeCasualtyCapRatio : NormalAttackCasualtyCapRatio);
+        return CapUnitCasualties(attacker, damage, charge);
     }
 
     private void TryExecuteGuardCounterAttack(BattleOccupantInfo defender, BattleGridKey defenderGrid, BattleOccupantInfo attacker, BattleGridKey? attackerGrid, double impactDelay)
@@ -428,6 +428,8 @@ public partial class BattleSceneController
         if (target.Category == CategoryUnit) ApplyTeamTroopLoss(target, result.ActualDamage);
         UpdateMarkerStrengthBar(result.UpdatedTarget);
         ReplaceOccupantAtGrid(targetGrid, target, result.UpdatedTarget);
+        if (IsPalaceGuard(target) && _activeCampaign != null && CampaignRuntimeContext.World is { } world)
+            CourtSecurity.RecordDefense(world, _activeCampaign, PalaceStrength());
         if (_selectedUnit == target) _selectedUnit = result.UpdatedTarget;
         return result;
     }
@@ -446,6 +448,8 @@ public partial class BattleSceneController
         if (target.Category == CategoryUnit && _debugNoLossOfficers.Contains((target.FactionId, target.OfficerName)))
             return new BattleCasualtyResult(target, 0, 0, 0);
 
+        if (IsPalaceGuard(target) && damage > 0 && CampaignRuntimeContext.World?.ImperialCourt is { } court)
+            damage = Mathf.Max(1, Mathf.RoundToInt(damage * CourtSecurity.DamageFactor(court.PalaceDefense)));
         if (!ignoresBuildingCover && IsBuildingCoverActive(targetGrid))
         {
             damage = Mathf.Max(1, Mathf.RoundToInt(damage * (1.0f - BuildingCoverDamageReduction)));
@@ -602,7 +606,7 @@ public partial class BattleSceneController
             ? Mathf.Max(1, Mathf.RoundToInt(GetBaseAttackDamage(attacker) * AmmoDepletedWeakAttackDamageRatio))
             : GetBaseAttackDamage(attacker);
         damage = Mathf.Max(1, Mathf.RoundToInt(damage * GetSiegeEngineConditionDamageMultiplier(attacker)));
-        return IsSustainedZeroFood(attacker.TeamName)
+        return !IsPalaceGuard(attacker) && IsSustainedZeroFood(attacker.TeamName)
             ? Mathf.Max(1, Mathf.RoundToInt(damage * SustainedZeroFoodAttackDamageRatio))
             : damage;
     }
@@ -642,13 +646,16 @@ public partial class BattleSceneController
             : damage;
     }
 
-    private static int CapUnitCasualties(BattleOccupantInfo target, int damage, float maximumRatio)
+    private static int CapUnitCasualties(BattleOccupantInfo target, int damage, bool charge = false)
     {
-        if (target.Category != CategoryUnit)
+        // Leave raw damage intact below the threshold. Armour, cover and guard
+        // still apply before losses are limited to the remaining troops.
+        if (target.Category != CategoryUnit || (!charge && target.TroopCount < NormalAttackCapMinimumTroops))
         {
             return damage;
         }
 
+        var maximumRatio = charge ? ChargeCasualtyCapRatio : NormalAttackCasualtyCapRatio;
         var cap = Mathf.Max(1, Mathf.CeilToInt(target.TroopCount * maximumRatio));
         return Mathf.Min(damage, cap);
     }
@@ -783,7 +790,8 @@ public partial class BattleSceneController
 
         foreach (var targetGrid in GetOrthogonalNeighborGridKeys(cavalryGrid))
         {
-            if (!TryGetChargeDestinationGrid(cavalryGrid, targetGrid, out _) ||
+            if (!TryGetChargeDestinationGrid(cavalryGrid, targetGrid, out var landing) ||
+                (IsPalaceGuard(cavalry) && (!InsidePalacePatrol(targetGrid, cavalry) || !InsidePalacePatrol(landing, cavalry))) ||
                 !_occupantsByGrid.TryGetValue(targetGrid, out var occupants))
             {
                 continue;
@@ -847,7 +855,7 @@ public partial class BattleSceneController
     private void ExecuteCharge(BattleGridKey sourceGrid, BattleOccupantInfo cavalry, BattleGridKey targetGrid, BattleOccupantInfo target, BattleGridKey destinationGrid)
     {
         var direction = GetInfantryDirection(sourceGrid.Grid, targetGrid.Grid);
-        var damage = CapUnitCasualties(target, GetChargeDamage(cavalry, target), ChargeCasualtyCapRatio);
+        var damage = CapUnitCasualties(target, GetChargeDamage(cavalry, target), charge: true);
         var targetHurtDuration = ApplyTargetHurtAnimation(sourceGrid, targetGrid, cavalry);
         var casualtyResult = ApplyUnitCasualties(targetGrid, target, damage, NormalDamageKilledRatio);
         CreditDirectHit(cavalry, casualtyResult);

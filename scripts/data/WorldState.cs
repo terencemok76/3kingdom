@@ -116,6 +116,9 @@ public class WorldState
         public int AttackerGoldGained { get; set; }
         public int AttackerFoodGained { get; set; }
         public int DefenderCommittedTroops { get; set; }
+        public int PalaceGuardInitial { get; set; }
+        public int PalaceGuardRemaining { get; set; }
+        public int PalaceDefenseRemaining { get; set; }
         public int DefenderLostTroops { get; set; }
         public int DefenderReturnedTroops { get; set; }
         public int DefenderDisbandedTroops { get; set; }
@@ -172,6 +175,9 @@ public class WorldState
     public ImperialCourtData? ImperialCourt { get; set; }
     public List<StoryRecording> StoryRecordings { get; set; } = new();
     public List<QuestProgress> Quests { get; set; } = new();
+    public Dictionary<string, int> TaskMonths { get; set; } = new();
+    public Dictionary<string, int> TaskRewards { get; set; } = new();
+    public Dictionary<string, int> EdictReplyMonths { get; set; } = new();
     public bool QuestTrackerCollapsed { get; set; }
     [System.Text.Json.Serialization.JsonInclude]
     public CampaignMode Mode { get; internal set; } = CampaignMode.NonHistorical;

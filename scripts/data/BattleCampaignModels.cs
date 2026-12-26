@@ -226,6 +226,10 @@ public sealed record OfficerBattleRecord(int OfficerId, int FactionId, CampaignB
 
 public class ActiveBattleCampaignData
 {
+    // The palace detachment never enters the faction troop or officer ledgers.
+    public int? PalaceGuardInitial { get; set; }
+    public int PalaceDefenseInitial { get; set; }
+    public bool PalaceLastStand { get; set; }
     // Remains with the campaign across field battles, reorganizations and month boundaries.
     public List<OfficerBattleRecord> OfficerRecords { get; set; } = new();
     public int Id { get; set; }

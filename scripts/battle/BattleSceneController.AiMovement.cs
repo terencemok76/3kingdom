@@ -84,6 +84,12 @@ public partial class BattleSceneController
 
         var currentEnemyDistance = enemyGrids.Min(enemy => GetManhattanDistance(sourceGrid.Grid, enemy.Grid));
         var destinationEnemyDistance = enemyGrids.Min(enemy => GetManhattanDistance(destination.Grid, enemy.Grid));
+        if (ScenarioType == BattleScenarioType.SiegeAssault && IsAttackerPiece(unit) &&
+            unit.Category == CategoryUnit && HasBreachedCityGate() &&
+            BattleAiSiegePlanner.HoldBlockedApproach(usesFullRoute, IsAiSafeMovementDestination(sourceGrid),
+                currentEnemyDistance, destinationEnemyDistance))
+            return false;
+
         if (unit.TroopType == TroopCatapult && destinationEnemyDistance >= currentEnemyDistance)
         {
             AppendBattleLog(unit, "AI", BattleFormat("log.ai.catapult_hold_forward", "Decision: hold at {0}; no forward catapult position is currently available.", sourceGrid));
@@ -124,7 +130,7 @@ public partial class BattleSceneController
     private bool TryExecuteAiAmmoDepletedCatapultReposition(BattleGridKey sourceGrid, BattleOccupantInfo catapult)
     {
         var supplyGrids = GetAllBattlePieces()
-            .Where(entry => entry.Occupant.TeamName == catapult.TeamName && entry.Occupant.TroopType == TroopSupplyCart && entry.Occupant.Stock.Stones > 0)
+            .Where(entry => entry.Occupant.TeamName == catapult.TeamName && entry.Occupant.TroopType == TroopSupplyCart && !IsPalaceGuard(entry.Occupant) && entry.Occupant.Stock.Stones > 0)
             .Select(entry => entry.Grid)
             .ToList();
         if (supplyGrids.Count == 0)

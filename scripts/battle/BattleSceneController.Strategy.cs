@@ -261,7 +261,7 @@ public partial class BattleSceneController
     private bool CanUseExtinguishStrategy(BattleOccupantInfo? occupant, BattleGridKey sourceGrid)
     {
         return occupant?.Marker != null &&
-               IsGeneralCountedPiece(occupant.Category, occupant.OfficerName) &&
+               (IsPalaceGuard(occupant) || IsGeneralCountedPiece(occupant.Category, occupant.OfficerName)) &&
                occupant.Energy >= ExtinguishFireEnergyCost &&
                !_strategyUsedByMarkerThisTurn.Contains(occupant.Marker) &&
                !IsMessed(occupant) &&

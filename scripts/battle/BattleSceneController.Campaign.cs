@@ -14,6 +14,117 @@ public partial class BattleSceneController
     private const string GameplayScenePath = "res://scenes/main/Main.tscn";
     private const string CampaignReturnLoadingOverlayName = "CampaignReturnLoadingOverlay";
     private ActiveBattleCampaignData? _activeCampaign;
+    // Reserved snapshot identity, outside campaign.Teams to prevent transfers, promotions and captures.
+    private const int PalaceGuardId = int.MaxValue;
+    private bool _palaceTransitionPending;
+
+    private void EnterPalaceBattle()
+    {
+        _palaceTransitionPending = false;
+        if (!IsInsideTree() || _campaignReturnQueued || _isBattleFinished ||
+            _activeCampaign is not { Stage: CampaignStage.CityBattle, PalaceLastStand: true } campaign ||
+            ScenarioType == BattleScenarioType.PalaceDefense || !HasActiveOfficerBattleTeam(false) ||
+            PalaceStrength() == 0) return;
+
+        // Remap the live pieces, not the original army list. The snapshot also carries the current
+        // side, time, spent actions, wounded, reserves of ammunition and the campaign supply ledger.
+        SyncCampaignFromBattle();
+        var state = CreateBattleSaveData();
+        state.ScenarioType = BattleScenarioType.PalaceDefense;
+        state.UseEditorAuthoredLayout = false;
+        state.Cells.Clear();
+        state.ActiveFires.Clear();
+        state.WallTopAmmo.Clear();
+        state.Occupants.RemoveAll(unit => unit.HitPoints <= 0);
+        var map = BattleMapData.Create(GD.Load<BattleScenarioDefinition>("res://data/scenarios/battle/palace_defense.tres"));
+        Queue<Vector2I> Formation(BattleDeploymentZone zone) => new(
+            map.Cells.Cast<BattleCellData>().Where(c => c.DeploymentZone == zone &&
+                !c.BlocksMovement && !PalacePosts.Contains(c.Grid))
+            .OrderBy(c => c.Grid.Y).ThenBy(c => Math.Abs(c.Grid.X - BattleMapData.PalaceSteps.X))
+            .Select(c => c.Grid));
+        var attackers = Formation(BattleDeploymentZone.Attacker);
+        var defenders = Formation(BattleDeploymentZone.Defender);
+        foreach (var unit in state.Occupants.OrderBy(u => u.Category == CategorySiegeEngine))
+        {
+            var grid = IsPalaceGuardId(unit.CampaignTeamId) ? PalacePosts[PalaceGuardId - unit.CampaignTeamId] :
+                BattleTeamIdentity.IsDefender(unit.TeamName) ? defenders.Dequeue() : attackers.Dequeue();
+            unit.X = grid.X;
+            unit.Y = grid.Y;
+            unit.Level = 0;
+            unit.IsHidden = false;
+        }
+        ApplyBattleSaveData(state);
+        AppendBattleLog("Battle", "Campaign", BattleText("palace.last", "The Imperial Guard holds the palace steps."));
+        campaign.BattleSnapshotJson = CreateCampaignBattleSnapshot();
+        FramePalace();
+    }
+
+    private void FramePalace()
+    {
+        if (_camera == null || _mapRoot == null) return;
+        _camera.Zoom = Vector2.One * 0.82f;
+        _camera.ForceUpdateScroll();
+        var focus = GetMarkerPosition(ToGroundGridKey(BattleMapData.PalaceSteps));
+        _mapRoot.Position = GetClampedMapPosition(_camera.GlobalPosition - focus + new Vector2(-65, 125));
+    }
+    private static readonly Vector2I[] PalacePosts =
+    {
+        new(11, 6), new(12, 8), new(10, 8), new(14, 8), new(13, 6), new(14, 6), new(12, 7)
+    };
+
+    private static bool IsPalaceGuardId(int id) => id >= PalaceGuardId - CourtSecurity.CompanyCount;
+    private static bool IsPalaceGuard(BattleOccupantInfo unit) => IsPalaceGuardId(unit.CampaignTeamId);
+    private int PalaceStrength() => GetAllBattlePieces().Where(p => IsPalaceGuard(p.Occupant) && p.Occupant.Category == CategoryUnit)
+        .Sum(p => p.Occupant.TroopCount);
+
+    private void DeployPalaceGuard(Node2D layer)
+    {
+        if (_activeCampaign is not { Stage: CampaignStage.CityBattle } campaign ||
+            CampaignRuntimeContext.World is not { } world || _mapData == null ||
+            GetAllBattlePieces().Any(p => IsPalaceGuard(p.Occupant))) return;
+        if (campaign.PalaceGuardInitial == null && !CourtSecurity.CanDefend(world, campaign)) return;
+        if (world.ImperialCourt is not { ImperialGuards: > 0 } court || campaign.TargetCityId != court.SeatCityId) return;
+        var occupied = _occupantsByGrid.Select(p => p.Key.Grid).ToHashSet();
+        var courtyard = (from y in Enumerable.Range(0, BattleMapData.Height)
+                         from x in Enumerable.Range(0, BattleMapData.Width)
+                         let grid = new Vector2I(x, y)
+                         where IsInsideCityGroundGrid(grid) && IsCampaignSpawnGridAvailable(grid, occupied)
+                         select grid).ToList();
+        if (courtyard.Count == 0) return;
+        var center = new Vector2((float)courtyard.Average(g => g.X), (float)courtyard.Average(g => g.Y));
+        var gate = courtyard.OrderBy(g => ((Vector2)g).DistanceSquaredTo(center)).First();
+        int count = Math.Min(court.ImperialGuards, CourtSecurity.Capacity);
+        var companies = CourtSecurity.Muster(count);
+        if (courtyard.Count < companies.Count(c => c.Count > 0) + 1) return;
+        if (campaign.PalaceGuardInitial == null && !CourtSecurity.Deploy(world, campaign)) return;
+        for (int i = 0; i < companies.Length; i++)
+        {
+            var (type, troops) = companies[i];
+            if (troops == 0) continue;
+            var offset = PalacePosts[i] - BattleMapData.PalaceSteps - Vector2I.Down;
+            var desired = gate + (center.X < center.Y ? new Vector2I(offset.Y, offset.X) : offset);
+            var post = courtyard.OrderBy(g => g.DistanceSquaredTo(desired)).First();
+            courtyard.Remove(post);
+            var marker = new BattlePieceMarker { Name = $"PalaceGuard{type}" };
+            layer.AddChild(marker);
+            string troop = type == TroopType.Engineer ? TroopWorker : type.ToString();
+            CreateMarker(marker, post, $"G{i}", "palace.guard", CategoryUnit,
+                BattleTeamIdentity.DefenderName, "", troop, troops, new Color("9d4427"), new Color("ffda86"),
+                moveRange: type == TroopType.Cavalry ? 6 : 4,
+                attackRange: type is TroopType.Archer or TroopType.Crossbow ? 3 : 1,
+                campaignTeamId: PalaceGuardId - i, factionId: campaign.DefenderFactionId,
+                controllerType: CampaignControllerType.Ai);
+        }
+        var cart = new BattlePieceMarker { Name = "PalaceSupplyCart" };
+        layer.AddChild(cart);
+        CreateMarker(cart, courtyard.OrderBy(g => g.DistanceSquaredTo(gate)).First(),
+            CartMarkerKey, "palace.guard", CategorySiegeEngine, BattleTeamIdentity.DefenderName, "",
+            TroopSupplyCart, SupplyCartMaxHitPoints, new Color("9d4427"), new Color("ffda86"),
+            moveRange: 3, attackRange: 0, campaignTeamId: PalaceGuardId - companies.Length,
+            factionId: campaign.DefenderFactionId, controllerType: CampaignControllerType.Ai);
+        AppendBattleLog("Battle", "Campaign", BattleFormat("palace.deployed",
+            "Palace guard at {0}: {1} guards, defense {2}.", gate, count, court.PalaceDefense));
+    }
     private CampaignBattleSide? _playerSupportSide;
     private bool _campaignResultHandled;
     private bool _campaignReturnQueued;
@@ -43,6 +154,7 @@ public partial class BattleSceneController
                !_isResolvingAlliedAiTurn &&
                !_isResolvingCampaignAiTurn &&
                IsCurrentTurnPiece(occupant) &&
+               !IsPalaceGuard(occupant) &&
                occupant.CampaignTeamId > 0 &&
                occupant.ControllerType == CampaignControllerType.Ai;
     }
@@ -327,6 +439,8 @@ public partial class BattleSceneController
             child.Visible = false;
         }
 
+        if (string.IsNullOrWhiteSpace(_activeCampaign.BattleSnapshotJson))
+            DeployPalaceGuard(unitLayer);
         DeployCampaignTeams(unitLayer);
         return true;
     }
@@ -340,6 +454,8 @@ public partial class BattleSceneController
 
         if (TryApplyCampaignBattleSnapshot(_activeCampaign.BattleSnapshotJson))
         {
+            if (_activeCampaign.PalaceGuardInitial == null)
+                DeployPalaceGuard(GetNode<Node2D>("MapRoot/UnitLayer"));
             if (IsCampaignSnapshotFromPreviousMonth())
             {
                 RebaseCampaignSnapshotForNewMonth();
@@ -352,6 +468,7 @@ public partial class BattleSceneController
         else
         {
             _activeCampaign.BattleSnapshotJson = string.Empty;
+            DeployPalaceGuard(GetNode<Node2D>("MapRoot/UnitLayer"));
         }
     }
 
@@ -461,7 +578,7 @@ public partial class BattleSceneController
         {
             var alreadyDeployed = _occupantsByGrid
                 .SelectMany(entry => entry.Value)
-                .Count(occupant => occupant.CampaignTeamId > 0 &&
+                .Count(occupant => occupant.CampaignTeamId > 0 && !IsPalaceGuard(occupant) &&
                                    (side == CampaignBattleSide.Attacker
                                        ? BattleTeamIdentity.IsAttacker(occupant.TeamName)
                                        : BattleTeamIdentity.IsDefender(occupant.TeamName)));
@@ -526,6 +643,13 @@ public partial class BattleSceneController
             deploymentZone = deploymentZone == BattleDeploymentZone.Attacker
                 ? BattleDeploymentZone.Defender
                 : BattleDeploymentZone.Attacker;
+        }
+        if (ScenarioType == BattleScenarioType.PalaceDefense)
+        {
+            foreach (var grid in GetCampaignDeploymentZoneGrids(deploymentZone, occupied)
+                         .OrderBy(g => Math.Abs(g.X - BattleMapData.PalaceSteps.X)))
+                yield return grid;
+            yield break;
         }
         if (team.ReinforcementOrderId > 0)
         {
@@ -1255,6 +1379,8 @@ public partial class BattleSceneController
         var occupants = _occupantsByGrid.Values.SelectMany(items => items)
             .Where(item => item.CampaignTeamId > 0)
             .ToDictionary(item => item.CampaignTeamId);
+        if (_activeCampaign.PalaceGuardInitial != null && CampaignRuntimeContext.World is { } world)
+            CourtSecurity.RecordDefense(world, _activeCampaign, PalaceStrength());
         foreach (var team in _activeCampaign.Teams.Where(team => team.Location == CampaignTeamLocation.Field ||
                                                                   (_activeCampaign.Stage == CampaignStage.CityBattle && team.Location == CampaignTeamLocation.InnerCity)))
         {
@@ -1350,7 +1476,8 @@ public partial class BattleSceneController
         {
             _activeCampaign.AttackerWonFieldBattle = true;
             _activeCampaign.BattleSnapshotJson = string.Empty;
-            if (BattleCampaignService.HasEffectiveInnerCityDefender(_activeCampaign))
+            if (BattleCampaignService.HasEffectiveInnerCityDefender(_activeCampaign) ||
+                CourtSecurity.CanDefend(CampaignRuntimeContext.World, _activeCampaign))
             {
                 // The field encounter consumes its current battle day.  The
                 // next stage begins at the following dawn, including normal

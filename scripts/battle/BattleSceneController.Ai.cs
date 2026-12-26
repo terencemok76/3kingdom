@@ -143,6 +143,15 @@ public partial class BattleSceneController
             return;
         }
 
+        foreach (var (grid, guard) in candidates.Where(p => IsPalaceGuard(p.Occupant))
+                     .OrderByDescending(p => p.Occupant.TroopType == TroopWorker)
+                     .ThenByDescending(p => p.Occupant.TroopType == TroopSupplyCart)
+                     .ThenByDescending(p => ScenarioType == BattleScenarioType.PalaceDefense &&
+                         p.Occupant.TroopType is TroopArcher or TroopCrossbow))
+        {
+            ExecutePalaceTactics(grid, guard);
+            return;
+        }
         if (BattleAiPlanner.TryExecuteFirstAction(
             () => TryExecuteAiCooperationStage(candidates),
             () => TryExecuteAiPrioritySupplyStage(candidates),
@@ -672,7 +681,7 @@ public partial class BattleSceneController
 
     private IEnumerable<AiExtinguishPlan> GetAiExtinguishPlans(BattleGridKey sourceGrid, BattleOccupantInfo unit)
     {
-        // CanUseExtinguishStrategy requires a general/officer battle team, so siege and logistics vehicles cannot use this.
+        // Officer teams and the palace guard can fight fires.
         if (!CanUseExtinguishStrategy(unit, sourceGrid))
         {
             yield break;
@@ -1609,6 +1618,14 @@ public partial class BattleSceneController
 
     private int GetAiOffensiveActionScore(BattleGridKey targetGrid, string attackerTeamName, BattleOccupantInfo target, int damage, int supportCount)
     {
+        // Normal and joint attacks share the same cap. Raw damage cannot prove a rout.
+        if (ScenarioType == BattleScenarioType.SiegeAssault && target.Category == CategoryUnit)
+        {
+            damage = CapUnitCasualties(target, damage);
+            if (target.TroopCount < NormalAttackCapMinimumTroops)
+                damage = CalculateCasualties(targetGrid, target, damage, NormalDamageKilledRatio,
+                    out _, isGuardReducibleAttack: true).ActualDamage;
+        }
         return BattleAiScoring.GetOffensiveActionScore(
             damage,
             target.HitPoints,
@@ -1697,6 +1714,7 @@ public partial class BattleSceneController
             .SelectMany(grid => CalculateAttackableGrids(grid, unit)
                 .Where(targetGrid => TryGetAiOrdinaryAttackTarget(targetGrid, unit.TeamName, out _))
                 .Select(targetGrid => (Grid: grid, Target: targetGrid)))
+            .Where(plan => !IsPalaceGuard(unit) || CanAdvancePalaceLine(unit, plan.Grid, plan.Target))
             .OrderByDescending(plan =>
             {
                 TryGetAiOrdinaryAttackTarget(plan.Target, unit.TeamName, out var target);

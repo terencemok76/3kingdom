@@ -42,7 +42,7 @@ public class WorldRepository
         _localization = localization;
     }
 
-    public WorldState? LoadScenario(string path, CampaignMode mode = CampaignMode.NonHistorical)
+    public WorldState? LoadScenario(string path, CampaignMode mode = CampaignMode.NonHistorical, bool applyWorkshop = true)
     {
         if (!FileAccess.FileExists(path))
         {
@@ -65,6 +65,7 @@ public class WorldRepository
                 FileAccess.FileExists(MapRoadsPath) ? FileAccess.GetFileAsString(MapRoadsPath) : null,
                 message => GD.PushWarning(message), _localization);
         EnsureCityResourceDeposits(world);
+        if (applyWorkshop) ScenarioWorkshop.Apply(world);
         return world;
     }
 

@@ -11,7 +11,8 @@ internal static class RulerStanceRules
 
     internal static bool Pending(WorldState world, int viewer) =>
         world.CustomStance == null && world.Mode == CampaignMode.Historical &&
-        world.StoryId == "yellow_turban_rebellion" && world.Year == 184 && world.Month == 2 &&
+        world.StoryId == StoryContent.Current.Scenario &&
+        StoryRules.Chapters.Any(c => c.Id == StoryRules.Proclamation && c.Year == world.Year && c.Month == world.Month) &&
         StoryRules.Find(world, viewer, StoryRules.Proclamation)?.Seen == true &&
         world.GetPendingSuccession(viewer) == null && world.GetFaction(viewer) is { IsPlayer: true } player &&
         world.GetOfficer(player.RulerOfficerId) is { IsCustomRuler: true } ruler &&
@@ -21,8 +22,8 @@ internal static class RulerStanceRules
     internal static bool Available(WorldState world, RulerStance choice) => choice switch
     {
         RulerStance.Neutral or RulerStance.Independent => true,
-        RulerStance.Court or RulerStance.Yellow => world.Cities.Any(c => c.OwnerFactionId == 2) &&
-            world.Cities.Any(c => c.OwnerFactionId == 4),
+        RulerStance.Court or RulerStance.Yellow => world.Cities.Any(c => c.OwnerFactionId == StoryContent.Current.Rules.CourtFaction) &&
+            world.Cities.Any(c => c.OwnerFactionId == StoryContent.Current.Rules.RebelFaction),
         _ => false
     };
 
@@ -52,8 +53,8 @@ internal static class RulerStanceRules
 
     internal static int Enemy(string? metric) => metric switch
     {
-        "against_yellow" => 4,
-        "against_court" => 2,
+        "against_yellow" => StoryContent.Current.Rules.RebelFaction,
+        "against_court" => StoryContent.Current.Rules.CourtFaction,
         _ => 0
     };
 

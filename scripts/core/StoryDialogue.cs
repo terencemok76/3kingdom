@@ -44,19 +44,10 @@ internal static class StoryDialogue
         "res://assets/story/cg/cg10_honors.png"
     };
     internal sealed record Scene(Background Picture, int Ruler, int Adviser, Line[] Lines, int Illustration = 0);
-    internal static Background DefaultBackground(string id) => Scenes[id].Picture;
-    internal static int DefaultIllustration(string id) => id == "ye_relief" ? 2 : 0;
-    private static readonly Dictionary<string, (Background Picture, int Adviser)> Scenes = new()
-    {
-        ["ye_relief"] = (Background.Gate, 67),
-        ["ye_reserve"] = (Background.CommandTent, 68),
-        ["ye_settlement"] = (Background.Farmland, 67),
-        ["ye_shortage"] = (Background.Street, 68),
-        ["luoyang_guard"] = (Background.Council, 21),
-        ["luoyang_patrol"] = (Background.NightCamp, 63),
-        ["luoyang_watch"] = (Background.Gate, 21),
-        ["luoyang_repairs"] = (Background.Gate, 64)
-    };
+    internal static Background DefaultBackground(string id) => Scenes[id].Background;
+    internal static int DefaultIllustration(string id) => Scenes[id].Illustration;
+    private static readonly Dictionary<string, StoryContent.Event> Scenes =
+        StoryContent.Current.Events.ToDictionary(e => e.Id);
 
     internal static Scene BuildChapter(WorldState world, StoryRules.Chapter chapter, LocalizationService text)
     {
@@ -85,7 +76,7 @@ internal static class StoryDialogue
                 !BattleCampaignService.IsOfficerCommitted(world, o.Id))
             .OrderByDescending(o => o.Id == scene.Adviser).ThenByDescending(o => o.Intelligence).FirstOrDefault();
         string key = "dialogue." + id;
-        return new(edit?.Background ?? scene.Picture, ruler.Id, adviser?.Id ?? 0, new Line[]
+        return new(edit?.Background ?? scene.Background, ruler.Id, adviser?.Id ?? 0, new Line[]
         {
             new(0, text.T("dialogue.narrator"), text.T(key + ".intro")),
             new(adviser?.Id ?? 0, adviser == null ? text.T("dialogue.dispatch") : text.GetOfficerName(adviser),

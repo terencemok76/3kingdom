@@ -1139,6 +1139,7 @@ public partial class BattleSceneController
 
     private int GetTeamMoveRangeCap(BattleOccupantInfo unit)
     {
+        if (IsPalaceGuard(unit)) return unit.MoveRange;
         var moveRange = Math.Max(1, GetEffectiveMoveRange(unit) - GetSiegeEngineMovePenalty(unit));
         return IsSustainedZeroFood(unit.TeamName)
             ? Math.Min(moveRange, SustainedZeroFoodMoveRangeCap)
@@ -1585,6 +1586,8 @@ public partial class BattleSceneController
 
     private bool CanEnterCell(BattleGridKey sourceGrid, BattleGridKey destinationGrid, BattleCellData cell, bool usesLadderBridge = false)
     {
+        if (_selectedUnit is { } guard && IsPalaceGuard(guard) && !InsidePalacePatrol(destinationGrid, guard))
+            return false;
         if (_selectedUnit == null)
         {
             return false;
@@ -1727,7 +1730,8 @@ public partial class BattleSceneController
             return true;
         }
 
-        return IsGateGroundPassage(sourceGrid.Grid) || IsInsideCityGroundGrid(sourceGrid.Grid);
+        return ScenarioType == BattleScenarioType.PalaceDefense ||
+            IsGateGroundPassage(sourceGrid.Grid) || IsInsideCityGroundGrid(sourceGrid.Grid);
     }
 
     private bool IsInsideCityGroundGrid(Vector2I grid)

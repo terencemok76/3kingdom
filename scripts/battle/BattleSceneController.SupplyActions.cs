@@ -231,7 +231,7 @@ public partial class BattleSceneController
         {
             var cart = occupants.FirstOrDefault(occupant =>
                 occupant.Category == CategorySiegeEngine &&
-                occupant.TroopType == TroopSupplyCart &&
+                occupant.TroopType == TroopSupplyCart && !IsPalaceGuard(occupant) &&
                 IsAttackerPiece(occupant) != selectedIsAttacker);
             if (cart != null)
             {
@@ -292,6 +292,7 @@ public partial class BattleSceneController
             foreach (var (targetGrid, target) in GetOccupantsAtGrid(neighborGrid))
             {
                 if (targetGrid.Level != supplyGrid.Level ||
+                    IsPalaceGuard(supplyCart) != IsPalaceGuard(target) ||
                     target.Morale == null ||
                     target.Morale.Value >= 120 ||
                     target.TeamName != supplyCart.TeamName ||
@@ -346,6 +347,7 @@ public partial class BattleSceneController
             {
                 if (targetGrid.Level != supplyGrid.Level ||
                     target.TeamName != supplyCart.TeamName ||
+                    IsPalaceGuard(supplyCart) != IsPalaceGuard(target) ||
                     target.Category != CategoryUnit ||
                     supplyCart.Stock.Medicine <= 0 || RecoverableWounded(target) <= 0)
                 {
@@ -405,10 +407,22 @@ public partial class BattleSceneController
         BattleGridKey grid, BattleOccupantInfo cart, bool ai)
     {
         var stock = cart.Stock;
-        foreach (var (targetGrid, unit) in GetWeaponResupplyTargets(grid, cart).OrderBy(t => t.Occupant.WeaponAmmo))
+        var targets = GetWeaponResupplyTargets(grid, cart)
+            .Where(t => !ai || stock.NeedsAiAmmo(t.Occupant.TroopType, t.Occupant.WeaponAmmo))
+            .OrderBy(t => t.Occupant.WeaponAmmo).ToArray();
+        foreach (var (targetGrid, unit) in targets)
         {
-            if (ai && !stock.NeedsAiAmmo(unit.TroopType, unit.WeaponAmmo)) continue;
-            var amount = Math.Min(stock.Available(unit.TroopType),
+            var available = stock.Available(unit.TroopType);
+            // The guard has one bow and one crossbow company. Equalize remaining shots
+            // when both are in reach instead of giving the last bundle to the first.
+            if (ai && IsPalaceGuard(cart) && targets.Length == 2 && unit == targets[0].Occupant)
+            {
+                var other = targets[1].Occupant;
+                int difference = other.WeaponAmmo.GetValueOrDefault() - unit.WeaponAmmo.GetValueOrDefault();
+                int otherNeed = other.MaxWeaponAmmo.GetValueOrDefault() - other.WeaponAmmo.GetValueOrDefault();
+                available = Math.Min(available, Math.Max(available - otherNeed, (available + difference + 1) / 2));
+            }
+            var amount = Math.Min(available,
                 unit.MaxWeaponAmmo.GetValueOrDefault() - unit.WeaponAmmo.GetValueOrDefault());
             if (amount <= 0) continue;
             stock = stock.SpendAmmo(unit.TroopType, amount);
@@ -426,6 +440,7 @@ public partial class BattleSceneController
         var isSelf = target.Marker != null && target.Marker == supplyCart.Marker;
         return targetGrid.Level == supplyGrid.Level &&
                target.TeamName == supplyCart.TeamName &&
+               !IsPalaceGuard(supplyCart) && !IsPalaceGuard(target) &&
                target.Category == CategorySiegeEngine &&
                target.HitPoints < target.MaxHitPoints &&
                (allowSelf || !isSelf);
@@ -439,6 +454,7 @@ public partial class BattleSceneController
     {
         return targetGrid.Level == supplyGrid.Level &&
                target.TeamName == supplyCart.TeamName &&
+               IsPalaceGuard(supplyCart) == IsPalaceGuard(target) &&
                supplyCart.Stock.Available(target.TroopType) > 0 &&
                target.WeaponAmmo.HasValue &&
                target.MaxWeaponAmmo.HasValue &&
@@ -497,6 +513,8 @@ public partial class BattleSceneController
         UpdateMarkerStrengthBar(updatedTarget);
         ReplaceOccupantAtGrid(targetGrid, target, updatedTarget);
         ApplyTeamTroopDelta(target.Category, target.TeamName, actualRecovery);
+        if (IsPalaceGuard(target) && _activeCampaign != null && CampaignRuntimeContext.World is { } world)
+            CourtSecurity.RecordDefense(world, _activeCampaign, PalaceStrength());
         if (_selectedUnit == target)
         {
             _selectedUnit = updatedTarget;

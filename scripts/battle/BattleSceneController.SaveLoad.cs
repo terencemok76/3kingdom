@@ -493,6 +493,7 @@ public partial class BattleSceneController
 
                 var occupantSave = BattleOccupantSaveData.FromOccupant(grid, occupant);
                 saveData.Occupants.Add(occupantSave);
+                if (HasUnitActed(occupant)) saveData.ActedUnitIds.Add(occupantSave.UnitId);
                 if (occupant.Marker == null)
                 {
                     continue;
@@ -900,6 +901,8 @@ public partial class BattleSceneController
 
     private void RestoreBattleTurnUsage(BattleSaveData saveData, Dictionary<string, BattlePieceMarker> markersByUnitId)
     {
+        foreach (var id in saveData.ActedUnitIds)
+            if (markersByUnitId.TryGetValue(id, out var acted)) _actedByMarkerThisRound.Add(acted);
         foreach (var id in saveData.OrderedUnitIds ?? new List<string>())
             if (markersByUnitId.TryGetValue(id, out var ordered)) _orderedThisTurn.Add(ordered);
 
@@ -1010,6 +1013,7 @@ public partial class BattleSceneController
         public List<BattleOccupantSaveData> Occupants { get; set; } = new();
         public List<string> StrategyUsedUnitIds { get; set; } = new();
         public List<string> OrderedUnitIds { get; set; } = new();
+        public List<string> ActedUnitIds { get; set; } = new();
         public List<string> SupplyUsedUnitIds { get; set; } = new();
         public List<string> ChargeUsedUnitIds { get; set; } = new();
         public List<BattleWallTopAmmoSaveData> WallTopAmmo { get; set; } = new();
@@ -1270,6 +1274,14 @@ public partial class BattleSceneController
         public BattleOccupantInfo ToOccupant(BattlePieceMarker marker)
         {
             UnitId = string.IsNullOrWhiteSpace(UnitId) ? BuildUnitId(this) : UnitId;
+            // Older palace snapshots have no ammunition fields. Never refill a spent quiver on load.
+            if (CampaignTeamId == PalaceGuardId && TroopType == TroopInfantry)
+            {
+                TroopType = TroopArcher;
+                AttackRange = 3;
+                MaxWeaponAmmo ??= ArcherMaxWeaponAmmo;
+                WeaponAmmo ??= MaxWeaponAmmo;
+            }
             return new BattleOccupantInfo(
                 DisplayName,
                 Category,

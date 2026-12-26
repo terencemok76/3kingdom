@@ -106,7 +106,7 @@ public partial class HudController
             if (!decision.HasValue) { _deferredStory = entry; return; }
             _deferredStory = null;
             if (!StoryEventRules.Resolve(world, entry, decision.Value)) return;
-            if (entry.EventId == "luoyang_guard" && world.ImperialCourt?.Edicts.FirstOrDefault(e =>
+            if (entry.EventId == StoryContent.Current.Rules.ExpeditionDecision && world.ImperialCourt?.Edicts.FirstOrDefault(e =>
                 e.FactionId == entry.FactionId && ExpeditionOrders.For(e.Id)?.Guard == entry.Status) is { } order)
                 AddLog(text.T("quest." + order.Id) + "  ·  " + EdictRules.Message(text, order), isPlayerRelated: true);
             AddLog(title + "  " + (decision.Value ? effect : decline.Text), isPlayerRelated: true);

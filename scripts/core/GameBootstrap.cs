@@ -31,6 +31,7 @@ public partial class GameBootstrap : Node
 
     public GameBootstrap()
     {
+        StoryContent.Initialize();
         _worldRepository = new WorldRepository(localization: _localization);
     }
 

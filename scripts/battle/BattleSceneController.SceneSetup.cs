@@ -426,6 +426,7 @@ public partial class BattleSceneController
         ConfigureTileMapLayer("MapRoot/ObjectLayer", BattleTileLayerKind.Object);
         ConfigureTileMapLayer("MapRoot/CastleLayer", BattleTileLayerKind.Castle);
         ConfigureTileMapLayer("MapRoot/OverlayLayer", BattleTileLayerKind.DeploymentOverlay);
+        if (ScenarioType == BattleScenarioType.PalaceDefense) _overlayLayer.Hide();
     }
 
     private bool HasEditorAuthoredLayout()
@@ -439,7 +440,7 @@ public partial class BattleSceneController
 
     private bool ShouldUseEditorAuthoredLayout()
     {
-        return UseEditorAuthoredLayout || IsNorthWestSceneVariant();
+        return ScenarioType != BattleScenarioType.PalaceDefense && (UseEditorAuthoredLayout || IsNorthWestSceneVariant());
     }
 
     private void BakeBattleLayoutInEditor()
@@ -463,6 +464,8 @@ public partial class BattleSceneController
 
     private BattleScenarioDefinition ResolveScenarioDefinition()
     {
+        if (ScenarioType == BattleScenarioType.PalaceDefense)
+            return GD.Load<BattleScenarioDefinition>("res://data/scenarios/battle/palace_defense.tres");
         if (TryResolveSceneScenarioDefinition(out var sceneScenarioDefinition))
         {
             return sceneScenarioDefinition;

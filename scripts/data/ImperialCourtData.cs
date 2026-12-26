@@ -16,9 +16,12 @@ public enum CourtPolicy { Suspended, Frugal, Normal, Generous }
 public sealed record CourtSubsidy(int FactionId, int CityId, CourtPolicy Requested, CourtPolicy Paid,
     int Gold, int Food, int Favor);
 
+public sealed record PalaceReport(int Guards, int Defense, int Security, int GuardChange, int DefenseChange,
+    int AuthorityLost);
+
 public sealed record CourtStatement(int Year, int Month, int GoldIncome, int FoodIncome,
     int GoldPaid, int FoodPaid, int GoldShort, int FoodShort, int Awards, int AuthorityLost,
-    int Treasury, int Granary, CourtSubsidy? Subsidy = null);
+    int Treasury, int Granary, CourtSubsidy? Subsidy = null, PalaceReport? Palace = null);
 
 public enum EdictStatus { Pending, Accepted, Declined, Expired, Completed, Failed }
 public sealed record ImperialEdict(string Id, int FactionId, int RulerId, int Issued, int ReplyBy)
@@ -49,6 +52,8 @@ public sealed class ImperialCourtData
     public EmperorData? Emperor { get; set; }
     public int SeatCityId { get; set; }
     public int Authority { get; set; }
+    public int ImperialGuards { get; set; } = 3000;
+    public int PalaceDefense { get; set; } = 100;
     public int Treasury { get; set; } = 1200;
     public int Granary { get; set; } = 800;
     public int MonthlyGoldCost { get; set; } = 60;

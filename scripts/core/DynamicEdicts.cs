@@ -8,14 +8,8 @@ internal static class DynamicEdicts
 {
     internal const string Defend = "court_defend", Secure = "court_secure",
         Stock = "court_stock", Aid = "court_aid";
-    private const int Cooldown = 6;
-    private static readonly QuestRules.Task[] Templates =
-    {
-        new(Defend, "court", 3, 0, Target: 1, Metric: Defend, Difficulty: 4),
-        new(Secure, "court", 6, 0, Target: 1, Metric: Secure, Difficulty: 4),
-        new(Stock, "court", 3, 0, Target: 400, Metric: Stock, Difficulty: 4),
-        new(Aid, "court", 3, 0, Target: 400, Metric: Aid, Difficulty: 4)
-    };
+    private static int Cooldown => StoryContent.Current.Edicts.Cooldown;
+    private static readonly QuestRules.Task[] Templates = StoryContent.Current.Edicts.Emergencies;
 
     // Keep each occurrence in the quest ledger so later emergencies cannot erase earlier rewards.
     internal static string Key(string id)
@@ -42,14 +36,19 @@ internal static class DynamicEdicts
     private static bool Connected(WorldState world, int id, CityData seat) =>
         world.Cities.Any(c => c.OwnerFactionId == id && c.ConnectedCityIds.Contains(seat.Id));
 
-    private static bool Crisis(WorldState world, CityData seat, string kind) => kind switch
+    private static bool Crisis(WorldState world, CityData seat, string kind)
     {
-        Secure => seat.OwnerFactionId <= 0,
-        Defend => CityDisruption.Get(world, seat).Besieged,
-        Stock => Low(world) && world.ImperialCourt!.Granary < 400,
-        Aid => Low(world) || CityDisruption.Get(world, seat).Besieged,
-        _ => false
-    };
+        var rule = StoryContent.Current.Edicts.Triggers.Single(t => t.Id == kind);
+        bool Match(StoryContent.Condition condition) => condition switch
+        {
+            StoryContent.Condition.Unclaimed => seat.OwnerFactionId <= 0,
+            StoryContent.Condition.Besieged => CityDisruption.Get(world, seat).Besieged,
+            StoryContent.Condition.LowGrain => Low(world),
+            StoryContent.Condition.BelowTarget => world.ImperialCourt!.Granary < Templates.Single(t => t.Id == kind).Target,
+            _ => false
+        };
+        return (rule.All == null || rule.All.All(Match)) && (rule.Any == null || rule.Any.Any(Match));
+    }
 
     internal static bool StillNeeded(WorldState world, ImperialEdict e) =>
         world.ImperialCourt?.SeatCityId == e.CityId && world.GetCity(e.CityId) is { } seat &&
@@ -69,23 +68,16 @@ internal static class DynamicEdicts
         }
         if (!EdictRules.Eligible(world, id) || Attacking(world, id, seat) ||
             history.Any(e => e.Status is EdictStatus.Pending or EdictStatus.Accepted)) return;
-        string kind;
-        if (seat.OwnerFactionId <= 0)
-        {
-            if (!Connected(world, id, seat)) return;
-            kind = Secure;
-        }
-        else if (seat.OwnerFactionId == id)
-            kind = CityDisruption.Get(world, seat).Besieged ? Defend : Stock;
-        else
-        {
-            // Don't compete for the same monthly grain delivery.
-            if (EdictRules.Find(world, id)?.Status is EdictStatus.Pending or EdictStatus.Accepted ||
-                world.GetFaction(seat.OwnerFactionId) == null) return;
-            kind = Aid;
-        }
+        var role = seat.OwnerFactionId <= 0 ? StoryContent.Recipient.Neighbor :
+            seat.OwnerFactionId == id ? StoryContent.Recipient.Protector : StoryContent.Recipient.Other;
+        if (role == StoryContent.Recipient.Neighbor && !Connected(world, id, seat) ||
+            role == StoryContent.Recipient.Other && world.GetFaction(seat.OwnerFactionId) == null) return;
+        var kind = StoryContent.Current.Edicts.Triggers.FirstOrDefault(t =>
+            t.Recipient == role && Crisis(world, seat, t.Id))?.Id;
+        if (kind == null || kind == Aid && EdictRules.Find(world, id)?.Status is EdictStatus.Pending or EdictStatus.Accepted)
+            return;
         int now = QuestRules.Date(world);
-        if (!Crisis(world, seat, kind) || history.Any(e => e.Issued == now ||
+        if (history.Any(e => e.Issued == now ||
             (Key(e.Id) == kind && (!e.CrisisEnded || now - e.Issued < Cooldown)))) return;
         EdictRules.IssueOrder(world, id, kind + "__" + now, seat.Id, seat.OwnerFactionId);
     }

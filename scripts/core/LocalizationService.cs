@@ -179,6 +179,8 @@ public class LocalizationService
 
     internal string Original(GameLanguage language, string key)
     {
+        if (StoryContent.Current.Translations.TryGetValue(key, out var entry))
+            return language == GameLanguage.TraditionalChinese ? entry.ZhHant : entry.En;
         if (!_textTable.TryGetValue(key, out var textPair))
         {
             return key;

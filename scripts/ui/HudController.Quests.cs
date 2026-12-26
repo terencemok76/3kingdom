@@ -213,7 +213,7 @@ public partial class HudController
         var route = ExpeditionOrders.For(current.Id);
         QuestLabel(detail, t.T("quest." + current.Status) + "   ·   " + t.T("quest." + current.Category) +
             (route == null ? "" : "   ·   " + t.T("chapter." + StoryRules.Expedition)) +
-            (route?.Guard == null ? "" : "   ·   " + t.T("story.luoyang_guard")) +
+            (route?.Guard == null ? "" : "   ·   " + t.T("story." + StoryContent.Current.Rules.ExpeditionDecision)) +
             (city == null ? "" : "   ·   " + t.GetCityName(city)), 18,
             current.Status is QuestStatus.Urgent or QuestStatus.Failed ? "ff967b" : "a8d8bd");
         var actions = new HBoxContainer();
@@ -302,7 +302,7 @@ public partial class HudController
             bar.AddThemeStyleboxOverride("fill", new StyleBoxFlat { BgColor = new Color("cfaf6b") });
             bar.AddThemeStyleboxOverride("background", new StyleBoxFlat { BgColor = new Color("403e43") });
             detail.AddChild(bar);
-            QuestLabel(detail, q.Deadline == 0 ? t.Format("quest.duration", spec.Months) :
+            QuestLabel(detail, q.Deadline == 0 ? t.Format("quest.duration", QuestRules.Duration(world, spec)) :
                 t.Format("quest.due", q.Deadline / 12, q.Deadline % 12 + 1) +
                 (q.Status == QuestStatus.Active ? "    " + t.Format("quest.left", q.Deadline - QuestRules.Date(world)) : ""));
             var bonus = QuestAchievements.Bonus(q);

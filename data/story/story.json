@@ -1,0 +1,801 @@
+{
+  "version": 1,
+  "scenario": "yellow_turban_rebellion",
+  "rules": {
+    "openingChapter": "yellow_sky",
+    "expeditionChapter": "three_armies",
+    "expeditionDecision": "luoyang_guard",
+    "courtFaction": 2,
+    "rebelFaction": 4,
+    "firstCopyYear": 184,
+    "firstCopyMonth": 2,
+    "aiLoyaltyBelow": 85,
+    "aiDefenseBelow": 80,
+    "aiFoodReserve": 500,
+    "aiGoldReserve": 300
+  },
+  "rewards": [
+    { "score": 10, "prestige": 1 },
+    { "score": 25, "prestige": 2 },
+    { "score": 50, "prestige": 5 },
+    { "score": 100, "prestige": 10 },
+    { "score": 200, "prestige": 20 }
+  ],
+  "ranks": [
+    { "minimum": 0, "grade": "E" },
+    { "minimum": 100, "grade": "D" },
+    { "minimum": 300, "grade": "C" },
+    { "minimum": 600, "grade": "B" },
+    { "minimum": 1000, "grade": "A" },
+    { "minimum": 1500, "grade": "S" },
+    { "minimum": 2500, "grade": "SS" }
+  ],
+  "openings": [
+    { "id": "yellow_turban", "version": 1, "year": 184, "month": 1, "faction": 4, "ruler": 66,
+      "seat": 5, "first": 15, "second": 16, "infantry": 300, "foodCost": 150 },
+    { "id": "imperial", "version": 1, "year": 184, "month": 1, "faction": 2, "ruler": 127,
+      "seat": 10, "first": 9, "second": 10, "infantry": 400, "foodCost": 200 }
+  ],
+  "chapters": [
+    {
+      "id": "yellow_sky",
+      "year": 184,
+      "month": 2,
+      "faction": 4,
+      "speaker": 66,
+      "background": "Altar",
+      "illustration": 1
+    },
+    {
+      "id": "three_armies",
+      "year": 184,
+      "month": 3,
+      "faction": 2,
+      "speaker": 127,
+      "background": "Palace",
+      "illustration": 3,
+      "requireLandOf": 4
+    }
+  ],
+  "events": [
+    {
+      "id": "ye_relief",
+      "version": 1,
+      "year": 184,
+      "month": 2,
+      "faction": 4,
+      "ruler": 66,
+      "city": 5,
+      "chapter": "yellow_sky",
+      "quest": "ye_fields",
+      "effect": {
+        "food": 200,
+        "gold": 0,
+        "loyalty": 8,
+        "defense": 0
+      },
+      "background": "Gate",
+      "adviser": 67,
+      "illustration": 2
+    },
+    {
+      "id": "luoyang_guard",
+      "version": 1,
+      "year": 184,
+      "month": 3,
+      "faction": 2,
+      "ruler": 127,
+      "city": 9,
+      "chapter": "three_armies",
+      "quest": "luoyang_walls",
+      "effect": {
+        "food": 0,
+        "gold": 150,
+        "loyalty": 0,
+        "defense": 6
+      },
+      "background": "Council",
+      "adviser": 21,
+      "illustration": 0
+    },
+    {
+      "id": "ye_reserve",
+      "version": 1,
+      "year": 184,
+      "month": 3,
+      "faction": 4,
+      "ruler": 66,
+      "city": 5,
+      "chapter": "yellow_sky",
+      "parent": "ye_relief",
+      "path": "Declined",
+      "effect": {
+        "food": 0,
+        "gold": 90,
+        "loyalty": 0,
+        "defense": 3
+      },
+      "background": "CommandTent",
+      "adviser": 68,
+      "illustration": 0
+    },
+    {
+      "id": "ye_settlement",
+      "version": 1,
+      "year": 184,
+      "month": 5,
+      "faction": 4,
+      "ruler": 66,
+      "city": 5,
+      "chapter": "yellow_sky",
+      "parent": "ye_relief",
+      "path": "Success",
+      "requiredQuest": "ye_fields",
+      "effect": {
+        "food": 100,
+        "gold": 0,
+        "loyalty": 6,
+        "defense": 0
+      },
+      "background": "Farmland",
+      "adviser": 67,
+      "illustration": 0
+    },
+    {
+      "id": "ye_shortage",
+      "version": 1,
+      "year": 184,
+      "month": 5,
+      "faction": 4,
+      "ruler": 66,
+      "city": 5,
+      "chapter": "yellow_sky",
+      "parent": "ye_relief",
+      "path": "Setback",
+      "requiredQuest": "ye_fields",
+      "effect": {
+        "food": 160,
+        "gold": 0,
+        "loyalty": 3,
+        "defense": 0
+      },
+      "background": "Street",
+      "adviser": 68,
+      "illustration": 0
+    },
+    {
+      "id": "luoyang_patrol",
+      "version": 1,
+      "year": 184,
+      "month": 4,
+      "faction": 2,
+      "ruler": 127,
+      "city": 9,
+      "chapter": "three_armies",
+      "parent": "luoyang_guard",
+      "path": "Declined",
+      "effect": {
+        "food": 100,
+        "gold": 0,
+        "loyalty": 3,
+        "defense": 0
+      },
+      "background": "NightCamp",
+      "adviser": 63,
+      "illustration": 0
+    },
+    {
+      "id": "luoyang_watch",
+      "version": 1,
+      "year": 184,
+      "month": 6,
+      "faction": 2,
+      "ruler": 127,
+      "city": 9,
+      "chapter": "three_armies",
+      "parent": "luoyang_guard",
+      "path": "Success",
+      "requiredQuest": "luoyang_walls",
+      "effect": {
+        "food": 0,
+        "gold": 80,
+        "loyalty": 0,
+        "defense": 5
+      },
+      "background": "Gate",
+      "adviser": 21,
+      "illustration": 0
+    },
+    {
+      "id": "luoyang_repairs",
+      "version": 1,
+      "year": 184,
+      "month": 6,
+      "faction": 2,
+      "ruler": 127,
+      "city": 9,
+      "chapter": "three_armies",
+      "parent": "luoyang_guard",
+      "path": "Setback",
+      "requiredQuest": "luoyang_walls",
+      "effect": {
+        "food": 0,
+        "gold": 120,
+        "loyalty": 0,
+        "defense": 2
+      },
+      "background": "Gate",
+      "adviser": 64,
+      "illustration": 0
+    }
+  ],
+  "quests": [
+    {
+      "id": "farm",
+      "category": "realm",
+      "months": 6,
+      "reward": 120,
+      "target": 5,
+      "difficulty": 1
+    },
+    {
+      "id": "defense",
+      "category": "realm",
+      "months": 6,
+      "reward": 120,
+      "requires": "farm",
+      "target": 5,
+      "difficulty": 2
+    },
+    {
+      "id": "officers",
+      "category": "officer",
+      "months": 8,
+      "reward": 150,
+      "target": 1,
+      "difficulty": 2
+    },
+    {
+      "id": "expand",
+      "category": "realm",
+      "months": 12,
+      "reward": 200,
+      "target": 1,
+      "difficulty": 3
+    },
+    {
+      "id": "victory",
+      "category": "battle",
+      "months": 12,
+      "reward": 180,
+      "target": 1,
+      "difficulty": 3
+    },
+    {
+      "id": "imperial_grain",
+      "category": "court",
+      "months": 3,
+      "reward": 0,
+      "target": 600,
+      "difficulty": 4
+    },
+    {
+      "id": "ye_fields",
+      "category": "history",
+      "months": 3,
+      "reward": 80,
+      "target": 3,
+      "metric": "farm",
+      "difficulty": 1
+    },
+    {
+      "id": "luoyang_walls",
+      "category": "history",
+      "months": 3,
+      "reward": 80,
+      "target": 3,
+      "metric": "defense",
+      "difficulty": 1
+    }
+  ],
+  "missions": [
+    {
+      "chapter": "yellow_sky",
+      "faction": 1,
+      "ruler": 142,
+      "task": {
+        "id": "levies",
+        "category": "history",
+        "months": 8,
+        "reward": 140,
+        "target": 600,
+        "metric": "troops",
+        "difficulty": 2
+      }
+    },
+    {
+      "chapter": "yellow_sky",
+      "faction": 2,
+      "ruler": 127,
+      "task": {
+        "id": "suppress",
+        "category": "history",
+        "months": 12,
+        "reward": 220,
+        "target": 1,
+        "metric": "against_yellow",
+        "difficulty": 3
+      }
+    },
+    {
+      "chapter": "yellow_sky",
+      "faction": 3,
+      "ruler": 43,
+      "task": {
+        "id": "vanguard",
+        "category": "history",
+        "months": 10,
+        "reward": 180,
+        "target": 1,
+        "metric": "victory",
+        "difficulty": 3
+      }
+    },
+    {
+      "chapter": "yellow_sky",
+      "faction": 4,
+      "ruler": 66,
+      "task": {
+        "id": "yellow_realm",
+        "category": "history",
+        "months": 12,
+        "reward": 200,
+        "target": 1,
+        "metric": "expand",
+        "difficulty": 3
+      }
+    },
+    {
+      "chapter": "yellow_sky",
+      "faction": 5,
+      "ruler": 202,
+      "task": {
+        "id": "frontier",
+        "category": "history",
+        "months": 6,
+        "reward": 120,
+        "target": 6,
+        "metric": "defense",
+        "difficulty": 2
+      }
+    },
+    {
+      "chapter": "yellow_sky",
+      "faction": 6,
+      "ruler": 62,
+      "task": {
+        "id": "muster",
+        "category": "history",
+        "months": 9,
+        "reward": 160,
+        "target": 800,
+        "metric": "troops",
+        "difficulty": 2
+      }
+    },
+    {
+      "chapter": "yellow_sky",
+      "faction": 7,
+      "ruler": 65,
+      "task": {
+        "id": "remounts",
+        "category": "history",
+        "months": 8,
+        "reward": 130,
+        "target": 50,
+        "metric": "horses",
+        "difficulty": 2
+      }
+    },
+    {
+      "chapter": "yellow_sky",
+      "faction": 8,
+      "ruler": 75,
+      "task": {
+        "id": "caravan",
+        "category": "history",
+        "months": 6,
+        "reward": 120,
+        "target": 5,
+        "metric": "commerce",
+        "difficulty": 2
+      }
+    },
+    {
+      "chapter": "yellow_sky",
+      "faction": 9,
+      "ruler": 193,
+      "task": {
+        "id": "harvest",
+        "category": "history",
+        "months": 6,
+        "reward": 120,
+        "target": 6,
+        "metric": "farm",
+        "difficulty": 2
+      }
+    },
+    {
+      "chapter": "yellow_sky",
+      "faction": 10,
+      "ruler": 195,
+      "task": {
+        "id": "recruit_talent",
+        "category": "history",
+        "months": 9,
+        "reward": 150,
+        "target": 1,
+        "metric": "officers",
+        "difficulty": 2
+      }
+    },
+    {
+      "chapter": "yellow_sky",
+      "faction": 0,
+      "ruler": 0,
+      "task": {
+        "id": "foothold",
+        "category": "history",
+        "months": 9,
+        "reward": 150,
+        "target": 1,
+        "metric": "officers",
+        "difficulty": 2
+      }
+    },
+    {
+      "chapter": "yellow_sky",
+      "faction": 0,
+      "ruler": 0,
+      "stance": "Court",
+      "stage": 1,
+      "task": {
+        "id": "han_muster",
+        "category": "history",
+        "months": 8,
+        "reward": 120,
+        "target": 500,
+        "metric": "troops",
+        "difficulty": 2
+      }
+    },
+    {
+      "chapter": "yellow_sky",
+      "faction": 0,
+      "ruler": 0,
+      "stance": "Court",
+      "stage": 2,
+      "task": {
+        "id": "han_victory",
+        "category": "history",
+        "months": 15,
+        "reward": 250,
+        "target": 1,
+        "metric": "against_yellow",
+        "difficulty": 3
+      }
+    },
+    {
+      "chapter": "yellow_sky",
+      "faction": 0,
+      "ruler": 0,
+      "stance": "Yellow",
+      "stage": 1,
+      "task": {
+        "id": "yellow_grain",
+        "category": "history",
+        "months": 6,
+        "reward": 120,
+        "target": 5,
+        "metric": "farm",
+        "difficulty": 2
+      }
+    },
+    {
+      "chapter": "yellow_sky",
+      "faction": 0,
+      "ruler": 0,
+      "stance": "Yellow",
+      "stage": 2,
+      "task": {
+        "id": "yellow_victory",
+        "category": "history",
+        "months": 15,
+        "reward": 250,
+        "target": 1,
+        "metric": "against_court",
+        "difficulty": 3
+      }
+    },
+    {
+      "chapter": "yellow_sky",
+      "faction": 0,
+      "ruler": 0,
+      "stance": "Neutral",
+      "stage": 1,
+      "task": {
+        "id": "neutral_walls",
+        "category": "history",
+        "months": 6,
+        "reward": 100,
+        "target": 5,
+        "metric": "defense",
+        "difficulty": 2
+      }
+    },
+    {
+      "chapter": "yellow_sky",
+      "faction": 0,
+      "ruler": 0,
+      "stance": "Neutral",
+      "stage": 2,
+      "task": {
+        "id": "neutral_fields",
+        "category": "history",
+        "months": 8,
+        "reward": 150,
+        "target": 6,
+        "metric": "farm",
+        "difficulty": 2
+      }
+    },
+    {
+      "chapter": "yellow_sky",
+      "faction": 0,
+      "ruler": 0,
+      "stance": "Independent",
+      "stage": 1,
+      "task": {
+        "id": "independent_market",
+        "category": "history",
+        "months": 6,
+        "reward": 120,
+        "target": 5,
+        "metric": "commerce",
+        "difficulty": 2
+      }
+    },
+    {
+      "chapter": "yellow_sky",
+      "faction": 0,
+      "ruler": 0,
+      "stance": "Independent",
+      "stage": 2,
+      "task": {
+        "id": "independent_expand",
+        "category": "history",
+        "months": 12,
+        "reward": 210,
+        "target": 1,
+        "metric": "expand",
+        "difficulty": 3
+      }
+    }
+  ],
+  "edicts": {
+    "grainYear": 184,
+    "grainMonth": 3,
+    "replyMonths": 1,
+    "cooldown": 6,
+    "acceptFavor": 2,
+    "completedFavor": 10,
+    "completedMerit": 20,
+    "failedFavor": -5,
+    "failedPrestige": -3,
+    "declinedFavor": -10,
+    "declinedPrestige": -5,
+    "orders": [
+      {
+        "faction": 1,
+        "id": "order_youzhou",
+        "metric": "horses",
+        "target": 40,
+        "months": 8,
+        "resistance": false,
+        "reward": 0,
+        "difficulty": 4
+      },
+      {
+        "faction": 2,
+        "id": "order_garrison",
+        "metric": "troops",
+        "target": 800,
+        "months": 8,
+        "guard": "Accepted",
+        "resistance": false,
+        "reward": 0,
+        "difficulty": 4
+      },
+      {
+        "faction": 2,
+        "id": "order_relief",
+        "metric": "officers",
+        "target": 1,
+        "months": 8,
+        "guard": "Declined",
+        "resistance": false,
+        "reward": 0,
+        "difficulty": 4
+      },
+      {
+        "faction": 3,
+        "id": "order_changsha",
+        "metric": "troops",
+        "target": 600,
+        "months": 8,
+        "resistance": false,
+        "reward": 0,
+        "difficulty": 4
+      },
+      {
+        "faction": 4,
+        "id": "resist_han",
+        "metric": "against_court",
+        "target": 1,
+        "months": 12,
+        "resistance": true,
+        "reward": 180,
+        "difficulty": 3
+      },
+      {
+        "faction": 5,
+        "id": "order_bingzhou",
+        "metric": "horses",
+        "target": 60,
+        "months": 9,
+        "resistance": false,
+        "reward": 0,
+        "difficulty": 4
+      },
+      {
+        "faction": 6,
+        "id": "order_west",
+        "metric": "against_yellow",
+        "target": 1,
+        "months": 12,
+        "resistance": false,
+        "reward": 0,
+        "difficulty": 4
+      },
+      {
+        "faction": 7,
+        "id": "order_patrol",
+        "metric": "victory",
+        "target": 1,
+        "months": 10,
+        "resistance": false,
+        "reward": 0,
+        "difficulty": 4
+      },
+      {
+        "faction": 8,
+        "id": "order_liang",
+        "metric": "troops",
+        "target": 500,
+        "months": 8,
+        "resistance": false,
+        "reward": 0,
+        "difficulty": 4
+      },
+      {
+        "faction": 9,
+        "id": "order_xuzhou",
+        "metric": "officers",
+        "target": 1,
+        "months": 8,
+        "resistance": false,
+        "reward": 0,
+        "difficulty": 4
+      },
+      {
+        "faction": 10,
+        "id": "order_east",
+        "metric": "horses",
+        "target": 30,
+        "months": 7,
+        "resistance": false,
+        "reward": 0,
+        "difficulty": 4
+      },
+      {
+        "faction": 0,
+        "id": "order_loyal",
+        "metric": "horses",
+        "target": 30,
+        "months": 8,
+        "stance": "Court",
+        "resistance": false,
+        "reward": 0,
+        "difficulty": 4
+      },
+      {
+        "faction": 0,
+        "id": "resist_supply",
+        "metric": "troops",
+        "target": 400,
+        "months": 8,
+        "stance": "Yellow",
+        "resistance": true,
+        "reward": 180,
+        "difficulty": 3
+      },
+      {
+        "faction": 0,
+        "id": "order_neutral",
+        "metric": "troops",
+        "target": 300,
+        "months": 6,
+        "stance": "Neutral",
+        "resistance": false,
+        "reward": 0,
+        "difficulty": 4
+      },
+      {
+        "faction": 0,
+        "id": "order_independent",
+        "metric": "victory",
+        "target": 1,
+        "months": 10,
+        "stance": "Independent",
+        "resistance": false,
+        "reward": 0,
+        "difficulty": 4
+      }
+    ],
+    "triggers": [
+      { "id": "court_secure", "recipient": "Neighbor", "any": ["Unclaimed"] },
+      { "id": "court_defend", "recipient": "Protector", "any": ["Besieged"] },
+      { "id": "court_stock", "recipient": "Protector", "all": ["LowGrain", "BelowTarget"] },
+      { "id": "court_aid", "recipient": "Other", "any": ["LowGrain", "Besieged"] }
+    ],
+    "emergencies": [
+      {
+        "id": "court_defend",
+        "category": "court",
+        "months": 3,
+        "reward": 0,
+        "target": 1,
+        "metric": "court_defend",
+        "difficulty": 4
+      },
+      {
+        "id": "court_secure",
+        "category": "court",
+        "months": 6,
+        "reward": 0,
+        "target": 1,
+        "metric": "court_secure",
+        "difficulty": 4
+      },
+      {
+        "id": "court_stock",
+        "category": "court",
+        "months": 3,
+        "reward": 0,
+        "target": 400,
+        "metric": "court_stock",
+        "difficulty": 4
+      },
+      {
+        "id": "court_aid",
+        "category": "court",
+        "months": 3,
+        "reward": 0,
+        "target": 400,
+        "metric": "court_aid",
+        "difficulty": 4
+      }
+    ]
+  },
+  "translations": {}
+}

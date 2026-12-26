@@ -1547,6 +1547,7 @@ public partial class BattleSceneController : Node2D
             BattleStructureType.Gate => BattleText("ui.battle.structure_gate", "Gate"),
             BattleStructureType.Tower => BattleText("ui.battle.structure_tower", "Tower"),
             BattleStructureType.Building => BattleText("ui.battle.structure_building", "Building"),
+            BattleStructureType.ImperialHall => BattleText("palace.hall", "Imperial Hall"),
             BattleStructureType.WoodenFence => BattleText("ui.battle.structure_wooden_fence", "Wooden Fence"),
             BattleStructureType.Trap => BattleText("ui.battle.structure_trap", "Trap"),
             BattleStructureType.Tree => BattleText("ui.battle.structure_tree", "Tree"),

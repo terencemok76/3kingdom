@@ -387,6 +387,97 @@ internal static partial class Program
         Assert(court.Standings[2].Favor == 2 && seat.Gold == balance, "Protector voluntary suspension", mode);
     }
 
+    private static void TestCourtDefense(WorldState world)
+    {
+        Assert(Enumerable.Range(0, CourtSecurity.Capacity + 1).All(n =>
+        {
+            var units = CourtSecurity.Muster(n);
+            return units.Sum(c => c.Count) == n && units.All(c => c.Count >= 0);
+        }), "Guard allocation conserves every strength", world.Mode.ToString());
+        Assert(CourtSecurity.Muster(3000).Select(c => c.Count).SequenceEqual(new[] {500, 800, 600, 500, 400, 200}),
+            "Full guard roster", world.Mode.ToString());
+        var court = world.ImperialCourt!;
+        var seat = world.GetCity(court.SeatCityId)!;
+        string mode = world.Mode.ToString();
+        var battle = new ActiveBattleCampaignData { TargetCityId = seat.Id, DefenderFactionId = seat.OwnerFactionId,
+            Stage = CampaignStage.FieldBattle };
+        world.ActiveBattleCampaigns.Add(battle);
+        Assert(CourtSecurity.CanDefend(world, battle) && !CourtSecurity.Deploy(world, battle),
+            "Guards stay inside during interception", mode);
+        battle.Stage = CampaignStage.CityBattle;
+        battle.IsCaravanEscortBattle = true;
+        Assert(!CourtSecurity.Deploy(world, battle), "Guards never escort", mode);
+        battle.IsCaravanEscortBattle = false;
+        battle.TargetCityId = world.Cities.First(c => c.Id != seat.Id).Id;
+        Assert(!CourtSecurity.Deploy(world, battle), "Guards never reinforce other cities", mode);
+        battle.TargetCityId = seat.Id;
+        int cityTroops = seat.Troops;
+        Assert(CourtSecurity.Deploy(world, battle) && !CourtSecurity.Deploy(world, battle) &&
+            battle.Teams.Count == 0 && cityTroops == seat.Troops, "Guard deployment independent of city roster", mode);
+        CourtSecurity.RecordDefense(world, battle, 1700);
+        CourtSecurity.RecordDefense(world, battle, 1700);
+        CourtFinance.Settle(world);
+        Assert(court is { ImperialGuards: 1700, PalaceDefense: 87 } && seat.Troops == cityTroops &&
+            court.LastStatement?.Palace is { GuardChange: 0, DefenseChange: 0 }, "Live siege no double attrition", mode);
+        world.ActiveBattleCampaigns.Remove(battle);
+        var combat = new CombatResult { AttackerLosses = 100 };
+        Assert(CourtSecurity.ResolveBreach(world, seat.Id, 500, combat) == 0, "Unbroken walls protect guards", mode);
+        combat.AttackerWon = true;
+        Assert(CourtSecurity.ResolveBreach(world, seat.Id + 1, 500, combat) == 0 &&
+            CourtSecurity.ResolveBreach(world, seat.Id, 500, combat) == 1700 && !combat.AttackerWon &&
+            combat.AttackerLosses == 500 && court.ImperialGuards == 1387, "Only survivors face palace defense", mode);
+        combat = new CombatResult { AttackerWon = true };
+        Assert(CourtSecurity.ResolveBreach(world, seat.Id, 5000, combat) == 1387 && combat.AttackerWon &&
+            combat.AttackerLosses > 1387 && court.ImperialGuards == 0 && seat.Troops == cityTroops,
+            "Automatic palace breach separate losses", mode);
+    }
+
+    private static void TestCourtSecurity(WorldState world)
+    {
+        var court = world.ImperialCourt!;
+        var seat = world.GetCity(court.SeatCityId)!;
+        string mode = world.Mode.ToString();
+        var battle = new ActiveBattleCampaignData { TargetCityId = seat.Id, Stage = CampaignStage.SiegePreparation,
+            IsCaravanEscortBattle = true };
+        world.ActiveBattleCampaigns.Add(battle);
+        Assert(CourtSecurity.Assess(world, true) is { Guards: 3000, Defense: 100, Security: 100 },
+            "Palace ignores escort", mode);
+        battle.IsCaravanEscortBattle = false;
+        seat.Raided = true;
+        var forecast = CourtSecurity.Assess(world, true);
+        Assert(forecast is { Guards: 2400, Defense: 88, Security: 51 } && court.ImperialGuards == 3000,
+            "Palace siege takes priority over raid, preview read-only", mode);
+        CourtFinance.Settle(world);
+        CourtFinance.Settle(world);
+        Assert(court.LastStatement?.Palace == forecast && court.ImperialGuards == 2400 && court.PalaceDefense == 88,
+            "Palace settles forecast once", mode);
+        world.Month++;
+        court.ImperialGuards = 100;
+        battle.Stage = CampaignStage.CityBattle;
+        CourtFinance.Settle(world);
+        Assert(court is { ImperialGuards: 0, PalaceDefense: 51, Authority: 83 } &&
+            court.LastStatement?.Palace is { Security: 0, AuthorityLost: 2 }, "Palace breach with depleted guard", mode);
+        world.ActiveBattleCampaigns.Remove(battle);
+        Assert(CourtSecurity.Assess(world, true) is { DefenseChange: -14 }, "Palace raid hits exposed defenses", mode);
+        seat.Raided = false;
+        world.Month++;
+        CourtFinance.Settle(world);
+        Assert(court is { ImperialGuards: 200, PalaceDefense: 59 }, "Palace recovers in peace", mode);
+        seat.OwnerFactionId = 0;
+        court.Treasury = court.Granary = 0;
+        court.Authority = 3;
+        world.Month++;
+        CourtFinance.Settle(world);
+        Assert(court is { ImperialGuards: 0, PalaceDefense: 54, Authority: 0 } &&
+            court.LastStatement is { AuthorityLost: 3, Palace.AuthorityLost: 1 }, "Palace shortages and capped loss", mode);
+        world.Month++;
+        court.Emperor = null;
+        CourtFinance.Settle(world);
+        Assert(CourtSecurity.Assess(world) == null && court.PalaceDefense == 54, "Vacant court skips defense", mode);
+        Assert(JsonSerializer.Deserialize<ImperialCourtData>("{}") is { ImperialGuards: 3000, PalaceDefense: 100 },
+            "Palace legacy defaults", mode);
+    }
+
     private static void TestCourtFinance(WorldState world)
     {
         var court = world.ImperialCourt!;
@@ -437,7 +528,7 @@ internal static partial class Program
             repository.SaveGame(file, world);
             var loaded = repository.LoadSavedGame(file)!;
             CourtFinance.Settle(loaded);
-            Assert(loaded.ImperialCourt is { Granary: 360, Treasury: 0 } &&
+            Assert(loaded.ImperialCourt is { Granary: 360, Treasury: 0, ImperialGuards: 2550, PalaceDefense: 95 } &&
                 loaded.ImperialCourt.LastStatement == court.LastStatement, "Finance save reload does not bill twice", mode);
         }
         finally { if (File.Exists(file)) File.Delete(file); }
@@ -1040,6 +1131,10 @@ internal static partial class Program
             Path.Combine(scenarios, "map_locations.json"), Path.Combine(scenarios, "map_roads.json"), locale), locale);
         foreach (var financeMode in Enum.GetValues<CampaignMode>())
         {
+            TestCourtDefense(WorldRepository.LoadScenarioFiles(Path.Combine(scenarios, "story1_scenario.json"), path,
+                Path.Combine(scenarios, "map_locations.json"), Path.Combine(scenarios, "map_roads.json"), locale, financeMode));
+            TestCourtSecurity(WorldRepository.LoadScenarioFiles(Path.Combine(scenarios, "story1_scenario.json"), path,
+                Path.Combine(scenarios, "map_locations.json"), Path.Combine(scenarios, "map_roads.json"), locale, financeMode));
             TestCourtProtection(WorldRepository.LoadScenarioFiles(Path.Combine(scenarios, "story1_scenario.json"), path,
                 Path.Combine(scenarios, "map_locations.json"), Path.Combine(scenarios, "map_roads.json"), locale, financeMode));
             TestCourtFinance(WorldRepository.LoadScenarioFiles(Path.Combine(scenarios, "story1_scenario.json"), path,

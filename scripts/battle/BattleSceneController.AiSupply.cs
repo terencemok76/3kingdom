@@ -68,25 +68,8 @@ public partial class BattleSceneController
             _selectedUnit = cart;
             _selectedUnitGrid = source;
             var danger = GetSupplyDanger(cart);
-            if (danger.Contains(source) || !IsAiSafeMovementDestination(source))
-            {
-                var escape = CalculateReachableGrids(source, GetAvailableMoveEnergy(cart), GetAvailableMoveRange(cart))
-                    .Where(g => IsSafeCartStop(g, danger))
-                    .OrderByDescending(g => GetAdjacentEightNeighbors(g.Grid).Count(n =>
-                        _occupantsByGrid.TryGetValue(ToGroundGridKey(n), out var units) &&
-                        units.Any(u => u.TeamName == cart.TeamName && u.Category == CategoryUnit)))
-                    .ThenByDescending(g => GetAllBattlePieces()
-                        .Where(e => e.Occupant.TeamName != cart.TeamName && !IsHiddenFromSide(e.Occupant, cart.TeamName))
-                        .Select(e => GetManhattanDistance(g.Grid, e.Grid.Grid)).DefaultIfEmpty(0).Min())
-                    .ThenBy(g => GetManhattanDistance(source.Grid, g.Grid))
-                    .FirstOrDefault();
-                if (escape != default)
-                {
-                    acted = MoveSupplyCart(source, cart, escape, BattleFormat("log.ai.cart_escape",
-                        "Evade attack: withdraw from {0} to {1}.", source, escape));
-                    if (acted) return true;
-                }
-            }
+            acted = TryEvadeCartThreat(source, cart, danger);
+            if (acted) return true;
 
             if (cart.Stock.Parts > 0 && cart.HitPoints <= cart.MaxHitPoints * SiegeEngineCriticalHpRatio && cart.Energy >= SupplyActionEnergyCost)
             {
@@ -158,7 +141,7 @@ public partial class BattleSceneController
             unit.TroopType is not (TroopArcher or TroopCrossbow) || !IsCurrentTurnManagedByAi() ||
             (!IsInsideCityGroundGrid(destination.Grid) && !IsWallAccess(destination))) return;
         // A threatened unit may have descended during a survival action before the cart acts.
-        if (GetAllBattlePieces().Any(e => e.Occupant.TeamName == unit.TeamName && e.Occupant.TroopType == TroopSupplyCart &&
+        if (GetAllBattlePieces().Any(e => e.Occupant.TeamName == unit.TeamName && e.Occupant.TroopType == TroopSupplyCart && !IsPalaceGuard(e.Occupant) &&
             (e.Occupant.Stock.NeedsAiAmmo(unit.TroopType, unit.WeaponAmmo) ||
              e.Occupant.Stock.Medicine > 0 && RecoverableWounded(unit) > 0)))
             _wallRelief[unit.Marker] = (source, unit.WeaponAmmo.GetValueOrDefault(), unit.WoundedTroops, _turnNumber);
@@ -179,7 +162,7 @@ public partial class BattleSceneController
             var ammo = unit.WeaponAmmo.GetValueOrDefault();
             if (ammo == 0 && !IsMessed(unit) && CanUseGuard(unit) && IsInsideCityGroundGrid(source.Grid) &&
                 GetAllBattlePieces().Any(c => c.Grid.Level == 0 && c.Occupant.TeamName == unit.TeamName &&
-                    c.Occupant.TroopType == TroopSupplyCart && !IsMessed(c.Occupant) &&
+                    c.Occupant.TroopType == TroopSupplyCart && !IsPalaceGuard(c.Occupant) && !IsMessed(c.Occupant) &&
                     c.Occupant.Stock.NeedsAiAmmo(unit.TroopType, ammo) &&
                     GetWeaponResupplyTargets(c.Grid, c.Occupant).Any(t => t.Grid == source) &&
                     IsSafeCartStop(source, GetSupplyDanger(c.Occupant))) &&
@@ -323,6 +306,29 @@ public partial class BattleSceneController
         return false;
     }
 
+    private bool TryEvadeCartThreat(BattleGridKey source, BattleOccupantInfo cart, HashSet<BattleGridKey> danger)
+    {
+        if (danger.Contains(source) || !IsAiSafeMovementDestination(source))
+        {
+            var escape = CalculateReachableGrids(source, GetAvailableMoveEnergy(cart), GetAvailableMoveRange(cart))
+                .Where(g => IsSafeCartStop(g, danger))
+                .OrderByDescending(g => GetAdjacentEightNeighbors(g.Grid).Count(n =>
+                    _occupantsByGrid.TryGetValue(ToGroundGridKey(n), out var units) &&
+                    units.Any(u => u.TeamName == cart.TeamName && u.Category == CategoryUnit)))
+                .ThenByDescending(g => GetAllBattlePieces()
+                    .Where(e => e.Occupant.TeamName != cart.TeamName && !IsHiddenFromSide(e.Occupant, cart.TeamName))
+                    .Select(e => GetManhattanDistance(g.Grid, e.Grid.Grid)).DefaultIfEmpty(0).Min())
+                .ThenBy(g => GetManhattanDistance(source.Grid, g.Grid))
+                .FirstOrDefault();
+            if (escape != default)
+            {
+                return MoveSupplyCart(source, cart, escape, BattleFormat("log.ai.cart_escape",
+                    "Evade attack: withdraw from {0} to {1}.", source, escape));
+            }
+        }
+        return false;
+    }
+
     private HashSet<BattleGridKey> GetSupplyDanger(BattleOccupantInfo cart)
     {
         var danger = new HashSet<BattleGridKey>();
@@ -454,6 +460,7 @@ public partial class BattleSceneController
         var candidates = new List<(BattleGridKey ActionGrid, BattleGridKey DestinationGrid, int Score, int FullPathEnergy, int FullPathSteps)>();
         var stops = GetAllBattlePieces()
             .Where(e => e.Grid.Level == sourceGrid.Level && e.Occupant.TeamName == supplyCart.TeamName &&
+                        IsPalaceGuard(e.Occupant) == IsPalaceGuard(supplyCart) &&
                         e.Occupant.Marker != supplyCart.Marker && NeedsAiSupplySupport(e.Occupant, supplyCart))
             .SelectMany(e => GetAdjacentEightNeighbors(e.Grid.Grid)).Where(IsWithinMap)
             .Select(ToGroundGridKey).Distinct();

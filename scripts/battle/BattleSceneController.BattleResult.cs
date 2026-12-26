@@ -1,4 +1,5 @@
 using Godot;
+using ThreeKingdom.Data;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -173,6 +174,17 @@ public partial class BattleSceneController
         var teamBHasOfficerBattleTeam = _activeCampaign?.IsCaravanEscortBattle == true
             ? HasActiveCaravanBattleTeam(isDefender: true)
             : HasActiveOfficerBattleTeam(isDefender: true);
+        if (!teamBHasOfficerBattleTeam && PalaceStrength() > 0)
+        {
+            teamBHasOfficerBattleTeam = true;
+            if (teamAHasOfficerBattleTeam && _activeCampaign is { Stage: CampaignStage.CityBattle } campaign &&
+                ScenarioType != BattleScenarioType.PalaceDefense && !_palaceTransitionPending)
+            {
+                campaign.PalaceLastStand = true;
+                _palaceTransitionPending = true;
+                Callable.From(EnterPalaceBattle).CallDeferred();
+            }
+        }
         if (!teamAHasOfficerBattleTeam && !teamBHasOfficerBattleTeam)
         {
             resultMessage = string.Join('\n',

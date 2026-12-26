@@ -7,6 +7,7 @@ namespace ThreeKingdom.Core;
 internal static class EdictRules
 {
     internal const string Grain = "imperial_grain";
+    private static StoryContent.Edicts Policy => StoryContent.Current.Edicts;
     internal static bool IsOrder(string key) => key == Grain || DynamicEdicts.Spec(key) != null ||
         ExpeditionOrders.For(key) is { Resistance: false };
     internal static int PendingCount(WorldState world, int id) =>
@@ -20,14 +21,14 @@ internal static class EdictRules
 
     internal static bool Eligible(WorldState world, int id) =>
         world.GetFaction(id) is { IsPlayer: true } faction &&
-        !(world.StoryId == "yellow_turban_rebellion" && id == 4) &&
+        !(world.StoryId == StoryContent.Current.Scenario && id == StoryContent.Current.Rules.RebelFaction) &&
         !(world.CustomStance is { Choice: RulerStance.Yellow } stance && stance.FactionId == id) &&
         CourtOfficeRules.RewardCity(world, faction) != null;
 
     // A single introductory order, independent of historical chapter choices.
     internal static bool Issue(WorldState world, int id)
     {
-        if (world.StoryId != "yellow_turban_rebellion" || QuestRules.Date(world) < 184 * 12 + 2 ||
+        if (world.StoryId != StoryContent.Current.Scenario || QuestRules.Date(world) < Policy.GrainYear * 12 + Policy.GrainMonth - 1 ||
             Find(world, id) != null || !Eligible(world, id) ||
             world.ImperialCourt!.Edicts.Any(e => e.FactionId == id && DynamicEdicts.Key(e.Id) == DynamicEdicts.Aid &&
                 e.Status is EdictStatus.Pending or EdictStatus.Accepted)) return false;
@@ -38,7 +39,8 @@ internal static class EdictRules
     {
         if (!IsOrder(key) || Find(world, id, key) != null || !Eligible(world, id)) return false;
         int now = QuestRules.Date(world);
-        world.ImperialCourt!.Edicts.Add(new(key, id, world.GetFaction(id)!.RulerOfficerId, now, now + 1)
+        int months = world.EdictReplyMonths.TryGetValue(DynamicEdicts.Key(key), out int reply) ? reply : Policy.ReplyMonths;
+        world.ImperialCourt!.Edicts.Add(new(key, id, world.GetFaction(id)!.RulerOfficerId, now, now + months)
             { CityId = cityId, ProtectorId = protector });
         return true;
     }
@@ -68,7 +70,7 @@ internal static class EdictRules
             int city = e.CityId > 0 ? e.CityId : CourtOfficeRules.RewardCity(world, world.GetFaction(e.FactionId)!)!.Id;
             QuestRules.StartTask(world, e.FactionId, city, QuestRules.Spec(e.Id)!);
             e.Status = EdictStatus.Accepted;
-            ImperialCourtRules.AdjustFavor(world, e.FactionId, 2);
+            ImperialCourtRules.AdjustFavor(world, e.FactionId, Policy.AcceptFavor);
         }
         else Penalize(world, e, EdictStatus.Declined, e.RulerId);
         return true;
@@ -78,8 +80,8 @@ internal static class EdictRules
     {
         e.Status = status;
         e.PrestigeRulerId = ruler;
-        e.PrestigeChange = status == EdictStatus.Failed ? -3 : -5;
-        ImperialCourtRules.AdjustFavor(world, e.FactionId, status == EdictStatus.Failed ? -5 : -10);
+        e.PrestigeChange = status == EdictStatus.Failed ? Policy.FailedPrestige : Policy.DeclinedPrestige;
+        ImperialCourtRules.AdjustFavor(world, e.FactionId, status == EdictStatus.Failed ? Policy.FailedFavor : Policy.DeclinedFavor);
     }
 
     internal static void CreditGrain(WorldState world, int id, int food)
@@ -117,9 +119,9 @@ internal static class EdictRules
             if (q?.Status == QuestStatus.Completed)
             {
                 e.Status = EdictStatus.Completed;
-                ImperialCourtRules.AdjustFavor(world, e.FactionId, 10);
+                ImperialCourtRules.AdjustFavor(world, e.FactionId, Policy.CompletedFavor);
                 var s = court.Standings[e.FactionId];
-                court.Standings[e.FactionId] = s with { Merit = (int)Math.Min(int.MaxValue, (long)s.Merit + 20) };
+                court.Standings[e.FactionId] = s with { Merit = (int)Math.Min(int.MaxValue, (long)s.Merit + Policy.CompletedMerit) };
             }
             else if (q?.Status is QuestStatus.Failed or QuestStatus.Expired)
                 Penalize(world, e, EdictStatus.Failed, faction.RulerOfficerId);

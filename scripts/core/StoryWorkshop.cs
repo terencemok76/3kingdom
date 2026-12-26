@@ -24,7 +24,9 @@ internal static class StoryWorkshop
 
     internal static Edit Default(StoryEventRecord key) =>
         new(key.EventId, key.EventId, key.Year, key.Month, key.FactionId, key.RulerId, key.CityId,
-            StoryDialogue.DefaultBackground(key.EventId), StoryDialogue.DefaultIllustration(key.EventId), 3, null, null);
+            StoryDialogue.DefaultBackground(key.EventId), StoryDialogue.DefaultIllustration(key.EventId),
+            StoryLinks.OriginalQuests.FirstOrDefault(x => x.Event == key.EventId) is { } link
+                ? QuestRules.Originals.Single(q => q.Id == link.Quest).Target : 1, null, null);
 
     internal static Copy Read(Edit e, LocalizationService text, GameLanguage language)
     {
@@ -76,7 +78,8 @@ internal static class StoryWorkshop
             if (added)
             {
                 if (!Regex.IsMatch(e.Id, @"\Acustom_[0-9a-f]{32}\z") || e.Month is < 1 or > 12 ||
-                    e.Year is < 184 or > 999 || (e.Year == 184 && e.Month == 1) ||
+                    e.Year is < 1 or > 999 || e.Year * 12 + e.Month <
+                        StoryContent.Current.Rules.FirstCopyYear * 12 + StoryContent.Current.Rules.FirstCopyMonth ||
                     e.Faction <= 0 || e.City <= 0 || e.Ruler <= 0) throw new InvalidDataException(e.Id);
                 events.Add(new(source.Key with { EventId = e.Id, Year = e.Year, Month = e.Month,
                     FactionId = e.Faction, RulerId = e.Ruler, CityId = e.City }, source.Effect));

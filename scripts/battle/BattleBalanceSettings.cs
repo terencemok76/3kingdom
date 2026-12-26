@@ -14,6 +14,7 @@ internal static class BattleBalanceSettings
     internal const float TroopTypeAdvantageDamageMultiplier = 1.20f;
     internal const float TroopTypeDisadvantageDamageMultiplier = 0.85f;
     internal const float NormalAttackCasualtyCapRatio = 0.35f;
+    internal const int NormalAttackCapMinimumTroops = 20;
     internal const float ChargeCasualtyCapRatio = 0.45f;
     internal const float OfficerCommandMinimumMultiplier = 0.85f;
     internal const float OfficerCommandMaximumMultiplier = 1.25f;
