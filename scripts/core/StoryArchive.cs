@@ -29,7 +29,7 @@ internal static class StoryArchive
             t.GetFactionName(world, viewer), progress.Year, progress.Month, t.T(key), (int)scene.Picture,
             scene.Illustration, scene.Ruler, scene.Adviser, Portrait(scene.Ruler), Portrait(scene.Adviser),
             scene.Lines.Select(l => new StorySpeech(l.OfficerId, l.Speaker, l.Text)).ToArray(),
-            entry == null ? "" : t.T(key + ".accept"), t.T("story.decline")) { Decision = entry?.Status };
+            entry == null ? "" : t.T(key + ".accept"), t.T("story.decline")) { Decision = entry?.Status, Bgm = scene.Bgm };
         world.StoryRecordings.Add(recording);
         Publish(recording);
     }
@@ -68,7 +68,7 @@ internal static class StoryArchive
                 {
                     r.Decision = e.Status;
                     if (e.Status == StoryEventStatus.Accepted)
-                        r.Effect = text.Format("story." + r.Event + ".effect", e.FoodSpent + e.GoldSpent, e.LoyaltyGained + e.DefenseGained);
+                        r.Effect = StoryEventPolicy.Recorded(e, text.IsTraditionalChinese);
                     changed = true;
                 }
             }

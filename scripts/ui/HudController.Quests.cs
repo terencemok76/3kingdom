@@ -338,12 +338,10 @@ public partial class HudController
         else if (current.Story is { } story && city != null)
         {
             QuestLabel(detail, t.Format("fmt.hud_date", story.Year, story.Month));
-            string key = "story." + story.EventId;
             if (StoryEventRules.Offer(world, story) is { } offer)
             {
-                QuestLabel(detail, t.Format(key + ".body", t.GetOfficerName(world.GetOfficer(story.RulerId)!),
-                    t.GetCityName(city), offer.Food > 0 ? city.Food : city.Gold));
-                QuestLabel(detail, t.Format(key + ".effect", offer.Food + offer.Gold, offer.Loyalty + offer.Defense));
+                QuestLabel(detail, StoryDialogue.DecisionText(t, story.EventId, t.GetOfficerName(world.GetOfficer(story.RulerId)!), city));
+                QuestLabel(detail, StoryEventPolicy.Describe(offer, t.IsTraditionalChinese));
                 QuestLabel(detail, t.T("quest.decideHint"));
                 QuestLabel(detail, StoryBranchHint(story), 16, "f4cd81");
                 QuestButton(actions, "QuestDecide", t.T("quest.decide"), () =>
@@ -354,7 +352,7 @@ public partial class HudController
                 }, true);
             }
             else QuestLabel(detail, story.Status == StoryEventStatus.Accepted ?
-                t.Format(key + ".effect", story.FoodSpent + story.GoldSpent, story.LoyaltyGained + story.DefenseGained) :
+                StoryEventPolicy.Recorded(story, t.IsTraditionalChinese) :
                 t.T(story.Status == StoryEventStatus.Pending ? "quest.succession" : "quest.noCost"));
             if (story.Status == StoryEventStatus.Declined && StoryLinks.Tasks(story.EventId).Length > 0 &&
                 QuestRules.Date(world) == story.Year * 12 + story.Month - 1)

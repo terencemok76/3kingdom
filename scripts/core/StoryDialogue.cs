@@ -43,7 +43,17 @@ internal static class StoryDialogue
         "res://assets/story/cg/cg09_guangzong.png",
         "res://assets/story/cg/cg10_honors.png"
     };
-    internal sealed record Scene(Background Picture, int Ruler, int Adviser, Line[] Lines, int Illustration = 0);
+    internal sealed record Scene(Background Picture, int Ruler, int Adviser, Line[] Lines, int Illustration = 0, string Bgm = "");
+    internal static string ChapterBgm(string id) => ChapterWorkshop.Find(id)?.Bgm ??
+        StoryContent.Current.Chapters.FirstOrDefault(c => c.Id == id)?.Bgm ?? "";
+    internal static string EventBgm(StoryWorkshop.Edit edit) => edit.Bgm ?? Scenes[edit.Template].Bgm;
+    internal static string DecisionText(LocalizationService text, string id, string ruler, CityData city)
+    {
+        // Old dialogue uses the template's stock type, even after editing the payment.
+        var template = Scenes[StoryWorkshop.Find(id)?.Template ?? id];
+        int stock = template.Effect.Food != 0 ? city.Food : city.Gold;
+        return text.Format("story." + id + ".body", ruler, text.GetCityName(city), stock, city.Food, city.Gold);
+    }
     internal static Background DefaultBackground(string id) => Scenes[id].Background;
     internal static int DefaultIllustration(string id) => Scenes[id].Illustration;
     private static readonly Dictionary<string, StoryContent.Event> Scenes =
@@ -52,12 +62,16 @@ internal static class StoryDialogue
     internal static Scene BuildChapter(WorldState world, StoryRules.Chapter chapter, LocalizationService text)
     {
         string key = "chapter." + chapter.Id;
+        return ChapterScene(world, chapter, text, text.T(key + ".intro"), text.T(key + ".speech"));
+    }
+
+    internal static Scene ChapterScene(WorldState world, StoryRules.Chapter chapter, LocalizationService text,
+        string intro, string speech)
+    {
         var speaker = world.GetOfficer(chapter.Speaker)!;
-        return new(chapter.Background, speaker.Id, 0, new Line[]
-        {
-            new(0, text.T("dialogue.narrator"), text.T(key + ".intro")),
-            new(speaker.Id, text.GetOfficerName(speaker), text.T(key + ".speech"))
-        }, chapter.Illustration);
+        var lines = intro.Split('\n').Select(s => new Line(0, text.T("dialogue.narrator"), s.Trim()))
+            .Concat(speech.Split('\n').Select(s => new Line(speaker.Id, text.GetOfficerName(speaker), s.Trim())));
+        return new(chapter.Background, speaker.Id, 0, lines.ToArray(), chapter.Illustration, ChapterBgm(chapter.Id));
     }
 
     internal static Scene? Build(WorldState world, StoryEventRecord entry, LocalizationService text)
@@ -82,6 +96,6 @@ internal static class StoryDialogue
             new(adviser?.Id ?? 0, adviser == null ? text.T("dialogue.dispatch") : text.GetOfficerName(adviser),
                 text.T(key + ".report")),
             new(ruler.Id, text.GetOfficerName(ruler), text.T(key + ".reply"))
-        }, edit?.Illustration ?? DefaultIllustration(id));
+        }, edit?.Illustration ?? DefaultIllustration(id), edit?.Bgm ?? scene.Bgm);
     }
 }

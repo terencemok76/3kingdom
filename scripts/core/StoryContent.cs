@@ -15,11 +15,11 @@ internal static class StoryContent
         int CourtFaction, int RebelFaction, int FirstCopyYear, int FirstCopyMonth,
         int AiLoyaltyBelow, int AiDefenseBelow, int AiFoodReserve, int AiGoldReserve);
     internal sealed record Chapter(string Id, int Year, int Month, int Faction, int Speaker,
-        StoryDialogue.Background Background, int Illustration, int RequireLandOf = 0);
+        StoryDialogue.Background Background, int Illustration, int RequireLandOf = 0, string Bgm = "");
     internal sealed record Event(string Id, int Version, int Year, int Month, int Faction, int Ruler, int City,
         string Chapter, StoryEventRules.Terms Effect, StoryDialogue.Background Background, int Adviser,
         int Illustration, string? Parent = null, StoryEventRules.Branch Path = StoryEventRules.Branch.Start,
-        string? RequiredQuest = null, string? Quest = null);
+        string? RequiredQuest = null, string? Quest = null, string Bgm = "", StoryEventPolicy.Conditions? Conditions = null);
     internal enum Recipient { Protector, Neighbor, Other }
     internal enum Condition { Unclaimed, Besieged, LowGrain, BelowTarget }
     internal sealed record Trigger(string Id, Recipient Recipient, Condition[]? All = null, Condition[]? Any = null);
@@ -40,6 +40,7 @@ internal static class StoryContent
         Converters = { new JsonStringEnumConverter(allowIntegerValues: false) }
     };
     private static Pack? _current;
+    internal static string Source { get; private set; } = "StoryPack.json";
     internal static Pack Current => _current ??= Bundled();
     private static Pack Bundled()
     {
@@ -54,7 +55,12 @@ internal static class StoryContent
         foreach (string file in new[] { "user://mods/story.json", "res://data/story/story.json" })
         {
             if (!Godot.FileAccess.FileExists(file)) continue;
-            try { _current = Parse(Godot.FileAccess.GetFileAsString(file)); return; }
+            try
+            {
+                _current = Parse(Godot.FileAccess.GetFileAsString(file));
+                Source = file;
+                return;
+            }
             catch (Exception e) when (e is InvalidDataException or JsonException)
             {
                 Godot.GD.PushWarning($"Skipping {file}: {e.Message}");
@@ -100,7 +106,7 @@ internal static class StoryContent
         var chapters = new HashSet<string>();
         foreach (var c in p.Chapters)
             Require(Id(c.Id) && chapters.Add(c.Id) && Date(c.Year, c.Month) && c.Faction > 0 && c.Speaker > 0 &&
-                c.Illustration is >= 0 and <= 10, c.Id);
+                c.Illustration is >= 0 and <= 10 && StoryMusic.Valid(c.Bgm), c.Id);
         Require(chapters.Contains(rules.OpeningChapter) && chapters.Contains(rules.ExpeditionChapter) &&
             p.Events.Any(e => e.Id == rules.ExpeditionDecision), "chapter links");
         var tasks = new HashSet<string>();
@@ -134,15 +140,15 @@ internal static class StoryContent
         {
             Require(Id(e.Id) && events.Add(e.Id) && !chapters.Contains(e.Id) && e.Version > 0 &&
                 Date(e.Year, e.Month) && chapters.Contains(e.Chapter) && e.City > 0 && e.Ruler > 0 && e.Faction > 0 &&
-                e.Illustration is >= 0 and <= 10 && e.Effect is { Gold: >= 0 and <= 10000000, Food: >= 0 and <= 10000000,
-                    Loyalty: >= 0 and <= 100, Defense: >= 0 and <= 100 } &&
-                (e.Effect.Loyalty > 0 || e.Effect.Defense > 0), e.Id);
+                e.Illustration is >= 0 and <= 10 && StoryMusic.Valid(e.Bgm) &&
+                StoryEventPolicy.Valid(e.Effect, e.Conditions), e.Id);
             if (e.Quest != null) Require(links.Add(e.Quest) &&
                 p.Quests.Any(q => q.Id == e.Quest && q.Metric is "farm" or "defense"), e.Quest);
             if (e.Parent == null) Require(e.Path == StoryEventRules.Branch.Start && e.RequiredQuest == null, e.Id);
             else Require(p.Events.Any(a => a.Id == e.Parent && a.Faction == e.Faction &&
                 a.Year * 12 + a.Month < e.Year * 12 + e.Month &&
-                (e.Path == StoryEventRules.Branch.Declined || e.Path != StoryEventRules.Branch.Start &&
+                (e.Path is StoryEventRules.Branch.Declined or StoryEventRules.Branch.Accepted ? e.RequiredQuest == null :
+                    e.Path is StoryEventRules.Branch.Success or StoryEventRules.Branch.Setback &&
                     e.RequiredQuest != null && e.RequiredQuest == a.Quest)), e.Id + " parent");
         }
         Require(p.Quests.All(q => q.Metric == null || links.Contains(q.Id)), "unlinked event quest");

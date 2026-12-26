@@ -29,6 +29,173 @@ public partial class CustomRulerFlow : Node
                 ButtonIndex = MouseButton.Left, Pressed = down }, true);
         await WaitFrames();
     }
+    private async Task TestEventPolicy(WorldRepository repo, LocalizationService locale)
+    {
+        var tabs = Find<TabBar>("EditorTabs");
+        tabs.CurrentTab = 3;
+        await WaitFrames();
+        await Press("EventPolicy");
+        Check(Find<SpinBox>("PolicyFood").Value == -200, "cost displayed as loss");
+        await Press("PolicyAllAdd");
+        await Press("PolicyAnyAdd");
+        await Press("PolicyAnyAdd");
+        void Pick(string control, int index)
+        {
+            var picker = Find<OptionButton>(control);
+            picker.Select(index);
+            picker.EmitSignal(OptionButton.SignalName.ItemSelected, index);
+        }
+        Find<SpinBox>("PolicyAllValue0").Value = 100;
+        Pick("PolicyAnyField0", (int)StoryEventPolicy.Stat.Loyalty);
+        Pick("PolicyAnyOp0", (int)StoryEventPolicy.Comparison.Below);
+        Find<SpinBox>("PolicyAnyValue0").Value = 50;
+        Pick("PolicyAnyField1", (int)StoryEventPolicy.Stat.Defense);
+        Find<SpinBox>("PolicyAnyValue1").Value = 90;
+        Find<SpinBox>("PolicyLoyalty").Value = -8;
+        Check(Find<Button>("PolicyApply").Disabled, "reject effects without benefit");
+        Find<SpinBox>("PolicyFood").Value = 150;
+        Find<SpinBox>("PolicyGold").Value = -75;
+        Find<SpinBox>("PolicyDefense").Value = 7;
+        await Press("PolicyApply");
+        Check(StoryWorkshop.Find("ye_relief") == null, "draft only");
+        await Press("StoryPolicy");
+        await Press("PolicyAnyRemove0");
+        await Press("PolicyCancel");
+        Find<TextEdit>("EditBody").Text = "{2}/{3}/{4}";
+        await Press("EditorSave");
+        StoryWorkshop.Load(locale);
+        var definition = StoryEventRules.Events.First(d => d.Key.EventId == "ye_relief");
+        Check(definition.Conditions is { All.Length: 1, Any.Length: 2 } &&
+            definition.Effect == new StoryEventRules.Terms(-150, 75, -8, 7), "save mixed effects and conditions");
+        var world = repo.LoadScenario("res://data/scenarios/story1_scenario.json", CampaignMode.Historical)!;
+        foreach (var faction in world.Factions) faction.IsPlayer = faction.Id == 4;
+        world.Month = 2;
+        var city = world.GetCity(5)!;
+        city.Food = 99;
+        city.Gold = 74;
+        Check(StoryDialogue.DecisionText(locale, "ye_relief", "", city) == "99/99/74", "template and explicit stock fields");
+        city.Loyalty = 5;
+        city.Defense = 80;
+        StoryEventRules.Collect(world);
+        Check(StoryEventRules.Pending(world, 4) == null, "AND prevents trigger");
+        city.Food = 100;
+        Check(definition.Conditions!.Matches(city), "OR first alternative");
+        city.Loyalty = 50;
+        StoryEventRules.Collect(world);
+        Check(StoryEventRules.Pending(world, 4) == null, "OR requires one match");
+        city.Defense = 98;
+        city.Food = MarketRules.GetCapacity(city, MarketProductType.Food) - 20;
+        StoryEventRules.Collect(world);
+        var entry = StoryEventRules.Pending(world, 4)!;
+        Check(entry != null && !StoryEventRules.Resolve(world, entry, true) && city.Gold == 74 && city.Defense == 98,
+            "unaffordable event cannot partially apply");
+        city.Gold = 75;
+        city.Loyalty = 5;
+        var offer = StoryEventRules.Offer(world, entry!)!;
+        Check(offer == new StoryEventRules.Terms(-20, 75, -5, 2) && StoryEventRules.Resolve(world, entry!, true) &&
+            city.Food == MarketRules.GetCapacity(city, MarketProductType.Food) && city.Gold == 0 &&
+            city.Loyalty == 0 && city.Defense == 100 && StoryEventPolicy.Recorded(entry!, true) ==
+            StoryEventPolicy.Describe(offer, true) && !StoryEventRules.Resolve(world, entry!, true), "capped, recorded, once");
+        await Press("StoryPolicy");
+        await Press("PolicyReset");
+        await Press("PolicyApply");
+        await Press("EditorSave");
+        StoryWorkshop.Load(locale);
+        Check(StoryWorkshop.Find("ye_relief")?.Policy == null &&
+            StoryEventRules.Events.First() == StoryEventRules.Originals.First(), "restore pack policy");
+        await Press("EditorReset");
+        await Press("EditorReset");
+        GD.Print("EVENT POLICY EDITOR OK");
+    }
+
+    private async Task TestEventBranches(WorldRepository repo, LocalizationService locale)
+    {
+        var tabs = Find<TabBar>("EditorTabs");
+        tabs.CurrentTab = 2;
+        await WaitFrames();
+        await Press("EventStandalone");
+        Check(Find<OptionButton>("BranchPath").Disabled && Find<OptionButton>("BranchParent").Selected == 0, "standalone start");
+        await Press("BranchCancel");
+        Check(tabs.CurrentTab == 2 && StoryEventRules.Events.Length == 8, "cancel new event");
+        await Press("EventNew");
+        Check(Find<OptionButton>("BranchPath").GetSelectedId() == (int)StoryEventRules.Branch.Accepted &&
+            Find<OptionButton>("BranchPath").ItemCount == 4, "follow-up choices");
+        Find<SpinBox>("BranchMonth").Value = 7;
+        var task = Find<OptionButton>("BranchTask");
+        int index = Enumerable.Range(0, task.ItemCount).Single(i => task.GetItemMetadata(i).AsString() == "luoyang_walls");
+        task.Select(index);
+        task.EmitSignal(OptionButton.SignalName.ItemSelected, index);
+        Find<SpinBox>("BranchTarget").Value = 6;
+        await Press("BranchApply");
+        Find<LineEdit>("EditTitle").Text = "分支測試";
+        await Press("EditorSave");
+        StoryWorkshop.Load(locale);
+        var branch = StoryEventRules.Events.Single(e => e.Key.EventId.StartsWith("custom_"));
+        string id = branch.Key.EventId;
+        var edit = StoryWorkshop.Find(id)!;
+        Check(branch.Parent == "ye_relief" && branch.Path == StoryEventRules.Branch.Accepted &&
+            StoryLinks.Tasks(id).Single() is { Metric: "defense", Target: 6 }, "saved branch links");
+        foreach (var path in new[] { StoryEventRules.Branch.Accepted, StoryEventRules.Branch.Declined,
+            StoryEventRules.Branch.Success, StoryEventRules.Branch.Setback })
+        {
+            StoryWorkshop.Save(id, edit with { Branch = edit.Branch! with { Path = path } }, locale);
+            StoryWorkshop.Load(locale);
+            foreach (QuestStatus? outcome in new QuestStatus?[] { null, QuestStatus.Active, QuestStatus.Completed,
+                QuestStatus.Failed, QuestStatus.Abandoned, QuestStatus.Expired })
+            {
+                var world = repo.LoadScenario("res://data/scenarios/story1_scenario.json", CampaignMode.Historical)!;
+                foreach (var f in world.Factions) f.IsPlayer = f.Id == 4;
+                var city = world.GetCity(5)!;
+                city.Food = 2000;
+                city.Loyalty = 50;
+                world.Month = 2;
+                StoryEventRules.Collect(world);
+                var parent = world.StoryEvents.Single(e => e.EventId == "ye_relief");
+                Check(StoryEventRules.Resolve(world, parent, outcome != null), "parent decision");
+                if (outcome != null) world.Quests.Single(q => q.Id == "ye_fields").Status = outcome.Value;
+                world.Month = 7;
+                StoryEventRules.Collect(world);
+                var child = world.StoryEvents.SingleOrDefault(e => e.EventId == id);
+                bool expected = path switch
+                {
+                    StoryEventRules.Branch.Accepted => outcome != null,
+                    StoryEventRules.Branch.Declined => outcome == null,
+                    StoryEventRules.Branch.Success => outcome == QuestStatus.Completed,
+                    _ => outcome is QuestStatus.Failed or QuestStatus.Abandoned
+                };
+                Check((child != null) == expected, $"branch {path} outcome {outcome}");
+                if (child != null)
+                    Check(StoryEventRules.Resolve(world, child, true) && world.Quests.Any(q => q.Id == "task_" + id),
+                        "start independent quest");
+            }
+        }
+        string next = "custom_" + Guid.NewGuid().ToString("N");
+        StoryWorkshop.Save(next, edit with { Id = next, Month = 8,
+            Branch = new(null, id, StoryEventRules.Branch.Success, null) }, locale);
+        void Reject(StoryWorkshop.Edit? change)
+        {
+            string before = FileAccess.GetFileAsString("user://story-workshop-v1.json");
+            try { StoryWorkshop.Save(id, change, locale); }
+            catch (InvalidOperationException)
+            {
+                Check(before == FileAccess.GetFileAsString("user://story-workshop-v1.json") &&
+                    StoryLinks.Tasks(id).Length == 1, "invalid change leaves file and runtime intact");
+                return;
+            }
+            throw new InvalidOperationException("accepted invalid branch");
+        }
+        Reject(null);
+        Reject(edit with { Month = 8 });
+        Reject(edit with { Faction = 2 });
+        Reject(edit with { Branch = edit.Branch! with { Task = null } });
+        Reject(edit with { Branch = edit.Branch! with { Parent = next } });
+        StoryWorkshop.Save(next, null, locale);
+        StoryWorkshop.Save(id, null, locale);
+        StoryWorkshop.Load(locale);
+        Check(!StoryWorkshop.LoadFailed && StoryEventRules.Events.SequenceEqual(StoryEventRules.Originals), "branch cleanup");
+        GD.Print("EVENT BRANCH EDITOR OK");
+    }
+
     private async Task CheckRandomStats(string button, string prefix, int budget, int min, int max)
     {
         var fields = Enumerable.Range(0, 6).Select(i => Find<SpinBox>(prefix + i)).ToArray();
@@ -103,6 +270,130 @@ public partial class CustomRulerFlow : Node
             {
                 Check(!FileAccess.FileExists("user://story-workshop-v1.json"), "use a clean test profile");
                 await Press("StoryEditorButton");
+                var tabs = Find<TabBar>("EditorTabs");
+                var records = Find<ItemList>("EditorRecords");
+                var summary = Find<RichTextLabel>("EditorSummary");
+                Check(tabs.TabCount == 10 && Find<Label>("EditorSource").Text.Contains(StoryContent.Source), "editor source");
+                for (int page = 1; page < tabs.TabCount; page++)
+                {
+                    tabs.CurrentTab = page;
+                    await WaitFrames();
+                    Check(records.ItemCount > 0 && records.IsVisibleInTree(), $"editor page {page}");
+                    if (page <= 5) Check(summary.IsVisibleInTree() && summary.Text.Length > 0, $"summary {page}");
+                    Check(Find<PanelContainer>("StoryWorkshop").Size.Y <= 900, $"height {page}");
+                }
+                tabs.CurrentTab = 1;
+                await WaitFrames();
+                Check(!FileAccess.FileExists("user://chapter-workshop-v1.json"), "clean chapter profile");
+                var chapterText = new LocalizationService();
+                chapterText.Load();
+                var firstChapter = StoryRules.Originals.First();
+                string chapterKey = "chapter." + firstChapter.Id;
+                string originalTitle = chapterText.T(chapterKey);
+                async Task ResetChapter()
+                {
+                    await Press("ChapterEdit");
+                    await Press("ChapterReset");
+                    var confirm = Find<ConfirmationDialog>("DiscardStory");
+                    Check(confirm.Visible, "chapter reset confirmation");
+                    confirm.Hide();
+                    confirm.EmitSignal(ConfirmationDialog.SignalName.Confirmed);
+                    await WaitFrames();
+                    ChapterWorkshop.Load();
+                }
+                await Press("ChapterEdit");
+                Check(!Find<SpinBox>("ChapterYear").Editable && Find<PanelContainer>("StoryWorkshop").Size.Y <= 900, "chapter layout");
+                Find<LineEdit>("ChapterTitle").Text = "編輯測試";
+                Find<TextEdit>("ChapterIntro").Text = "第一幕\n第二幕";
+                Find<TextEdit>("ChapterSpeech").Text = new string('甲', 221);
+                await Press("ChapterSave");
+                Check(!FileAccess.FileExists("user://chapter-workshop-v1.json"), "reject long chapter line");
+                Find<TextEdit>("ChapterSpeech").Text = "君主發言";
+                Find<OptionButton>("ChapterCG").Select(4);
+                bool testAudio = OS.GetCmdlineUserArgs().Contains("--test-story-audio");
+                var music = Find<OptionButton>("ChapterBgm");
+                Check(music.ItemCount >= 12 && music.GetItemMetadata(music.Selected).AsString() == firstChapterMusic(),
+                    "chapter music catalog");
+                string firstChapterMusic() => StoryContent.Current.Chapters.First().Bgm;
+                string track = firstChapterMusic();
+                if (testAudio)
+                {
+                    track = "test-" + Guid.NewGuid().ToString("N") + ".ogg";
+                    DirAccess.MakeDirRecursiveAbsolute(StoryMusic.Folder);
+                    Check(DirAccess.CopyAbsolute("res://assets/bgm/bgm_palace_02.ogg", StoryMusic.Folder + track) == Error.Ok,
+                        "test custom BGM");
+                    await Press("ChapterBgmRefresh");
+                    music.Select(Enumerable.Range(0, music.ItemCount).Single(i => music.GetItemMetadata(i).AsString() == track));
+                    Check(!StoryMusic.Valid("../test.ogg") && !StoryMusic.Valid("C:\\test.mp3"), "music path validation");
+                    GameAudioController.Instance!.SetBgmEnabled(true);
+                }
+                await Press("ChapterPreview");
+                if (testAudio)
+                {
+                    var audio = GameAudioController.Instance!;
+                    var player = Find<AudioStreamPlayer>("StoryBgmPlayer");
+                    Check(Find<AudioStreamPlayer>("BgmPlayer").StreamPaused && player.Playing && !player.StreamPaused,
+                        "custom music playing");
+                    audio.SetBgmEnabled(false);
+                    Check(player.StreamPaused, "story mute");
+                    audio.SetBgmEnabled(true);
+                    audio.SetBgmVolume(0.5f);
+                    Check(Mathf.IsEqualApprox(player.VolumeDb, Mathf.LinearToDb(0.5f)), "story volume");
+                    audio.SetBgmVolume(1);
+                }
+                Check(Find<Label>("StoryLine").Text == "第一幕" && Find<TextureRect>("StoryBackground").Texture.ResourcePath == pictures[3],
+                    "preview chapter art");
+                await Press("StorySkip");
+                if (testAudio) Check(!Find<AudioStreamPlayer>("BgmPlayer").StreamPaused &&
+                    !Find<AudioStreamPlayer>("StoryBgmPlayer").Playing, "resume menu BGM");
+                Check(chapterText.T(chapterKey) == originalTitle && !FileAccess.FileExists("user://chapter-workshop-v1.json"), "preview is isolated");
+                await Press("ChapterSave");
+                ChapterWorkshop.Load();
+                var chapterWorld = repo.LoadScenario("res://data/scenarios/story1_scenario.json", CampaignMode.Historical)!;
+                var chapterScene = StoryDialogue.BuildChapter(chapterWorld, StoryRules.Chapters.First(), chapterText);
+                Check(chapterScene.Bgm == track, "chapter music reload");
+                Check(chapterText.T(chapterKey) == "編輯測試" && chapterScene.Illustration == 4 && chapterScene.Lines.Length == 3 &&
+                    chapterScene.Lines[1].Text == "第二幕" && chapterScene.Lines[2].OfficerId == firstChapter.Speaker, "chapter reload");
+                await ResetChapter();
+                Check(chapterText.T(chapterKey) == originalTitle && StoryRules.Chapters.First() == firstChapter, "restore chapter");
+                await Press("ChapterCopy");
+                Find<SpinBox>("ChapterMonth").Value = 7;
+                Find<LineEdit>("ChapterTitle").Text = "獨立章節";
+                await Press("ChapterSave");
+                ChapterWorkshop.Load();
+                foreach (var f in chapterWorld.Factions) f.IsPlayer = f.Id == firstChapter.Faction;
+                chapterWorld.Month = 7;
+                StoryRules.Collect(chapterWorld);
+                var chapterPending = StoryRules.Pending(chapterWorld, firstChapter.Faction);
+                Check(chapterPending != null && chapterText.T("chapter." + chapterPending.Id) == "獨立章節", "custom chapter scheduled");
+                await ResetChapter();
+                Check(StoryRules.Chapters.SequenceEqual(StoryRules.Originals), "delete independent chapter");
+                GD.Print("CHAPTER EDITOR OK");
+                tabs.CurrentTab = 5;
+                await WaitFrames();
+                var window = Find<SpinBox>("DataReply");
+                var originalReply = window.Value;
+                window.Value = originalReply + 1;
+                tabs.CurrentTab = 2;
+                await WaitFrames();
+                await Press("EditorClose");
+                var warning = Find<ConfirmationDialog>("DiscardStory");
+                Check(warning.Visible, "hidden data draft protected");
+                warning.Hide();
+                warning.EmitSignal(ConfirmationDialog.SignalName.Canceled);
+                tabs.CurrentTab = 5;
+                await WaitFrames();
+                Check(Find<SpinBox>("DataReply").Value == originalReply + 1, "data draft preserved");
+                Find<SpinBox>("DataReply").Value = originalReply;
+                tabs.CurrentTab = 2;
+                var search = Find<LineEdit>("EditorSearch");
+                search.Text = "ye_relief";
+                search.EmitSignal(LineEdit.SignalName.TextChanged, search.Text);
+                await WaitFrames();
+                Check(records.ItemCount == 1 && summary.Text.Contains("ye_relief"), "catalog search");
+                await Press("EditorDialogue");
+                Check(tabs.CurrentTab == 0, "link to dialogue");
+                GD.Print("UNIFIED EDITOR OK");
                 Check(Find<TextureRect>("StoryPreview").Texture.ResourcePath == pictures[1], "CG preview");
                 var query = Find<LineEdit>("StorySearch");
                 query.Text = "luoyang_guard";
@@ -118,9 +409,25 @@ public partial class CustomRulerFlow : Node
                 Find<SpinBox>("EditTarget").Value = 7;
                 Find<SpinBox>("EditMonth").Value = 7;
                 Find<OptionButton>("EditCG").Select(4);
+                Find<OptionButton>("EventBgm").Select(1);
                 Find<OptionButton>("EditBackground").Select(3);
                 Find<TextEdit>("EditIntro").Text = "編輯中預覽";
+                tabs.CurrentTab = 2;
+                await WaitFrames();
+                Check(tabs.GetTabTitle(0).EndsWith("*"), "hidden dialogue indicator");
+                await Press("EditorDialogue");
+                Check(warning.Visible, "switch protects unsaved dialogue");
+                warning.Hide();
+                warning.EmitSignal(ConfirmationDialog.SignalName.Canceled);
+                tabs.CurrentTab = 0;
+                await WaitFrames();
                 await Press("EditorPreview");
+                if (testAudio)
+                {
+                    Check(Find<AudioStreamPlayer>("BgmPlayer").StreamPaused && !Find<AudioStreamPlayer>("StoryBgmPlayer").Playing,
+                        "silent event preview");
+                    GD.Print("STORY AUDIO OK");
+                }
                 Check(Find<Label>("StoryLine").Text == "編輯中預覽" &&
                     Find<TextureRect>("StoryBackground").Texture.ResourcePath == pictures[3], "unsaved dialogue preview");
                 await Press("StorySkip");
@@ -146,7 +453,7 @@ public partial class CustomRulerFlow : Node
                 StoryEventRules.Collect(w);
                 var custom = StoryEventRules.Pending(w, 4)!;
                 Check(custom != null && locale.T("story." + custom.EventId) == "測試開倉" &&
-                    StoryDialogue.Build(w, custom, locale) is { Illustration: 4, Picture: StoryDialogue.Background.Street } &&
+                    StoryDialogue.Build(w, custom, locale) is { Illustration: 4, Picture: StoryDialogue.Background.Street, Bgm: "silent" } &&
                     StoryEventRules.Resolve(w, custom, true) && w.Quests.Any(q => q.Goal == 57), "custom story quest");
                 await Press("EditorReset");
                 await Press("EditorReset");
@@ -166,6 +473,8 @@ public partial class CustomRulerFlow : Node
                 StoryWorkshop.Load(locale);
                 Check(StoryLinks.Tasks("ye_relief").Single().Target == 3 && StoryWorkshop.Find("ye_relief") == null,
                     "restore original target");
+                await TestEventPolicy(repo, locale);
+                await TestEventBranches(repo, locale);
                 await Press("EditorClose");
                 GD.Print("STORY WORKSHOP AND CG OK");
                 await Press("StoryGalleryButton");

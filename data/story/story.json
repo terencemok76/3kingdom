@@ -39,6 +39,7 @@
   "chapters": [
     {
       "id": "yellow_sky",
+      "bgm": "bgm_battle_01.ogg",
       "year": 184,
       "month": 2,
       "faction": 4,
@@ -48,6 +49,7 @@
     },
     {
       "id": "three_armies",
+      "bgm": "bgm_palace_01.ogg",
       "year": 184,
       "month": 3,
       "faction": 2,
@@ -60,6 +62,7 @@
   "events": [
     {
       "id": "ye_relief",
+      "bgm": "bgm_world_map_01.ogg",
       "version": 1,
       "year": 184,
       "month": 2,
@@ -80,6 +83,7 @@
     },
     {
       "id": "luoyang_guard",
+      "bgm": "bgm_palace_02.ogg",
       "version": 1,
       "year": 184,
       "month": 3,
@@ -100,6 +104,7 @@
     },
     {
       "id": "ye_reserve",
+      "bgm": "bgm_battle_02.ogg",
       "version": 1,
       "year": 184,
       "month": 3,
@@ -121,6 +126,7 @@
     },
     {
       "id": "ye_settlement",
+      "bgm": "bgm_world_map_02.ogg",
       "version": 1,
       "year": 184,
       "month": 5,
@@ -143,6 +149,7 @@
     },
     {
       "id": "ye_shortage",
+      "bgm": "bgm_defeat_01.ogg",
       "version": 1,
       "year": 184,
       "month": 5,
@@ -165,6 +172,7 @@
     },
     {
       "id": "luoyang_patrol",
+      "bgm": "bgm_battle_02.ogg",
       "version": 1,
       "year": 184,
       "month": 4,
@@ -186,6 +194,7 @@
     },
     {
       "id": "luoyang_watch",
+      "bgm": "bgm_battle_01.ogg",
       "version": 1,
       "year": 184,
       "month": 6,
@@ -208,6 +217,7 @@
     },
     {
       "id": "luoyang_repairs",
+      "bgm": "bgm_world_map_02.ogg",
       "version": 1,
       "year": 184,
       "month": 6,

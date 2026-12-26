@@ -42,6 +42,8 @@ public partial class GameAudioController : Node
 
     private string[] _bgmPaths = MainMenuBgmPaths;
     private AudioStreamPlayer? _bgmPlayer;
+    private AudioStreamPlayer? _storyPlayer;
+    private Node? _storyOwner;
     private AudioStreamPlayer? _sfxPlayer;
     private AudioStreamPlayer? _citySfxPlayer;
     private AudioStreamPlayer? _eventSfxPlayer;
@@ -59,7 +61,8 @@ public partial class GameAudioController : Node
         Instance = this;
 
         // Short headless runs can exit before the dummy mixer releases Ogg playback.
-        if (DisplayServer.GetName() == "headless" && AudioServer.GetDriverName() == "Dummy")
+        if (DisplayServer.GetName() == "headless" && AudioServer.GetDriverName() == "Dummy"
+            && !System.Array.Exists(OS.GetCmdlineUserArgs(), s => s == "--test-story-audio"))
             return;
 
         _bgmPlayer = new AudioStreamPlayer
@@ -70,6 +73,16 @@ public partial class GameAudioController : Node
         };
         _bgmPlayer.Finished += OnBgmFinished;
         AddChild(_bgmPlayer);
+        _storyPlayer = new AudioStreamPlayer { Name = "StoryBgmPlayer", ProcessMode = ProcessModeEnum.Always };
+        AddChild(_storyPlayer);
+        _storyPlayer.Finished += () =>
+        {
+            if (_storyOwner != null && _storyPlayer.Stream != null)
+            {
+                _storyPlayer.Play();
+                ApplyBgmState();
+            }
+        };
 
         _sfxPlayer = new AudioStreamPlayer
         {
@@ -284,6 +297,28 @@ public partial class GameAudioController : Node
         _bgmPlayer.Play();
     }
 
+    internal bool BeginStoryMusic(Node owner, string track)
+    {
+        if (_storyPlayer == null || track == "") return true;
+        var stream = StoryMusic.Load(track);
+        if (stream == null && track != "silent") return false;
+        _storyOwner = owner;
+        _storyPlayer.Stop();
+        _storyPlayer.Stream = stream;
+        if (stream != null) _storyPlayer.Play();
+        ApplyBgmState();
+        return true;
+    }
+
+    internal void EndStoryMusic(Node owner)
+    {
+        if (!ReferenceEquals(_storyOwner, owner) || _storyPlayer == null) return;
+        _storyOwner = null;
+        _storyPlayer.Stop();
+        _storyPlayer.Stream = null;
+        ApplyBgmState();
+    }
+
     private void ApplyBgmState()
     {
         if (_bgmPlayer == null)
@@ -291,8 +326,13 @@ public partial class GameAudioController : Node
             return;
         }
 
-        _bgmPlayer.StreamPaused = !_bgmEnabled;
+        _bgmPlayer.StreamPaused = !_bgmEnabled || _storyOwner != null;
         _bgmPlayer.VolumeDb = _bgmEnabled ? Mathf.LinearToDb(Mathf.Max(_bgmVolume, 0.0001f)) : -80.0f;
+        if (_storyPlayer != null)
+        {
+            _storyPlayer.StreamPaused = !_bgmEnabled;
+            _storyPlayer.VolumeDb = _bgmPlayer.VolumeDb;
+        }
     }
 
     private void LoadClickSfx()

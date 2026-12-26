@@ -32,7 +32,7 @@ internal static class StoryLinks
         StoryEventRules.AcceptedAt(world, source, quest.FactionId, quest.CityId);
 
     internal static void Install(StoryEventRules.Definition[] events, QuestRules.Task[] tasks,
-        SceneLink[] scenes, QuestLink[] quests)
+        SceneLink[] scenes, QuestLink[] quests, Action? beforeInstall = null)
     {
         bool HasEvent(string id) => events.Any(d => d.Key.EventId == id);
         if (events.Select(d => d.Key.EventId).Distinct().Count() != events.Length ||
@@ -46,9 +46,14 @@ internal static class StoryLinks
             ExpeditionOrders.Routes.Any(r => !tasks.Contains(r.Task) || quests.Any(x => x.Quest == r.Id)) ||
             FactionMissions.Routes.Any(r => !tasks.Contains(r.Task) || quests.Any(x => x.Quest == r.Task.Id) ||
                 !StoryRules.Chapters.Any(c => c.Id == r.Chapter)) ||
-            events.Any(d => d.Parent != null && (!HasEvent(d.Parent) ||
-                d.Path != StoryEventRules.Branch.Declined && !quests.Any(q => q.Event == d.Parent && q.Quest == d.RequiredQuest))))
+            events.Any(d => d.Parent == null ? d.Path != StoryEventRules.Branch.Start || d.RequiredQuest != null :
+                !events.Any(p => p.Key.EventId == d.Parent && p.Key.FactionId == d.Key.FactionId &&
+                    p.Key.Year * 12 + p.Key.Month < d.Key.Year * 12 + d.Key.Month) ||
+                !(d.Path is StoryEventRules.Branch.Accepted or StoryEventRules.Branch.Declined ? d.RequiredQuest == null :
+                    d.Path is StoryEventRules.Branch.Success or StoryEventRules.Branch.Setback &&
+                    quests.Any(q => q.Event == d.Parent && q.Quest == d.RequiredQuest))))
             throw new InvalidOperationException("Invalid story, event or quest link.");
+        beforeInstall?.Invoke();
         StoryEventRules.Events = events;
         QuestRules.Catalog = tasks;
         _scenes = scenes;

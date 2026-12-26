@@ -79,10 +79,10 @@ public partial class HudController
         var title = text.Format("story.heading", entry.Year, entry.Month, text.T(key));
         panel.GetNode<Label>("Root/Header/TitleLabel").Text = title;
         var content = panel.GetNode<VBoxContainer>("Root/Body/Content");
-        var effect = text.Format(key + ".effect", terms.Food + terms.Gold, terms.Loyalty + terms.Defense);
+        var effect = StoryEventPolicy.Describe(terms, text.IsTraditionalChinese);
         bool available = StoryEventRules.CanPay(city, terms);
-        content.GetNode<Label>("MessageLabel").Text = text.Format(key + ".body", text.GetOfficerName(ruler),
-            text.GetCityName(city), terms.Food > 0 ? city.Food : city.Gold) + "\n\n" + effect +
+        content.GetNode<Label>("MessageLabel").Text = StoryDialogue.DecisionText(text, entry.EventId,
+            text.GetOfficerName(ruler), city) + "\n\n" + effect +
             (available ? "" : "\n" + text.T("story.unavailable")) + "\n\n" + StoryBranchHint(entry);
         var row = content.GetNode<HBoxContainer>("ButtonRow");
         row.AddThemeConstantOverride("separation", 12);

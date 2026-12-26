@@ -94,7 +94,7 @@ internal static class StoryGallery
         {
             if (selected is not { } r) return;
             var scene = new StoryDialogue.Scene((StoryDialogue.Background)r.Backdrop, r.Ruler, r.Adviser,
-                r.Lines.Select(l => new StoryDialogue.Line(l.Actor, l.Name, l.Text)).ToArray(), r.Illustration);
+                r.Lines.Select(l => new StoryDialogue.Line(l.Actor, l.Name, l.Text)).ToArray(), r.Illustration, r.Bgm);
             var stage = Add(root, new StoryStage());
             stage.Present(scene, text, r.Title, actor => portrait(actor == r.Ruler ? r.RulerPortrait : r.AdviserPortrait),
                 () => { }, decision: false, replay: true);

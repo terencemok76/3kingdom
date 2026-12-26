@@ -3,11 +3,120 @@ using System.Collections.Generic;
 using System.Linq;
 using Godot;
 using ThreeKingdom.Core;
+using ThreeKingdom.Data;
 
 namespace ThreeKingdom.UI;
 
 public partial class GameStartMenuController
 {
+    private static void AddStoryCatalog(WorldState world, LocalizationService t, List<ScenarioWorkshop.Entry> entries,
+        Dictionary<string, (string Text, string? Event)> summaries)
+    {
+        var p = StoryContent.Current;
+        string L(string zh, string en) => t.IsTraditionalChinese ? zh : en;
+        string Faction(int id) => t.GetFactionName(world, id);
+        string City(int id) => world.GetCity(id) is { } city ? t.GetCityName(city) : $"#{id}";
+        string Officer(int id) => world.GetOfficer(id) is { } officer ? t.GetOfficerName(officer) : $"#{id}";
+        string EventName(string id) => t.T("story." + id);
+        string TaskName(string id) => t.T("quest." + id);
+        var known = entries.Select(e => e.Id).ToHashSet();
+        void Add(string page, string id, string title, string text, string? link = null)
+        {
+            string key = page.ToLowerInvariant() + "/" + id;
+            if (known.Add(key)) entries.Add(new(page, key, title));
+            summaries[key] = ($"{id}\n\n{text}", link);
+        }
+        foreach (var c in StoryRules.Chapters.OrderBy(c => c.Year).ThenBy(c => c.Month))
+        {
+            string key = "chapter." + c.Id;
+            var events = StoryEventRules.Events.Where(e => StoryLinks.Chapter(e.Key.EventId) == c.Id)
+                .Select(e => EventName(e.Key.EventId));
+            Add("Chapter", c.Id, $"{c.Year}.{c.Month:00}   {t.T(key)}",
+                $"{c.Year}.{c.Month:00}    ·    {Faction(c.Faction)}    ·    {Officer(c.Speaker)}\n\n" +
+                $"{t.T(key + ".intro")}\n\n「{t.T(key + ".speech")}」\n\n" +
+                L("關聯事件　", "Events    ") + string.Join("   /   ", events.DefaultIfEmpty("—")));
+        }
+        foreach (var e in StoryEventRules.Events.OrderBy(e => e.Key.Year).ThenBy(e => e.Key.Month))
+        {
+            var k = e.Key;
+            string id = k.EventId;
+            string policySummary = L("城市條件　", "City conditions    ") + StoryEventPolicy.Describe(e.Conditions, t.IsTraditionalChinese)
+                + "\n" + L("接受效果　", "On acceptance    ") + StoryEventPolicy.Describe(e.Effect, t.IsTraditionalChinese);
+            string path = e.Path switch
+            {
+                StoryEventRules.Branch.Success => L("成功", "Success"),
+                StoryEventRules.Branch.Setback => L("挫敗", "Setback"),
+                StoryEventRules.Branch.Declined => L("拒絕", "Declined"),
+                StoryEventRules.Branch.Accepted => L("接受", "Accepted"),
+                _ => L("起點", "Start")
+            };
+            string parent = e.Parent == null ? path : EventName(e.Parent) + "  →  " + path;
+            if (e.RequiredQuest != null) parent += "  ·  " + TaskName(e.RequiredQuest);
+            var children = StoryEventRules.Events.Where(x => x.Parent == id).Select(x => EventName(x.Key.EventId));
+            string tasks = string.Join("、", StoryLinks.Tasks(id).Select(q => TaskName(q.Id)));
+            Add("Event", id, $"{k.Year}.{k.Month:00}   {EventName(id)}",
+                L("勢力　", "Faction    ") + Faction(k.FactionId) + L("　　君主　", "    Ruler    ") + Officer(k.RulerId) +
+                L("　　城市　", "    City    ") + City(k.CityId) + "\n\n" +
+                L("所屬章節　", "Chapter    ") + (StoryLinks.Chapter(id) is { } ch ? t.T("chapter." + ch) : "—") +
+                "\n" + L("觸發分支　", "Branch    ") + parent +
+                "\n" + L("後續任務　", "Quest    ") + (tasks.Length == 0 ? "—" : tasks) +
+                "\n" + L("後續事件　", "Next    ") + string.Join("、", children.DefaultIfEmpty("—")) +
+                "\n\n" + policySummary, id);
+            Add("Rules", "event/" + id, $"{k.Year}.{k.Month:00}   {EventName(id)}",
+                $"{City(k.CityId)}    ·    {parent}\n\n{policySummary}", id);
+        }
+        var r = p.Rules;
+        Add("Rules", "rules", L("劇情觸發與 AI", "Story triggers & AI"),
+            L($"開場　{t.T("chapter." + r.OpeningChapter)}\n出征　{t.T("chapter." + r.ExpeditionChapter)}\n關聯決策　{EventName(r.ExpeditionDecision)}\n副本最早年月　{r.FirstCopyYear}.{r.FirstCopyMonth:00}\n\nAI 門檻　民忠 < {r.AiLoyaltyBelow}　城防 < {r.AiDefenseBelow}\n保留糧食　{r.AiFoodReserve}　保留金　{r.AiGoldReserve}",
+              $"Opening    {t.T("chapter." + r.OpeningChapter)}\nExpedition    {t.T("chapter." + r.ExpeditionChapter)}\nDecision    {EventName(r.ExpeditionDecision)}\nEarliest copy    {r.FirstCopyYear}.{r.FirstCopyMonth:00}\n\nAI    Loyalty < {r.AiLoyaltyBelow}    Defense < {r.AiDefenseBelow}\nReserves    Food {r.AiFoodReserve}    Gold {r.AiGoldReserve}"), r.ExpeditionDecision);
+        Add("Rules", "rewards", L("任務獎勵與評級", "Quest rewards & ranks"),
+            L("難度     積分     聲望", "Difficulty    Score    Prestige") + "\n" +
+            string.Join("\n", p.Rewards.Select((a, i) => $"{i + 1}           {a.Score}           {a.Prestige}")) +
+            "\n\n" + string.Join("     ", p.Ranks.Select(a => $"{a.Grade} ≥ {a.Minimum}")));
+        foreach (var o in p.Openings)
+            Add("Rules", "openings/" + o.Id, L("開局調兵　", "Deployment    ") + Faction(o.Faction),
+                $"{o.Year}.{o.Month:00}    {Officer(o.Ruler)}\n\n{City(o.Seat)}  →  {City(o.First)}  /  {City(o.Second)}\n\n" +
+                L($"步兵　{o.Infantry}　耗糧　{o.FoodCost}", $"Infantry    {o.Infantry}    Food cost    {o.FoodCost}"));
+        var ed = p.Edicts;
+        string Trigger(StoryContent.Trigger trigger)
+        {
+            string recipient = trigger.Recipient switch
+            {
+                StoryContent.Recipient.Protector => L("護駕勢力", "Protector"),
+                StoryContent.Recipient.Neighbor => L("相鄰勢力", "Neighbor"),
+                _ => L("其他勢力", "Other factions")
+            };
+            string Condition(StoryContent.Condition c) => c switch
+            {
+                StoryContent.Condition.Unclaimed => L("朝廷無主", "Unclaimed court"),
+                StoryContent.Condition.Besieged => L("遭圍城", "Under siege"),
+                StoryContent.Condition.LowGrain => L("存糧不足一個月", "Less than a month of grain"),
+                StoryContent.Condition.BelowTarget => L("存糧低於任務目標", "Grain below target"),
+                _ => c.ToString()
+            };
+            var parts = new List<string> { recipient };
+            if (trigger.All is { Length: > 0 }) parts.AddRange(trigger.All.Select(Condition));
+            if (trigger.Any is { Length: > 0 }) parts.Add("(" + string.Join(L(" 或 ", " or "), trigger.Any.Select(Condition)) + ")");
+            return string.Join(L(" 且 ", " and "), parts);
+        }
+        Add("Edict", "triggers", L("頒詔條件與優先順序", "Issuance priority"),
+            L($"首次徵糧　{ed.GrainYear}.{ed.GrainMonth:00}　預設回覆期限　{ed.ReplyMonths} 月　冷卻　{ed.Cooldown} 月",
+              $"First levy    {ed.GrainYear}.{ed.GrainMonth:00}    Default reply    {ed.ReplyMonths} months    Cooldown    {ed.Cooldown} months") +
+            "\n\n" + string.Join("\n", ed.Triggers.Select((a, i) =>
+                $"{i + 1}.  {TaskName(a.Id)}   ·   {Trigger(a)}")));
+        foreach (var q in QuestRules.Catalog.Concat(ed.Emergencies))
+        {
+            string? link = StoryLinks.Source(q.Id);
+            string page = known.Contains("edict/" + q.Id) ? "Edict" : "Quest";
+            Add(page, q.Id, TaskName(q.Id),
+                L($"資料包設定　期限 {q.Months} 月　獎金 {q.Reward}　難度 {q.Difficulty}",
+                  $"Pack defaults    {q.Months} months    Gold {q.Reward}    Difficulty {q.Difficulty}") +
+                (q.Metric == null ? "" : "\n" + L("目標　", "Target    ") + $"{q.Metric}    {q.Target}") +
+                (q.Requires == null ? "" : "\n" + L("前置任務　", "Requires    ") + TaskName(q.Requires)) +
+                (link == null ? "" : "\n" + L("來源事件　", "Event    ") + EventName(link)), link);
+        }
+    }
+
     private void OpenStoryEditor()
     {
         if (_localization is not { } t || _root == null || _scenarioEntries.Count == 0 ||
@@ -58,18 +167,26 @@ public partial class GameStartMenuController
         shell.AddThemeConstantOverride("separation", 14);
         var nav = Row(shell);
         LabelOf(nav, L("遊戲編輯器", "Game Editor"), 25);
-        var tabs = Add(nav, new TabBar { Name = "EditorTabs", SizeFlagsHorizontal = Control.SizeFlags.ExpandFill });
-        string[] pages = { "Story", "Scenario", "City", "Faction", "Officer", "Quest", "Edict" };
-        foreach (string caption in zh ? new[] { "劇情與對話", "劇本", "城池", "勢力", "武將", "任務", "詔書" }
-                 : new[] { "Story & dialogue", "Scenario", "Cities", "Factions", "Officers", "Quests", "Edicts" })
-            tabs.AddTab(caption);
-        tabs.AddThemeFontSizeOverride("font_size", 20);
+        var pack = StoryContent.Current;
+        var source = LabelOf(nav, $"{GetStoryDisplayName(world)}    ·    {(StoryContent.Source.StartsWith("user://") ? "MOD" : L("原版", "Base"))}  v{pack.Version}    {StoryContent.Source}", 16);
+        source.Name = "EditorSource";
+        source.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        source.ClipText = true;
+        var pending = LabelOf(nav, "", 16);
+        pending.Name = "EditorPending";
         var ruler = Action(nav, "EditorRuler", L("君主與家族", "Ruler & family"));
         var close = Action(nav, "EditorClose", L("返回主選單", "Back to menu"));
+        var tabs = Add(shell, new TabBar { Name = "EditorTabs" });
+        string[] pages = { "Story", "Chapter", "Event", "Rules", "Quest", "Edict", "Scenario", "City", "Faction", "Officer" };
+        foreach (string caption in zh ? new[] { "劇情與對話", "章節", "事件與分支", "規則", "任務", "皇帝詔書", "劇本", "城池", "勢力", "武將" }
+                 : new[] { "Dialogue", "Chapters", "Events", "Rules", "Quests", "Edicts", "Scenario", "Cities", "Factions", "Officers" })
+            tabs.AddTab(caption);
+        tabs.AddThemeFontSizeOverride("font_size", 20);
+        tabs.AddThemeColorOverride("font_selected_color", new Color("ffda8c"));
         var box = Add(shell, new VBoxContainer { SizeFlagsVertical = Control.SizeFlags.ExpandFill });
         box.AddThemeConstantOverride("separation", 14);
         var top = Row(box);
-        LabelOf(top, GetStoryDisplayName(world), 22);
+        LabelOf(top, L("選擇事件", "Event"), 20);
         var filter = Add(top, new LineEdit { Name = "StorySearch", ClearButtonEnabled = true,
             PlaceholderText = L("搜尋事件或城市", "Find event or city"), CustomMinimumSize = new(220, 40) });
         var list = Picker(top, "EditEvent");
@@ -85,7 +202,40 @@ public partial class GameStartMenuController
         }
         var left = Column();
         var right = Column();
-        var image = Add(left, new TextureRect { Name = "StoryPreview", CustomMinimumSize = new(0, 225),
+        static string Track(OptionButton picker) => picker.GetItemMetadata(picker.Selected).AsString();
+        void FillTracks(OptionButton picker, string value)
+        {
+            picker.Clear();
+            void Option(string caption, string track)
+            {
+                picker.AddItem(caption);
+                picker.SetItemMetadata(picker.ItemCount - 1, track);
+                if (track == value) picker.Select(picker.ItemCount - 1);
+            }
+            Option(L("沿用目前音樂", "Keep current music"), "");
+            Option(L("靜音", "Silence"), "silent");
+            foreach (var track in StoryMusic.Tracks())
+                Option((FileAccess.FileExists(StoryMusic.Folder + track) ? "MOD  ·  " : "") + track, track);
+            if (Track(picker) != value) Option(L("找不到　", "Missing   ") + value, value);
+        }
+        OptionButton Music(Control parent, string control)
+        {
+            var line = Row(parent);
+            LabelOf(line, L("劇情配樂", "Story BGM"));
+            var picker = Picker(line, control);
+            picker.TooltipText = L("預覽時試聽。可加入 OGG Vorbis 或 MP3，再按重新整理。", "Listen in preview. Add Ogg Vorbis or MP3 files, then refresh.");
+            var folder = Action(line, control + "Folder", L("音樂資料夾", "Music folder"));
+            var refresh = Action(line, control + "Refresh", L("重新整理", "Refresh"));
+            folder.CustomMinimumSize = refresh.CustomMinimumSize = new(100, 38);
+            folder.Pressed += () =>
+            {
+                var path = ProjectSettings.GlobalizePath(StoryMusic.Folder);
+                if (DirAccess.MakeDirRecursiveAbsolute(path) == Error.Ok) OS.ShellOpen(path);
+            };
+            refresh.Pressed += () => FillTracks(picker, Track(picker));
+            return picker;
+        }
+        var image = Add(left, new TextureRect { Name = "StoryPreview", CustomMinimumSize = new(0, 184),
             ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered });
         var artwork = Row(left);
         LabelOf(artwork, L("旁白插畫", "Opening CG"));
@@ -103,6 +253,8 @@ public partial class GameStartMenuController
             StoryDialogue.Illustrations[cg.Selected - 1] : StoryDialogue.BackgroundPath((StoryDialogue.Background)bg.Selected));
         cg.ItemSelected += _ => Preview(true);
         bg.ItemSelected += _ => Preview(false);
+        var music = Music(left, "EventBgm");
+        FillTracks(music, "");
         var date = Row(left);
         LabelOf(date, L("觸發年份", "Year"));
         var year = Number(date, "EditYear", 1, 999);
@@ -147,9 +299,12 @@ public partial class GameStartMenuController
         intro.Name = "EditIntro";
         var report = Field(L("武將稟報", "Adviser"));
         var reply = Field(L("君主回應", "Ruler"));
-        var body = Field(L("決策說明    {0} 君主   {1} 城市   {2} 庫存", "Decision    {0} ruler   {1} city   {2} stock"), 300);
+        var body = Field(L("決策說明  {0} 君主  {1} 城市  {2} 範本庫存  {3} 糧食  {4} 金錢",
+            "Decision   {0} ruler   {1} city   {2} stock   {3} food   {4} gold"), 300);
         body.Name = "EditBody";
         var bottom = Row(box);
+        var branchButton = Action(bottom, "StoryBranch", L("事件與分支", "Edit branches"));
+        var policyButton = Action(bottom, "StoryPolicy", L("條件與效果", "Event rules"));
         var status = LabelOf(bottom, "");
         status.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         status.ClipText = true;
@@ -157,8 +312,8 @@ public partial class GameStartMenuController
         var save = Action(bottom, "EditorSave", L("儲存並套用", "Save & apply"));
         var current = StoryWorkshop.Default(StoryEventRules.Originals[0].Key);
         bool confirm = false;
-        object Snapshot() => (current.Id, title.Text, intro.Text, report.Text, reply.Text, body.Text, accept.Text,
-            year.Value, month.Value, faction.Selected, city.Selected, target.Value, cg.Selected, bg.Selected);
+        object Snapshot() => (current.Id, current.Branch, current.Policy, title.Text, intro.Text, report.Text, reply.Text, body.Text, accept.Text,
+            year.Value, month.Value, faction.Selected, city.Selected, target.Value, cg.Selected, bg.Selected, Track(music));
         object savedStory = Snapshot();
         var discard = new ConfirmationDialog
         {
@@ -170,13 +325,18 @@ public partial class GameStartMenuController
         System.Action? afterDiscard = null;
         discard.Confirmed += () => { var next = afterDiscard; afterDiscard = null; next?.Invoke(); };
         discard.Canceled += () => afterDiscard = null;
-        void LeaveStory(System.Action next)
+        bool dataDirty = false;
+        void LeaveStory(System.Action next, bool closing = false)
         {
-            if (savedStory.Equals(Snapshot())) { next(); return; }
+            if (savedStory.Equals(Snapshot()) && !(closing && dataDirty)) { next(); return; }
+            discard.Title = L("尚未儲存", "Unsaved changes");
+            discard.OkButtonText = L("放棄修改", "Discard");
+            discard.DialogText = closing ? L("放棄所有分頁的未儲存修改並離開？", "Discard unsaved changes across all tabs and exit?")
+                : L("放棄目前對話的修改並切換事件？", "Discard dialogue edits and switch events?");
             afterDiscard = next;
             discard.PopupCentered();
         }
-        close.Pressed += () => LeaveStory(() => { panel.QueueFree(); menu.Show(); });
+        close.Pressed += () => LeaveStory(() => { panel.QueueFree(); menu.Show(); }, closing: true);
         void RefreshList()
         {
             list.Clear();
@@ -199,6 +359,15 @@ public partial class GameStartMenuController
             if (selected < 0) list.Text = list.Disabled ? L("無符合事件", "No matches") : L("選擇事件", "Choose event");
         }
         filter.TextChanged += _ => RefreshList();
+        void ShowTask()
+        {
+            var route = StoryWorkshop.Routing(current);
+            var task = QuestRules.Originals.FirstOrDefault(q => q.Id == route.Task);
+            target.Visible = task != null;
+            metric.Text = task == null ? L("此事件沒有後續任務", "No attached task") :
+                task.Metric == "farm" ? L("任務目標　農業增加", "Target   Agriculture +") :
+                L("任務目標　城防增加", "Target   Defense +");
+        }
         void Select(string id)
         {
             var key = StoryEventRules.Events.Single(d => d.Key.EventId == id).Key;
@@ -215,6 +384,7 @@ public partial class GameStartMenuController
             accept.Text = copy.Accept;
             cg.Select(current.Illustration);
             bg.Select((int)current.Background);
+            FillTracks(music, StoryDialogue.EventBgm(current));
             Preview(true);
             year.Value = key.Year;
             month.Value = key.Month;
@@ -223,19 +393,15 @@ public partial class GameStartMenuController
             year.Editable = month.Editable = custom;
             faction.Disabled = city.Disabled = !custom;
             target.Value = current.Target;
-            var task = StoryLinks.Tasks(id).FirstOrDefault();
-            target.Visible = task != null;
-            metric.Text = task == null ? L("此事件沒有後續任務", "No attached task") :
-                task.Metric == "farm" ? L("任務目標　農業增加", "Target   Agriculture +") :
-                L("任務目標　城防增加", "Target   Defense +");
+            ShowTask();
             var effect = StoryEventRules.Events.Single(d => d.Key.EventId == id).Effect;
-            hint.Text = t.Format("story." + id + ".effect", effect.Food + effect.Gold, effect.Loyalty + effect.Defense)
-                + "\n" + (custom ? L("獨立事件。指定君主須在位並控制該城。", "Standalone. The original ruler must control this city.") :
-                L("原版事件保留觸發條件。複製後可改時間、勢力及城市。", "Copy to change date, faction and city."));
+            hint.Text = StoryEventPolicy.Describe(effect, zh)
+                + "\n" + (custom ? L("指定君主須在位並控制該城。", "The ruler must control this city.") :
+                L("複製後可改時間、勢力、城市及後續任務。", "Copy to change timing, faction, city or quest."));
             reset.Text = custom ? L("刪除副本", "Delete copy") : L("還原原版", "Restore");
             confirm = false;
             reset.Disabled = StoryWorkshop.Find(id) == null || StoryWorkshop.LoadFailed;
-            duplicate.Disabled = save.Disabled = StoryWorkshop.LoadFailed;
+            policyButton.Disabled = branchButton.Disabled = duplicate.Disabled = save.Disabled = StoryWorkshop.LoadFailed;
             savedStory = Snapshot();
             status.Text = StoryWorkshop.LoadFailed ? L("自訂檔損壞，請檢查 story-workshop-v1.json", "Check story-workshop-v1.json") :
                 L("只限史實模式。切換事件或離開前請先儲存。", "Historical only. Save before switching or leaving.");
@@ -250,10 +416,15 @@ public partial class GameStartMenuController
                 int f = faction.GetSelectedId();
                 var edit = current with { Year = (int)year.Value, Month = (int)month.Value, City = city.GetSelectedId(),
                     Faction = f, Ruler = world.GetFaction(f)!.RulerOfficerId, Background = (StoryDialogue.Background)bg.Selected,
-                    Illustration = cg.Selected, Target = (int)target.Value, Zh = zh ? copy : current.Zh, En = zh ? current.En : copy };
+                    Illustration = cg.Selected, Bgm = Track(music), Target = (int)target.Value, Zh = zh ? copy : current.Zh, En = zh ? current.En : copy };
                 StoryWorkshop.Save(current.Id, remove ? null : edit, t);
                 Select(remove ? current.Template : current.Id);
                 status.Text = L("已儲存。建議以新遊戲體驗修改後的劇情。", "Saved. Start a new game for consistent results.");
+            }
+            catch (InvalidOperationException)
+            {
+                status.Text = L("未儲存。請檢查章節、前置年月、勢力及任務。刪除前請先解除後續分支。",
+                    "Not saved. Check chapter, parent date, faction and quest. Unlink children before deleting.");
             }
             catch (Exception ex)
             {
@@ -279,25 +450,355 @@ public partial class GameStartMenuController
                 return;
             }
             string[] lines = { intro.Text, report.Text, reply.Text };
-            var preview = scene with { Picture = (StoryDialogue.Background)bg.Selected, Illustration = cg.Selected,
+            var preview = scene with { Picture = (StoryDialogue.Background)bg.Selected, Illustration = cg.Selected, Bgm = Track(music),
                 Lines = scene.Lines.Select((line, i) => line with { Text = lines[i].Trim().ReplaceLineEndings(" ") }).ToArray() };
             panel.Hide();
             var stage = Add(_root, new StoryStage());
             stage.Present(preview, t, title.Text, BuildOfficerPortraitTexture, panel.Show, decision: false, replay: true);
         };
-        duplicate.Pressed += () =>
+        void CopyEvent(bool follow)
         {
-            current = current with { Id = "custom_" + Guid.NewGuid().ToString("N"), Zh = null, En = null };
+            var route = StoryWorkshop.Routing(current);
+            var branch = follow ? new StoryWorkshop.Route(route.Chapter, current.Id, StoryEventRules.Branch.Accepted, null)
+                : new StoryWorkshop.Route(null, null, StoryEventRules.Branch.Start, route.Task);
+            current = current with { Id = "custom_" + Guid.NewGuid().ToString("N"), Zh = null, En = null, Branch = branch };
+            ShowTask();
+            if (follow)
+            {
+                if (month.Value < 12) month.Value++;
+                else { month.Value = 1; year.Value++; }
+            }
             year.Editable = month.Editable = true;
             faction.Disabled = city.Disabled = false;
             duplicate.Disabled = reset.Disabled = true;
             list.Select(-1);
-            title.Text = L("副本 · ", "Copy · ") + title.Text;
+            title.Text = (follow ? L("後續 · ", "Next · ") : L("副本 · ", "Copy · ")) + title.Text;
             var rules = StoryContent.Current.Rules;
-            hint.Text = L($"新事件不繼承分支。自 {rules.FirstCopyYear} 年 {rules.FirstCopyMonth} 月起，指定君主須在位並控制該城。",
-                $"Standalone from {rules.FirstCopyYear}-{rules.FirstCopyMonth:00}. Ruler must control this city.");
+            hint.Text = StoryEventPolicy.Describe(StoryWorkshop.PolicyFor(current).Effect, zh) + "\n" +
+                L($"最早 {rules.FirstCopyYear}.{rules.FirstCopyMonth:00}。指定君主須在位並控制該城。",
+                $"From {rules.FirstCopyYear}.{rules.FirstCopyMonth:00}. The ruler must control the city.");
             status.Text = L("新事件尚未儲存。", "Unsaved new event.");
-        };
+        }
+        duplicate.Pressed += () => CopyEvent(false);
+        void EditBranch(System.Action? onCancel = null)
+        {
+            var route = StoryWorkshop.Routing(current);
+            bool custom = current.Id != current.Template;
+            shell.Hide();
+            var form = Add(panel, new VBoxContainer { Name = "BranchForm" });
+            form.AddThemeConstantOverride("separation", 18);
+            var header = Row(form);
+            LabelOf(header, L("事件與分支", "Event branches"), 26);
+            var caption = LabelOf(header, title.Text, 22);
+            caption.ClipText = true;
+            caption.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+            var cancel = Action(header, "BranchCancel", L("取消", "Cancel"));
+            var apply = Action(header, "BranchApply", L("套用至草稿", "Apply to draft"));
+            LabelOf(form, L("先設定觸發年月及勢力，再選擇同勢力、較早發生的前置事件。", "Set timing and faction first. Only earlier events in this faction can be parents."));
+            var time = Row(form);
+            LabelOf(time, L("觸發年月", "Date"));
+            var y = Number(time, "BranchYear", 1, 999);
+            var m = Number(time, "BranchMonth", 1, 12);
+            y.Value = year.Value;
+            m.Value = month.Value;
+            y.Editable = m.Editable = custom;
+            OptionButton Clone(OptionButton sourcePicker, string control)
+            {
+                var field = Picker(time, control);
+                for (int i = 0; i < sourcePicker.ItemCount; i++)
+                    field.AddItem(sourcePicker.GetItemText(i), sourcePicker.GetItemId(i));
+                field.Select(sourcePicker.Selected);
+                field.Disabled = !custom;
+                return field;
+            }
+            LabelOf(time, L("勢力", "Faction"));
+            var owner = Clone(faction, "BranchFaction");
+            LabelOf(time, L("城市", "City"));
+            var place = Clone(city, "BranchCity");
+            OptionButton Choice(string label, string control)
+            {
+                var line = Row(form);
+                LabelOf(line, label, 20).CustomMinimumSize = new(210, 0);
+                return Picker(line, control);
+            }
+            void Option(OptionButton field, string label, string? id)
+            {
+                field.AddItem(label);
+                field.SetItemMetadata(field.ItemCount - 1, id ?? "");
+            }
+            string? Value(OptionButton field) => field.Selected >= 0 && field.GetItemMetadata(field.Selected).AsString() is { Length: > 0 } s ? s : null;
+            var chapter = Choice(L("所屬章節", "Chapter"), "BranchChapter");
+            Option(chapter, L("無章節", "No chapter"), null);
+            foreach (var c in StoryRules.Chapters)
+            {
+                Option(chapter, $"{c.Year}.{c.Month:00}    {t.T("chapter." + c.Id)}", c.Id);
+                if (route.Chapter == c.Id) chapter.Select(chapter.ItemCount - 1);
+            }
+            var parent = Choice(L("前置事件", "Parent event"), "BranchParent");
+            var path = Choice(L("觸發條件", "Condition"), "BranchPath");
+            var explanation = LabelOf(form, "", 18);
+            explanation.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            var task = Choice(L("接受後啟動任務", "Quest on acceptance"), "BranchTask");
+            Option(task, L("無後續任務", "No follow-up quest"), null);
+            foreach (var link in StoryLinks.OriginalQuests)
+            {
+                var q = QuestRules.Originals.Single(x => x.Id == link.Quest);
+                string stat = q.Metric == "farm" ? L("農業", "Agriculture") : L("城防", "Defense");
+                Option(task, $"{t.T("quest." + q.Id)}    ·    {stat} +{q.Target}    ·    {q.Months} {L("月", "months")}", q.Id);
+                if (route.Task == q.Id) task.Select(task.ItemCount - 1);
+            }
+            task.Disabled = !custom;
+            var goalRow = Row(form);
+            LabelOf(goalRow, L("任務目標增量", "Target increase"));
+            var amount = Number(goalRow, "BranchTarget", 1, 100);
+            amount.Value = target.Value;
+            goalRow.Visible = route.Task != null;
+            task.ItemSelected += _ =>
+            {
+                var q = QuestRules.Originals.FirstOrDefault(x => x.Id == Value(task));
+                goalRow.Visible = q != null;
+                if (q != null) amount.Value = q.Target;
+            };
+            var help = LabelOf(form, custom ?
+                L("每個自創事件使用獨立任務。章節只用於分類，無須先觀看。", "Custom quests are independent. Chapter links do not require viewing.") :
+                L("資料包事件保留日期、勢力、城市及任務種類。章節只用於分類。", "Pack events retain timing, faction, city and quest type. Chapters group events."));
+            help.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            var warning = LabelOf(form, "");
+            warning.AddThemeColorOverride("font_color", new Color("ffab87"));
+            void Explain()
+            {
+                if (Value(parent) is not { } id) { explanation.Text = L("不依賴前置事件。", "No prerequisite event."); return; }
+                var q = StoryLinks.Tasks(id).FirstOrDefault();
+                explanation.Text = (StoryEventRules.Branch)path.GetSelectedId() switch
+                {
+                    StoryEventRules.Branch.Success => L("指定月份前置任務須已完成　", "Must be completed by this month    ") + t.T("quest." + q?.Id),
+                    StoryEventRules.Branch.Setback => L("指定月份前置任務須已失敗或放棄，失效不算　", "Failed or abandoned by this month, excluding expired    ") + t.T("quest." + q?.Id),
+                    StoryEventRules.Branch.Declined => L("須明確拒絕前置事件。事件失效不算拒絕。", "Requires a refusal. Expired events do not count."),
+                    _ => L("接受前置事件即可，不等待任務結果。", "Requires acceptance, regardless of quest outcome.")
+                };
+            }
+            path.ItemSelected += _ => Explain();
+            void Paths(StoryEventRules.Branch preferred)
+            {
+                path.Clear();
+                void AddPath(string label, StoryEventRules.Branch kind)
+                {
+                    path.AddItem(label, (int)kind);
+                    if (kind == preferred) path.Select(path.ItemCount - 1);
+                }
+                string? id = Value(parent);
+                path.Disabled = id == null;
+                if (id == null)
+                {
+                    AddPath(L("起點", "Start"), StoryEventRules.Branch.Start);
+                    Explain();
+                    return;
+                }
+                AddPath(L("接受", "Accepted"), StoryEventRules.Branch.Accepted);
+                AddPath(L("拒絕", "Declined"), StoryEventRules.Branch.Declined);
+                if (StoryLinks.Tasks(id).Length > 0)
+                {
+                    AddPath(L("任務成功", "Quest completed"), StoryEventRules.Branch.Success);
+                    AddPath(L("任務挫敗或放棄", "Quest failed or abandoned"), StoryEventRules.Branch.Setback);
+                }
+                Explain();
+            }
+            void Parents(string? preferred, StoryEventRules.Branch condition)
+            {
+                parent.Clear();
+                Option(parent, L("無前置事件", "No parent"), null);
+                foreach (var e in StoryEventRules.Events.Select(d => d.Key).OrderBy(e => e.Year).ThenBy(e => e.Month))
+                {
+                    if (e.EventId == current.Id || e.FactionId != owner.GetSelectedId() || e.Year * 12 + e.Month >= y.Value * 12 + m.Value) continue;
+                    Option(parent, $"{e.Year}.{e.Month:00}    {t.T("story." + e.EventId)}    ·    {e.EventId}", e.EventId);
+                    if (e.EventId == preferred) parent.Select(parent.ItemCount - 1);
+                }
+                if (preferred != null && Value(parent) == null)
+                {
+                    Option(parent, L("不符合條件，請重選", "Invalid parent, reselect"), preferred);
+                    parent.Select(parent.ItemCount - 1);
+                    parent.SetItemDisabled(parent.Selected, true);
+                }
+                Paths(condition);
+            }
+            Parents(route.Parent, route.Path);
+            void RefreshParents() => Parents(Value(parent), (StoryEventRules.Branch)path.GetSelectedId());
+            owner.ItemSelected += _ => RefreshParents();
+            y.ValueChanged += _ => RefreshParents();
+            m.ValueChanged += _ => RefreshParents();
+            parent.ItemSelected += _ => Paths(StoryEventRules.Branch.Accepted);
+            void CloseBranch() { form.Hide(); form.QueueFree(); shell.Show(); }
+            cancel.Pressed += () => { CloseBranch(); onCancel?.Invoke(); };
+            apply.Pressed += () =>
+            {
+                if (parent.IsItemDisabled(parent.Selected) || custom && y.Value * 12 + m.Value <
+                    pack.Rules.FirstCopyYear * 12 + pack.Rules.FirstCopyMonth)
+                {
+                    warning.Text = L("請確認事件最早年月及前置事件。", "Check the earliest event date and parent.");
+                    return;
+                }
+                current = current with { Branch = new(Value(chapter), Value(parent), (StoryEventRules.Branch)path.GetSelectedId(), Value(task)) };
+                year.Value = y.Value;
+                month.Value = m.Value;
+                faction.Select(owner.Selected);
+                city.Select(place.Selected);
+                target.Value = amount.Value;
+                ShowTask();
+                confirm = false;
+                reset.Text = custom ? L("刪除副本", "Delete copy") : L("還原原版", "Restore");
+                status.Text = L("已套用至草稿。請按「儲存並套用」儲存事件及對話。", "Draft updated. Save & apply to persist the event and dialogue.");
+                CloseBranch();
+            };
+        }
+        branchButton.Pressed += () => EditBranch();
+        void EditPolicy(System.Action? onCancel = null)
+        {
+            if (world.GetCity(city.GetSelectedId()) is not { } selectedCity) return;
+            shell.Hide();
+            var form = Add(panel, new VBoxContainer { Name = "PolicyForm" });
+            form.AddThemeConstantOverride("separation", 14);
+            var header = Row(form);
+            LabelOf(header, L("事件條件與效果", "Event rules"), 26);
+            var caption = LabelOf(header, title.Text, 22);
+            caption.ClipText = true;
+            caption.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+            var defaults = Action(header, "PolicyReset", L("沿用範本", "Use template"));
+            var cancel = Action(header, "PolicyCancel", L("取消", "Cancel"));
+            var apply = Action(header, "PolicyApply", L("套用至草稿", "Apply to draft"));
+            LabelOf(form, L("兩組條件須同時符合。空白群組不設限。年月、君主、城市歸屬及分支條件仍然有效。",
+                "Both groups must pass. Empty groups are ignored. Date, ruler, city ownership and branch still apply."));
+            var groups = Row(form);
+            groups.SizeFlagsVertical = Control.SizeFlags.ExpandFill;
+            var initial = StoryWorkshop.PolicyFor(current);
+            var all = initial.Conditions?.All?.ToList() ?? new List<StoryEventPolicy.Test>();
+            var any = initial.Conditions?.Any?.ToList() ?? new List<StoryEventPolicy.Test>();
+            var effects = Row(form);
+            LabelOf(effects, L("接受後變化", "On acceptance"), 21);
+            SpinBox Delta(StoryEventPolicy.Stat stat, int max, int value)
+            {
+                LabelOf(effects, StoryEventPolicy.Label(stat, zh));
+                var spin = Number(effects, "Policy" + stat, -max, max);
+                spin.CustomMinimumSize = new(150, 42);
+                spin.Value = value;
+                return spin;
+            }
+            var food = Delta(StoryEventPolicy.Stat.Food, 10000000, -initial.Effect.Food);
+            var gold = Delta(StoryEventPolicy.Stat.Gold, 10000000, -initial.Effect.Gold);
+            var loyalty = Delta(StoryEventPolicy.Stat.Loyalty, 100, initial.Effect.Loyalty);
+            var defense = Delta(StoryEventPolicy.Stat.Defense, 100, initial.Effect.Defense);
+            LabelOf(form, L("正數增加，負數扣除。至少要有一項收益。拒絕事件時不套用效果。", "Positive adds, negative deducts. Include at least one gain. No changes on refusal."), 16);
+            var previewText = LabelOf(form, "", 19);
+            previewText.Name = "PolicyPreview";
+            previewText.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            StoryEventPolicy.Settings Read() => new(new(-(int)food.Value, -(int)gold.Value, (int)loyalty.Value, (int)defense.Value),
+                new(all.ToArray(), any.ToArray()));
+            void Update()
+            {
+                var policy = Read();
+                var terms = StoryEventPolicy.Offer(selectedCity, policy.Effect);
+                bool matched = policy.Conditions!.Matches(selectedCity);
+                bool payable = StoryEventRules.CanPay(selectedCity, terms);
+                apply.Disabled = !StoryEventPolicy.Valid(policy.Effect, policy.Conditions);
+                string resultText = matched ? L("城市條件符合", "City conditions met") : L("城市條件未符合", "City conditions unmet");
+                string available = payable ? L("資源足夠", "Affordable") : L("資源不足或無實際收益", "Insufficient stock or no gain");
+                previewText.Text = L("開局資料試算　", "Starting city preview    ") + t.GetCityName(selectedCity) +
+                    $"    ·    {resultText}    ·    {available}\n" + L("考慮上限後　", "After caps    ") + StoryEventPolicy.Describe(terms, zh);
+                previewText.AddThemeColorOverride("font_color", new Color(matched && payable ? "aedbb5" : "ffbd88"));
+            }
+            foreach (var spin in new[] { food, gold, loyalty, defense }) spin.ValueChanged += _ => Update();
+            System.Action Group(string prefix, string headingText, List<StoryEventPolicy.Test> tests)
+            {
+                var section = Add(groups, new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill });
+                var bar = Row(section);
+                LabelOf(bar, headingText, 21).SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+                var plus = Action(bar, prefix + "Add", L("＋ 新增條件", "+ Add condition"));
+                var scroll = Add(section, new ScrollContainer { SizeFlagsVertical = Control.SizeFlags.ExpandFill,
+                    HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled });
+                var rows = Add(scroll, new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill });
+                void Draw()
+                {
+                    foreach (Node child in rows.GetChildren()) { rows.RemoveChild(child); child.QueueFree(); }
+                    plus.Disabled = tests.Count >= StoryEventPolicy.Limit;
+                    if (tests.Count == 0) LabelOf(rows, L("未設定條件", "No conditions"), 16);
+                    for (int i = 0; i < tests.Count; i++)
+                    {
+                        int n = i;
+                        var row = Row(rows);
+                        var field = Picker(row, prefix + "Field" + i);
+                        foreach (var stat in Enum.GetValues<StoryEventPolicy.Stat>())
+                            field.AddItem(StoryEventPolicy.Label(stat, zh), (int)stat);
+                        field.Select((int)tests[i].Field);
+                        var op = Picker(row, prefix + "Op" + i);
+                        op.CustomMinimumSize = new(72, 40);
+                        foreach (var comparison in Enum.GetValues<StoryEventPolicy.Comparison>())
+                            op.AddItem(StoryEventPolicy.Symbol(comparison), (int)comparison);
+                        op.Select((int)tests[i].Op);
+                        var value = Number(row, prefix + "Value" + i, 0, StoryEventPolicy.Maximum(tests[i].Field));
+                        value.CustomMinimumSize = new(164, 40);
+                        value.Value = tests[i].Value;
+                        var actual = LabelOf(row, "", 16);
+                        actual.CustomMinimumSize = new(112, 0);
+                        var remove = Action(row, prefix + "Remove" + i, L("移除", "Remove"));
+                        remove.CustomMinimumSize = new(85, 40);
+                        void Change()
+                        {
+                            var stat = (StoryEventPolicy.Stat)field.GetSelectedId();
+                            value.MaxValue = StoryEventPolicy.Maximum(stat);
+                            tests[n] = new(stat, (StoryEventPolicy.Comparison)op.GetSelectedId(), (int)value.Value);
+                            actual.Text = L("現值 ", "Now ") + StoryEventPolicy.Read(selectedCity, stat);
+                            actual.AddThemeColorOverride("font_color", new Color(tests[n].Matches(selectedCity) ? "aedbb5" : "ffbd88"));
+                            Update();
+                        }
+                        field.ItemSelected += _ => Change();
+                        op.ItemSelected += _ => Change();
+                        value.ValueChanged += _ => Change();
+                        remove.Pressed += () => { tests.RemoveAt(n); Draw(); };
+                        Change();
+                    }
+                    Update();
+                }
+                plus.Pressed += () =>
+                {
+                    tests.Add(new(StoryEventPolicy.Stat.Food, StoryEventPolicy.Comparison.AtLeast, 0));
+                    Draw();
+                    scroll.SetDeferred(ScrollContainer.PropertyName.ScrollVertical, 10000);
+                };
+                Draw();
+                return Draw;
+            }
+            var drawAll = Group("PolicyAll", L("全部成立　AND", "All conditions · AND"), all);
+            var drawAny = Group("PolicyAny", L("任一成立　OR", "Any condition · OR"), any);
+            var template = StoryWorkshop.PolicyFor(current with { Policy = null });
+            defaults.Pressed += () =>
+            {
+                all.Clear();
+                any.Clear();
+                if (template.Conditions?.All != null) all.AddRange(template.Conditions.All);
+                if (template.Conditions?.Any != null) any.AddRange(template.Conditions.Any);
+                food.Value = -template.Effect.Food;
+                gold.Value = -template.Effect.Gold;
+                loyalty.Value = template.Effect.Loyalty;
+                defense.Value = template.Effect.Defense;
+                drawAll();
+                drawAny();
+            };
+            void ClosePolicy() { form.Hide(); form.QueueFree(); shell.Show(); }
+            cancel.Pressed += () => { ClosePolicy(); onCancel?.Invoke(); };
+            apply.Pressed += () =>
+            {
+                var policy = Read();
+                bool inherit = policy.Effect == template.Effect &&
+                    all.SequenceEqual(template.Conditions?.All ?? Array.Empty<StoryEventPolicy.Test>()) &&
+                    any.SequenceEqual(template.Conditions?.Any ?? Array.Empty<StoryEventPolicy.Test>());
+                current = current with { Policy = inherit ? null : policy };
+                hint.Text = StoryEventPolicy.Describe(policy.Effect, zh);
+                status.Text = L("規則已套用至草稿。請確認決策說明後儲存。", "Draft updated. Review decision text and save.");
+                confirm = false;
+                reset.Text = current.Id != current.Template ? L("刪除副本", "Delete copy") : L("還原原版", "Restore");
+                ClosePolicy();
+            };
+        }
+        policyButton.Pressed += () => EditPolicy();
         save.Pressed += () => Store(false);
         reset.Pressed += () =>
         {
@@ -315,41 +816,140 @@ public partial class GameStartMenuController
             LabelOf(shell, L("資料檔無法讀取，請檢查 yellow-turban-workshop-v1.json。", "Cannot read yellow-turban-workshop-v1.json."));
             return;
         }
-        var entries = ScenarioWorkshop.Entries(raw, t).ToArray();
+        var baseEntries = ScenarioWorkshop.Entries(raw, t).ToArray();
+        var entries = new List<ScenarioWorkshop.Entry>();
+        var summaries = new Dictionary<string, (string Text, string? Event)>();
+        void RefreshCatalog()
+        {
+            entries.Clear();
+            entries.AddRange(baseEntries);
+            summaries.Clear();
+            AddStoryCatalog(world, t, entries, summaries);
+        }
+        RefreshCatalog();
         var data = Row(shell);
         data.SizeFlagsVertical = Control.SizeFlags.ExpandFill;
         data.Hide();
         var sidebar = Add(data, new VBoxContainer { CustomMinimumSize = new(340, 0) });
-        var search = Add(sidebar, new LineEdit { Name = "EditorSearch", PlaceholderText = L("搜尋名稱或編號", "Search name or ID") });
+        var search = Add(sidebar, new LineEdit { Name = "EditorSearch", ClearButtonEnabled = true, PlaceholderText = L("搜尋名稱或編號", "Search name or ID") });
+        var countLabel = LabelOf(sidebar, "", 16);
         var items = Add(sidebar, new ItemList { Name = "EditorRecords", SizeFlagsVertical = Control.SizeFlags.ExpandFill });
         items.AddThemeFontSizeOverride("font_size", 19);
         var details = Add(data, new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill });
         details.AddThemeConstantOverride("separation", 20);
         var heading = LabelOf(details, "", 26);
+        heading.ClipText = true;
         var note = LabelOf(details, L("編輯黃巾之亂的開局資料。儲存後只套用至新遊戲。", "Starting data for Yellow Turbans. Changes apply to new campaigns only."));
         note.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        var summary = Add(details, new RichTextLabel { Name = "EditorSummary", SizeFlagsVertical = Control.SizeFlags.ExpandFill,
+            SelectionEnabled = true });
+        summary.AddThemeFontSizeOverride("normal_font_size", 21);
+        summary.AddThemeConstantOverride("line_separation", 9);
         var grid = Add(details, new GridContainer { Columns = 2 });
         grid.AddThemeConstantOverride("h_separation", 24);
         grid.AddThemeConstantOverride("v_separation", 10);
         var footer = Row(details);
+        var editChapter = Action(footer, "ChapterEdit", L("編輯章節", "Edit chapter"));
+        var copyChapter = Action(footer, "ChapterCopy", L("複製為新章節", "Copy chapter"));
+        var jump = Action(footer, "EditorDialogue", L("編輯事件對話", "Edit dialogue"));
+        var editEvent = Action(footer, "EventEdit", L("編輯分支", "Edit branch"));
+        var editPolicy = Action(footer, "EventPolicy", L("條件與效果", "Event rules"));
+        var newEvent = Action(footer, "EventNew", L("新增後續事件", "New follow-up"));
+        var standalone = Action(footer, "EventStandalone", L("新增獨立事件", "New standalone"));
+        string? linkedEvent = null;
         var commit = Action(footer, "DataSave", L("儲存所有變更", "Save changes"));
         var restore = Action(footer, "DataRestore", L("還原此項", "Reset record"));
         var result = LabelOf(details, "");
         var draft = new Dictionary<string, int>(profile.Values);
         ScenarioWorkshop.Entry[] matches = Array.Empty<ScenarioWorkshop.Entry>();
+        void OpenEvent(bool create, bool follow = false)
+        {
+            if (linkedEvent is not { } id) return;
+            void Open()
+            {
+                if (current.Id != id || create) Select(id);
+                tabs.CurrentTab = 0;
+                if (create) CopyEvent(follow);
+                EditBranch(() =>
+                {
+                    if (create) Select(id);
+                    tabs.CurrentTab = Array.IndexOf(pages, "Event");
+                    int i = Array.FindIndex(matches, item => item.Id == "event/" + id);
+                    if (i >= 0) { items.Select(i); items.EnsureCurrentIsVisible(); ShowRecord(i); }
+                });
+            }
+            if (id == current.Id && !create) Open();
+            else LeaveStory(Open);
+        }
+        editEvent.Pressed += () => OpenEvent(false);
+        editPolicy.Pressed += () =>
+        {
+            if (linkedEvent is not { } id) return;
+            int page = tabs.CurrentTab;
+            void Open()
+            {
+                if (current.Id != id) Select(id);
+                tabs.CurrentTab = 0;
+                EditPolicy(() =>
+                {
+                    tabs.CurrentTab = page;
+                    int i = Array.FindIndex(matches, e => e.Id.EndsWith("event/" + id, StringComparison.Ordinal));
+                    if (i >= 0) { items.Select(i); items.EnsureCurrentIsVisible(); ShowRecord(i); }
+                });
+            }
+            if (current.Id == id) Open(); else LeaveStory(Open);
+        };
+        newEvent.Pressed += () => OpenEvent(true, true);
+        standalone.Pressed += () => OpenEvent(true);
+        jump.Pressed += () =>
+        {
+            if (linkedEvent is not { } id) return;
+            if (id == current.Id) tabs.CurrentTab = 0;
+            else LeaveStory(() => { Select(id); tabs.CurrentTab = 0; });
+        };
         void Changed()
         {
-            bool dirty = draft.Count != profile.Values.Count || draft.Any(p => !profile.Values.TryGetValue(p.Key, out int v) || v != p.Value);
+            bool dirty = dataDirty = draft.Count != profile.Values.Count || draft.Any(p => !profile.Values.TryGetValue(p.Key, out int v) || v != p.Value);
+            pending.Text = dirty ? L("● 資料未儲存", "● Unsaved data") : "";
             commit.Disabled = !dirty;
             result.Text = dirty ? L("尚未儲存。可切換分類，返回主選單前請儲存。", "Unsaved changes. Save before returning to the menu.") : "";
         }
         void ShowRecord(int index)
         {
             foreach (Node child in grid.GetChildren()) { grid.RemoveChild(child); child.QueueFree(); }
-            restore.Disabled = index < 0;
+            linkedEvent = null;
+            editChapter.Visible = copyChapter.Visible = false;
+            editPolicy.Visible = standalone.Visible = editEvent.Visible = newEvent.Visible = false;
+            summary.Visible = jump.Visible = restore.Visible = commit.Visible = note.Visible = false;
             heading.Text = index < 0 ? L("沒有符合的資料", "No matching records") : matches[index].Label;
             if (index < 0) return;
             var record = matches[index];
+            editChapter.Visible = copyChapter.Visible = record.Page == "Chapter";
+            standalone.Visible = editEvent.Visible = newEvent.Visible = record.Page == "Event";
+            editPolicy.Visible = editEvent.Visible || record.Id.StartsWith("rules/event/", StringComparison.Ordinal);
+            editPolicy.Disabled = StoryWorkshop.LoadFailed;
+            standalone.Disabled = editEvent.Disabled = newEvent.Disabled = StoryWorkshop.LoadFailed;
+            bool editable = record.Fields.Length > 0;
+            note.Visible = true;
+            note.Text = editable ? L("儲存資料分頁的變更，下次開局生效。對話請另行儲存。", "Save data tabs for new campaigns. Save dialogue separately.")
+                : L("唯讀預覽　·　此頁顯示目前已載入的資料。", "Read-only preview of loaded data.");
+            if (editChapter.Visible)
+            {
+                editChapter.Disabled = copyChapter.Disabled = ChapterWorkshop.LoadFailed;
+                note.Text = ChapterWorkshop.LoadFailed ? L("無法讀取 chapter-workshop-v1.json，已停用寫入。", "Cannot load chapter-workshop-v1.json. Editing disabled.")
+                    : L("可編輯文字與畫面。複製為獨立章節後可改年月及發言君主。", "Edit text and art. Copy for a separate date and speaker.");
+            }
+            if (editEvent.Visible) note.Text = L("新增事件沿用所選事件的對話及效果。分支與對話一併儲存。", "New events copy the selected dialogue and effects. Save dialogue and branch together.");
+            else if (editPolicy.Visible) note.Text = L("城市條件與分支須同時成立。修改後請在對話頁儲存。", "City and branch conditions must both pass. Save changes on the dialogue tab.");
+            restore.Visible = commit.Visible = editable;
+            if (summaries.TryGetValue(record.Id, out var info))
+            {
+                summary.Visible = true;
+                summary.Text = info.Text;
+                summary.ScrollToLine(0);
+                linkedEvent = info.Event;
+                jump.Visible = linkedEvent != null;
+            }
             foreach (var field in record.Fields)
             {
                 string key = record.Id + "/" + field.Key;
@@ -383,18 +983,204 @@ public partial class GameStartMenuController
             matches = entries.Where(e => e.Page == pages[tabs.CurrentTab] &&
                 (e.Label.Contains(query, StringComparison.OrdinalIgnoreCase) || e.Id.Contains(query, StringComparison.OrdinalIgnoreCase))).ToArray();
             items.Clear();
+            countLabel.Text = L($"共 {matches.Length} 項", $"{matches.Length} records");
             foreach (var record in matches)
                 items.AddItem((int.TryParse(record.Id.Split('/')[^1], out int id) ? $"{id:000}   " : "") + record.Label);
             if (matches.Length > 0) items.Select(0);
             ShowRecord(matches.Length > 0 ? 0 : -1);
         }
+        void OpenChapter(bool asCopy)
+        {
+            int selected = items.GetSelectedItems().FirstOrDefault(-1);
+            if (selected < 0) return;
+            var original = StoryRules.Chapters.Single(c => "chapter/" + c.Id == matches[selected].Id);
+            string id = asCopy ? "chapter_" + Guid.NewGuid().ToString("N") : original.Id;
+            string key = "chapter." + original.Id;
+            bool custom = !StoryRules.Originals.Any(c => c.Id == id);
+            var prior = ChapterWorkshop.Find(id);
+            shell.Hide();
+            var form = Add(panel, new VBoxContainer { Name = "ChapterForm" });
+            form.AddThemeConstantOverride("separation", 16);
+            var bar = Row(form);
+            LabelOf(bar, asCopy ? L("新增獨立章節", "New chapter") : L("編輯章節", "Edit chapter"), 25);
+            var name = Add(bar, new LineEdit { Name = "ChapterTitle", MaxLength = 50,
+                SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, Text = (asCopy ? L("副本 · ", "Copy · ") : "") + t.T(key) });
+            var preview = Action(bar, "ChapterPreview", L("預覽章節", "Preview"));
+            var back = Action(bar, "ChapterBack", L("返回章節", "Back"));
+            var bodyRow = Row(form);
+            bodyRow.SizeFlagsVertical = Control.SizeFlags.ExpandFill;
+            VBoxContainer Pane()
+            {
+                var pane = Add(bodyRow, new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill });
+                pane.AddThemeConstantOverride("separation", 12);
+                return pane;
+            }
+            var art = Pane();
+            var script = Pane();
+            var picture = Add(art, new TextureRect { Name = "ChapterPicture", CustomMinimumSize = new(0, 240),
+                ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
+                SizeFlagsVertical = Control.SizeFlags.ExpandFill });
+            OptionButton ArtChoice(string caption, string control, OptionButton sourcePicker, int index)
+            {
+                var line = Row(art);
+                LabelOf(line, caption);
+                var picker = Picker(line, control);
+                for (int n = 0; n < sourcePicker.ItemCount; n++) picker.AddItem(sourcePicker.GetItemText(n));
+                picker.Select(index);
+                return picker;
+            }
+            var illustration = ArtChoice(L("旁白插畫", "Opening CG"), "ChapterCG", cg, original.Illustration);
+            var backdrop = ArtChoice(L("對話背景", "Backdrop"), "ChapterBackground", bg, (int)original.Background);
+            void ShowArt(bool opening) => picture.Texture = GD.Load<Texture2D>(opening && illustration.Selected > 0
+                ? StoryDialogue.Illustrations[illustration.Selected - 1] : StoryDialogue.BackgroundPath((StoryDialogue.Background)backdrop.Selected));
+            illustration.ItemSelected += _ => ShowArt(true);
+            backdrop.ItemSelected += _ => ShowArt(false);
+            ShowArt(true);
+            var chapterMusic = Music(art, "ChapterBgm");
+            FillTracks(chapterMusic, StoryDialogue.ChapterBgm(original.Id));
+            var timing = Row(art);
+            LabelOf(timing, L("觸發年份", "Year"));
+            var y = Number(timing, "ChapterYear", 1, 999);
+            LabelOf(timing, L("月份", "Month"));
+            var m = Number(timing, "ChapterMonth", 1, 12);
+            y.Value = original.Year;
+            m.Value = original.Month;
+            y.Editable = m.Editable = custom;
+            var who = Row(art);
+            LabelOf(who, L("發言君主", "Speaker"));
+            var speaker = Picker(who, "ChapterSpeaker");
+            foreach (var f in raw.Factions)
+                if (raw.GetOfficer(f.RulerOfficerId) is { } officer)
+                    speaker.AddItem(t.GetOfficerName(officer), f.Id);
+            speaker.Select(speaker.GetItemIndex(original.Faction));
+            speaker.Disabled = !custom;
+            if (!custom && raw.GetOfficer(original.Speaker) is { } fixedSpeaker) speaker.Text = t.GetOfficerName(fixedSpeaker);
+            var rules = pack.Rules;
+            var info = LabelOf(art, custom
+                ? L($"最早 {rules.FirstCopyYear}.{rules.FirstCopyMonth:00}。君主須在位且持有城池。獨立章節不繼承事件或任務。",
+                    $"From {rules.FirstCopyYear}.{rules.FirstCopyMonth:00}. Ruler must reign and hold land. No events or missions are copied.")
+                : L("保留資料包的日期、君主、事件及任務關聯。", "Pack timing, ruler and links are preserved."));
+            info.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            LabelOf(script, L("每行一幕，依序播放。每欄最多 8 行，每行 220 字。", "One line per slide. Up to 8 lines per field, 220 characters each."), 16);
+            TextEdit Lines(string caption, string control, string suffix)
+            {
+                var row = Row(script);
+                LabelOf(row, caption, 21).SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+                var counter = LabelOf(row, "", 16);
+                var field = Add(script, new TextEdit { Name = control, Text = t.T(key + suffix),
+                    WrapMode = TextEdit.LineWrappingMode.Boundary, SizeFlagsVertical = Control.SizeFlags.ExpandFill });
+                void Count()
+                {
+                    var lines = field.Text.Split('\n');
+                    counter.Text = L($"{lines.Length} 行　最長 {lines.Max(s => s.Length)} 字", $"{lines.Length} lines    longest {lines.Max(s => s.Length)}");
+                    counter.AddThemeColorOverride("font_color", new Color(ChapterWorkshop.ValidLines(field.Text) ? "c6bea9" : "ff907a"));
+                }
+                field.TextChanged += Count;
+                field.TextSet += Count;
+                Count();
+                return field;
+            }
+            var narration = Lines(L("旁白", "Narration"), "ChapterIntro", ".intro");
+            var speech = Lines(L("君主台詞", "Ruler dialogue"), "ChapterSpeech", ".speech");
+            var controls = Row(form);
+            var message = LabelOf(controls, L("預覽不會寫入檔案。", "Preview does not save."));
+            message.Name = "ChapterStatus";
+            message.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+            message.ClipText = true;
+            var remove = Action(controls, "ChapterReset", custom ? L("刪除章節", "Delete chapter") : L("還原資料包", "Restore"));
+            remove.Visible = prior != null;
+            if (custom && (StoryWorkshop.LoadFailed || StoryEventRules.Events.Any(e => StoryLinks.Chapter(e.Key.EventId) == id)))
+            {
+                remove.Disabled = true;
+                remove.TooltipText = L("請先解除關聯事件。", "Unlink events before deleting.");
+            }
+            var write = Action(controls, "ChapterSave", L("儲存章節", "Save chapter"));
+            object State() => (name.Text, narration.Text, speech.Text, y.Value, m.Value, speaker.Selected, illustration.Selected, backdrop.Selected, Track(chapterMusic));
+            object initial = State();
+            void Finish(bool refresh)
+            {
+                form.Hide();
+                form.QueueFree();
+                shell.Show();
+                if (!refresh) return;
+                RefreshCatalog();
+                search.Clear();
+                Filter();
+                int next = Array.FindIndex(matches, entry => entry.Id == "chapter/" + id);
+                if (next >= 0) { items.Select(next); items.EnsureCurrentIsVisible(); ShowRecord(next); }
+                result.Text = L("已更新章節。", "Chapter updated.");
+            }
+            void Confirm(string question, System.Action action)
+            {
+                discard.Title = L("章節編輯", "Chapter editor");
+                discard.OkButtonText = L("確認", "Confirm");
+                discard.DialogText = question;
+                afterDiscard = action;
+                discard.PopupCentered();
+            }
+            back.Pressed += () =>
+            {
+                if (!asCopy && initial.Equals(State())) Finish(false);
+                else Confirm(L("放棄未儲存的章節修改？", "Discard unsaved chapter edits?"), () => Finish(false));
+            };
+            void Persist(ChapterWorkshop.Edit? value)
+            {
+                try { ChapterWorkshop.Save(id, value); }
+                catch (Exception ex)
+                {
+                    GD.PushWarning(ex.Message);
+                    message.Text = L("無法儲存，請檢查章節資料或檔案權限。", "Save failed. Check chapter data and file access.");
+                    return;
+                }
+                Finish(true);
+            }
+            remove.Pressed += () => Confirm(custom ? L("刪除此獨立章節？", "Delete this chapter?") :
+                L("還原此章節的所有語言及畫面？", "Restore art and all languages?"), () => Persist(null));
+            void Submit(bool persist)
+            {
+                var words = new ChapterWorkshop.Words(name.Text.Trim(), narration.Text.Trim(), speech.Text.Trim());
+                if (words.Title.Length == 0 || !ChapterWorkshop.ValidLines(words.Intro) || !ChapterWorkshop.ValidLines(words.Speech))
+                {
+                    message.Text = L("請填寫標題及台詞，勿留空行或超過字數。", "Check title, empty lines and length.");
+                    return;
+                }
+                var chapter = original with { Id = id, Illustration = illustration.Selected, Background = (StoryDialogue.Background)backdrop.Selected };
+                if (custom)
+                {
+                    if (raw.GetFaction(speaker.GetSelectedId()) is not { } owner ||
+                        y.Value * 12 + m.Value < rules.FirstCopyYear * 12 + rules.FirstCopyMonth)
+                    {
+                        message.Text = L("請確認最早年月及發言君主。", "Check earliest date and speaker.");
+                        return;
+                    }
+                    chapter = chapter with { Year = (int)y.Value, Month = (int)m.Value, Faction = owner.Id,
+                        Speaker = owner.RulerOfficerId, RequireLandOf = 0 };
+                }
+                if (raw.GetOfficer(chapter.Speaker) == null) { message.Text = L("找不到君主。", "Unknown ruler."); return; }
+                if (persist)
+                    Persist(new(chapter, zh ? words : prior?.Zh, zh ? prior?.En : words, Track(chapterMusic)));
+                else
+                {
+                    var scene = StoryDialogue.ChapterScene(raw, chapter, t, words.Intro, words.Speech) with { Bgm = Track(chapterMusic) };
+                    panel.Hide();
+                    Add(_root, new StoryStage()).Present(scene, t, words.Title, BuildOfficerPortraitTexture, panel.Show, decision: false, replay: true);
+                }
+            }
+            preview.Pressed += () => Submit(false);
+            write.Pressed += () => Submit(true);
+        }
+        editChapter.Pressed += () => OpenChapter(false);
+        copyChapter.Pressed += () => OpenChapter(true);
         items.ItemSelected += i => ShowRecord((int)i);
         search.TextChanged += _ => Filter();
         tabs.TabChanged += tab =>
         {
+            tabs.SetTabTitle(0, L("劇情與對話", "Dialogue") +
+                (tab != 0 && !savedStory.Equals(Snapshot()) ? " *" : ""));
             box.Visible = tab == 0;
             data.Visible = tab != 0;
             if (tab == 0) return;
+            RefreshCatalog();
             search.Clear();
             Filter();
         };

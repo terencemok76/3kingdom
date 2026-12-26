@@ -90,6 +90,8 @@ internal partial class StoryStage : ColorRect
         var headingText = Caption(heading, title, 26, "ffe0a1");
         headingText.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         headingText.ClipText = true;
+        if (GameAudioController.Instance?.BeginStoryMusic(this, scene.Bgm) == false)
+            Caption(heading, text.IsTraditionalChinese ? "配樂無法載入，沿用目前音樂　" : "Track unavailable · keeping current music    ", 16, "ffcc94");
         _count = Caption(heading, "", 20, "cdb991");
 
         var art = new Control { SizeFlagsVertical = SizeFlags.ExpandFill, ClipContents = true };
@@ -164,15 +166,16 @@ internal partial class StoryStage : ColorRect
     private void ShowLine()
     {
         var line = _scene.Lines[_index];
-        _picture.Texture = _index == 0 ? _opening : _background;
+        bool narration = line.OfficerId == 0;
+        _picture.Texture = narration ? _opening : _background;
         if (_previous != null) _previous.Disabled = _index == 0;
         _speaker.Text = line.Speaker;
         _words.Text = line.Text;
         _words.VisibleCharacters = 0;
         _elapsed = 0;
         _count.Text = $"{_index + 1}   /   {_scene.Lines.Length}";
-        _left.Visible = _index > 0 && _left.GetChild<TextureRect>(0).Texture != null;
-        _right.Visible = _index > 0 && _right.GetChild<TextureRect>(0).Texture != null;
+        _left.Visible = !narration && _left.GetChild<TextureRect>(0).Texture != null;
+        _right.Visible = !narration && _right.GetChild<TextureRect>(0).Texture != null;
         _left.Modulate = line.OfficerId == _scene.Ruler ? Colors.White : new Color("858182");
         _right.Modulate = line.OfficerId == _scene.Adviser ? Colors.White : new Color("858182");
         _next.Text = _text.T(_index + 1 < _scene.Lines.Length ? "dialogue.next" :
@@ -203,11 +206,14 @@ internal partial class StoryStage : ColorRect
         else Finish();
     }
 
+    public override void _ExitTree() => GameAudioController.Instance?.EndStoryMusic(this);
+
     private void Finish()
     {
         if (!Visible) return;
         Hide();
         SetProcess(false);
+        GameAudioController.Instance?.EndStoryMusic(this);
         _finish();
         QueueFree();
     }

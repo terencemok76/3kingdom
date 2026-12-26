@@ -10,9 +10,10 @@ internal static class StoryRules
         StoryDialogue.Background Background, int Illustration, int RequireLandOf = 0);
     internal static string Proclamation => StoryContent.Current.Rules.OpeningChapter;
     internal static string Expedition => StoryContent.Current.Rules.ExpeditionChapter;
-    internal static readonly Chapter[] Chapters = StoryContent.Current.Chapters.Select(c =>
+    internal static readonly Chapter[] Originals = StoryContent.Current.Chapters.Select(c =>
         new Chapter(c.Id, StoryContent.Current.Scenario, c.Year, c.Month, c.Faction, c.Speaker,
             c.Background, c.Illustration, c.RequireLandOf)).ToArray();
+    internal static Chapter[] Chapters { get; set; } = Originals;
 
     private static bool CanShow(WorldState world, Chapter chapter) =>
         world.Mode == CampaignMode.Historical && world.StoryId == chapter.Scenario &&

@@ -22,6 +22,10 @@ public partial class StoryContentFlow : Node
             var root = JsonNode.Parse(FileAccess.GetFileAsString("res://data/story/story.json"))!;
             bool invalid = OS.GetCmdlineUserArgs().Contains("--invalid");
             root["events"]![0]!["effect"]!["food"] = 77;
+            root["events"]![0]!["conditions"] = JsonNode.Parse("""
+                {"all":[{"field":"Food","op":"AtLeast","value":1000}],
+                 "any":[{"field":"Loyalty","op":"Below","value":71},{"field":"Farm","op":"Above","value":60}]}
+                """);
             root["events"]![0]!["illustration"] = 5;
             root["quests"]!.AsArray().Single(q => q!["id"]!.GetValue<string>() == "ye_fields")!["target"] = 8;
             root["edicts"]!["replyMonths"] = 4;
@@ -45,6 +49,12 @@ public partial class StoryContentFlow : Node
             var city = world.GetCity(5)!;
             city.Farm = 50;
             city.Loyalty = 70;
+            if (!invalid)
+            {
+                city.Food = 999;
+                StoryEventRules.Collect(world);
+                Check(StoryEventRules.Pending(world, 4) == null, "MOD event conditions");
+            }
             city.Food = 1000;
             StoryEventRules.Collect(world);
             var e = StoryEventRules.Pending(world, 4)!;

@@ -13,12 +13,30 @@ namespace ThreeKingdom.Core;
 internal static class StoryWorkshop
 {
     internal sealed record Copy(string Title, string Intro, string Report, string Reply, string Body, string Accept);
+    internal sealed record Route(string? Chapter, string? Parent,
+        [property: System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<StoryEventRules.Branch>))]
+        StoryEventRules.Branch Path, string? Task);
     internal sealed record Edit(string Id, string Template, int Year, int Month, int Faction, int Ruler, int City,
-        StoryDialogue.Background Background, int Illustration, int Target, Copy? Zh, Copy? En);
+        StoryDialogue.Background Background, int Illustration, int Target, Copy? Zh, Copy? En, string? Bgm = null,
+        Route? Branch = null, StoryEventPolicy.Settings? Policy = null);
+    internal static StoryEventPolicy.Settings PolicyFor(Edit edit)
+    {
+        if (edit.Policy != null) return edit.Policy;
+        var source = StoryContent.Current.Events.Single(e => e.Id == edit.Template);
+        return new(source.Effect, source.Conditions);
+    }
+    internal static Route Routing(Edit edit)
+    {
+        if (edit.Branch != null) return edit.Branch;
+        var source = StoryContent.Current.Events.Single(e => e.Id == edit.Template);
+        return edit.Id == edit.Template ? new(source.Chapter, source.Parent, source.Path, source.Quest) :
+            new(null, null, StoryEventRules.Branch.Start, source.Quest);
+    }
     private static Dictionary<string, Edit> _edits = new();
     private static Dictionary<(GameLanguage, string), string> _words = new();
     private static string Path => ProjectSettings.GlobalizePath("user://story-workshop-v1.json");
-    internal static string? Translation(GameLanguage language, string key) => _words.GetValueOrDefault((language, key));
+    internal static string? Translation(GameLanguage language, string key) =>
+        _words.GetValueOrDefault((language, key)) ?? ChapterWorkshop.Translation(language, key);
     internal static Edit? Find(string id) => _edits.GetValueOrDefault(id);
     internal static bool LoadFailed { get; private set; }
 
@@ -39,6 +57,7 @@ internal static class StoryWorkshop
 
     internal static void Load(LocalizationService text)
     {
+        ChapterWorkshop.Load();
         try
         {
             Apply(File.Exists(Path) ? JsonSerializer.Deserialize<Edit[]>(File.ReadAllText(Path))
@@ -73,7 +92,7 @@ internal static class StoryWorkshop
         {
             var source = StoryEventRules.Originals.Single(d => d.Key.EventId == e.Template);
             bool added = e.Id != e.Template;
-            if (!Enum.IsDefined(e.Background) || e.Illustration < 0 || e.Illustration > StoryDialogue.Illustrations.Length ||
+            if (e.Bgm != null && !StoryMusic.Valid(e.Bgm) || !Enum.IsDefined(e.Background) || e.Illustration < 0 || e.Illustration > StoryDialogue.Illustrations.Length ||
                 e.Target is < 1 or > 100 || (e.Zh == null && e.En == null)) throw new InvalidDataException(e.Id);
             if (added)
             {
@@ -84,9 +103,13 @@ internal static class StoryWorkshop
                 events.Add(new(source.Key with { EventId = e.Id, Year = e.Year, Month = e.Month,
                     FactionId = e.Faction, RulerId = e.Ruler, CityId = e.City }, source.Effect));
             }
-            if (added) scenes.Add(new(e.Id, null, e.Id));
+            var route = Routing(e);
+            scenes.RemoveAll(x => x.Event == e.Id);
+            scenes.Add(new(e.Id, route.Chapter, e.Id));
             var linked = StoryLinks.OriginalQuests.FirstOrDefault(x => x.Event == e.Template);
-            var task = QuestRules.Originals.SingleOrDefault(t => t.Id == linked?.Quest);
+            if (!added && route.Task != linked?.Quest || route.Task != null &&
+                !StoryLinks.OriginalQuests.Any(x => x.Quest == route.Task)) throw new InvalidDataException(e.Id);
+            var task = QuestRules.Originals.SingleOrDefault(t => t.Id == route.Task);
             string taskId = added ? "task_" + e.Id : task?.Id ?? "";
             if (task != null)
             {
@@ -105,7 +128,7 @@ internal static class StoryWorkshop
                     new[] { c.Title, c.Intro, c.Report, c.Reply, c.Body, c.Accept }.Any(s => s.Any(char.IsControl)) ||
                     c.Title.Length > 50 || c.Accept.Length > 32 || c.Body.Length > 300 ||
                     Math.Max(c.Intro.Length, Math.Max(c.Report.Length, c.Reply.Length)) > 220 ||
-                    Regex.IsMatch(Regex.Replace(c.Body, @"\{[012]\}", ""), "[{}]"))
+                    Regex.IsMatch(Regex.Replace(c.Body, @"\{[0-4]\}", ""), "[{}]"))
                     throw new InvalidDataException(e.Id);
                 string key = "story." + e.Id, line = "dialogue." + e.Id;
                 words[(lang, key)] = c.Title;
@@ -116,7 +139,7 @@ internal static class StoryWorkshop
                 words[(lang, line + ".report")] = c.Report;
                 words[(lang, line + ".reply")] = c.Reply;
                 if (task == null) continue;
-                bool farm = task.Id == "ye_fields";
+                bool farm = task.Metric == "farm";
                 bool zh = lang == GameLanguage.TraditionalChinese;
                 words[(lang, "quest." + taskId)] = added ? c.Title : text.Original(lang, "quest." + task.Id);
                 words[(lang, "quest.desc." + taskId)] = zh ?
@@ -124,7 +147,20 @@ internal static class StoryWorkshop
                     $"Raise {(farm ? "agriculture" : "defense")} in the target city by {e.Target}, up to 100.";
             }
         }
-        if (persist)
+        // Resolve links only after every custom task exists. Saved order need not be chronological.
+        for (int i = 0; i < events.Count; i++)
+        {
+            var definition = events[i];
+            if (!entries.TryGetValue(definition.Key.EventId, out var edit)) continue;
+            var route = Routing(edit);
+            string? required = route.Path is StoryEventRules.Branch.Success or StoryEventRules.Branch.Setback
+                ? links.SingleOrDefault(l => l.Event == route.Parent)?.Quest : null;
+            var policy = PolicyFor(edit);
+            if (!StoryEventPolicy.Valid(policy.Effect, policy.Conditions)) throw new InvalidDataException(edit.Id);
+            events[i] = definition with { Parent = route.Parent, Path = route.Path, RequiredQuest = required,
+                Effect = policy.Effect, Conditions = policy.Conditions };
+        }
+        void Persist()
         {
             File.WriteAllText(Path + ".tmp", JsonSerializer.Serialize(edits, new JsonSerializerOptions
             {
@@ -132,8 +168,8 @@ internal static class StoryWorkshop
             }));
             File.Move(Path + ".tmp", Path, true);
         }
+        StoryLinks.Install(events.ToArray(), tasks.ToArray(), scenes.ToArray(), links.ToArray(), persist ? Persist : null);
         _edits = entries;
         _words = words;
-        StoryLinks.Install(events.ToArray(), tasks.ToArray(), scenes.ToArray(), links.ToArray());
     }
 }

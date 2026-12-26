@@ -7,11 +7,12 @@ namespace ThreeKingdom.Core;
 internal static class StoryEventRules
 {
     internal sealed record Terms(int Food, int Gold, int Loyalty, int Defense);
-    internal enum Branch { Start, Declined, Success, Setback }
-    internal sealed record Definition(StoryEventRecord Key, Terms Effect, string? Parent = null, Branch Path = Branch.Start, string? RequiredQuest = null);
+    internal enum Branch { Start, Declined, Success, Setback, Accepted }
+    internal sealed record Definition(StoryEventRecord Key, Terms Effect, string? Parent = null, Branch Path = Branch.Start,
+        string? RequiredQuest = null, StoryEventPolicy.Conditions? Conditions = null);
     internal static readonly Definition[] Originals = StoryContent.Current.Events.Select(e =>
         new Definition(new(StoryContent.Current.Scenario, e.Id, e.Version, e.Year, e.Month, e.Faction, e.Ruler, e.City),
-            e.Effect, e.Parent, e.Path, e.RequiredQuest)).ToArray();
+            e.Effect, e.Parent, e.Path, e.RequiredQuest, e.Conditions)).ToArray();
 
     internal static Definition[] Events { get; set; } = Originals;
     internal static string? ParentOf(string eventId) => Events.FirstOrDefault(d => d.Key.EventId == eventId)?.Parent;
@@ -42,10 +43,12 @@ internal static class StoryEventRules
     {
         var key = definition.Key;
         if (world.Year != key.Year || world.Month != key.Month || !StillValid(world, key)) return false;
+        if (definition.Conditions?.Matches(world.GetCity(key.CityId)!) == false) return false;
         if (definition.Parent == null) return true;
         var prior = Prior(world, definition.Parent, key.FactionId);
         if (definition.Path == Branch.Declined) return prior?.Status == StoryEventStatus.Declined;
         if (prior?.Status != StoryEventStatus.Accepted) return false;
+        if (definition.Path == Branch.Accepted) return true;
         var quest = world.Quests.FirstOrDefault(q => q.Id == definition.RequiredQuest && q.FactionId == key.FactionId);
         return quest != null && quest.CityId == prior.CityId && StillValid(world, prior) && definition.Path switch
         {
@@ -71,8 +74,11 @@ internal static class StoryEventRules
             var terms = Offer(world, entry);
             var rules = StoryContent.Current.Rules;
             bool accept = terms != null && CanPay(city, terms) &&
-                (terms.Loyalty > 0 && city.Loyalty < rules.AiLoyaltyBelow && city.Food >= terms.Food + rules.AiFoodReserve ||
-                terms.Defense > 0 && city.Defense < rules.AiDefenseBelow && city.Gold >= terms.Gold + rules.AiGoldReserve);
+                (terms.Food <= 0 || city.Food - terms.Food >= rules.AiFoodReserve) &&
+                (terms.Gold <= 0 || city.Gold - terms.Gold >= rules.AiGoldReserve) &&
+                (terms.Loyalty > 0 && city.Loyalty < rules.AiLoyaltyBelow ||
+                terms.Defense > 0 && city.Defense < rules.AiDefenseBelow ||
+                (terms.Food < 0 || terms.Gold < 0) && terms.Loyalty >= 0 && terms.Defense >= 0);
             Resolve(world, entry, accept);
         }
         ExpeditionOrders.Collect(world);
@@ -97,13 +103,12 @@ internal static class StoryEventRules
         if (!Validate(world, entry)) return null;
         var effect = Events.Single(d => Matches(entry, d.Key)).Effect;
         var city = world.GetCity(entry.CityId)!;
-        return effect with { Loyalty = Math.Clamp(100 - city.Loyalty, 0, effect.Loyalty),
-            Defense = Math.Clamp(100 - city.Defense, 0, effect.Defense) };
+        return StoryEventPolicy.Offer(city, effect);
     }
 
     internal static bool CanPay(CityData city, Terms terms) =>
-        (terms.Food == 0 || city.Food >= terms.Food) && (terms.Gold == 0 || city.Gold >= terms.Gold) &&
-        (terms.Loyalty > 0 || terms.Defense > 0);
+        (terms.Food <= 0 || city.Food >= terms.Food) && (terms.Gold <= 0 || city.Gold >= terms.Gold) &&
+        (terms.Loyalty > 0 || terms.Defense > 0 || terms.Food < 0 || terms.Gold < 0);
 
     internal static bool Resolve(WorldState world, StoryEventRecord entry, bool accept)
     {
