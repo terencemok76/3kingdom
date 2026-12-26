@@ -32,20 +32,23 @@ internal static class StoryLinks
         StoryEventRules.AcceptedAt(world, source, quest.FactionId, quest.CityId);
 
     internal static void Install(StoryEventRules.Definition[] events, QuestRules.Task[] tasks,
-        SceneLink[] scenes, QuestLink[] quests, Action? beforeInstall = null)
+        SceneLink[] scenes, QuestLink[] quests, Action? beforeInstall = null,
+        StoryContent.Pack? validateOnly = null, string[]? chapters = null)
     {
+        var pack = validateOnly ?? StoryContent.Current;
+        chapters ??= StoryRules.Chapters.Select(c => c.Id).ToArray();
         bool HasEvent(string id) => events.Any(d => d.Key.EventId == id);
         if (events.Select(d => d.Key.EventId).Distinct().Count() != events.Length ||
             tasks.Select(t => t.Id).Distinct().Count() != tasks.Length ||
             scenes.Select(x => x.Event).Distinct().Count() != scenes.Length ||
             quests.Select(x => x.Quest).Distinct().Count() != quests.Length ||
-            scenes.Any(x => !HasEvent(x.Event) || x.Chapter != null && !StoryRules.Chapters.Any(c => c.Id == x.Chapter)) ||
+            scenes.Any(x => !HasEvent(x.Event) || x.Chapter != null && !chapters.Contains(x.Chapter)) ||
             quests.Any(x => !HasEvent(x.Event) || !tasks.Any(t => t.Id == x.Quest && t.Metric is "farm" or "defense")) ||
-            tasks.Any(t => t.Metric != null && !quests.Any(x => x.Quest == t.Id) && FactionMissions.For(t.Id) == null &&
-                ExpeditionOrders.For(t.Id) == null) ||
-            ExpeditionOrders.Routes.Any(r => !tasks.Contains(r.Task) || quests.Any(x => x.Quest == r.Id)) ||
-            FactionMissions.Routes.Any(r => !tasks.Contains(r.Task) || quests.Any(x => x.Quest == r.Task.Id) ||
-                !StoryRules.Chapters.Any(c => c.Id == r.Chapter)) ||
+            tasks.Any(t => t.Metric != null && !QuestWorkshop.General(t) && !quests.Any(x => x.Quest == t.Id) && !pack.Missions.Any(m => m.Task.Id == t.Id) &&
+                !pack.Edicts.Orders.Any(o => o.Id == t.Id)) ||
+            pack.Edicts.Orders.Any(r => !tasks.Contains(r.Task) || quests.Any(x => x.Quest == r.Id)) ||
+            pack.Missions.Any(r => !tasks.Contains(r.Task) || quests.Any(x => x.Quest == r.Task.Id) ||
+                !chapters.Contains(r.Chapter)) ||
             events.Any(d => d.Parent == null ? d.Path != StoryEventRules.Branch.Start || d.RequiredQuest != null :
                 !events.Any(p => p.Key.EventId == d.Parent && p.Key.FactionId == d.Key.FactionId &&
                     p.Key.Year * 12 + p.Key.Month < d.Key.Year * 12 + d.Key.Month) ||
@@ -53,9 +56,10 @@ internal static class StoryLinks
                     d.Path is StoryEventRules.Branch.Success or StoryEventRules.Branch.Setback &&
                     quests.Any(q => q.Event == d.Parent && q.Quest == d.RequiredQuest))))
             throw new InvalidOperationException("Invalid story, event or quest link.");
+        if (validateOnly != null) return;
         beforeInstall?.Invoke();
         StoryEventRules.Events = events;
-        QuestRules.Catalog = tasks;
+        QuestRules.Install(tasks);
         _scenes = scenes;
         _quests = quests;
     }

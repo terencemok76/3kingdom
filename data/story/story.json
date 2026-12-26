@@ -593,6 +593,7 @@
     }
   ],
   "edicts": {
+    "decrees": [],
     "grainYear": 184,
     "grainMonth": 3,
     "replyMonths": 1,

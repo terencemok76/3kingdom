@@ -27,12 +27,13 @@ internal static class StoryContent
     internal sealed record Rank(int Minimum, string Grade);
     internal sealed record Edicts(int GrainYear, int GrainMonth, int ReplyMonths, int Cooldown, int AcceptFavor,
         int CompletedFavor, int CompletedMerit, int FailedFavor, int FailedPrestige, int DeclinedFavor,
-        int DeclinedPrestige, ExpeditionOrders.Route[] Orders, QuestRules.Task[] Emergencies, Trigger[] Triggers);
+        int DeclinedPrestige, ExpeditionOrders.Route[] Orders, QuestRules.Task[] Emergencies, Trigger[] Triggers,
+        EdictDesign[]? Decrees = null);
     internal sealed record Translation(string ZhHant, string En);
     internal sealed record Pack(int Version, string Scenario, Rules Rules, Chapter[] Chapters, Event[] Events,
         QuestRules.Task[] Quests, FactionMissions.Route[] Missions, Edicts Edicts, Dictionary<string, Translation> Translations,
         Reward[] Rewards, Rank[] Ranks, OpeningDeployment.Plan[] Openings);
-    private static readonly JsonSerializerOptions Options = new()
+    internal static readonly JsonSerializerOptions Options = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
         RespectNullableAnnotations = true, RespectRequiredConstructorParameters = true,
@@ -52,6 +53,12 @@ internal static class StoryContent
     internal static void Initialize()
     {
         if (_current != null) return;
+        if (StoryMods.Start() is { } managed)
+        {
+            _current = managed;
+            Source = $"user://mods/library/{StoryMods.Active}/story.json";
+            return;
+        }
         foreach (string file in new[] { "user://mods/story.json", "res://data/story/story.json" })
         {
             if (!Godot.FileAccess.FileExists(file)) continue;
@@ -61,7 +68,7 @@ internal static class StoryContent
                 Source = file;
                 return;
             }
-            catch (Exception e) when (e is InvalidDataException or JsonException)
+            catch (Exception e) when (e is InvalidDataException or JsonException or NullReferenceException)
             {
                 Godot.GD.PushWarning($"Skipping {file}: {e.Message}");
             }
@@ -115,7 +122,7 @@ internal static class StoryContent
             Require(Id(q.Id) && tasks.Add(q.Id) && q.Months is >= 1 and <= 120 && q.Target is > 0 and <= 1000000 &&
                 q.Reward is >= 0 and <= 1000000 && q.Difficulty is >= 1 and <= 5 &&
                 (q.Metric ?? q.Id) is "farm" or "defense" or "officers" or "expand" or "victory" or "troops" or
-                    "horses" or "commerce" or "against_court" or "against_yellow" or EdictRules.Grain or
+                    "horses" or "commerce" or "food" or "gold" or "against_court" or "against_yellow" or EdictRules.Grain or
                     DynamicEdicts.Secure or DynamicEdicts.Defend or DynamicEdicts.Stock or DynamicEdicts.Aid, q.Id);
         Require(p.Quests.Any(q => q.Id == EdictRules.Grain) &&
             p.Quests.All(q => q.Requires == null || tasks.Contains(q.Requires)) &&
@@ -151,7 +158,12 @@ internal static class StoryContent
                     e.Path is StoryEventRules.Branch.Success or StoryEventRules.Branch.Setback &&
                     e.RequiredQuest != null && e.RequiredQuest == a.Quest)), e.Id + " parent");
         }
-        Require(p.Quests.All(q => q.Metric == null || links.Contains(q.Id)), "unlinked event quest");
+        Require(p.Quests.All(q => QuestWorkshop.General(q) ? !links.Contains(q.Id) && q.Id != EdictRules.Grain :
+            q.Metric == null || links.Contains(q.Id)), "unlinked event quest");
+        Require(QuestWorkshop.ValidChain(p.Quests.Where(QuestWorkshop.General)), "general quest chain");
+        Require(!tasks.Concat(events).Any(EdictWorkshop.Custom) &&
+            (edicts.Decrees ?? Array.Empty<EdictDesign>()).All(d => d?.Id != null && EdictWorkshop.Custom(d.Id) &&
+                EdictWorkshop.Valid(d) && tasks.Add(d.Id) && !events.Contains(d.Id)), "custom decrees");
         return p;
     }
 }

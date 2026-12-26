@@ -1,0 +1,126 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using ThreeKingdom.Data;
+
+namespace ThreeKingdom.Core;
+
+internal static class StoryDiagnostics
+{
+    internal sealed record Report(List<string> Errors, List<string> Warnings, List<string> Links);
+
+    // Each field has an integer range minus the values excluded by NotEqual.
+    internal static bool Possible(StoryEventPolicy.Conditions? conditions)
+    {
+        if (conditions == null) return true;
+        var all = conditions.All ?? [];
+        bool Satisfy(IEnumerable<StoryEventPolicy.Test> tests) => tests.GroupBy(t => t.Field).All(group =>
+        {
+            long min = 0, max = StoryEventPolicy.Maximum(group.Key);
+            var excluded = new HashSet<int>();
+            foreach (var test in group)
+            {
+                long v = test.Value;
+                switch (test.Op)
+                {
+                    case StoryEventPolicy.Comparison.Below: max = Math.Min(max, v - 1); break;
+                    case StoryEventPolicy.Comparison.AtMost: max = Math.Min(max, v); break;
+                    case StoryEventPolicy.Comparison.Above: min = Math.Max(min, v + 1); break;
+                    case StoryEventPolicy.Comparison.AtLeast: min = Math.Max(min, v); break;
+                    case StoryEventPolicy.Comparison.Equal: min = Math.Max(min, v); max = Math.Min(max, v); break;
+                    case StoryEventPolicy.Comparison.NotEqual: excluded.Add(test.Value); break;
+                }
+            }
+            return max - min + 1 > excluded.Count(v => v >= min && v <= max);
+        });
+        return conditions.Any is { Length: > 0 } any ? any.Any(t => Satisfy(all.Append(t))) : Satisfy(all);
+    }
+
+    internal static string Branch(StoryEventRules.Definition d, bool zh) => d.Path switch
+    {
+        StoryEventRules.Branch.Accepted => zh ? "接受" : "Accepted",
+        StoryEventRules.Branch.Declined => zh ? "拒絕" : "Declined",
+        StoryEventRules.Branch.Success => zh ? "任務完成" : "Completed",
+        StoryEventRules.Branch.Setback => zh ? "失敗或放棄" : "Failed or abandoned",
+        _ => zh ? "起點" : "Start"
+    };
+
+    internal static Report Check(WorldState world, LocalizationService t)
+    {
+        var report = new Report(new(), new(), new());
+        bool zh = t.IsTraditionalChinese;
+        string L(string a, string b) => zh ? a : b;
+        void Error(string id, string message) => report.Errors.Add(id + "    " + message);
+        void Warn(string id, string message) => report.Warnings.Add(id + "    " + message);
+        try { StoryMods.Check(new(StoryMods.Active, "check"), t, world); }
+        catch (Exception ex) { Error("JSON", ex.Message); }
+        if (StoryWorkshop.LoadFailed || ChapterWorkshop.LoadFailed || EdictWorkshop.LoadFailed || QuestWorkshop.LoadFailed)
+            Error("JSON", L("部分編輯資料載入失敗，目前使用回退內容。", "Workshop load failed. Fallback data is active."));
+        var tracks = StoryMusic.Tracks().ToHashSet();
+        void Music(string id, string file)
+        {
+            if (file != "" && file != "silent" && !tracks.Contains(file)) Warn(id, L("找不到配樂 ", "Missing music ") + file);
+        }
+        void Actor(string id, int faction, int ruler, int year)
+        {
+            if (world.GetFaction(faction) is not { } f) Error(id, L("找不到勢力 ", "Missing faction ") + faction);
+            else if (world.GetOfficer(ruler) is not { } o) Error(id, L("找不到武將 ", "Missing officer ") + ruler);
+            else if (f.RulerOfficerId != ruler || !o.IsAliveIn(year))
+                Warn(id, L("開局君主或生存年份不符", "Starting ruler or lifetime mismatch"));
+        }
+        foreach (var c in StoryRules.Chapters)
+        {
+            Actor(c.Id, c.Faction, c.Speaker, c.Year);
+            if (c.RequireLandOf != 0 && world.GetFaction(c.RequireLandOf) == null)
+                Error(c.Id, L("缺少領地條件勢力 ", "Missing land requirement faction ") + c.RequireLandOf);
+            Music(c.Id, StoryDialogue.ChapterBgm(c.Id));
+            report.Links.Add($"{c.Year}.{c.Month:00}    {c.Id}    {t.T("chapter." + c.Id)}");
+        }
+        foreach (var d in StoryEventRules.Events.OrderBy(d => d.Key.Year).ThenBy(d => d.Key.Month))
+        {
+            var e = d.Key;
+            string id = e.EventId;
+            Actor(id, e.FactionId, e.RulerId, e.Year);
+            var source = StoryContent.Current.Events.Single(x => x.Id == (StoryWorkshop.Find(id)?.Template ?? id));
+            if (source.Adviser > 0 && world.GetOfficer(source.Adviser) == null)
+                Error(id, L("找不到對話武將 ", "Missing adviser ") + source.Adviser);
+            foreach (var language in Enum.GetValues<GameLanguage>())
+            {
+                string body = t.TForLanguage(language, "story." + id + ".body");
+                if (body == "story." + id + ".body") Warn(id, L("缺少事件文字 ", "Missing event text ") + language);
+                else if (System.Text.RegularExpressions.Regex.IsMatch(
+                    System.Text.RegularExpressions.Regex.Replace(body, @"\{[0-4]\}", ""), "[{}]"))
+                    Error(id, L("事件文字格式錯誤 ", "Invalid event formatting ") + language);
+            }
+            if (world.GetCity(e.CityId) is not { } city) Error(id, L("找不到城市 ", "Missing city ") + e.CityId);
+            else if (city.OwnerFactionId != e.FactionId) Warn(id, L("開局城市歸屬不符", "Initial owner mismatch"));
+            if (!Possible(d.Conditions)) Error(id, L("條件互相矛盾，無法觸發", "Unsatisfiable conditions"));
+            if (e.Year * 12 + e.Month - 1 < QuestRules.Date(world)) Warn(id, L("早於劇本開局", "Before scenario start"));
+            Music(id, StoryWorkshop.Find(id)?.Bgm ?? source.Bgm);
+            var chapter = StoryLinks.Chapter(id);
+            var tasks = QuestRules.Catalog.Where(q => StoryLinks.Source(q.Id) == id).Select(q => q.Id);
+            string route = d.Parent == null ? "" : d.Parent + " [" + Branch(d, zh) + "] → ";
+            report.Links.Add($"{e.Year}.{e.Month:00}    {chapter ?? "—"}    {route}{id}" +
+                string.Concat(tasks.Select(q => " → " + q)));
+        }
+        foreach (var q in QuestRules.Catalog.Where(QuestWorkshop.General))
+            report.Links.Add((q.Requires == null ? "" : q.Requires + " → ") + q.Id + "    " + t.T("quest." + q.Id));
+        foreach (var route in FactionMissions.Routes)
+        {
+            if (route.Faction != 0) Actor(route.Task.Id, route.Faction, route.Ruler, world.Year);
+            report.Links.Add(route.Chapter + " → " + route.Task.Id);
+        }
+        foreach (var route in ExpeditionOrders.Routes)
+        {
+            if (route.Faction != 0 && world.GetFaction(route.Faction) == null) Error(route.Id, L("找不到勢力", "Missing faction"));
+            report.Links.Add(StoryRules.Expedition + " → " + route.Id);
+        }
+        foreach (var d in EdictWorkshop.Decrees)
+        {
+            if (d.Faction != 0 && world.GetFaction(d.Faction) == null) Error(d.Id, L("找不到接收勢力 ", "Missing recipient ") + d.Faction);
+            if (d.Faction == StoryContent.Current.Rules.RebelFaction) Warn(d.Id, L("黃巾勢力不能收詔", "Rebels cannot receive edicts"));
+            report.Links.Add($"{d.Year}.{d.Month:00}    {d.Id}    {EdictWorkshop.TriggerLabel(d.Trigger, zh)} → {d.Metric} +{d.Target}");
+        }
+        return report;
+    }
+}

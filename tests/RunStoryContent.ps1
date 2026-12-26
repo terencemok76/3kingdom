@@ -15,5 +15,14 @@ try {
         if ($LASTEXITCODE -ne 0 -or !(Select-String -LiteralPath $log -Pattern "^PACK $case PASS$" -Quiet)) {
             throw "Failed $case. See $log"
         }
+        if ($case -eq 'MOD') {
+            foreach ($phase in 'managed','restored') {
+                $log = Join-Path $env:APPDATA "$phase.log"
+                & $Godot --headless --path $root --log-file $log --quit-after 1000 res://tests/StoryContentFlow.tscn -- "--$phase" 2>&1 | Out-Host
+                if ($LASTEXITCODE -ne 0 -or !(Select-String -LiteralPath $log -Pattern "^PACK $phase PASS$" -Quiet)) {
+                    throw "Failed $phase. See $log"
+                }
+            }
+        }
     }
 } finally { $env:APPDATA = $old }

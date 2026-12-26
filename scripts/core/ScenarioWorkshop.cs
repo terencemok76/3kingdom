@@ -13,7 +13,7 @@ internal sealed class ScenarioWorkshop
 {
     public Dictionary<string, int> Values { get; set; } = new();
     public CustomRulerStart? Ruler { get; set; }
-    private static string Path => ProjectSettings.GlobalizePath("user://yellow-turban-workshop-v1.json");
+    private static string Path => StoryMods.WorkshopPath("yellow-turban");
     internal sealed record Field(string Key, string Zh, string En, int Initial, int Min, int Max,
         Action<int> Apply, Type? Policy = null);
     internal sealed record Entry(string Page, string Id, string Label, params Field[] Fields);
@@ -50,8 +50,9 @@ internal sealed class ScenarioWorkshop
                 field.Apply(n);
     }
 
-    internal static IEnumerable<Entry> Entries(WorldState w, LocalizationService? t)
+    internal static IEnumerable<Entry> Entries(WorldState w, LocalizationService? t, StoryContent.Pack? pack = null)
     {
+        pack ??= StoryContent.Current;
         if (w.ImperialCourt is { } court)
             yield return new("Scenario", "scenario", t?.IsTraditionalChinese == true ? w.StoryNameZhHant : w.StoryNameEn,
                 new("Treasury", "朝廷初始金", "Starting treasury", court.Treasury, 0, 999999, n => court.Treasury = n),
@@ -80,14 +81,13 @@ internal sealed class ScenarioWorkshop
                 new("Politics", "政治", "Politics", o.Politics, 0, 100, n => o.Politics = n),
                 new("Charm", "魅力", "Charm", o.Charm, 0, 100, n => o.Charm = n),
                 new("Combat", "戰鬥", "Combat", o.Combat, 0, 100, n => o.Combat = n));
-        foreach (var q in QuestRules.Originals.Where(q => q.Category is "realm" or "officer" or "battle" &&
-                     FactionMissions.For(q.Id) == null && ExpeditionOrders.For(q.Id) == null))
+        foreach (var q in pack.Quests.Where(QuestWorkshop.General))
             yield return new("Quest", "quest/" + q.Id, t?.T("quest." + q.Id) ?? q.Id,
                 new("Months", "任務期限（月）", "Duration (months)", q.Months, 1, 120, n => w.TaskMonths[q.Id] = n),
                 new("Reward", "獎勵金", "Gold reward", q.Reward, 0, 99999, n => w.TaskRewards[q.Id] = n));
-        foreach (string id in QuestRules.Originals.Where(q => EdictRules.IsOrder(q.Id)).Select(q => q.Id)
+        foreach (string id in pack.Edicts.Orders.Where(o => !o.Resistance).Select(o => o.Id).Prepend(EdictRules.Grain)
                      .Concat(new[] { DynamicEdicts.Defend, DynamicEdicts.Secure, DynamicEdicts.Stock, DynamicEdicts.Aid }).Distinct())
             yield return new("Edict", "edict/" + id, t?.T("quest." + id) ?? id,
-                new Field("Reply", "回覆期限（月）", "Reply window (months)", StoryContent.Current.Edicts.ReplyMonths, 1, 12, n => w.EdictReplyMonths[id] = n));
+                new Field("Reply", "回覆期限（月）", "Reply window (months)", pack.Edicts.ReplyMonths, 1, 12, n => w.EdictReplyMonths[id] = n));
     }
 }

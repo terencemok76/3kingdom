@@ -12,7 +12,14 @@ internal static class QuestRules
     internal static readonly Task[] Originals = StoryContent.Current.Quests
         .Concat(FactionMissions.Routes.Select(r => r.Task)).Concat(ExpeditionOrders.Routes.Select(r => r.Task)).ToArray();
 
-    internal static Task[] Catalog { get; set; } = Originals;
+    private static Task[] _linked = Originals;
+    internal static Task[] Catalog { get; private set; } = Originals;
+    internal static void RefreshCatalog() => Catalog = QuestWorkshop.Merge(_linked);
+    internal static void Install(Task[] tasks)
+    {
+        _linked = tasks;
+        RefreshCatalog();
+    }
     internal static Task? Spec(string id) => DynamicEdicts.Spec(id) ?? Catalog.FirstOrDefault(t => t.Id == id);
     internal static int Date(WorldState world) => world.Year * 12 + world.Month - 1;
 
@@ -20,12 +27,13 @@ internal static class QuestRules
     {
         if (world.Quests.Any(q => q.Id == task.Id && q.FactionId == faction)) return;
         var q = new QuestProgress { Id = task.Id, FactionId = faction, CityId = city,
+            Metric = EdictWorkshop.Custom(task.Id) ? task.Metric : null,
             AssignedRulerId = world.GetFaction(faction)!.RulerOfficerId, Difficulty = task.Difficulty,
             LastReportId = world.BattleReports.Select(r => r.Id).DefaultIfEmpty().Max(),
             Status = QuestStatus.Active, Reward = task.Reward, Deadline = Date(world) + task.Months };
         q.Baseline = q.Current = Measure(world, q);
         q.Goal = task.Metric is "farm" or "commerce" or "defense" ?
-            Math.Min(100, q.Current + task.Target) : q.Current + task.Target;
+            Math.Min(100, q.Current + task.Target) : (int)Math.Min(int.MaxValue, (long)q.Current + task.Target);
         if (DynamicEdicts.Spec(q.Id) != null) q.Goal = task.Target;
         world.Quests.Add(q);
     }
@@ -43,29 +51,33 @@ internal static class QuestRules
             var q = world.Quests.FirstOrDefault(q => q.Id == task.Id && q.FactionId == id);
             if (q == null)
             {
-                q = new QuestProgress { Id = task.Id, FactionId = id,
-                    Reward = world.TaskRewards.TryGetValue(task.Id, out int reward) ? reward : task.Reward, Difficulty = task.Difficulty };
+                q = new QuestProgress { Id = task.Id, FactionId = id };
                 world.Quests.Add(q);
             }
             if (q.Status is not (QuestStatus.Available or QuestStatus.Locked)) continue;
+            q.Reward = QuestWorkshop.Find(task.Id) == null && world.TaskRewards.TryGetValue(task.Id, out int reward) ? reward : task.Reward;
+            q.Difficulty = task.Difficulty;
+            q.Metric = task.Metric ?? task.Id;
             q.CityId = home.Id;
             q.Status = task.Requires == null || world.Quests.Any(p => p.Id == task.Requires &&
                 p.FactionId == id && p.Status == QuestStatus.Completed) ? QuestStatus.Available : QuestStatus.Locked;
             q.Baseline = q.Current = Measure(world, q);
-            q.Goal = task.Id switch
+            q.Goal = q.Metric switch
             {
-                "farm" or "defense" => Math.Min(100, q.Current + task.Target),
+                "farm" or "commerce" or "defense" => Math.Min(100, q.Current + task.Target),
                 "victory" => task.Target,
-                _ => q.Current + task.Target
+                _ => (int)Math.Min(int.MaxValue, (long)q.Current + task.Target)
             };
         }
     }
 
-    private static int Measure(WorldState world, QuestProgress q) => (Spec(q.Id)?.Metric ?? q.Id) switch
+    private static int Measure(WorldState world, QuestProgress q) => (q.Metric ?? Spec(q.Id)?.Metric ?? q.Id) switch
     {
         DynamicEdicts.Defend or DynamicEdicts.Secure or DynamicEdicts.Stock or DynamicEdicts.Aid =>
             DynamicEdicts.Progress(world, q),
         "farm" => world.GetCity(q.CityId)?.Farm ?? 0,
+        "food" => world.GetCity(q.CityId)?.Food ?? 0,
+        "gold" => world.GetCity(q.CityId)?.Gold ?? 0,
         EdictRules.Grain => q.Current,
         "defense" => world.GetCity(q.CityId)?.Defense ?? 0,
         "commerce" => world.GetCity(q.CityId)?.Commercial ?? 0,
@@ -105,7 +117,7 @@ internal static class QuestRules
     }
 
     internal static int Duration(WorldState world, Task task) =>
-        world.TaskMonths.TryGetValue(task.Id, out int months) ? months : task.Months;
+        QuestWorkshop.Find(task.Id) == null && world.TaskMonths.TryGetValue(task.Id, out int months) ? months : task.Months;
 
     internal static bool ToggleTrack(WorldState world, QuestProgress q)
     {
@@ -126,7 +138,17 @@ internal static class QuestRules
     {
         foreach (var q in world.Quests)
         {
+            if (!EdictWorkshop.Custom(q.Id) && (q.Metric != null || q.Id.StartsWith("quest_", StringComparison.Ordinal)) && Spec(q.Id) == null &&
+                q.Status is QuestStatus.Available or QuestStatus.Locked or QuestStatus.Active)
+            {
+                q.Status = QuestStatus.Expired;
+                q.Tracked = false;
+                continue;
+            }
             if (q.Status != QuestStatus.Active) continue;
+            // A save from before the workshop measured built-in general quests by ID.
+            if (q.Metric == null && QuestWorkshop.Metrics.Contains(q.Id) && Spec(q.Id) is { } spec &&
+                QuestWorkshop.General(spec)) q.Metric = q.Id;
             var source = StoryLinks.Source(q.Id);
             if (source == null && q.Id.StartsWith("task_custom_", StringComparison.Ordinal))
             {
@@ -164,12 +186,13 @@ internal static class QuestRules
                 else if (Date(world) <= q.Deadline && q.Current >= q.Goal)
                 {
                     q.Status = QuestStatus.Completed;
-                    if (q.Reward > 0) city.Gold += q.Reward;
+                    if (q.Reward > 0) city.Gold = (int)Math.Min(int.MaxValue, (long)city.Gold + q.Reward);
                     if (world.GetFaction(q.FactionId) is { IsPlayer: true } faction)
                     {
                         var bonus = QuestAchievements.Bonus(q);
-                        q.ScoreEarned = bonus.Score;
-                        q.PrestigeEarned = bonus.Prestige;
+                        var order = EdictRules.Find(world, q.FactionId, q.Id);
+                        q.ScoreEarned = order?.ScoreReward ?? bonus.Score;
+                        q.PrestigeEarned = order?.PrestigeReward ?? bonus.Prestige;
                         q.RewardedRulerId = faction.RulerOfficerId;
                     }
                 }

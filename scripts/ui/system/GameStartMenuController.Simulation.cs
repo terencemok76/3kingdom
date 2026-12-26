@@ -1,0 +1,267 @@
+using Godot;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using ThreeKingdom.Core;
+using ThreeKingdom.Data;
+
+namespace ThreeKingdom.UI;
+
+public partial class GameStartMenuController
+{
+    private static void ShowSimulation(Control panel, WorldState preview, LocalizationService t, WorldRepository repo,
+        string path, int faction, bool dirty, System.Action back)
+    {
+        bool zh = t.IsTraditionalChinese;
+        string L(string a, string b) => zh ? a : b;
+        var form = Add(panel, new VBoxContainer { Name = "Simulation" });
+        form.AddThemeConstantOverride("separation", 12);
+        var header = Row(form);
+        LabelOf(header, L("流程模擬", "Simulation"), 26);
+        var date = LabelOf(header, "", 24);
+        date.Name = "SimDate";
+        var player = Picker(header, "SimPlayer");
+        foreach (var f in preview.Factions.Where(f => f.RulerOfficerId > 0 && preview.Cities.Any(c => c.OwnerFactionId == f.Id)))
+            player.AddItem(t.GetFactionName(preview, f.Id), f.Id);
+        player.Select(Math.Max(0, player.GetItemIndex(faction)));
+        var reset = Action(header, "SimReset", L("重新開始", "Restart"));
+        var next = Action(header, "SimNext", L("下個月", "Next month"));
+        var skip = Action(header, "SimSkip", L("下個進展", "Next change"));
+        skip.TooltipText = L("最多推進 120 個月。若有待決事件或詔書，請先回覆或手動推進月份。",
+            "Up to 120 months. Resolve pending decisions first or advance one month manually.");
+        var audit = Action(header, "SimAudit", L("關聯檢查", "Check links"));
+        var close = Action(header, "SimBack", L("返回編輯器", "Back to editor"));
+        close.Pressed += () => { form.Hide(); form.QueueFree(); back(); };
+        var note = LabelOf(form, (dirty ? L("有未儲存修改。", "Unsaved changes. ") : "") +
+            L("只使用已儲存資料。切換勢力會重設模擬。推進月份會結算任務及朝廷收支，略過一般經濟與戰爭 AI。",
+              "Saved data only. Changing faction resets the simulation. Monthly steps settle quests and court finances without general economy or battle AI."), 17);
+        note.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        Add(form, new HSeparator());
+        var summary = LabelOf(form, "", 19);
+        summary.Name = "SimSummary";
+        summary.ClipText = true;
+        var body = Row(form);
+        body.SizeFlagsVertical = Control.SizeFlags.ExpandFill;
+        var left = Add(body, new VBoxContainer { CustomMinimumSize = new(400, 0) });
+        LabelOf(left, L("本月事件、詔書與任務", "Events, edicts and quests"), 21);
+        var list = Add(left, new ItemList { Name = "SimList", SizeFlagsVertical = Control.SizeFlags.ExpandFill,
+            FixedColumnWidth = 375, TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis });
+        list.AddThemeFontSizeOverride("font_size", 18);
+        list.AddThemeConstantOverride("v_separation", 12);
+        var right = Add(body, new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill });
+        RichTextLabel Output(Control parent, string name)
+        {
+            var field = Add(parent, new RichTextLabel { Name = name, SizeFlagsVertical = Control.SizeFlags.ExpandFill });
+            field.AddThemeFontSizeOverride("normal_font_size", 19);
+            field.AddThemeConstantOverride("line_separation", 6);
+            return field;
+        }
+        var caption = LabelOf(right, "", 22);
+        caption.ClipText = true;
+        var detail = Output(right, "SimDetail");
+        var actions = Row(right);
+        var accept = Action(actions, "SimAccept", "");
+        var reject = Action(actions, "SimReject", "");
+        Add(right, new HSeparator());
+        LabelOf(right, L("模擬紀錄　最近的結果在上方", "History    Latest first"), 19);
+        var history = Output(right, "SimLog");
+        Add(form, new HSeparator());
+        var inputs = Row(form);
+        LabelOf(inputs, L("測試數值", "Test values"));
+        var city = Picker(inputs, "SimCity");
+        foreach (var c in preview.Cities) city.AddItem(t.GetCityName(c), c.Id);
+        var stat = Picker(inputs, "SimStat");
+        var fields = Enum.GetValues<StoryEventPolicy.Stat>();
+        foreach (var field in fields) stat.AddItem(StoryEventPolicy.Label(field, zh));
+        stat.AddItem(L("御倉存糧", "Imperial grain"));
+        var value = Number(inputs, "SimValue", 0, 100);
+        value.CustomMinimumSize = new(170, 40);
+        var apply = Action(inputs, "SimApply", L("套用至模擬", "Apply to test"));
+        var results = Output(form, "SimReport");
+        results.Hide();
+        var sim = new StorySimulation(repo, path, player.GetSelectedId(), t);
+        var rows = new List<System.Action>();
+        System.Action? yes = null, no = null;
+        void ReadValue()
+        {
+            bool grain = stat.Selected == fields.Length;
+            city.Disabled = grain;
+            value.MaxValue = grain ? 1000000 : Math.Min(10000000, StoryEventPolicy.Maximum(fields[stat.Selected]));
+            value.Value = grain ? sim.World.ImperialCourt?.Granary ?? 0 :
+                StoryEventPolicy.Read(sim.World.GetCity(city.GetSelectedId())!, fields[stat.Selected]);
+        }
+        void Show(int index)
+        {
+            yes = no = null;
+            caption.Text = detail.Text = "";
+            if (index >= 0 && index < rows.Count)
+            {
+                list.Select(index);
+                rows[index]();
+            }
+            accept.Visible = yes != null;
+            reject.Visible = no != null;
+            detail.ScrollToLine(0);
+            ReadValue();
+        }
+        void FocusCity(int id)
+        {
+            int index = city.GetItemIndex(id);
+            if (index >= 0) city.Select(index);
+        }
+        string When(int n) => $"{n / 12}.{n % 12 + 1:00}";
+        void Refresh(string? selected = null)
+        {
+            var w = sim.World;
+            date.Text = sim.Date;
+            skip.Disabled = sim.AwaitingDecision;
+            var standing = ImperialCourtRules.Standing(w, sim.Player);
+            int score = QuestAchievements.Score(w, sim.Player);
+            int prestige = QuestAchievements.Prestige(w, w.GetFaction(sim.Player)!.RulerOfficerId);
+            summary.Text = L($"好感 {standing?.Favor}　　功績 {standing?.Merit}　　任務積分 {score}　　聲望變動 {prestige}　　御倉 {w.ImperialCourt?.Granary}",
+                $"Favor {standing?.Favor}      Merit {standing?.Merit}      Quest score {score}      Prestige change {prestige}      Court grain {w.ImperialCourt?.Granary}");
+            list.Clear();
+            rows.Clear();
+            int start = 0;
+            void AddRow(string id, string title, System.Action draw)
+            {
+                int index = list.AddItem(title);
+                list.SetItemMetadata(index, id);
+                list.SetItemTooltip(index, title + "    " + id);
+                if (id == selected) start = index;
+                rows.Add(draw);
+            }
+            foreach (var d in sim.Due.OrderBy(d => sim.Entry(d.Key.EventId)?.Status != StoryEventStatus.Pending))
+            {
+                string id = d.Key.EventId;
+                var e = sim.Entry(id);
+                string state = e?.Status switch
+                {
+                    StoryEventStatus.Pending => L("待決", "Pending"),
+                    StoryEventStatus.Accepted => L("接受", "Accepted"),
+                    StoryEventStatus.Declined => L("拒絕", "Declined"),
+                    _ => L("未觸發", "Blocked")
+                };
+                string title = t.T("story." + id);
+                AddRow(id, state + "    " + title, () =>
+                {
+                    caption.Text = title + "    ·    " + id;
+                    FocusCity(d.Key.CityId);
+                    if (w.GetCity(d.Key.CityId) is not { } town) { detail.Text = L("缺少城市", "Missing city"); return; }
+                    var lines = new List<string> { t.GetCityName(town) + "    " + StoryEventPolicy.Describe(d.Conditions, zh) };
+                    if (d.Parent != null)
+                    {
+                        string actual = sim.Entry(d.Parent)?.Status switch
+                        {
+                            StoryEventStatus.Accepted => L("已接受", "Accepted"),
+                            StoryEventStatus.Declined => L("已拒絕", "Declined"),
+                            _ => L("未決定", "No decision")
+                        };
+                        if (d.RequiredQuest != null && sim.Tasks.FirstOrDefault(q => q.Id == d.RequiredQuest) is { } task)
+                            actual += "    " + sim.Name(task) + " " + t.T("quest." + task.Status);
+                        lines.Add(d.Parent + " → " + StoryDiagnostics.Branch(d, zh) + L("　實際　", "    Actual    ") + actual);
+                    }
+                    if (town.OwnerFactionId != sim.Player) lines.Add(L("城市歸屬不符", "City owner mismatch"));
+                    if (w.GetFaction(sim.Player)?.RulerOfficerId != d.Key.RulerId ||
+                        w.GetOfficer(d.Key.RulerId)?.IsAliveIn(w.Year) != true) lines.Add(L("君主條件不符", "Ruler mismatch"));
+                    if (d.Conditions?.Matches(town) == false) lines.Add(L("城市條件不符", "City conditions unmet"));
+                    if (e?.Status == StoryEventStatus.Pending && StoryEventRules.Offer(w, e) is { } terms)
+                    {
+                        try { lines.Add(StoryDialogue.DecisionText(t, id, t.GetFactionName(w, sim.Player), town)); }
+                        catch (FormatException) { lines.Add(L("事件文字格式錯誤", "Invalid event formatting")); }
+                        lines.Add(StoryEventPolicy.Describe(terms, zh));
+                        if (StoryEventRules.CanPay(town, terms)) yes = () => sim.Decide(e, true);
+                        else lines.Add(L("資源不足或效果已達上限", "Insufficient resources or effect capped"));
+                        no = () => sim.Decide(e, false);
+                        accept.Text = L("接受事件", "Accept");
+                        reject.Text = L("拒絕事件", "Decline");
+                    }
+                    else lines.Add(state);
+                    foreach (var child in StoryEventRules.Events.Where(x => x.Parent == id))
+                        lines.Add($"{StoryDiagnostics.Branch(child, zh)} → {child.Key.Year}.{child.Key.Month:00}  {t.T("story." + child.Key.EventId)}");
+                    detail.Text = string.Join("\n", lines);
+                });
+            }
+            foreach (var e in sim.Orders.Where(e => e.Status == EdictStatus.Pending))
+            {
+                string title = EdictWorkshop.Title(t, e);
+                AddRow(e.Id, L("待奉詔　", "Edict    ") + title, () =>
+                {
+                    caption.Text = title + "    ·    " + e.Id;
+                    FocusCity(e.CityId);
+                    detail.Text = L("回覆期限　", "Reply by    ") + When(e.ReplyBy) + "\n" + EdictWorkshop.Objective(t, e) + "\n" +
+                        (e.Design is { } terms ? EdictWorkshop.Effects(terms, zh, e.ScoreReward, e.PrestigeReward) : t.T("edict.effects"));
+                    if (!EdictRules.CanReply(w, e)) return;
+                    accept.Text = t.T("edict.accept");
+                    reject.Text = t.T("edict.decline");
+                    yes = () => sim.Reply(e, true);
+                    no = () => sim.Reply(e, false);
+                });
+            }
+            foreach (var q in sim.Tasks.OrderBy(q => q.Status switch { QuestStatus.Active => 0, QuestStatus.Available => 1, _ => 2 }))
+            {
+                AddRow(q.Id, t.T("quest." + q.Status) + "    " + sim.Name(q), () =>
+                {
+                    FocusCity(q.CityId);
+                    caption.Text = sim.Name(q) + "    ·    " + q.Id;
+                    var spec = QuestRules.Spec(q.Id);
+                    var order = EdictRules.Find(w, sim.Player, q.Id);
+                    string place = w.GetCity(q.CityId) is { } c ? t.GetCityName(c) : "";
+                    detail.Text = place + "    " + t.T("quest." + q.Status) + "    " + q.Current + " / " + q.Goal +
+                        (q.Deadline > 0 ? "    " + t.Format("quest.due", q.Deadline / 12, q.Deadline % 12 + 1) : "") + "\n" +
+                        (order == null ? t.T("quest.desc." + q.Id) : EdictWorkshop.Objective(t, order)) +
+                        (spec?.Requires is { } pre ? "\n" + L("前置任務　", "Requires    ") + pre : "");
+                    if (q.Status is not (QuestStatus.Available or QuestStatus.Active)) return;
+                    accept.Text = q.Status == QuestStatus.Available ? L("接受任務", "Accept quest") : L("模擬達標", "Simulate goal");
+                    yes = () => sim.Act(q, false);
+                    if (order == null && q.Status == QuestStatus.Active)
+                    {
+                        reject.Text = L("放棄任務", "Abandon");
+                        no = () => sim.Act(q, true);
+                    }
+                });
+            }
+            history.Text = sim.History;
+            history.ScrollToLine(0);
+            Show(start);
+        }
+        string? Selection() => list.GetSelectedItems() is [var i] ? list.GetItemMetadata(i).AsString() : null;
+        void Reset()
+        {
+            sim = new StorySimulation(repo, path, player.GetSelectedId(), t);
+            Refresh();
+        }
+        reset.Pressed += Reset;
+        player.ItemSelected += _ => Reset();
+        next.Pressed += () => { sim.Advance(); Refresh(); };
+        skip.Pressed += () => { sim.UntilChange(); Refresh(); };
+        list.ItemSelected += i => Show((int)i);
+        accept.Pressed += () => { yes?.Invoke(); Refresh(Selection()); };
+        reject.Pressed += () => { no?.Invoke(); Refresh(Selection()); };
+        city.ItemSelected += _ => ReadValue();
+        stat.ItemSelected += _ => ReadValue();
+        apply.Pressed += () =>
+        {
+            if (stat.Selected == fields.Length) sim.SetGrain((int)value.Value);
+            else sim.SetValue(city.GetSelectedId(), fields[stat.Selected], (int)value.Value);
+            Refresh(Selection());
+        };
+        audit.Pressed += () =>
+        {
+            bool show = !results.Visible;
+            results.Visible = show;
+            body.Visible = inputs.Visible = summary.Visible = !show;
+            player.Disabled = next.Disabled = reset.Disabled = show;
+            skip.Disabled = show || sim.AwaitingDecision;
+            audit.Text = show ? L("返回模擬", "Simulation") : L("關聯檢查", "Check links");
+            if (!show) return;
+            var report = StoryDiagnostics.Check(preview, t);
+            results.Text = L($"錯誤 {report.Errors.Count}　提醒 {report.Warnings.Count}　關聯項目 {report.Links.Count}",
+                $"Errors {report.Errors.Count}    Warnings {report.Warnings.Count}    Entries {report.Links.Count}") +
+                "\n\n" + string.Join("\n", report.Errors.Select(x => "✖  " + x).Concat(report.Warnings.Select(x => "⚠  " + x))) +
+                L("\n\n章節、分支、任務與詔書\n", "\n\nChapters, branches, quests and orders\n") + string.Join("\n", report.Links);
+            results.ScrollToLine(0);
+        };
+        Refresh();
+    }
+}

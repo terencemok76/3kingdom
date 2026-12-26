@@ -493,6 +493,7 @@ public class TurnManager
         QuestRules.Update(World, settle: true);
         CourtFinance.Settle(World);
         EdictRules.Issue(World, GetPlayerFactionId());
+        EdictWorkshop.Collect(World, GetPlayerFactionId());
         foreach (var entry in World.StoryEvents.Where(e => e.Status == StoryEventStatus.Pending &&
                      (e.Year != World.Year || e.Month != World.Month)))
             entry.Status = StoryEventStatus.Expired;

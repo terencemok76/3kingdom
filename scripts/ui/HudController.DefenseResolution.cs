@@ -635,7 +635,7 @@ public partial class HudController
         if (world.ImperialCourt is { } court)
             foreach (var edict in court.Edicts.Where(e => e.FactionId == playerFactionId))
                 if (previousEdicts == null || !previousEdicts.TryGetValue(edict.Id, out var oldStatus) || oldStatus != edict.Status)
-                    AddLog(_localization.T("quest." + DynamicEdicts.Key(edict.Id)) + "  ·  " + EdictRules.Message(_localization, edict), isPlayerRelated: true);
+                    AddLog(EdictWorkshop.Title(_localization, edict) + "  ·  " + EdictRules.Message(_localization, edict), isPlayerRelated: true);
         var snapshot = MonthlyReportSnapshot.Capture(world, playerFactionId, economyResult);
         LogMonthlySummary(world, economyResult);
 

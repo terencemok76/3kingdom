@@ -78,6 +78,16 @@ public partial class GameStartMenuController
                 $"{o.Year}.{o.Month:00}    {Officer(o.Ruler)}\n\n{City(o.Seat)}  →  {City(o.First)}  /  {City(o.Second)}\n\n" +
                 L($"步兵　{o.Infantry}　耗糧　{o.FoodCost}", $"Infantry    {o.Infantry}    Food cost    {o.FoodCost}"));
         var ed = p.Edicts;
+        foreach (var d in EdictWorkshop.Decrees)
+        {
+            var words = EdictWorkshop.Words(d, t.IsTraditionalChinese)!;
+            string recipient = d.Faction == 0 ? L("合資格玩家勢力", "Eligible player") : Faction(d.Faction);
+            Add("Edict", d.Id, words.Title, $"{d.Year}.{d.Month:00}    ·    {recipient}    ·    " +
+                EdictWorkshop.TriggerLabel(d.Trigger, t.IsTraditionalChinese) + "\n\n" + words.Body + "\n\n" +
+                QuestWorkshop.Objective(d.Metric, d.Target, t.IsTraditionalChinese) +
+                L($"　回覆 {d.ReplyMonths} 月　執行 {d.Months} 月", $"    Reply {d.ReplyMonths} months    Execute {d.Months} months") +
+                "\n" + EdictWorkshop.Effects(d, t.IsTraditionalChinese));
+        }
         string Trigger(StoryContent.Trigger trigger)
         {
             string recipient = trigger.Recipient switch
@@ -108,6 +118,27 @@ public partial class GameStartMenuController
         {
             string? link = StoryLinks.Source(q.Id);
             string page = known.Contains("edict/" + q.Id) ? "Edict" : "Quest";
+            if (page == "Edict" && EdictWorkshop.Find(q.Id) is { } overrideOrder)
+            {
+                Add(page, q.Id, TaskName(q.Id), L($"回覆 {overrideOrder.ReplyMonths} 月　執行 {overrideOrder.Months} 月",
+                    $"Reply {overrideOrder.ReplyMonths} months    Execute {overrideOrder.Months} months") +
+                    "\n\n" + EdictWorkshop.Goal(t, overrideOrder) + "\n\n" + EdictWorkshop.Effects(overrideOrder, t.IsTraditionalChinese));
+                continue;
+            }
+            if (page == "Quest" && QuestWorkshop.General(q))
+            {
+                var bonus = p.Rewards[q.Difficulty - 1];
+                int reward = QuestWorkshop.Find(q.Id) == null ? world.TaskRewards.GetValueOrDefault(q.Id, q.Reward) : q.Reward;
+                var next = QuestRules.Catalog.Where(x => x.Requires == q.Id).Select(x => TaskName(x.Id));
+                Add(page, q.Id, TaskName(q.Id),
+                    t.T("quest." + q.Category) + "    ·    " + new string('★', q.Difficulty) + "\n" +
+                    t.T("quest.desc." + q.Id) + "\n\n" + QuestWorkshop.Objective(q.Metric ?? q.Id, q.Target, t.IsTraditionalChinese) +
+                    "\n" + t.Format("quest.duration", QuestRules.Duration(world, q)) +
+                    "    ·    " + t.Format("ach.reward", reward, bonus.Score, bonus.Prestige) +
+                    "\n\n" + L("前置任務　", "Requires    ") + (q.Requires == null ? "—" : TaskName(q.Requires)) +
+                    "\n" + L("後續任務　", "Unlocks    ") + string.Join("、", next.DefaultIfEmpty("—")));
+                continue;
+            }
             Add(page, q.Id, TaskName(q.Id),
                 L($"資料包設定　期限 {q.Months} 月　獎金 {q.Reward}　難度 {q.Difficulty}",
                   $"Pack defaults    {q.Months} months    Gold {q.Reward}    Difficulty {q.Difficulty}") +
@@ -116,6 +147,38 @@ public partial class GameStartMenuController
                 (link == null ? "" : "\n" + L("來源事件　", "Event    ") + EventName(link)), link);
         }
     }
+
+    private static T Add<T>(Control parent, T widget) where T : Control
+    {
+        parent.AddChild(widget);
+        return widget;
+    }
+    private static HBoxContainer Row(Control parent)
+    {
+        var row = Add(parent, new HBoxContainer());
+        row.AddThemeConstantOverride("separation", 12);
+        return row;
+    }
+    private static Label LabelOf(Control parent, string value, int size = 18)
+    {
+        var label = Add(parent, new Label { Text = value });
+        label.AddThemeFontSizeOverride("font_size", size);
+        label.AddThemeColorOverride("font_color", new Color("e7cb93"));
+        return label;
+    }
+    private static Button Action(Control parent, string name, string caption)
+    {
+        var button = Add(parent, new Button { Name = name, Text = caption, CustomMinimumSize = new(145, 46) });
+        ApplyButtonTheme(button);
+        return button;
+    }
+    private static OptionButton Picker(Control parent, string name) => Add(parent, new OptionButton
+    {
+        Name = name, FitToLongestItem = false, ClipText = true, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+        CustomMinimumSize = new(140, 40)
+    });
+    private static SpinBox Number(Control parent, string name, int min, int max) =>
+        Add(parent, new SpinBox { Name = name, MinValue = min, MaxValue = max, CustomMinimumSize = new(103, 40) });
 
     private void OpenStoryEditor()
     {
@@ -132,37 +195,6 @@ public partial class GameStartMenuController
         frame.SetBorderWidthAll(2);
         frame.SetContentMarginAll(24);
         panel.AddThemeStyleboxOverride("panel", frame);
-        static T Add<T>(Control parent, T widget) where T : Control
-        {
-            parent.AddChild(widget);
-            return widget;
-        }
-        static HBoxContainer Row(Control parent)
-        {
-            var row = Add(parent, new HBoxContainer());
-            row.AddThemeConstantOverride("separation", 12);
-            return row;
-        }
-        static Label LabelOf(Control parent, string value, int size = 18)
-        {
-            var label = Add(parent, new Label { Text = value });
-            label.AddThemeFontSizeOverride("font_size", size);
-            label.AddThemeColorOverride("font_color", new Color("e7cb93"));
-            return label;
-        }
-        static Button Action(Control parent, string name, string caption)
-        {
-            var button = Add(parent, new Button { Name = name, Text = caption, CustomMinimumSize = new(145, 46) });
-            ApplyButtonTheme(button);
-            return button;
-        }
-        static OptionButton Picker(Control parent, string name) => Add(parent, new OptionButton
-        {
-            Name = name, FitToLongestItem = false, ClipText = true, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
-            CustomMinimumSize = new(140, 40)
-        });
-        static SpinBox Number(Control parent, string name, int min, int max) =>
-            Add(parent, new SpinBox { Name = name, MinValue = min, MaxValue = max, CustomMinimumSize = new(103, 40) });
         var shell = Add(panel, new VBoxContainer());
         shell.AddThemeConstantOverride("separation", 14);
         var nav = Row(shell);
@@ -174,6 +206,8 @@ public partial class GameStartMenuController
         source.ClipText = true;
         var pending = LabelOf(nav, "", 16);
         pending.Name = "EditorPending";
+        var simulate = Action(nav, "EditorSimulate", L("流程模擬", "Simulation"));
+        var mods = Action(nav, "EditorMods", L("MOD 管理", "Mods"));
         var ruler = Action(nav, "EditorRuler", L("君主與家族", "Ruler & family"));
         var close = Action(nav, "EditorClose", L("返回主選單", "Back to menu"));
         var tabs = Add(shell, new TabBar { Name = "EditorTabs" });
@@ -326,6 +360,18 @@ public partial class GameStartMenuController
         discard.Confirmed += () => { var next = afterDiscard; afterDiscard = null; next?.Invoke(); };
         discard.Canceled += () => afterDiscard = null;
         bool dataDirty = false;
+        simulate.Pressed += () =>
+        {
+            if (_worldRepository == null) return;
+            shell.Hide();
+            ShowSimulation(panel, world, t, _worldRepository, _scenarioEntries[0].Path, current.Faction,
+                dataDirty || !savedStory.Equals(Snapshot()), shell.Show);
+        };
+        mods.Pressed += () =>
+        {
+            shell.Hide();
+            ShowMods(panel, world, t, dataDirty || !savedStory.Equals(Snapshot()), shell.Show);
+        };
         void LeaveStory(System.Action next, bool closing = false)
         {
             if (savedStory.Equals(Snapshot()) && !(closing && dataDirty)) { next(); return; }
@@ -816,7 +862,8 @@ public partial class GameStartMenuController
             LabelOf(shell, L("資料檔無法讀取，請檢查 yellow-turban-workshop-v1.json。", "Cannot read yellow-turban-workshop-v1.json."));
             return;
         }
-        var baseEntries = ScenarioWorkshop.Entries(raw, t).ToArray();
+        // Keep loading legacy duration/reward overrides, but use one editor for general quests.
+        var baseEntries = ScenarioWorkshop.Entries(raw, t).Where(e => e.Page != "Quest").ToArray();
         var entries = new List<ScenarioWorkshop.Entry>();
         var summaries = new Dictionary<string, (string Text, string? Event)>();
         void RefreshCatalog()
@@ -849,6 +896,13 @@ public partial class GameStartMenuController
         grid.AddThemeConstantOverride("h_separation", 24);
         grid.AddThemeConstantOverride("v_separation", 10);
         var footer = Row(details);
+        var editEdict = Action(footer, "EdictEdit", L("編輯詔書", "Edit edict"));
+        var newEdict = Action(footer, "EdictNew", L("新增詔書", "New edict"));
+        string? selectedEdict = null;
+        var editQuest = Action(footer, "QuestEdit", L("編輯任務", "Edit quest"));
+        var createQuest = Action(footer, "QuestNew", L("新增任務", "New quest"));
+        var nextQuest = Action(footer, "QuestNext", L("新增後續任務", "New follow-up"));
+        QuestRules.Task? selectedQuest = null;
         var editChapter = Action(footer, "ChapterEdit", L("編輯章節", "Edit chapter"));
         var copyChapter = Action(footer, "ChapterCopy", L("複製為新章節", "Copy chapter"));
         var jump = Action(footer, "EditorDialogue", L("編輯事件對話", "Edit dialogue"));
@@ -918,6 +972,14 @@ public partial class GameStartMenuController
         {
             foreach (Node child in grid.GetChildren()) { grid.RemoveChild(child); child.QueueFree(); }
             linkedEvent = null;
+            selectedQuest = null;
+            selectedEdict = null;
+            editEdict.Visible = false;
+            newEdict.Visible = pages[tabs.CurrentTab] == "Edict";
+            editEdict.Disabled = newEdict.Disabled = EdictWorkshop.LoadFailed;
+            editQuest.Visible = nextQuest.Visible = false;
+            createQuest.Visible = pages[tabs.CurrentTab] == "Quest";
+            createQuest.Disabled = editQuest.Disabled = nextQuest.Disabled = QuestWorkshop.LoadFailed;
             editChapter.Visible = copyChapter.Visible = false;
             editPolicy.Visible = standalone.Visible = editEvent.Visible = newEvent.Visible = false;
             summary.Visible = jump.Visible = restore.Visible = commit.Visible = note.Visible = false;
@@ -929,7 +991,12 @@ public partial class GameStartMenuController
             editPolicy.Visible = editEvent.Visible || record.Id.StartsWith("rules/event/", StringComparison.Ordinal);
             editPolicy.Disabled = StoryWorkshop.LoadFailed;
             standalone.Disabled = editEvent.Disabled = newEvent.Disabled = StoryWorkshop.LoadFailed;
-            bool editable = record.Fields.Length > 0;
+            if (record.Page == "Edict" && record.Id != "edict/triggers")
+            {
+                selectedEdict = record.Id[6..];
+                editEdict.Visible = true;
+            }
+            bool editable = record.Fields.Length > 0 && (selectedEdict == null || !EdictWorkshop.Edited(selectedEdict));
             note.Visible = true;
             note.Text = editable ? L("儲存資料分頁的變更，下次開局生效。對話請另行儲存。", "Save data tabs for new campaigns. Save dialogue separately.")
                 : L("唯讀預覽　·　此頁顯示目前已載入的資料。", "Read-only preview of loaded data.");
@@ -939,7 +1006,17 @@ public partial class GameStartMenuController
                 note.Text = ChapterWorkshop.LoadFailed ? L("無法讀取 chapter-workshop-v1.json，已停用寫入。", "Cannot load chapter-workshop-v1.json. Editing disabled.")
                     : L("可編輯文字與畫面。複製為獨立章節後可改年月及發言君主。", "Edit text and art. Copy for a separate date and speaker.");
             }
-            if (editEvent.Visible) note.Text = L("新增事件沿用所選事件的對話及效果。分支與對話一併儲存。", "New events copy the selected dialogue and effects. Save dialogue and branch together.");
+            if (editEdict.Visible)
+                note.Text = EdictWorkshop.LoadFailed ? L("請檢查 edict-workshop-v1.json。", "Check edict-workshop-v1.json.") :
+                    L("修改只套用至日後頒發的詔書。", "Changes apply to future edicts.");
+            else if (editEvent.Visible) note.Text = L("新增事件沿用所選事件的對話及效果。分支與對話一併儲存。", "New events copy the selected dialogue and effects. Save dialogue and branch together.");
+            else if (record.Page == "Quest")
+            {
+                selectedQuest = QuestRules.Catalog.FirstOrDefault(q => "quest/" + q.Id == record.Id && QuestWorkshop.General(q));
+                editQuest.Visible = nextQuest.Visible = selectedQuest != null;
+                if (QuestWorkshop.LoadFailed) note.Text = L("無法讀取 quest-workshop-v1.json，已停用任務寫入。", "Cannot load quest-workshop-v1.json. Editing disabled.");
+                else if (selectedQuest != null) note.Text = L("一般任務可自行接取，完成前置任務後解鎖。", "General quests unlock after their prerequisite is completed.");
+            }
             else if (editPolicy.Visible) note.Text = L("城市條件與分支須同時成立。修改後請在對話頁儲存。", "City and branch conditions must both pass. Save changes on the dialogue tab.");
             restore.Visible = commit.Visible = editable;
             if (summaries.TryGetValue(record.Id, out var info))
@@ -950,6 +1027,7 @@ public partial class GameStartMenuController
                 linkedEvent = info.Event;
                 jump.Visible = linkedEvent != null;
             }
+            if (!editable) return;
             foreach (var field in record.Fields)
             {
                 string key = record.Id + "/" + field.Key;
@@ -989,6 +1067,52 @@ public partial class GameStartMenuController
             if (matches.Length > 0) items.Select(0);
             ShowRecord(matches.Length > 0 ? 0 : -1);
         }
+        void OpenEdict(string? id)
+        {
+            if (id != null)
+            {
+                string key = "edict/" + id + "/Reply";
+                if (draft.GetValueOrDefault(key) != profile.Values.GetValueOrDefault(key))
+                {
+                    result.Text = L("請先儲存或還原本項回覆期限。", "Save or reset the reply window first.");
+                    return;
+                }
+            }
+            shell.Hide();
+            ShowEdictForm(panel, world, t, id, profile.Values, saved =>
+            {
+                shell.Show();
+                if (saved == null) return;
+                _scenarioPreviewCache.Clear();
+                RefreshCatalog();
+                search.Clear();
+                Filter();
+                int i = Array.FindIndex(matches, e => e.Id == "edict/" + saved);
+                if (i >= 0) { items.Select(i); items.EnsureCurrentIsVisible(); ShowRecord(i); }
+                result.Text = L("詔書設定已儲存。", "Edict settings saved.");
+            });
+        }
+        editEdict.Pressed += () => OpenEdict(selectedEdict);
+        newEdict.Pressed += () => OpenEdict(null);
+        void OpenQuest(bool create, bool follow)
+        {
+            shell.Hide();
+            ShowQuestForm(panel, world, t, create ? null : selectedQuest, follow ? selectedQuest?.Id : null, id =>
+            {
+                shell.Show();
+                if (id == null) return;
+                _scenarioPreviewCache.Clear();
+                RefreshCatalog();
+                search.Clear();
+                Filter();
+                int i = Array.FindIndex(matches, e => e.Id == "quest/" + id);
+                if (i >= 0) { items.Select(i); items.EnsureCurrentIsVisible(); ShowRecord(i); }
+                result.Text = L("任務設定已儲存。", "Quest settings saved.");
+            });
+        }
+        editQuest.Pressed += () => OpenQuest(false, false);
+        createQuest.Pressed += () => OpenQuest(true, false);
+        nextQuest.Pressed += () => OpenQuest(true, true);
         void OpenChapter(bool asCopy)
         {
             int selected = items.GetSelectedItems().FirstOrDefault(-1);

@@ -12,7 +12,7 @@ internal static class ChapterWorkshop
 {
     internal sealed record Words(string Title, string Intro, string Speech);
     internal sealed record Edit(StoryRules.Chapter Chapter, Words? Zh, Words? En, string? Bgm = null);
-    private static string Path => ProjectSettings.GlobalizePath("user://chapter-workshop-v1.json");
+    private static string Path => StoryMods.WorkshopPath("chapter");
     private static Dictionary<string, Edit> _edits = new();
     private static Dictionary<(GameLanguage, string), string> _words = new();
     internal static bool LoadFailed { get; private set; }
@@ -46,28 +46,31 @@ internal static class ChapterWorkshop
         Install(entries.Values.ToArray(), true);
     }
 
-    private static void Install(Edit[] edits, bool save)
+    internal static void Install(Edit[] edits, bool save, StoryContent.Pack? validateOnly = null)
     {
         var entries = edits.ToDictionary(e => e.Chapter.Id);
-        var chapters = StoryRules.Originals.ToList();
+        var pack = validateOnly ?? StoryContent.Current;
+        var originals = pack.Chapters.Select(c => new StoryRules.Chapter(c.Id, pack.Scenario, c.Year, c.Month,
+            c.Faction, c.Speaker, c.Background, c.Illustration, c.RequireLandOf)).ToArray();
+        var chapters = originals.ToList();
         var words = new Dictionary<(GameLanguage, string), string>();
         foreach (var e in edits)
         {
             var c = e.Chapter;
-            int index = Array.FindIndex(StoryRules.Originals, item => item.Id == c.Id);
-            if (e.Bgm != null && !StoryMusic.Valid(e.Bgm) || c.Scenario != StoryContent.Current.Scenario || !Enum.IsDefined(c.Background) ||
+            int index = Array.FindIndex(originals, item => item.Id == c.Id);
+            if (e.Bgm != null && !StoryMusic.Valid(e.Bgm) || c.Scenario != pack.Scenario || !Enum.IsDefined(c.Background) ||
                 c.Illustration < 0 || c.Illustration > StoryDialogue.Illustrations.Length ||
                 (e.Zh == null && e.En == null)) throw new InvalidDataException(c.Id);
             if (index >= 0)
             {
-                var original = StoryRules.Originals[index];
+                var original = originals[index];
                 chapters[index] = original with { Background = c.Background, Illustration = c.Illustration };
             }
             else
             {
-                var rules = StoryContent.Current.Rules;
+                var rules = pack.Rules;
                 if (!c.Id.StartsWith("chapter_", StringComparison.Ordinal) || !Guid.TryParseExact(c.Id[8..], "N", out _) ||
-                    StoryContent.Current.Events.Any(x => x.Id == c.Id) || c.RequireLandOf != 0 ||
+                    pack.Events.Any(x => x.Id == c.Id) || c.RequireLandOf != 0 ||
                     c.Faction <= 0 || c.Speaker <= 0 || c.Year is < 1 or > 999 || c.Month is < 1 or > 12 ||
                     c.Year * 12 + c.Month < rules.FirstCopyYear * 12 + rules.FirstCopyMonth)
                     throw new InvalidDataException(c.Id);
@@ -86,6 +89,7 @@ internal static class ChapterWorkshop
                 words[(lang, key + ".speech")] = copy.Speech;
             }
         }
+        if (validateOnly != null) return;
         if (save)
         {
             File.WriteAllText(Path + ".tmp", JsonSerializer.Serialize(edits, new JsonSerializerOptions

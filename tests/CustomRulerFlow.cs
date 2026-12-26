@@ -29,6 +29,330 @@ public partial class CustomRulerFlow : Node
                 ButtonIndex = MouseButton.Left, Pressed = down }, true);
         await WaitFrames();
     }
+    private async Task TestSimulation(WorldRepository repo, LocalizationService locale)
+    {
+        const string scenario = "res://data/scenarios/story1_scenario.json";
+        var decline = new StorySimulation(repo, scenario, 4, locale);
+        var setback = new StorySimulation(repo, scenario, 4, locale);
+        decline.Advance();
+        setback.Advance();
+        decline.Decide(decline.Entry("ye_relief")!, false);
+        decline.Advance();
+        Check(decline.Entry("ye_reserve")?.Status == StoryEventStatus.Pending, "declined branch");
+        setback.Decide(setback.Entry("ye_relief")!, true);
+        for (int i = 0; i < 3; i++) setback.Advance();
+        Check(setback.Entry("ye_shortage")?.Status == StoryEventStatus.Pending &&
+            setback.Entry("ye_settlement") == null && decline.World.Month == 3, "failure branch and isolation");
+        foreach (bool accept in new[] { true, false })
+        {
+            var court = new StorySimulation(repo, scenario, 1, locale);
+            court.Advance();
+            court.Advance();
+            var order = court.Orders.Single(e => e.Id == EdictRules.Grain);
+            court.Reply(order, accept);
+            if (accept) court.Act(court.Tasks.Single(q => q.Id == order.Id), false);
+            court.Advance();
+            Check(order.Status == (accept ? EdictStatus.Completed : EdictStatus.Declined), "simulated edict");
+        }
+        var all = new[] { new StoryEventPolicy.Test(StoryEventPolicy.Stat.Farm, StoryEventPolicy.Comparison.AtLeast, 70) };
+        var any = new[] { new StoryEventPolicy.Test(StoryEventPolicy.Stat.Farm, StoryEventPolicy.Comparison.Below, 70) };
+        Check(!StoryDiagnostics.Possible(new(all, any)) && StoryDiagnostics.Possible(new(all,
+            any.Append(new(StoryEventPolicy.Stat.Gold, StoryEventPolicy.Comparison.Equal, 1)).ToArray())), "AND/OR constraints");
+        var source = StoryEventRules.Events.Single(d => d.Key.EventId == "ye_relief");
+        var edit = StoryWorkshop.Default(source.Key) with { Zh = new("測試", "旁白", "稟報", "回覆", "測試", "好"),
+            Policy = new(source.Effect, new(all, any)) };
+        StoryWorkshop.Save(edit.Id, edit, locale);
+        try
+        {
+            Check(StoryDiagnostics.Check(decline.World, locale).Errors.Any(s => s.Contains(edit.Id)), "contradiction reported");
+            StoryWorkshop.Save(edit.Id, edit with { Policy = new(source.Effect, new(all)) }, locale);
+            var probe = new StorySimulation(repo, scenario, 4, locale);
+            probe.SetValue(5, StoryEventPolicy.Stat.Farm, 60);
+            probe.Advance();
+            Check(probe.Entry(edit.Id) == null, "blocked by farm");
+            probe.SetValue(5, StoryEventPolicy.Stat.Farm, 70);
+            Check(probe.Entry(edit.Id)?.Status == StoryEventStatus.Pending, "eligible after editing test city");
+            probe.Decide(probe.Entry(edit.Id)!, true);
+            probe.SetValue(5, StoryEventPolicy.Stat.Farm, 60);
+            probe.SetValue(5, StoryEventPolicy.Stat.Farm, 70);
+            Check(probe.Entry(edit.Id)?.Status == StoryEventStatus.Accepted && probe.Tasks.Count(q => q.Id == "ye_fields") == 1,
+                "test values cannot replay decisions");
+        }
+        finally { StoryWorkshop.Save(edit.Id, null, locale); }
+        await Press("EditorSimulate");
+        var player = Find<OptionButton>("SimPlayer");
+        player.Select(player.GetItemIndex(4));
+        player.EmitSignal(OptionButton.SignalName.ItemSelected, player.Selected);
+        await WaitFrames();
+        await Press("SimAudit");
+        string report = Find<RichTextLabel>("SimReport").Text;
+        Check(report.StartsWith("錯誤 0") && report.Contains("ye_relief → ye_fields"), report);
+        await Press("SimAudit");
+        await Press("SimSkip");
+        Check(Find<Button>("SimSkip").Disabled, "do not skip a pending decision");
+        Check(Find<Label>("SimDate").Text == "184.02" && Find<RichTextLabel>("SimDetail").Text.Contains("200"), "February event");
+        await Press("SimAccept");
+        var list = Find<ItemList>("SimList");
+        int task = Enumerable.Range(0, list.ItemCount).Single(i => list.GetItemMetadata(i).AsString() == "ye_fields");
+        list.EmitSignal(ItemList.SignalName.ItemSelected, task);
+        await WaitFrames();
+        await Press("SimAccept");
+        for (int i = 0; i < 3; i++) await Press("SimNext");
+        Check(Find<RichTextLabel>("SimLog").Text.Contains(locale.T("story.ye_settlement")) &&
+            !Find<RichTextLabel>("SimLog").Text.Contains(locale.T("story.ye_shortage")), "success branch");
+        await Press("SimReset");
+        Check(Find<Label>("SimDate").Text == "184.01" && !Find<RichTextLabel>("SimLog").Text.Contains("184.05"), "simulation reset");
+        await Press("SimBack");
+        GD.Print("SIMULATION EDITOR OK");
+    }
+
+    private async Task TestMods(LocalizationService locale, WorldState world, EdictDesign decree)
+    {
+        await Press("EditorMods");
+        var name = Find<LineEdit>("ModsName");
+        name.Text = "興漢測試";
+        name.EmitSignal(LineEdit.SignalName.TextChanged, name.Text);
+        await Press("ModsExport");
+        var info = Find<RichTextLabel>("ModsInfo");
+        Check(info.Text.Contains(".json"), info.Text);
+        var path = System.IO.Directory.GetFiles(StoryMods.Exports, "*.json").Single();
+        await Press("ModsImport");
+        var pick = Find<FileDialog>("ModsFile");
+        Check(pick.Visible, "mod file picker");
+        pick.Hide();
+        pick.EmitSignal(FileDialog.SignalName.FileSelected, path);
+        await WaitFrames();
+        Check(info.Text.Contains("驗證通過") && StoryMods.Next == "", info.Text);
+        await Press("ModsValidate");
+        var item = StoryMods.Items().Single();
+        Check(StoryMods.Check(item, locale, world).Edicts.Single() == decree, "mod decree round-trip");
+        await Press("ModsEnable");
+        Check(StoryMods.Next == item.Id && StoryMods.Active == "", "switch only on restart");
+        var root = System.Text.Json.Nodes.JsonNode.Parse(System.IO.File.ReadAllText(path))!;
+        var bad = path + ".invalid.json";
+        void Reject()
+        {
+            System.IO.File.WriteAllText(bad, root.ToJsonString());
+            try { StoryMods.Import(bad, locale, world); }
+            catch (System.IO.InvalidDataException)
+            {
+                Check(StoryMods.Items().Length == 1 && StoryMods.Next == item.Id, "invalid mod leaves selection intact");
+                return;
+            }
+            throw new InvalidOperationException("invalid MOD imported");
+        }
+        root["edicts"]![0]!["months"] = 0;
+        Reject();
+        root["edicts"]![0]!["months"] = decree.Months;
+        root["story"]!["events"]![2]!["parent"] = "missing";
+        Reject();
+        await Press("ModsDisable");
+        Check(StoryMods.Next == "" && StoryMods.Items().Length == 1, "disable preserves library");
+        await Press("ModsBack");
+        GD.Print("MOD EDITOR OK");
+    }
+
+    private async Task TestEdictEditor(WorldRepository repo, LocalizationService locale, string path)
+    {
+        Check(!FileAccess.FileExists("user://edict-workshop-v1.json"), "use clean edict workshop");
+        Find<TabBar>("EditorTabs").CurrentTab = 5;
+        await WaitFrames();
+        async Task Reset()
+        {
+            await Press("EdictEdit");
+            await Press("EdictReset");
+            var prompt = Find<ConfirmationDialog>("EdictEditorConfirm");
+            Check(prompt.Visible, "edict reset confirmation");
+            prompt.Hide();
+            prompt.EmitSignal(ConfirmationDialog.SignalName.Confirmed);
+            await WaitFrames();
+        }
+        await Press("EdictEdit");
+        Check(Find<TextEdit>("EdictBody").Text.Contains("600"), "grain amount independent of duration");
+        Find<SpinBox>("EdictMonths").Value = 11;
+        await Press("EdictSave");
+        StoryWorkshop.Load(locale);
+        Check(EdictWorkshop.Find(EdictRules.Grain)?.Months == 11, "built-in edict override");
+        await Reset();
+        Check(!EdictWorkshop.Edited(EdictRules.Grain), "restore edict");
+        await Press("EdictNew");
+        Check(Find<Button>("EdictSave").Disabled, "empty decree");
+        Find<LineEdit>("EdictTitle").Text = "勸農令";
+        Find<TextEdit>("EdictBody").Text = "命卿督促春耕。";
+        var receiver = Find<OptionButton>("EdictFaction");
+        receiver.Select(receiver.GetItemIndex(1));
+        Find<OptionButton>("EdictTrigger").Select(Array.IndexOf(EdictWorkshop.Triggers, "lowGrain"));
+        void Set(string name, int value) => Find<SpinBox>("Edict" + name).Value = value;
+        Set("Year", 184);
+        Set("Month", 4);
+        Set("Months", 3);
+        Set("Reply", 2);
+        Set("Target", 5);
+        Set("Gold", 321);
+        Set("AcceptFavor", 0);
+        Set("Favor", 9);
+        Set("Merit", 15);
+        Set("Refusal", -9);
+        Set("RefusalPrestige", -4);
+        Set("Failure", -6);
+        Set("FailurePrestige", -2);
+        await Press("EdictSave");
+        StoryWorkshop.Load(locale);
+        var d = EdictWorkshop.Decrees.Single();
+        Check(d.Zh?.Title == "勸農令" && d.Faction == 1 && d.Trigger == "lowGrain", "edict reload");
+        var w = repo.LoadScenario("res://data/scenarios/story1_scenario.json", CampaignMode.Historical)!;
+        foreach (var f in w.Factions) f.IsPlayer = f.Id == 1;
+        w.Month = 3;
+        w.ImperialCourt!.Granary = 0;
+        EdictWorkshop.Collect(w, 1);
+        w.Month = 4;
+        w.ImperialCourt.Granary = w.ImperialCourt.MonthlyFoodCost;
+        EdictWorkshop.Collect(w, 1);
+        Check(EdictRules.Find(w, 1, d.Id) == null, "edict date and food gates");
+        w.ImperialCourt.Granary = 0;
+        EdictWorkshop.Collect(w, 1);
+        EdictWorkshop.Collect(w, 1);
+        Check(w.ImperialCourt.Edicts.Single(e => e.Id == d.Id).ReplyBy == QuestRules.Date(w) + 2 &&
+            repo.SaveGame(path, w), "issue once and save");
+        await TestMods(locale, w, d);
+        await Reset();
+        StoryWorkshop.Load(locale);
+        Check(!EdictWorkshop.Decrees.Any(), "delete edict");
+        foreach (var result in new[] { EdictStatus.Completed, EdictStatus.Failed, EdictStatus.Declined, EdictStatus.Expired })
+        {
+            var world = repo.LoadSavedGame(path)!;
+            var e = EdictRules.Find(world, 1, d.Id)!;
+            Check(e.Design == d, "saved edict terms");
+            var home = world.GetCity(e.CityId)!;
+            home.Farm = 30;
+            int gold = home.Gold;
+            var before = ImperialCourtRules.Standing(world, 1)!;
+            if (result != EdictStatus.Expired)
+                Check(EdictRules.Reply(world, e, result != EdictStatus.Declined), "reply after template deletion");
+            if (e.Status == EdictStatus.Accepted)
+            {
+                var q = world.Quests.Single(q => q.Id == d.Id);
+                QuestRules.Abandon(world, q);
+                Check(q.Status == QuestStatus.Active && q.Goal == 35, "binding decree");
+                if (result == EdictStatus.Completed) home.Farm += 5;
+            }
+            if (result is EdictStatus.Failed or EdictStatus.Expired) world.Month = 7;
+            QuestRules.Update(world, true);
+            QuestRules.Update(world, true);
+            var after = ImperialCourtRules.Standing(world, 1)!;
+            Check(e.Status == result && (result == EdictStatus.Completed ?
+                home.Gold == gold + 321 && after.Favor == before.Favor + 9 && after.Merit == before.Merit + 15 :
+                home.Gold == gold && after.Favor == before.Favor - (result == EdictStatus.Failed ? 6 : 9) &&
+                e.PrestigeChange == (result == EdictStatus.Failed ? -2 : -4)), "edict settlement " + result);
+        }
+        GD.Print("EDICT EDITOR OK");
+    }
+
+    private async Task TestQuestEditor(WorldRepository repo, LocalizationService locale, string path)
+    {
+        Check(!FileAccess.FileExists("user://quest-workshop-v1.json"), "use clean quest workshop");
+        var tabs = Find<TabBar>("EditorTabs");
+        tabs.CurrentTab = 4;
+        await WaitFrames();
+        string originalFarm = locale.T("quest.farm");
+        await Press("QuestEdit");
+        Check(Find<OptionButton>("QuestRequires").ItemCount == 4, "excludes own ID and dependent defense");
+        Find<LineEdit>("QuestTitle").Text = "春耕";
+        Find<SpinBox>("QuestMonths").Value = 9;
+        await Press("QuestSave");
+        StoryWorkshop.Load(locale);
+        Check(QuestRules.Spec("farm")?.Months == 9 && locale.T("quest.farm") == "春耕" &&
+            locale.TForLanguage(GameLanguage.English, "quest.farm") == locale.Original(GameLanguage.English, "quest.farm"),
+            "built-in quest overlay preserves English");
+        await Press("QuestEdit");
+        await Press("QuestReset");
+        var restore = Find<ConfirmationDialog>("QuestConfirm");
+        Check(restore.Visible, "restore confirmation");
+        restore.Hide();
+        restore.EmitSignal(ConfirmationDialog.SignalName.Confirmed);
+        await WaitFrames();
+        Check(QuestRules.Spec("farm")?.Months == 6 && locale.T("quest.farm") == originalFarm, "restore pack quest");
+        await Press("QuestNew");
+        Check(Find<Button>("QuestSave").Disabled && Find<PanelContainer>("StoryWorkshop").Size.Y <= 900, "new quest layout");
+        void Pick(string name, int index)
+        {
+            var field = Find<OptionButton>(name);
+            field.Select(index);
+            field.EmitSignal(OptionButton.SignalName.ItemSelected, index);
+        }
+        Find<LineEdit>("QuestTitle").Text = "重開市集";
+        Find<TextEdit>("QuestDescription").Text = "恢復城內商業。";
+        Pick("QuestMetric", Array.IndexOf(QuestWorkshop.Metrics, "commerce"));
+        Pick("QuestDifficulty", 2);
+        Find<SpinBox>("QuestTarget").Value = 4;
+        Find<SpinBox>("QuestMonths").Value = 5;
+        Find<SpinBox>("QuestGold").Value = 321;
+        await Press("QuestSave");
+        string first = QuestRules.Catalog.Single(q => q.Id.StartsWith("quest_")).Id;
+        await Press("QuestNext");
+        Check(Find<OptionButton>("QuestRequires").Selected > 0, "follow-up preset");
+        Find<LineEdit>("QuestTitle").Text = "儲備糧食";
+        Find<TextEdit>("QuestDescription").Text = "增加儲備。";
+        Pick("QuestMetric", Array.IndexOf(QuestWorkshop.Metrics, "food"));
+        Find<SpinBox>("QuestTarget").Value = 60;
+        await Press("QuestSave");
+        StoryWorkshop.Load(locale);
+        Check(!QuestWorkshop.LoadFailed && locale.T("quest." + first) == "重開市集" &&
+            locale.T("quest.desc." + first) == "恢復城內商業。", "quest localization reload");
+        var second = QuestRules.Catalog.Single(q => q.Requires == first);
+        var edit = QuestWorkshop.Find(first)!;
+        void Reject(QuestWorkshop.Edit? invalid)
+        {
+            string before = FileAccess.GetFileAsString("user://quest-workshop-v1.json");
+            try { QuestWorkshop.Save(first, invalid); }
+            catch (System.IO.InvalidDataException)
+            {
+                Check(before == FileAccess.GetFileAsString("user://quest-workshop-v1.json"), "invalid chain never saved");
+                return;
+            }
+            throw new InvalidOperationException("invalid quest accepted");
+        }
+        Reject(null);
+        Reject(edit with { Task = edit.Task with { Requires = second.Id } });
+        Reject(edit with { Task = edit.Task with { Requires = "missing" } });
+        Reject(edit with { Task = edit.Task with { Target = 0 } });
+        var world = repo.LoadScenario("res://data/scenarios/story1_scenario.json", CampaignMode.Historical)!;
+        foreach (var faction in world.Factions) faction.IsPlayer = faction.Id == 4;
+        QuestRules.Prepare(world);
+        var active = world.Quests.Single(q => q.Id == first);
+        world.GetCity(active.CityId)!.Commercial = 40;
+        Check(!QuestRules.Accept(world, world.Quests.Single(q => q.Id == second.Id)) &&
+            QuestRules.Accept(world, active) && active.Goal == 44 && active.Deadline == QuestRules.Date(world) + 5 &&
+            QuestRules.ToggleTrack(world, active), "locked prerequisite and active goal");
+        Check(repo.SaveGame(path, world), "save active custom quest");
+        QuestWorkshop.Save(first, edit with { Task = edit.Task with { Metric = "defense", Reward = 1, Difficulty = 1 } });
+        world = repo.LoadSavedGame(path)!;
+        active = world.Quests.Single(q => q.Id == first);
+        Check(active.Tracked && active.Metric == "commerce" && active.Difficulty == 3, "active snapshot");
+        var home = world.GetCity(active.CityId)!;
+        int gold = home.Gold;
+        home.Commercial = 44;
+        QuestRules.Update(world, true);
+        QuestRules.Update(world, true);
+        Check(active.Status == QuestStatus.Completed && home.Gold == gold + 321 &&
+            active.ScoreEarned == StoryContent.Current.Rewards[2].Score && !active.Tracked, "reward once");
+        var unlocked = world.Quests.Single(q => q.Id == second.Id);
+        Check(QuestRules.Accept(world, unlocked) && unlocked.Goal == home.Food + 60, "unlock next task");
+        await Press("QuestEdit");
+        await Press("QuestReset");
+        var prompt = Find<ConfirmationDialog>("QuestConfirm");
+        Check(prompt.Visible, "confirm quest deletion");
+        prompt.Hide();
+        prompt.EmitSignal(ConfirmationDialog.SignalName.Confirmed);
+        await WaitFrames();
+        QuestRules.Update(world, true);
+        Check(unlocked.Status == QuestStatus.Expired && QuestRules.Spec(second.Id) == null, "retire deleted custom quest");
+        QuestWorkshop.Save(first, null);
+        StoryWorkshop.Load(locale);
+        Check(QuestRules.Catalog.SequenceEqual(QuestRules.Originals), "quest cleanup");
+        GD.Print("QUEST EDITOR OK");
+    }
+
     private async Task TestEventPolicy(WorldRepository repo, LocalizationService locale)
     {
         var tabs = Find<TabBar>("EditorTabs");
@@ -475,6 +799,9 @@ public partial class CustomRulerFlow : Node
                     "restore original target");
                 await TestEventPolicy(repo, locale);
                 await TestEventBranches(repo, locale);
+                await TestQuestEditor(repo, locale, path);
+                await TestEdictEditor(repo, locale, path);
+                await TestSimulation(repo, locale);
                 await Press("EditorClose");
                 GD.Print("STORY WORKSHOP AND CG OK");
                 await Press("StoryGalleryButton");

@@ -1,6 +1,7 @@
 #if DEBUG
 using Godot;
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json.Nodes;
 using ThreeKingdom.Core;
@@ -18,6 +19,28 @@ public partial class StoryContentFlow : Node
         try
         {
             string path = ProjectSettings.GlobalizePath("user://mods/story.json");
+            if (OS.GetCmdlineUserArgs().Contains("--managed") || OS.GetCmdlineUserArgs().Contains("--restored"))
+            {
+                bool managed = OS.GetCmdlineUserArgs().Contains("--managed");
+                Check(path.Replace('\\', '/').Contains("/tmpbuild/pack-") && System.IO.File.Exists(path), "Isolated restart");
+                AddChild(GD.Load<PackedScene>("res://scenes/main/Main.tscn").Instantiate<GameBootstrap>());
+                var locale = new LocalizationService();
+                locale.Load();
+                StoryWorkshop.Load(locale);
+                var preview = new WorldRepository().LoadScenario("res://data/scenarios/story1_scenario.json", CampaignMode.Historical)!;
+                Check((StoryMods.Active != "") == managed && !StoryWorkshop.LoadFailed &&
+                    (QuestRules.Spec("market_growth") != null) == managed &&
+                    (EdictWorkshop.Find("decree_market") != null) == managed, "managed pack restart");
+                Check((ScenarioWorkshop.Read()!.Values.GetValueOrDefault("city/5/Farm") == 71) == managed,
+                    "managed workshop isolation");
+                Check((StoryWorkshop.Find("ye_relief")?.Zh?.Title == "春耕賑災") == managed &&
+                    (ChapterWorkshop.Find(StoryRules.Originals[0].Id)?.Bgm == "silent") == managed &&
+                    (QuestWorkshop.Find("farm")?.Task.Months == 9) == managed, "managed overlay restart");
+                if (managed) StoryMods.Select(null, locale, preview);
+                GD.Print(managed ? "PACK MANAGED PASS" : "PACK RESTORED PASS");
+                GetTree().Quit();
+                return;
+            }
             Check(path.Replace('\\', '/').Contains("/tmpbuild/pack-") && !System.IO.File.Exists(path), "Isolated profile required");
             var root = JsonNode.Parse(FileAccess.GetFileAsString("res://data/story/story.json"))!;
             bool invalid = OS.GetCmdlineUserArgs().Contains("--invalid");
@@ -28,8 +51,18 @@ public partial class StoryContentFlow : Node
                 """);
             root["events"]![0]!["illustration"] = 5;
             root["quests"]!.AsArray().Single(q => q!["id"]!.GetValue<string>() == "ye_fields")!["target"] = 8;
+            root["quests"]!.AsArray().Add(JsonNode.Parse("""
+                {"id":"market_growth","category":"realm","months":6,"reward":90,"metric":"commerce",
+                 "target":6,"requires":"farm","difficulty":2}
+                """));
             root["edicts"]!["replyMonths"] = 4;
             root["edicts"]!["grainMonth"] = 2;
+            root["edicts"]!["decrees"] = JsonNode.Parse("""
+                [{"id":"decree_market","year":184,"month":2,"faction":1,"trigger":"date","metric":"commerce",
+                  "target":4,"replyMonths":2,"months":5,"gold":200,"difficulty":3,"acceptFavor":1,"completedFavor":5,
+                  "completedMerit":12,"declinedFavor":-5,"declinedPrestige":-2,"failedFavor":-3,"failedPrestige":-1,
+                  "zh":{"title":"興市詔","body":"命卿振興市集。"}}]
+                """);
             root["rewards"]![0]!["score"] = 18;
             root["edicts"]!["triggers"]!.AsArray().Single(i => i!["id"]!.GetValue<string>() == "court_stock")!["all"] =
                 new JsonArray("BelowTarget");
@@ -43,6 +76,7 @@ public partial class StoryContentFlow : Node
             t.Load();
             StoryWorkshop.Load(t);
             Check(!StoryWorkshop.LoadFailed, "Workshop bootstrap");
+            Check((QuestRules.Spec("market_growth") is { Metric: "commerce", Requires: "farm" }) != invalid, "MOD general quest");
             var world = new WorldRepository().LoadScenario("res://data/scenarios/story1_scenario.json", CampaignMode.Historical)!;
             world.Month = 2;
             foreach (var f in world.Factions) f.IsPlayer = f.Id == 4;
@@ -64,6 +98,8 @@ public partial class StoryContentFlow : Node
             Check(world.Quests.Single(q => q.Id == "ye_fields").Goal == (invalid ? 53 : 58), "Quest");
             foreach (var f in world.Factions) f.IsPlayer = f.Id == 1;
             Check(EdictRules.Issue(world, 1) != invalid, "Grain trigger");
+            EdictWorkshop.Collect(world, 1);
+            Check((EdictRules.Find(world, 1, "decree_market")?.Design is { Gold: 200 }) != invalid, "MOD edict");
             if (!invalid) Check(EdictRules.Find(world, 1)!.ReplyBy == QuestRules.Date(world) + 4, "Reply date");
             Check(QuestAchievements.Bonus(world.Quests.Single(q => q.Id == "ye_fields")).Score == (invalid ? 10 : 18), "Reward");
             foreach (var f in world.Factions) f.IsPlayer = f.Id == 2;
@@ -71,6 +107,27 @@ public partial class StoryContentFlow : Node
             DynamicEdicts.Collect(world, 2);
             Check(world.ImperialCourt.Edicts.Any(order => DynamicEdicts.Key(order.Id) == DynamicEdicts.Stock) != invalid,
                 "Dynamic edict trigger");
+            if (!invalid)
+            {
+                var settings = new ScenarioWorkshop();
+                settings.Values["city/5/Farm"] = 71;
+                Check(settings.Save(), "settings");
+                var chapter = StoryRules.Originals[0];
+                ChapterWorkshop.Save(chapter.Id, new(chapter, new("出征", "旁白", "出發"), null, "silent"));
+                QuestWorkshop.Save("farm", new(QuestRules.Spec("farm")! with { Months = 9 }, new("農耕", "發展農業"), null));
+                var edit = StoryWorkshop.Default(StoryEventRules.Originals.Single(e => e.Key.EventId == "ye_relief").Key);
+                StoryWorkshop.Save(edit.Id, edit with { Zh = new("春耕賑災", "旁白", "報告", "回覆", "賑災", "同意"),
+                    Policy = StoryWorkshop.PolicyFor(edit) }, t);
+                var exported = StoryMods.Export("測試", t, world);
+                var installed = StoryMods.Import(exported, t, world);
+                Check(StoryMods.Import(path, t, world).Id != installed.Id, "raw story import");
+                StoryMods.Select(installed, t, world);
+                StoryWorkshop.Save(edit.Id, null, t);
+                QuestWorkshop.Save("farm", null);
+                ChapterWorkshop.Save(chapter.Id, null);
+                Check(new ScenarioWorkshop().Save(), "restore local settings");
+                System.IO.File.WriteAllText(path, FileAccess.GetFileAsString("res://data/story/story.json"));
+            }
             GD.Print(invalid ? "PACK FALLBACK PASS" : "PACK MOD PASS");
             GetTree().Quit();
         }

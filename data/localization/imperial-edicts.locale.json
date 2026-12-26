@@ -1,4 +1,32 @@
 {
+  "edict.goal.imperial_grain": {
+    "zhHant": "從己方城池經「外交 → 朝廷 → 進獻糧草」累計交付 {0} 糧。只計成功結算的糧草。",
+    "en": "Deliver {0} grain from friendly cities via Diplomacy → Court → Grain offering. Only settled deliveries count."
+  },
+  "edict.goal.court_defend": {
+    "zhHant": "守住朝廷所在城池並解除圍城。失城即失敗。",
+    "en": "Hold the imperial seat and lift the siege. Losing the city fails the order."
+  },
+  "edict.goal.court_secure": {
+    "zhHant": "占領無主的朝廷所在城池。若其他勢力先占，詔書失效，免罰。",
+    "en": "Occupy the neutral imperial seat. If another faction takes it first, the order lapses without penalty."
+  },
+  "edict.goal.court_stock": {
+    "zhHant": "守住朝廷所在城池，透過進獻將御倉補至 {0} 糧。月結先核對御倉，再扣每月開支。",
+    "en": "Hold the imperial seat and bring the granary to {0} grain through offerings. Checked before monthly costs."
+  },
+  "edict.goal.court_aid": {
+    "zhHant": "經「外交 → 朝廷 → 進獻糧草」累計送糧 {0}。參與攻城會導致失敗。",
+    "en": "Send {0} grain via Diplomacy → Court → Grain offering. Joining the attack fails the order."
+  },
+  "edict.goal.against_yellow": {
+    "zhHant": "對黃巾軍取得一場勝利。",
+    "en": "Win a battle against the Yellow Turbans."
+  },
+  "edict.goal.against_court": {
+    "zhHant": "對何進軍取得一場勝利。",
+    "en": "Win a battle against He Jin."
+  },
   "quest.court": {
     "zhHant": "朝廷",
     "en": "Court"

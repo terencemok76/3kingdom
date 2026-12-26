@@ -9,6 +9,7 @@ public sealed class QuestProgress
     public int AssignedRulerId { get; set; }
     public int CityId { get; set; }
     public int Goal { get; set; }
+    public string? Metric { get; set; }
     public int Baseline { get; set; }
     public int Current { get; set; }
     public int Deadline { get; set; }
