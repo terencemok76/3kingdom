@@ -109,14 +109,14 @@ internal sealed class StorySimulation
         Log(L("已推進 120 個月，沒有新進展。", "No change after 120 months."));
     }
 
-    internal void Decide(StoryEventRecord e, bool yes) => Observe(() =>
+    internal void Decide(StoryEventRecord e, bool yes, string? choiceId = null, int roll = 0, int weight = 0) => Observe(() =>
     {
-        if (e.FactionId != Player || !StoryEventRules.Resolve(World, e, yes))
+        if (e.FactionId != Player || !StoryEventRules.Resolve(World, e, yes, choiceId, roll, weight))
         {
-            Log(L("事件條件或支付能力不足。", "Conditions or payment not met."));
+            Log(L("請檢查事件條件、資源及組內點數範圍。", "Check conditions, resources and the group roll range."));
             return;
         }
-        Log(_text.T("story." + e.EventId) + (yes ? L("　接受　", "    Accepted    ") +
+        Log(_text.T("story." + e.EventId) + (yes ? (e.ChoiceId == null ? L("　接受　", "    Accepted    ") : "    ") +
             StoryEventPolicy.Recorded(e, _text.IsTraditionalChinese) : L("　拒絕", "    Declined")));
     });
 

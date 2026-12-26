@@ -19,6 +19,20 @@ public sealed record StoryEventRecord(string StoryId, string EventId, int Versio
     int FactionId, int RulerId, int CityId)
 {
     public StoryEventStatus Status { get; set; }
+    public string? ChoiceId { get; set; }
+    public string? ChoiceLabel { get; set; }
+    public string? ChoiceEnglish { get; set; }
+    public int? SuccessPercent { get; set; }
+    public int? OutcomeRoll { get; set; }
+    public string? ResultId { get; set; }
+    public string? ResultLabel { get; set; }
+    public string? ResultEnglish { get; set; }
+    public int? WeightRoll { get; set; }
+    public int? WeightTotal { get; set; }
+    public string? ResultTitle(bool zh) => zh ? ResultLabel : ResultEnglish ?? ResultLabel;
+    public bool? OutcomeSuccess => SuccessPercent.HasValue && OutcomeRoll.HasValue
+        ? OutcomeRoll.Value <= SuccessPercent.Value : null;
+    public string? ChoiceTitle(bool zh) => zh ? ChoiceLabel : ChoiceEnglish ?? ChoiceLabel;
     public int FoodSpent { get; set; }
     public int GoldSpent { get; set; }
     public int LoyaltyGained { get; set; }
@@ -186,6 +200,7 @@ public class WorldState
     public int Year { get; set; }
     public int Month { get; set; }
     public int RandomSeed { get; set; }
+    public int? StorySeed { get; set; }
     public bool InteractiveBattlesEnabled { get; set; } = true;
     // One-shot Debug/Test Tools switch. Consumed only after a Move with cargo is scheduled.
     public bool ForceNextCaravanAmbushForDebug { get; set; }

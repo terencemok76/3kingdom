@@ -42,14 +42,14 @@ public partial class GameStartMenuController
             string id = k.EventId;
             string policySummary = L("城市條件　", "City conditions    ") + StoryEventPolicy.Describe(e.Conditions, t.IsTraditionalChinese)
                 + "\n" + L("接受效果　", "On acceptance    ") + StoryEventPolicy.Describe(e.Effect, t.IsTraditionalChinese);
-            string path = e.Path switch
-            {
-                StoryEventRules.Branch.Success => L("成功", "Success"),
-                StoryEventRules.Branch.Setback => L("挫敗", "Setback"),
-                StoryEventRules.Branch.Declined => L("拒絕", "Declined"),
-                StoryEventRules.Branch.Accepted => L("接受", "Accepted"),
-                _ => L("起點", "Start")
-            };
+            if (e.Odds != null) policySummary += "\n" + e.Odds.Summary(t.IsTraditionalChinese);
+            foreach (var option in e.Choices ?? [])
+                policySummary += "\n" + option.Title(t.IsTraditionalChinese) + "    " +
+                    StoryEventPolicy.Describe(option.Conditions, t.IsTraditionalChinese) + " → " +
+                    StoryEventPolicy.Describe(option.Effect, t.IsTraditionalChinese) +
+                    (option.Task == null ? "" : "    " + TaskName(option.Task) + " +" + option.Target) +
+                    (option.Odds == null ? "" : "\n" + option.Odds.Summary(t.IsTraditionalChinese));
+            string path = StoryDiagnostics.Branch(e, t.IsTraditionalChinese);
             string parent = e.Parent == null ? path : EventName(e.Parent) + "  →  " + path;
             if (e.RequiredQuest != null) parent += "  ·  " + TaskName(e.RequiredQuest);
             var children = StoryEventRules.Events.Where(x => x.Parent == id).Select(x => EventName(x.Key.EventId));
@@ -340,6 +340,7 @@ public partial class GameStartMenuController
         var bottom = Row(box);
         var branchButton = Action(bottom, "StoryBranch", L("事件與分支", "Edit branches"));
         var policyButton = Action(bottom, "StoryPolicy", L("條件與效果", "Event rules"));
+        var choicesButton = Action(bottom, "StoryChoices", L("多選項", "Choices"));
         var status = LabelOf(bottom, "");
         status.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         status.ClipText = true;
@@ -347,7 +348,7 @@ public partial class GameStartMenuController
         var save = Action(bottom, "EditorSave", L("儲存並套用", "Save & apply"));
         var current = StoryWorkshop.Default(StoryEventRules.Originals[0].Key);
         bool confirm = false;
-        object Snapshot() => (current.Id, current.Branch, current.Policy, title.Text, intro.Text, report.Text, reply.Text, body.Text, accept.Text,
+        object Snapshot() => (current.Id, current.Branch, current.Policy, current.Choices, title.Text, intro.Text, report.Text, reply.Text, body.Text, accept.Text,
             year.Value, month.Value, faction.Selected, city.Selected, target.Value, cg.Selected, bg.Selected, Track(music));
         object savedStory = Snapshot();
         var discard = new ConfirmationDialog
@@ -448,7 +449,7 @@ public partial class GameStartMenuController
             reset.Text = custom ? L("刪除副本", "Delete copy") : L("還原原版", "Restore");
             confirm = false;
             reset.Disabled = StoryWorkshop.Find(id) == null || StoryWorkshop.LoadFailed;
-            policyButton.Disabled = branchButton.Disabled = duplicate.Disabled = save.Disabled = StoryWorkshop.LoadFailed;
+            choicesButton.Disabled = policyButton.Disabled = branchButton.Disabled = duplicate.Disabled = save.Disabled = StoryWorkshop.LoadFailed;
             savedStory = Snapshot();
             status.Text = StoryWorkshop.LoadFailed ? L("自訂檔損壞，請檢查 story-workshop-v1.json", "Check story-workshop-v1.json") :
                 L("只限史實模式。切換事件或離開前請先儲存。", "Historical only. Save before switching or leaving.");
@@ -472,6 +473,11 @@ public partial class GameStartMenuController
             {
                 status.Text = L("未儲存。請檢查章節、前置年月、勢力及任務。刪除前請先解除後續分支。",
                     "Not saved. Check chapter, parent date, faction and quest. Unlink children before deleting.");
+            }
+            catch (System.IO.InvalidDataException ex) when (ex.Message.EndsWith(" / odds", StringComparison.Ordinal))
+            {
+                status.Text = L("未儲存。請先解除後續事件的結果分支。", "Unlink dependent outcomes first.");
+                status.TooltipText = ex.Message;
             }
             catch (Exception ex)
             {
@@ -615,42 +621,24 @@ public partial class GameStartMenuController
             void Explain()
             {
                 if (Value(parent) is not { } id) { explanation.Text = L("不依賴前置事件。", "No prerequisite event."); return; }
-                var q = StoryLinks.Tasks(id).FirstOrDefault();
-                explanation.Text = (StoryEventRules.Branch)path.GetSelectedId() switch
+                var q = StoryLinks.Tasks(id, Value(path)).FirstOrDefault();
+                explanation.Text = (StoryEventRules.Branch)(path.GetSelectedId() % 10) switch
                 {
                     StoryEventRules.Branch.Success => L("指定月份前置任務須已完成　", "Must be completed by this month    ") + t.T("quest." + q?.Id),
                     StoryEventRules.Branch.Setback => L("指定月份前置任務須已失敗或放棄，失效不算　", "Failed or abandoned by this month, excluding expired    ") + t.T("quest." + q?.Id),
                     StoryEventRules.Branch.Declined => L("須明確拒絕前置事件。事件失效不算拒絕。", "Requires a refusal. Expired events do not count."),
+                    StoryEventRules.Branch.RollSuccess => L("前置決策的隨機判定成功。", "The decision roll succeeded."),
+                    StoryEventRules.Branch.RollFailure => L("前置決策的隨機判定失敗。", "The decision roll failed."),
                     _ => L("接受前置事件即可，不等待任務結果。", "Requires acceptance, regardless of quest outcome.")
                 };
             }
             path.ItemSelected += _ => Explain();
-            void Paths(StoryEventRules.Branch preferred)
+            void Paths(StoryEventRules.Branch preferred, string? token = null)
             {
-                path.Clear();
-                void AddPath(string label, StoryEventRules.Branch kind)
-                {
-                    path.AddItem(label, (int)kind);
-                    if (kind == preferred) path.Select(path.ItemCount - 1);
-                }
-                string? id = Value(parent);
-                path.Disabled = id == null;
-                if (id == null)
-                {
-                    AddPath(L("起點", "Start"), StoryEventRules.Branch.Start);
-                    Explain();
-                    return;
-                }
-                AddPath(L("接受", "Accepted"), StoryEventRules.Branch.Accepted);
-                AddPath(L("拒絕", "Declined"), StoryEventRules.Branch.Declined);
-                if (StoryLinks.Tasks(id).Length > 0)
-                {
-                    AddPath(L("任務成功", "Quest completed"), StoryEventRules.Branch.Success);
-                    AddPath(L("任務挫敗或放棄", "Quest failed or abandoned"), StoryEventRules.Branch.Setback);
-                }
+                FillPaths(path, Value(parent), preferred, token, zh);
                 Explain();
             }
-            void Parents(string? preferred, StoryEventRules.Branch condition)
+            void Parents(string? preferred, StoryEventRules.Branch condition, string? token)
             {
                 parent.Clear();
                 Option(parent, L("無前置事件", "No parent"), null);
@@ -666,10 +654,10 @@ public partial class GameStartMenuController
                     parent.Select(parent.ItemCount - 1);
                     parent.SetItemDisabled(parent.Selected, true);
                 }
-                Paths(condition);
+                Paths(condition, token);
             }
-            Parents(route.Parent, route.Path);
-            void RefreshParents() => Parents(Value(parent), (StoryEventRules.Branch)path.GetSelectedId());
+            Parents(route.Parent, route.Path, PathKey(route.ParentChoice, route.ParentResult));
+            void RefreshParents() => Parents(Value(parent), (StoryEventRules.Branch)(path.GetSelectedId() % 10), Value(path));
             owner.ItemSelected += _ => RefreshParents();
             y.ValueChanged += _ => RefreshParents();
             m.ValueChanged += _ => RefreshParents();
@@ -684,7 +672,8 @@ public partial class GameStartMenuController
                     warning.Text = L("請確認事件最早年月及前置事件。", "Check the earliest event date and parent.");
                     return;
                 }
-                current = current with { Branch = new(Value(chapter), Value(parent), (StoryEventRules.Branch)path.GetSelectedId(), Value(task)) };
+                current = current with { Branch = new(Value(chapter), Value(parent), (StoryEventRules.Branch)(path.GetSelectedId() % 10),
+                    Value(task), PathChoice(Value(path)), PathResult(Value(path))) };
                 year.Value = y.Value;
                 month.Value = m.Value;
                 faction.Select(owner.Selected);
@@ -698,7 +687,8 @@ public partial class GameStartMenuController
             };
         }
         branchButton.Pressed += () => EditBranch();
-        void EditPolicy(System.Action? onCancel = null)
+        void EditPolicy(System.Action? onCancel = null, StoryEventPolicy.Settings? choice = null,
+            System.Action<StoryEventPolicy.Settings>? onChoice = null)
         {
             if (world.GetCity(city.GetSelectedId()) is not { } selectedCity) return;
             shell.Hide();
@@ -716,7 +706,9 @@ public partial class GameStartMenuController
                 "Both groups must pass. Empty groups are ignored. Date, ruler, city ownership and branch still apply."));
             var groups = Row(form);
             groups.SizeFlagsVertical = Control.SizeFlags.ExpandFill;
-            var initial = StoryWorkshop.PolicyFor(current);
+            var initial = choice ?? StoryWorkshop.PolicyFor(current);
+            var odds = initial.Odds;
+            var chance = Action(header, "PolicyOdds", L("成功率與結果", "Outcomes"));
             var all = initial.Conditions?.All?.ToList() ?? new List<StoryEventPolicy.Test>();
             var any = initial.Conditions?.Any?.ToList() ?? new List<StoryEventPolicy.Test>();
             var effects = Row(form);
@@ -738,13 +730,16 @@ public partial class GameStartMenuController
             previewText.Name = "PolicyPreview";
             previewText.AutowrapMode = TextServer.AutowrapMode.WordSmart;
             StoryEventPolicy.Settings Read() => new(new(-(int)food.Value, -(int)gold.Value, (int)loyalty.Value, (int)defense.Value),
-                new(all.ToArray(), any.ToArray()));
+                new(all.ToArray(), any.ToArray()), odds);
             void Update()
             {
                 var policy = Read();
                 var terms = StoryEventPolicy.Offer(selectedCity, policy.Effect);
                 bool matched = policy.Conditions!.Matches(selectedCity);
-                bool payable = StoryEventRules.CanPay(selectedCity, terms);
+                bool payable = StoryEventRules.CanPay(selectedCity, terms, odds);
+                chance.Text = odds == null ? L("成功率與結果", "Outcomes") :
+                    L($"成功率 {odds.Chance(selectedCity)}%", $"Success {odds.Chance(selectedCity)}%");
+                chance.TooltipText = odds?.Summary(zh) ?? "";
                 apply.Disabled = !StoryEventPolicy.Valid(policy.Effect, policy.Conditions);
                 string resultText = matched ? L("城市條件符合", "City conditions met") : L("城市條件未符合", "City conditions unmet");
                 string available = payable ? L("資源足夠", "Affordable") : L("資源不足或無實際收益", "Insufficient stock or no gain");
@@ -753,6 +748,11 @@ public partial class GameStartMenuController
                 previewText.AddThemeColorOverride("font_color", new Color(matched && payable ? "aedbb5" : "ffbd88"));
             }
             foreach (var spin in new[] { food, gold, loyalty, defense }) spin.ValueChanged += _ => Update();
+            chance.Pressed += () =>
+            {
+                form.Hide();
+                ShowOdds(panel, selectedCity, zh, odds, Read().Effect, value => { odds = value; Update(); }, form.Show);
+            };
             System.Action Group(string prefix, string headingText, List<StoryEventPolicy.Test> tests)
             {
                 var section = Add(groups, new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill });
@@ -822,6 +822,7 @@ public partial class GameStartMenuController
                 any.Clear();
                 if (template.Conditions?.All != null) all.AddRange(template.Conditions.All);
                 if (template.Conditions?.Any != null) any.AddRange(template.Conditions.Any);
+                odds = template.Odds;
                 food.Value = -template.Effect.Food;
                 gold.Value = -template.Effect.Gold;
                 loyalty.Value = template.Effect.Loyalty;
@@ -829,12 +830,13 @@ public partial class GameStartMenuController
                 drawAll();
                 drawAny();
             };
-            void ClosePolicy() { form.Hide(); form.QueueFree(); shell.Show(); }
+            void ClosePolicy() { form.Hide(); form.QueueFree(); if (choice == null) shell.Show(); }
             cancel.Pressed += () => { ClosePolicy(); onCancel?.Invoke(); };
             apply.Pressed += () =>
             {
                 var policy = Read();
-                bool inherit = policy.Effect == template.Effect &&
+                if (onChoice != null) { ClosePolicy(); onChoice(policy); return; }
+                bool inherit = policy.Effect == template.Effect && policy.Odds == template.Odds &&
                     all.SequenceEqual(template.Conditions?.All ?? Array.Empty<StoryEventPolicy.Test>()) &&
                     any.SequenceEqual(template.Conditions?.Any ?? Array.Empty<StoryEventPolicy.Test>());
                 current = current with { Policy = inherit ? null : policy };
@@ -846,6 +848,19 @@ public partial class GameStartMenuController
             };
         }
         policyButton.Pressed += () => EditPolicy();
+        void EditChoices(System.Action? onCancel = null)
+        {
+            shell.Hide();
+            ShowChoices(panel, t, current, result =>
+            {
+                shell.Show();
+                if (result == null) { onCancel?.Invoke(); return; }
+                current = current with { Choices = result };
+                confirm = false;
+                status.Text = L("選項已套用至草稿，請儲存事件。", "Choices applied. Save the event.");
+            }, EditPolicy);
+        }
+        choicesButton.Pressed += () => EditChoices();
         save.Pressed += () => Store(false);
         reset.Pressed += () =>
         {
@@ -910,6 +925,7 @@ public partial class GameStartMenuController
         var jump = Action(footer, "EditorDialogue", L("編輯事件對話", "Edit dialogue"));
         var editEvent = Action(footer, "EventEdit", L("編輯分支", "Edit branch"));
         var editPolicy = Action(footer, "EventPolicy", L("條件與效果", "Event rules"));
+        var editChoices = Action(footer, "EventChoices", L("多選項", "Choices"));
         var newEvent = Action(footer, "EventNew", L("新增後續事件", "New follow-up"));
         var standalone = Action(footer, "EventStandalone", L("新增獨立事件", "New standalone"));
         string? linkedEvent = null;
@@ -938,7 +954,7 @@ public partial class GameStartMenuController
             else LeaveStory(Open);
         }
         editEvent.Pressed += () => OpenEvent(false);
-        editPolicy.Pressed += () =>
+        void OpenRules(bool choices)
         {
             if (linkedEvent is not { } id) return;
             int page = tabs.CurrentTab;
@@ -946,15 +962,18 @@ public partial class GameStartMenuController
             {
                 if (current.Id != id) Select(id);
                 tabs.CurrentTab = 0;
-                EditPolicy(() =>
+                void Cancel()
                 {
                     tabs.CurrentTab = page;
                     int i = Array.FindIndex(matches, e => e.Id.EndsWith("event/" + id, StringComparison.Ordinal));
                     if (i >= 0) { items.Select(i); items.EnsureCurrentIsVisible(); ShowRecord(i); }
-                });
+                }
+                if (choices) EditChoices(Cancel); else EditPolicy(Cancel);
             }
             if (current.Id == id) Open(); else LeaveStory(Open);
-        };
+        }
+        editPolicy.Pressed += () => OpenRules(false);
+        editChoices.Pressed += () => OpenRules(true);
         newEvent.Pressed += () => OpenEvent(true, true);
         standalone.Pressed += () => OpenEvent(true);
         jump.Pressed += () =>
@@ -983,15 +1002,15 @@ public partial class GameStartMenuController
             createQuest.Visible = pages[tabs.CurrentTab] == "Quest";
             createQuest.Disabled = editQuest.Disabled = nextQuest.Disabled = QuestWorkshop.LoadFailed;
             editChapter.Visible = copyChapter.Visible = false;
-            editPolicy.Visible = standalone.Visible = editEvent.Visible = newEvent.Visible = false;
+            editChoices.Visible = editPolicy.Visible = standalone.Visible = editEvent.Visible = newEvent.Visible = false;
             summary.Visible = jump.Visible = restore.Visible = commit.Visible = note.Visible = false;
             heading.Text = index < 0 ? L("沒有符合的資料", "No matching records") : matches[index].Label;
             if (index < 0) return;
             var record = matches[index];
             editChapter.Visible = copyChapter.Visible = record.Page == "Chapter";
-            standalone.Visible = editEvent.Visible = newEvent.Visible = record.Page == "Event";
+            editChoices.Visible = standalone.Visible = editEvent.Visible = newEvent.Visible = record.Page == "Event";
             editPolicy.Visible = editEvent.Visible || record.Id.StartsWith("rules/event/", StringComparison.Ordinal);
-            editPolicy.Disabled = StoryWorkshop.LoadFailed;
+            editChoices.Disabled = editPolicy.Disabled = StoryWorkshop.LoadFailed;
             standalone.Disabled = editEvent.Disabled = newEvent.Disabled = StoryWorkshop.LoadFailed;
             if (record.Page == "Edict" && record.Id != "edict/triggers")
             {

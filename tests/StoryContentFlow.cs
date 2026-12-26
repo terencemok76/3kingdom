@@ -27,6 +27,9 @@ public partial class StoryContentFlow : Node
                 var locale = new LocalizationService();
                 locale.Load();
                 StoryWorkshop.Load(locale);
+                Check((StoryLinks.Tasks("ye_relief", "reserve").SingleOrDefault()?.Target == 6) == managed, "managed choices");
+                Check((StoryEventRules.OddsFor("ye_relief", "reserve")?.Weights?.Pick(false, 4)?.Id == "great_failure") == managed,
+                    "managed result weights");
                 var preview = new WorldRepository().LoadScenario("res://data/scenarios/story1_scenario.json", CampaignMode.Historical)!;
                 Check((StoryMods.Active != "") == managed && !StoryWorkshop.LoadFailed &&
                     (QuestRules.Spec("market_growth") != null) == managed &&
@@ -50,6 +53,17 @@ public partial class StoryContentFlow : Node
                  "any":[{"field":"Loyalty","op":"Below","value":71},{"field":"Farm","op":"Above","value":60}]}
                 """);
             root["events"]![0]!["illustration"] = 5;
+            root["events"]![0]!["choices"] = JsonNode.Parse("""
+                [{"id":"reserve","label":"留糧","task":"ye_fields","target":6,
+                  "odds":{"percent":45,"failure":{"gold":25,"food":0,"loyalty":-3,"defense":0},
+                      "weights":{"success":3,"failure":3,"results":[{"id":"great_failure","label":"大失敗",
+                        "success":false,"weight":1,"effect":{"gold":100,"food":0,"loyalty":-10,"defense":0}}]},
+                      "rules":[{"when":{"field":"Farm","op":"AtLeast","value":50},"percent":70}]},
+                  "effect":{"gold":20,"food":0,"loyalty":2,"defense":0}}]
+                """);
+            root["events"]![2]!["path"] = "RollFailure";
+            root["events"]![2]!["parentChoice"] = "reserve";
+            root["events"]![2]!["parentResult"] = "great_failure";
             root["quests"]!.AsArray().Single(q => q!["id"]!.GetValue<string>() == "ye_fields")!["target"] = 8;
             root["quests"]!.AsArray().Add(JsonNode.Parse("""
                 {"id":"market_growth","category":"realm","months":6,"reward":90,"metric":"commerce",
@@ -76,12 +90,14 @@ public partial class StoryContentFlow : Node
             t.Load();
             StoryWorkshop.Load(t);
             Check(!StoryWorkshop.LoadFailed, "Workshop bootstrap");
+            Check((StoryLinks.Tasks("ye_relief", "reserve").SingleOrDefault()?.Target == 6) != invalid, "MOD choice");
             Check((QuestRules.Spec("market_growth") is { Metric: "commerce", Requires: "farm" }) != invalid, "MOD general quest");
             var world = new WorldRepository().LoadScenario("res://data/scenarios/story1_scenario.json", CampaignMode.Historical)!;
             world.Month = 2;
             foreach (var f in world.Factions) f.IsPlayer = f.Id == 4;
             var city = world.GetCity(5)!;
             city.Farm = 50;
+            Check((StoryEventRules.OddsFor("ye_relief", "reserve")?.Chance(city) == 70) != invalid, "conditional MOD odds");
             city.Loyalty = 70;
             if (!invalid)
             {

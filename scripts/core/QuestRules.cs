@@ -27,7 +27,7 @@ internal static class QuestRules
     {
         if (world.Quests.Any(q => q.Id == task.Id && q.FactionId == faction)) return;
         var q = new QuestProgress { Id = task.Id, FactionId = faction, CityId = city,
-            Metric = EdictWorkshop.Custom(task.Id) ? task.Metric : null,
+            Metric = EdictWorkshop.Custom(task.Id) || StoryLinks.ChoiceForQuest(task.Id) != null ? task.Metric : null,
             AssignedRulerId = world.GetFaction(faction)!.RulerOfficerId, Difficulty = task.Difficulty,
             LastReportId = world.BattleReports.Select(r => r.Id).DefaultIfEmpty().Max(),
             Status = QuestStatus.Active, Reward = task.Reward, Deadline = Date(world) + task.Months };
@@ -150,7 +150,7 @@ internal static class QuestRules
             if (q.Metric == null && QuestWorkshop.Metrics.Contains(q.Id) && Spec(q.Id) is { } spec &&
                 QuestWorkshop.General(spec)) q.Metric = q.Id;
             var source = StoryLinks.Source(q.Id);
-            if (source == null && q.Id.StartsWith("task_custom_", StringComparison.Ordinal))
+            if (source == null && (q.Id.StartsWith("task_custom_", StringComparison.Ordinal) || q.Id.StartsWith("task_choice_", StringComparison.Ordinal)))
             {
                 q.Status = QuestStatus.Expired;
                 q.Tracked = false;

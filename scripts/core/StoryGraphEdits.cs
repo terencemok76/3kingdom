@@ -48,10 +48,10 @@ internal sealed class StoryGraphEdits(LocalizationService text, ThreeKingdom.Dat
             if (parent.Faction != edit.Faction || parent.Year * 12 + parent.Month >= edit.Year * 12 + edit.Month)
                 throw new InvalidOperationException(L("前置事件必須屬於同一勢力且早於此事件。", "The parent must be earlier and in the same faction."));
             if (route.Path is StoryEventRules.Branch.Success or StoryEventRules.Branch.Setback &&
-                StoryWorkshop.Routing(parent).Task == null)
+                StoryLinks.Tasks(parent.Id, route.ParentChoice).Length == 0)
                 throw new InvalidOperationException(L("前置事件沒有任務。", "The parent has no quest."));
         }
-        if (route.Task == null && StoryEventRules.Events.Any(e => e.Parent == edit.Id && e.RequiredQuest != null))
+        if (route.Task == null && StoryEventRules.Events.Any(e => e.Parent == edit.Id && e.ParentChoice == null && e.RequiredQuest != null))
             throw new InvalidOperationException(L("仍有分支依賴此任務，請先調整後續條件。", "A branch still needs this quest."));
         if (edit.Year is < 1 or > 999 || edit.Month is < 1 or > 12 || string.IsNullOrWhiteSpace(title))
             throw new InvalidOperationException(L("請檢查名稱與日期。", "Check the name and date."));

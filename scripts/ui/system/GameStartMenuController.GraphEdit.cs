@@ -65,10 +65,12 @@ public partial class GameStartMenuController
             }
             else if (source?.StartsWith("chapter/", StringComparison.Ordinal) == true)
                 route = route with { Chapter = source[8..] };
+            else if (source?.StartsWith("choice/", StringComparison.Ordinal) == true)
+                route = route with { Parent = source.Split('/')[1], ParentChoice = source.Split('/')[2], ParentResult = null, Path = Branch.Accepted };
             else if (source?.StartsWith("event/", StringComparison.Ordinal) == true && route.Parent != source[6..])
-                route = route with { Parent = source[6..], Path = Branch.Accepted };
+                route = route with { Parent = source[6..], ParentChoice = null, ParentResult = null, Path = Branch.Accepted };
             else if (source?.StartsWith("quest/", StringComparison.Ordinal) == true)
-                route = route with { Parent = StoryLinks.Source(source[6..]), Path = Branch.Success };
+                route = route with { Parent = StoryLinks.Source(source[6..]), ParentChoice = StoryLinks.ChoiceForQuest(source[6..]), ParentResult = null, Path = Branch.Success };
 
             heading.Text = (create ? L("新增事件　", "New event    ") : L("編輯事件與分支　", "Edit event and branch    ")) +
                 t.T("story." + target);
@@ -102,24 +104,8 @@ public partial class GameStartMenuController
                 Option(parent, $"{e.Year}.{e.Month:00}    {t.T("story." + e.EventId)}    ·    {e.EventId}", e.EventId, route.Parent);
             }
             var condition = Choice("GraphCondition", L("觸發條件", "Trigger"));
-            void Conditions(Branch preferred)
-            {
-                condition.Clear();
-                void Path(Branch path, string label)
-                {
-                    condition.AddItem(label, (int)path);
-                    if (preferred == path) condition.Select(condition.ItemCount - 1);
-                }
-                condition.Disabled = Id(parent) == null;
-                if (Id(parent) is not { } id) { Path(Branch.Start, L("起點", "Start")); return; }
-                Path(Branch.Accepted, L("接受", "Accepted"));
-                Path(Branch.Declined, L("拒絕", "Declined"));
-                if (StoryLinks.Tasks(id).Length == 0) return;
-                Path(Branch.Success, L("任務完成", "Quest completed"));
-                Path(Branch.Setback, L("任務失敗或放棄", "Quest failed or abandoned"));
-            }
-            Conditions(route.Path);
-            parent.ItemSelected += _ => Conditions(Branch.Accepted);
+            FillPaths(condition, Id(parent), route.Path, PathKey(route.ParentChoice, route.ParentResult), zh);
+            parent.ItemSelected += _ => FillPaths(condition, Id(parent), Branch.Accepted, null, zh);
             var task = Choice("GraphTask", L("接受後啟動任務", "Quest on acceptance"));
             Option(task, L("無任務", "None"), null, route.Task);
             foreach (var link in StoryLinks.OriginalQuests)
@@ -136,7 +122,8 @@ public partial class GameStartMenuController
                 if (Id(task) is { } id) amount.Value = QuestRules.Spec(id)!.Target;
             };
             submit = () => history.SaveEvent(focus, edit with { Year = (int)year.Value, Month = (int)month.Value,
-                Target = (int)amount.Value, Branch = new(Id(chapter), Id(parent), (Branch)condition.GetSelectedId(), Id(task)) }, title.Text);
+                Target = (int)amount.Value, Branch = new(Id(chapter), Id(parent), (Branch)(condition.GetSelectedId() % 10),
+                    Id(task), PathChoice(Id(condition)), PathResult(Id(condition))) }, title.Text);
             result = "event/" + edit.Id;
         }
         var status = LabelOf(form, L("儲存會立即更新 JSON。可在本次流程圖內復原或重做。", "Save updates JSON. Undo and redo are available during this graph session."));

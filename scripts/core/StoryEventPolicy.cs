@@ -32,7 +32,7 @@ internal static class StoryEventPolicy
         internal bool Matches(CityData city) => (All == null || All.All(t => t.Matches(city))) &&
             (Any == null || Any.Length == 0 || Any.Any(t => t.Matches(city)));
     }
-    internal sealed record Settings(StoryEventRules.Terms Effect, Conditions? Conditions);
+    internal sealed record Settings(StoryEventRules.Terms Effect, Conditions? Conditions, StoryOdds? Odds = null);
     internal static int Maximum(Stat field) => field is Stat.Loyalty or Stat.Defense or Stat.Farm or Stat.Commercial ? 100 : int.MaxValue;
     internal static int Read(CityData city, Stat field) => field switch
     {
@@ -41,13 +41,13 @@ internal static class StoryEventPolicy
         Stat.Population => city.Population, Stat.Troops => city.Troops, Stat.Horses => city.Horses,
         _ => throw new ArgumentOutOfRangeException(nameof(field))
     };
-    internal static bool Valid(StoryEventRules.Terms? effect, Conditions? conditions)
+    internal static bool Valid(StoryEventRules.Terms? effect, Conditions? conditions, bool requireGain = true)
     {
         static bool Group(Test[]? tests) => tests == null || tests.Length <= Limit && tests.All(t =>
             t != null && Enum.IsDefined(t.Field) && Enum.IsDefined(t.Op) && t.Value >= 0 && t.Value <= Maximum(t.Field));
         return effect is { Gold: >= -10000000 and <= 10000000, Food: >= -10000000 and <= 10000000,
             Loyalty: >= -100 and <= 100, Defense: >= -100 and <= 100 } &&
-            (effect.Loyalty > 0 || effect.Defense > 0 || effect.Gold < 0 || effect.Food < 0) &&
+            (!requireGain || effect.Loyalty > 0 || effect.Defense > 0 || effect.Gold < 0 || effect.Food < 0) &&
             Group(conditions?.All) && Group(conditions?.Any);
     }
     internal static StoryEventRules.Terms Offer(CityData city, StoryEventRules.Terms effect)
@@ -92,5 +92,9 @@ internal static class StoryEventPolicy
         return parts.Count == 0 ? (zh ? "無變化" : "No change") : string.Join("　", parts);
     }
     internal static string Recorded(StoryEventRecord e, bool zh) =>
+        (e.ChoiceTitle(zh) is { } title ? title + "    " : "") +
+        (e.OutcomeSuccess is bool won ? (e.ResultTitle(zh) ?? (won ? zh ? "成功" : "Succeeded" : zh ? "失敗" : "Failed")) +
+            $" ({e.OutcomeRoll} / {e.SuccessPercent}%)    " : "") +
+        (e.WeightRoll.HasValue ? (zh ? "組內 " : "Group ") + $"{e.WeightRoll}/{e.WeightTotal}    " : "") +
         Describe(new StoryEventRules.Terms(e.FoodSpent, e.GoldSpent, e.LoyaltyGained, e.DefenseGained), zh);
 }

@@ -115,7 +115,7 @@ public partial class HudController
             StoryEventRules.Events.Any(d => d.Key.EventId == e.EventId)))
             rows.Add(new(e.EventId, "history", t.T("story." + e.EventId), e.Status switch
             {
-                StoryEventStatus.Accepted => QuestStatus.Completed,
+                StoryEventStatus.Accepted => e.OutcomeSuccess == false ? QuestStatus.Failed : QuestStatus.Completed,
                 StoryEventStatus.Declined => QuestStatus.Abandoned,
                 StoryEventStatus.Pending => QuestStatus.Pending,
                 _ => QuestStatus.Expired
@@ -366,6 +366,17 @@ public partial class HudController
             {
                 QuestLabel(detail, StoryDialogue.DecisionText(t, story.EventId, t.GetOfficerName(world.GetOfficer(story.RulerId)!), city));
                 QuestLabel(detail, StoryEventPolicy.Describe(offer, t.IsTraditionalChinese));
+                if (StoryEventRules.OddsFor(story.EventId) is { } odds)
+                {
+                    QuestLabel(detail, odds.Preview(city, t.IsTraditionalChinese));
+                    if (odds.Weights != null) QuestLabel(detail, odds.Weights.Describe(odds.Chance(city), t.IsTraditionalChinese, city));
+                }
+                foreach (var option in StoryEventRules.Options(story.EventId))
+                {
+                    QuestLabel(detail, StoryEventRules.Preview(world, story, option, t.IsTraditionalChinese, out _));
+                    if (option.Odds?.Weights is { } weights)
+                        QuestLabel(detail, weights.Describe(option.Odds.Chance(city), t.IsTraditionalChinese, city));
+                }
                 QuestLabel(detail, t.T("quest.decideHint"));
                 QuestLabel(detail, StoryBranchHint(story), 16, "f4cd81");
                 QuestButton(actions, "QuestDecide", t.T("quest.decide"), () =>

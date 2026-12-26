@@ -59,6 +59,7 @@ public class WorldRepository
         }
 
         world.Mode = mode;
+        world.StorySeed ??= System.Random.Shared.Next();
         LoadOfficerData(world, path);
         if (FileAccess.FileExists(MapLocationsPath))
             ApplyMapLocations(world, FileAccess.GetFileAsString(MapLocationsPath),

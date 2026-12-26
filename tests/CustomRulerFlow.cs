@@ -193,6 +193,19 @@ public partial class CustomRulerFlow : Node
         StoryWorkshop.Load(locale);
         Check(StoryWorkshop.Find("ye_reserve") == null && QuestRules.Spec("officers")!.Requires == null &&
             !StoryWorkshop.LoadFailed && !QuestWorkshop.LoadFailed, "undo reload");
+        var parent = StoryGraphEdits.Event("ye_relief");
+        StoryWorkshop.Save(parent.Id, parent with { Zh = StoryWorkshop.Read(parent, locale, GameLanguage.TraditionalChinese),
+            Choices = [new("relocate", "移民", new(0, 60, 3, 0))] }, locale);
+        await Press("EditorGraph");
+        await Locate("event/ye_relief");
+        await Press("GraphMinus");
+        await Drag("choice_ye_relief_relocate", "event_ye_reserve");
+        await Press("GraphEditSave");
+        StoryWorkshop.Load(locale);
+        Check(StoryWorkshop.Find("ye_reserve")?.Branch?.ParentChoice == "relocate", "drag choice");
+        await Press("GraphUndo");
+        await Press("GraphClose");
+        StoryWorkshop.Save(parent.Id, null, locale);
         GD.Print("GRAPH LINK EDITOR OK");
     }
 
@@ -525,9 +538,301 @@ public partial class CustomRulerFlow : Node
         GD.Print("QUEST EDITOR OK");
     }
 
+    private async Task TestWeights(WorldRepository repo, LocalizationService locale, string path)
+    {
+        const string id = "ye_relief";
+        await Press("StoryPolicy");
+        await Press("PolicyOdds");
+        Find<SpinBox>("OddsPercent").Value = 60;
+        await Press("OddsWeights");
+        Find<SpinBox>("WeightSuccess").Value = 3;
+        Find<SpinBox>("WeightFailure").Value = 2;
+        await Press("WeightGreat");
+        Find<SpinBox>("WeightLoyalty0").Value = 18;
+        await Press("WeightDisaster");
+        Find<SpinBox>("WeightGold1").Value = -90;
+        Find<SpinBox>("WeightValue1").Value = 2;
+        await Press("WeightsApply");
+        await Press("OddsApply");
+        await Press("PolicyApply");
+        await Press("EditorSave");
+        StoryWorkshop.Load(locale);
+        var odds = StoryEventRules.OddsFor(id)!;
+        var weights = odds.Weights!;
+        Check(weights.Valid() && weights.Probability(60, true, 1) == "15%" && weights.Total(false) == 4 &&
+            weights.Pick(true, 3) == null && weights.Pick(true, 4)?.Id == "great_success" &&
+            weights.Pick(false, 2) == null && weights.Pick(false, 3)?.Id == "great_failure", "weight boundaries");
+        Check(!(weights with { Failure = 0 }).Valid() && !(weights with { Results = [weights.Results[0], weights.Results[0]] }).Valid(),
+            "reject invalid weights");
+        var custom = new StoryResult("bonus", "增援", true, 4, new(0, -25, 0, 0));
+        var many = weights with { Results = [.. weights.Results, custom] };
+        Check(many.Valid() && Enumerable.Range(1, 8).Count(i => many.Pick(true, i) == custom) == 4, "custom distribution");
+        await Press("EditorSimulate");
+        var player = Find<OptionButton>("SimPlayer");
+        player.Select(player.GetItemIndex(4));
+        player.EmitSignal(OptionButton.SignalName.ItemSelected, player.Selected);
+        await WaitFrames();
+        await Press("SimSkip");
+        Find<SpinBox>("SimRoll").Value = 60;
+        Find<SpinBox>("SimWeight").Value = 4;
+        await Press("SimAccept");
+        Check(Find<RichTextLabel>("SimLog").Text.Contains("大成功"), "weighted simulation");
+        await Press("SimBack");
+        var child = StoryGraphEdits.Event("ye_reserve");
+        await Press("EditorGraph");
+        var search = Find<LineEdit>("GraphSearch");
+        search.Text = "event/" + child.Id;
+        search.EmitSignal(LineEdit.SignalName.TextChanged, search.Text);
+        search.EmitSignal(LineEdit.SignalName.TextSubmitted, search.Text);
+        await WaitFrames();
+        await Press("GraphEdit");
+        var field = Find<OptionButton>("GraphCondition");
+        field.Select(Enumerable.Range(0, field.ItemCount).Single(i => field.GetItemText(i) == "大失敗"));
+        await Press("GraphEditSave");
+        await Press("GraphClose");
+        StoryWorkshop.Load(locale);
+        Check(StoryWorkshop.Find(child.Id)?.Branch is { Path: StoryEventRules.Branch.RollFailure,
+            ParentResult: "great_failure", ParentChoice: null }, "graph exact outcome link");
+        var edit = StoryWorkshop.Find(id)!;
+        bool rejected = false;
+        try { StoryWorkshop.Save(id, edit with { Policy = edit.Policy! with { Odds = odds with { Weights = null } } }, locale); }
+        catch (System.IO.InvalidDataException) { rejected = true; }
+        Check(rejected, "protect result branch");
+        var sim = new StorySimulation(repo, "res://data/scenarios/story1_scenario.json", 4, locale);
+        sim.Advance();
+        var city = sim.World.GetCity(5)!;
+        city.Food = 500;
+        city.Loyalty = 55;
+        city.Gold = 89;
+        var pending = sim.Entry(id)!;
+        Check(!StoryEventRules.Resolve(sim.World, pending, true), "unaffordable special result");
+        city.Gold = 90;
+        Check(!StoryEventRules.Resolve(sim.World, pending, true, simulationWeight: 5) && pending.OutcomeRoll == null &&
+            repo.SaveGame(path, sim.World), "invalid ticket has no effects");
+        int ticket = StoryOdds.Roll(sim.World, pending, null, 4);
+        foreach (int roll in new[] { 60, 61 })
+        foreach (int test in new[] { 0, 1, 4 })
+        {
+            var w = repo.LoadSavedGame(path)!;
+            var entry = w.StoryEvents.Single(e => e.EventId == id);
+            bool won = roll == 60;
+            int pick = test == 0 ? ticket : test;
+            var result = weights.Pick(won, pick);
+            Check(StoryEventRules.Resolve(w, entry, true, simulationRoll: roll, simulationWeight: test) &&
+                entry.ResultId == (result?.Id ?? "normal") && entry.WeightRoll == pick &&
+                w.Quests.Any(q => q.Id == "ye_fields") == won, "weighted task and record");
+            var town = w.GetCity(5)!;
+            Check(town.Gold == (entry.ResultId == "great_failure" ? 0 : 90) &&
+                town.Loyalty == (won ? result == null ? 63 : 73 : 55) && town.Food == (won ? 300 : 500), "one weighted effect");
+            w.Month = 3;
+            StoryEventRules.Collect(w);
+            Check(w.StoryEvents.Any(e => e.EventId == child.Id) == (entry.ResultId == "great_failure"), "exact branch");
+        }
+        sim.Decide(pending, true, roll: 61, weight: 4);
+        Check(repo.SaveGame(path, sim.World) && repo.LoadSavedGame(path)!.StoryEvents.Single(e => e.EventId == id)
+            is { ResultId: "great_failure", WeightRoll: 4, WeightTotal: 4, ResultLabel: "大失敗" }, "weight save");
+        StoryWorkshop.Save(child.Id, null, locale);
+        await Press("EditorReset");
+        await Press("EditorReset");
+        GD.Print("WEIGHTS EDITOR OK");
+    }
+
+    private async Task TestOdds(WorldRepository repo, LocalizationService locale, string path)
+    {
+        await Press("StoryPolicy");
+        await Press("PolicyOdds");
+        Find<SpinBox>("OddsPercent").Value = 15;
+        Find<SpinBox>("OddsGold").Value = -30;
+        Find<SpinBox>("OddsLoyalty").Value = -5;
+        await Press("OddsAdd");
+        Find<SpinBox>("OddsValue0").Value = 400;
+        Find<SpinBox>("OddsRate0").Value = 60;
+        await Press("OddsAdd");
+        Find<SpinBox>("OddsValue1").Value = 500;
+        Find<SpinBox>("OddsRate1").Value = 80;
+        await Press("OddsUp1");
+        await Press("OddsApply");
+        await Press("PolicyApply");
+        await Press("EditorSave");
+        StoryWorkshop.Load(locale);
+        const string id = "ye_relief";
+        var odds = StoryEventRules.OddsFor(id)!;
+        Check(odds is { Percent: 15, Rules.Length: 2, Failure.Gold: 30 } && odds.Rules[0].Percent == 80,
+            "odds editing and ordering");
+        var parent = StoryWorkshop.Find(id)!;
+        var child = StoryGraphEdits.Event("ye_reserve");
+        var route = StoryWorkshop.Routing(child);
+        void Link(StoryEventRules.Branch branch) => StoryWorkshop.Save(child.Id, child with {
+            Zh = StoryWorkshop.Read(child, locale, GameLanguage.TraditionalChinese), Branch = route with { Path = branch } }, locale);
+        Link(StoryEventRules.Branch.RollFailure);
+        bool rejected = false;
+        try { StoryWorkshop.Save(id, null, locale); }
+        catch (System.IO.InvalidDataException) { rejected = true; }
+        Check(rejected && !StoryOdds.Valid(odds with { Percent = 101 }) &&
+            !StoryOdds.Valid(odds with { Failure = new(0, 0, -101, 0) }), "invalid odds or dangling branch");
+        var sim = new StorySimulation(repo, "res://data/scenarios/story1_scenario.json", 4, locale);
+        sim.Advance();
+        var city = sim.World.GetCity(5)!;
+        city.Food = 399;
+        Check(odds.Chance(city) == 15, "fallback chance");
+        city.Food = 400;
+        Check(odds.Chance(city) == 60, "conditional chance");
+        city.Food = 500;
+        city.Gold = 29;
+        city.Loyalty = 55;
+        var pending = sim.Entry(id)!;
+        Check(!StoryEventRules.Resolve(sim.World, pending, true) && pending.OutcomeRoll == null && city.Food == 500,
+            "all possible costs required before rolling");
+        city.Gold = 30;
+        Check(repo.SaveGame(path, sim.World), "save before rolling");
+        Check(sim.World.StorySeed != null && repo.LoadSavedGame(path)!.StorySeed == sim.World.StorySeed, "campaign story seed");
+        int roll = StoryOdds.Roll(sim.World, pending, null);
+        foreach (int test in new[] { 0, 80, 81 })
+        {
+            var w = repo.LoadSavedGame(path)!;
+            var e = w.StoryEvents.Single(x => x.EventId == id);
+            var town = w.GetCity(5)!;
+            bool win = (test == 0 ? roll : test) <= 80;
+            Check(StoryEventRules.Resolve(w, e, true, simulationRoll: test) && e.OutcomeRoll == (test == 0 ? roll : test)
+                && e.SuccessPercent == 80 && e.OutcomeSuccess == win && !StoryEventRules.Resolve(w, e, true)
+                && w.Quests.Any(q => q.Id == "ye_fields") == win, "stable roll and quest gating");
+            Check(win ? town.Food == 300 && town.Gold == 30 && town.Loyalty == 63 :
+                town.Food == 500 && town.Gold == 0 && town.Loyalty == 50, "exclusive effects");
+            Link(win ? StoryEventRules.Branch.RollSuccess : StoryEventRules.Branch.RollFailure);
+            w.Month = 3;
+            StoryEventRules.Collect(w);
+            Check(w.StoryEvents.Any(x => x.EventId == child.Id), "roll branch");
+        }
+        sim.Decide(pending, true, roll: 81);
+        Check(repo.SaveGame(path, sim.World) && repo.LoadSavedGame(path)!.StoryEvents.Single(e => e.EventId == id)
+            is { OutcomeRoll: 81, OutcomeSuccess: false, SuccessPercent: 80 }, "saved result");
+        StoryWorkshop.Save(child.Id, null, locale);
+        var zero = odds with { Percent = 0, Rules = null };
+        StoryWorkshop.Save(id, parent with { Policy = parent.Policy! with { Odds = zero } }, locale);
+        var forced = new StorySimulation(repo, "res://data/scenarios/story1_scenario.json", 4, locale);
+        forced.Advance();
+        forced.World.GetCity(5)!.Food = 0;
+        forced.World.GetCity(5)!.Gold = 30;
+        forced.Decide(forced.Entry(id)!, true, roll: 1);
+        Check(forced.Entry(id)?.OutcomeSuccess == false && forced.World.GetCity(5)!.Gold == 0,
+            "zero chance charges failure only");
+        await Press("EditorReset");
+        await Press("EditorReset");
+        Check(StoryEventRules.OddsFor(id) == null, "odds cleanup");
+        GD.Print("ODDS EDITOR OK");
+    }
+
+    private async Task TestChoices(WorldRepository repo, LocalizationService locale, string path)
+    {
+        await Press("StoryChoices");
+        await Press("ChoiceAdd");
+        var title = Find<LineEdit>("ChoiceTitle0");
+        title.Text = "開墾";
+        title.EmitSignal(LineEdit.SignalName.TextChanged, title.Text);
+        var picker = Find<OptionButton>("ChoiceTask0");
+        int index = Array.FindIndex(StoryLinks.OriginalQuests, link => link.Quest == "ye_fields") + 1;
+        picker.Select(index);
+        picker.EmitSignal(OptionButton.SignalName.ItemSelected, index);
+        Find<SpinBox>("ChoiceTarget0").Value = 4;
+        await Press("ChoicePolicy0");
+        Find<SpinBox>("PolicyGold").Value = -75;
+        await Press("PolicyOdds");
+        Find<SpinBox>("OddsPercent").Value = 100;
+        await Press("OddsApply");
+        await Press("PolicyApply");
+        await Press("ChoiceApply");
+        await Press("EditorSave");
+        StoryWorkshop.Load(locale);
+        var first = StoryEventRules.Options("ye_relief").Single();
+        Check(first.Label == "開墾" && first.Target == 4 && first.Effect.Gold == 75, "choice reload");
+        Check(first.Odds?.Percent == 100, "choice odds reload");
+        await Press("EditorSimulate");
+        var player = Find<OptionButton>("SimPlayer");
+        player.Select(player.GetItemIndex(4));
+        player.EmitSignal(OptionButton.SignalName.ItemSelected, player.Selected);
+        await WaitFrames();
+        await Press("SimSkip");
+        Find<SpinBox>("SimRoll").Value = 100;
+        await Press("SimChoose");
+        Check(Find<RichTextLabel>("SimLog").Text.Contains("開墾"), "simulation choice");
+        await Press("SimBack");
+        var edit = StoryWorkshop.Find("ye_relief")!;
+        StoryEventRules.Choice blocked = new("blocked", "封閉", first.Effect,
+            new([new(StoryEventPolicy.Stat.Gold, StoryEventPolicy.Comparison.Above, 1000)]));
+        StoryWorkshop.Save(edit.Id, edit with { Choices = [first, blocked] }, locale);
+        string[] children = ["ye_reserve", "ye_settlement", "ye_shortage"];
+        foreach (string id in children)
+        {
+            var child = StoryGraphEdits.Event(id);
+            var route = StoryWorkshop.Routing(child);
+            StoryWorkshop.Save(id, child with { Zh = StoryWorkshop.Read(child, locale, GameLanguage.TraditionalChinese),
+                Branch = route with { ParentChoice = first.Id, Path = id == "ye_reserve" ? StoryEventRules.Branch.Accepted : route.Path } }, locale);
+        }
+        bool rejected = false;
+        try { StoryWorkshop.Save(edit.Id, null, locale); }
+        catch (System.IO.InvalidDataException) { rejected = true; }
+        Check(rejected, "protect linked choice");
+        StoryWorkshop.Load(locale);
+        var alternate = new StorySimulation(repo, "res://data/scenarios/story1_scenario.json", 4, locale);
+        alternate.Advance();
+        alternate.Decide(alternate.Entry(edit.Id)!, true);
+        alternate.Advance();
+        Check(alternate.Tasks.Any(q => q.Id == "ye_fields") && alternate.Entry("ye_reserve") == null,
+            "default acceptance cannot trigger another choice");
+        var ai = repo.LoadScenario("res://data/scenarios/story1_scenario.json", CampaignMode.Historical)!;
+        ai.Month = 2;
+        ai.GetFaction(4)!.IsPlayer = false;
+        ai.GetCity(5)!.Food = 0;
+        StoryWorkshop.Save(edit.Id, edit with { Choices = [first, blocked, new("gift", "受贈", new(0, -10, 0, 0))] }, locale);
+        StoryEventRules.Collect(ai);
+        Check(ai.StoryEvents.Single(e => e.EventId == edit.Id).ChoiceId == "gift", "AI fallback option");
+        foreach (bool win in new[] { true, false })
+        {
+            var w = repo.LoadScenario("res://data/scenarios/story1_scenario.json", CampaignMode.Historical)!;
+            foreach (var f in w.Factions) f.IsPlayer = f.Id == 4;
+            w.Month = 2;
+            var city = w.GetCity(5)!;
+            city.Gold = 74;
+            city.Food = 500;
+            city.Loyalty = 50;
+            city.Farm = 40;
+            StoryEventRules.Collect(w);
+            var e = StoryEventRules.Pending(w, 4)!;
+            Check(!StoryEventRules.Resolve(w, e, true, first.Id) && city.Food == 500, "choice cost");
+            city.Gold++;
+            Check(!StoryEventRules.Resolve(w, e, true, blocked.Id) && !StoryEventRules.Resolve(w, e, true, "unknown") &&
+                StoryEventRules.Resolve(w, e, true, first.Id) && !StoryEventRules.Resolve(w, e, true) &&
+                city.Gold == 0 && city.Food == 300 && repo.SaveGame(path, w), "exclusive decision");
+            w = repo.LoadSavedGame(path)!;
+            var task = w.Quests.Single(q => StoryLinks.Source(q.Id) == edit.Id);
+            var graph = new StoryGraph(w, locale);
+            Check(task.Goal == 44 && graph.Nodes["quest/" + task.Id].Parent == $"choice/{edit.Id}/{first.Id}" &&
+                graph.Nodes["event/ye_settlement"].Parent == "quest/" + task.Id, "choice graph");
+            w.Month = 3;
+            StoryEventRules.Collect(w);
+            Check(w.StoryEvents.Any(r => r.EventId == "ye_reserve"), "selected route");
+            w.Month = 5;
+            if (win) w.GetCity(5)!.Farm = 44;
+            QuestRules.Update(w, true);
+            StoryEventRules.Collect(w);
+            Check(w.StoryEvents.Single(r => r.EventId is "ye_shortage" or "ye_settlement").EventId ==
+                (win ? "ye_settlement" : "ye_shortage"), "choice outcome");
+        }
+        foreach (string id in children) StoryWorkshop.Save(id, null, locale);
+        await Press("EditorReset");
+        await Press("EditorReset");
+        Check(StoryEventRules.Options(edit.Id).Length == 0, "choice cleanup");
+        GD.Print("CHOICES EDITOR OK");
+    }
+
     private async Task TestEventPolicy(WorldRepository repo, LocalizationService locale)
     {
         var tabs = Find<TabBar>("EditorTabs");
+        tabs.CurrentTab = 2;
+        await WaitFrames();
+        await Press("EventChoices");
+        await Press("ChoiceCancel");
+        Check(tabs.CurrentTab == 2, "return from event choice editor");
         tabs.CurrentTab = 3;
         await WaitFrames();
         await Press("EventPolicy");
@@ -978,6 +1283,9 @@ public partial class CustomRulerFlow : Node
                 Check(StoryLinks.Tasks("ye_relief").Single().Target == 3 && StoryWorkshop.Find("ye_relief") == null,
                     "restore original target");
                 await TestStoryGraph(repo, locale);
+                await TestWeights(repo, locale, path);
+                await TestOdds(repo, locale, path);
+                await TestChoices(repo, locale, path);
                 await TestEventPolicy(repo, locale);
                 await TestEventBranches(repo, locale);
                 await TestQuestEditor(repo, locale, path);
@@ -1692,8 +2000,19 @@ public partial class CustomRulerFlow : Node
                     Check(repo.SaveGame(path, resumed, isCampaignBattleSave: true, battleCampaignId: 42) &&
                         repo.LoadSaveDocument(path) is { IsCampaignBattleSave: true, World: { } battleWorld } &&
                         battleWorld.StoryEvents.SequenceEqual(resumed.StoryEvents), "battle save preserves pending decision");
+                    var originalEvents = StoryEventRules.Events;
+                    if (faction == 4)
+                        StoryEventRules.Events = originalEvents.Select(d => d.Key.EventId != pending.EventId ? d :
+                            d with { Choices = [new("limited", "屯糧", new(0, 501, 2, 0)),
+                                new("aid", "救濟", new(0, 30, 3, 0))] }).ToArray();
                     hud.ApplyLoadedWorld(resumed);
                     await WaitFrames();
+                    if (faction == 4)
+                    {
+                        Check(Find<Button>("StoryChoice_limited").Disabled && !Find<Button>("StoryChoice_aid").Disabled,
+                            "choice affordability in decision dialog");
+                        StoryEventRules.Events = originalEvents;
+                    }
                     await Press("StoryLater");
                     if (faction == 4)
                     {

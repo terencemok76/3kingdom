@@ -67,6 +67,7 @@ internal static class StoryArchive
                 if (e.Status != r.Decision)
                 {
                     r.Decision = e.Status;
+                    r.ChoiceId = e.ChoiceId;
                     if (e.Status == StoryEventStatus.Accepted)
                         r.Effect = StoryEventPolicy.Recorded(e, text.IsTraditionalChinese);
                     changed = true;

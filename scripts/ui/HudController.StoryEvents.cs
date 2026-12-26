@@ -80,7 +80,10 @@ public partial class HudController
         panel.GetNode<Label>("Root/Header/TitleLabel").Text = title;
         var content = panel.GetNode<VBoxContainer>("Root/Body/Content");
         var effect = StoryEventPolicy.Describe(terms, text.IsTraditionalChinese);
-        bool available = StoryEventRules.CanPay(city, terms);
+        var odds = StoryEventRules.OddsFor(entry.EventId);
+        if (odds != null) effect = (text.IsTraditionalChinese ? "成功 " : "Success ") + effect + "\n" +
+            odds.Preview(city, text.IsTraditionalChinese);
+        bool available = StoryEventRules.CanPay(city, terms, odds);
         content.GetNode<Label>("MessageLabel").Text = StoryDialogue.DecisionText(text, entry.EventId,
             text.GetOfficerName(ruler), city) + "\n\n" + effect +
             (available ? "" : "\n" + text.T("story.unavailable")) + "\n\n" + StoryBranchHint(entry);
@@ -98,20 +101,25 @@ public partial class HudController
         decline.Text = text.T("story.decline");
         accept.Text = text.T(key + ".accept");
         accept.Disabled = !available;
-        void Finish(bool? decision)
+        if (odds?.Weights is { } weights)
+        {
+            accept.Text += text.IsTraditionalChinese ? "（多重結果）" : " (weighted)";
+            accept.TooltipText = weights.Describe(odds.Chance(city), text.IsTraditionalChinese, city);
+        }
+        void Finish(bool? decision, string? choiceId = null)
         {
             if (_storyDialog != dialog || _turnManager.World != world) return;
             _storyDialog = null;
             dialog.QueueFree();
             if (!decision.HasValue) { _deferredStory = entry; return; }
             _deferredStory = null;
-            if (!StoryEventRules.Resolve(world, entry, decision.Value)) return;
-            if (entry.EventId == StoryContent.Current.Rules.ExpeditionDecision && world.ImperialCourt?.Edicts.FirstOrDefault(e =>
+            if (!StoryEventRules.Resolve(world, entry, decision.Value, choiceId)) return;
+            if (entry.OutcomeSuccess != false && choiceId == null && entry.EventId == StoryContent.Current.Rules.ExpeditionDecision && world.ImperialCourt?.Edicts.FirstOrDefault(e =>
                 e.FactionId == entry.FactionId && ExpeditionOrders.For(e.Id)?.Guard == entry.Status) is { } order)
                 AddLog(text.T("quest." + order.Id) + "  ·  " + EdictRules.Message(text, order), isPlayerRelated: true);
-            AddLog(title + "  " + (decision.Value ? effect : decline.Text), isPlayerRelated: true);
-            if (decision.Value)
-                foreach (var task in StoryLinks.Tasks(entry.EventId))
+            AddLog(title + "  " + (decision.Value ? StoryEventPolicy.Recorded(entry, text.IsTraditionalChinese) : decline.Text), isPlayerRelated: true);
+            if (decision.Value && entry.OutcomeSuccess != false)
+                foreach (var task in StoryLinks.Tasks(entry.EventId, choiceId))
                     AddLog(text.Format("chain.started", text.T("quest." + task.Id)), isPlayerRelated: true);
             RefreshSelectedCity();
             RefreshMonth();
@@ -141,6 +149,32 @@ public partial class HudController
             }
             replay.Pressed += Play;
             if (StoryRules.Find(world, player, sceneId)?.Seen != true) Play();
+        }
+        var options = StoryEventRules.Options(entry.EventId);
+        if (options.Length > 0)
+        {
+            var scroll = new ScrollContainer { CustomMinimumSize = new(0, System.Math.Min(216, options.Length * 68)),
+                HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
+            content.AddChild(scroll);
+            content.MoveChild(scroll, row.GetIndex());
+            var choices = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+            scroll.AddChild(choices);
+            foreach (var c in options)
+            {
+                var button = (Button)later.Duplicate();
+                button.Name = "StoryChoice_" + c.Id;
+                button.Text = StoryEventRules.Preview(world, entry, c, text.IsTraditionalChinese, out bool enabled);
+                button.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+                button.TooltipText = button.Text + "\n" + StoryEventPolicy.Describe(c.Conditions, text.IsTraditionalChinese);
+                if (c.Odds?.Weights is { } group)
+                {
+                    button.Text += text.IsTraditionalChinese ? "（多重結果）" : " (weighted)";
+                    button.TooltipText += "\n" + group.Describe(c.Odds.Chance(city), text.IsTraditionalChinese, city);
+                }
+                button.Disabled = !enabled;
+                button.Pressed += () => Finish(true, c.Id);
+                choices.AddChild(button);
+            }
         }
         later.Pressed += () => Finish(null);
         decline.Pressed += () => Finish(false);

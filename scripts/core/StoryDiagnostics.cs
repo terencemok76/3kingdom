@@ -36,14 +36,21 @@ internal static class StoryDiagnostics
         return conditions.Any is { Length: > 0 } any ? any.Any(t => Satisfy(all.Append(t))) : Satisfy(all);
     }
 
-    internal static string Branch(StoryEventRules.Definition d, bool zh) => d.Path switch
+    internal static string Branch(StoryEventRules.Definition d, bool zh) =>
+        (d.ParentChoice == null ? "" : (StoryEventRules.Options(d.Parent!).FirstOrDefault(c => c.Id == d.ParentChoice)?.Title(zh) ?? d.ParentChoice) + " · ") +
+        (d.Path switch
     {
+        _ when d.ParentResult == StoryWeights.Normal => StoryWeights.Standard(d.Path == StoryEventRules.Branch.RollSuccess, zh),
+        _ when d.ParentResult != null => StoryEventRules.OddsFor(d.Parent!, d.ParentChoice)?.Weights?.Results
+            .FirstOrDefault(r => r.Id == d.ParentResult)?.Title(zh) ?? d.ParentResult,
         StoryEventRules.Branch.Accepted => zh ? "接受" : "Accepted",
+        StoryEventRules.Branch.RollSuccess => zh ? "決策成功" : "Decision succeeded",
+        StoryEventRules.Branch.RollFailure => zh ? "決策失敗" : "Decision failed",
         StoryEventRules.Branch.Declined => zh ? "拒絕" : "Declined",
         StoryEventRules.Branch.Success => zh ? "任務完成" : "Completed",
         StoryEventRules.Branch.Setback => zh ? "失敗或放棄" : "Failed or abandoned",
         _ => zh ? "起點" : "Start"
-    };
+        });
 
     internal static Report Check(WorldState world, LocalizationService t)
     {
@@ -95,6 +102,16 @@ internal static class StoryDiagnostics
             if (world.GetCity(e.CityId) is not { } city) Error(id, L("找不到城市 ", "Missing city ") + e.CityId);
             else if (city.OwnerFactionId != e.FactionId) Warn(id, L("開局城市歸屬不符", "Initial owner mismatch"));
             if (!Possible(d.Conditions)) Error(id, L("條件互相矛盾，無法觸發", "Unsatisfiable conditions"));
+            foreach (var option in d.Choices ?? [])
+            {
+                var field = id + " / " + option.Title(zh);
+                var tests = new StoryEventPolicy.Conditions([.. d.Conditions?.All ?? [], .. option.Conditions?.All ?? []],
+                    option.Conditions?.Any);
+                if (!Possible(tests) || d.Conditions?.Any is { Length: > 0 } any &&
+                    !any.Any(test => Possible(tests with { All = [.. tests.All!, test] })))
+                    Error(field, L("選項與事件條件互相矛盾", "Conflicting choice and event conditions"));
+                report.Links.Add(field + string.Concat(StoryLinks.Tasks(id, option.Id).Select(q => " → " + q.Id)));
+            }
             if (e.Year * 12 + e.Month - 1 < QuestRules.Date(world)) Warn(id, L("早於劇本開局", "Before scenario start"));
             Music(id, StoryWorkshop.Find(id)?.Bgm ?? source.Bgm);
             var chapter = StoryLinks.Chapter(id);

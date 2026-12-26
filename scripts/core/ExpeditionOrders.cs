@@ -42,7 +42,7 @@ internal static class ExpeditionOrders
             if (!FactionMissions.Routes.Any(r => r.Faction == player.Id && r.Ruler == ruler.Id)) return;
             var decision = world.StoryEvents.FirstOrDefault(e => e.StoryId == world.StoryId &&
                 e.EventId == StoryContent.Current.Rules.ExpeditionDecision && e.FactionId == player.Id && e.RulerId == ruler.Id &&
-                e.Year == chapter.Year && e.Month == chapter.Month)?.Status;
+                e.ChoiceId == null && e.OutcomeSuccess != false && e.Year == chapter.Year && e.Month == chapter.Month)?.Status;
             route = Routes.SingleOrDefault(r => r.Faction == player.Id && (r.Guard == null || r.Guard == decision));
         }
         if (route == null) return;

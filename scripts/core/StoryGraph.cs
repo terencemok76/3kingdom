@@ -31,10 +31,17 @@ internal sealed class StoryGraph
             var e = d.Key;
             string? owner = StoryLinks.Chapter(e.EventId) is { } id ? "chapter/" + id : null;
             string? parent = d.RequiredQuest != null ? "quest/" + d.RequiredQuest :
+                d.ParentChoice != null ? $"choice/{d.Parent}/{d.ParentChoice}" :
                 d.Parent != null ? "event/" + d.Parent : owner;
             Add(new("event/" + e.EventId, t.T("story." + e.EventId), story,
-                Date(e.Year, e.Month) + "   " + Faction(e.FactionId), parent, StoryDiagnostics.Branch(d, zh), owner,
+                Date(e.Year, e.Month) + "   " + Faction(e.FactionId) + (d.Odds == null ? "" : "   " + d.Odds.Summary(zh)),
+                parent, StoryDiagnostics.Branch(d, zh), owner,
                 !StoryDiagnostics.Possible(d.Conditions)));
+            foreach (var c in d.Choices ?? [])
+                Add(new($"choice/{e.EventId}/{c.Id}", c.Title(zh), L("選項", "Choice"),
+                    StoryEventPolicy.Describe(c.Effect, zh) + (c.Odds == null ? "" : "   " + c.Odds.Summary(zh)),
+                    "event/" + e.EventId, L("選擇", "Choose"), owner,
+                    !StoryDiagnostics.Possible(c.Conditions)));
         }
         var policy = StoryContent.Current.Edicts;
         const string triggers = "edict/triggers";
@@ -49,8 +56,9 @@ internal sealed class StoryGraph
             string relation = "";
             if (StoryLinks.Source(q.Id) is { } source)
             {
-                parent = "event/" + source;
-                relation = L("接受", "Accept");
+                parent = StoryLinks.ChoiceForQuest(q.Id) is { } token ? $"choice/{source}/{token}" : "event/" + source;
+                relation = StoryEventRules.OddsFor(source, StoryLinks.ChoiceForQuest(q.Id)) == null
+                    ? L("接受", "Accept") : L("決策成功", "Decision succeeded");
             }
             else if (route != null)
             {

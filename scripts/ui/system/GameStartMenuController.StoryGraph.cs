@@ -29,7 +29,7 @@ public partial class GameStartMenuController
         var previous = Action(nav, "GraphPrevious", L("上一節點", "Previous"));
         var close = Action(nav, "GraphClose", L("返回編輯器", "Back to editor"));
         void Close() { form.Hide(); form.QueueFree(); back(history.Changed); }
-        void Open(string key) { Close(); navigate(key); }
+        void Open(string key) { Close(); navigate(key.StartsWith("choice/", StringComparison.Ordinal) ? "event/" + key.Split('/')[1] : key); }
         close.Pressed += Close;
         var tools = Row(form);
         string instructions = dirty ? L("有未儲存的修改，請先返回編輯器儲存。仍可查看與導航。", "Save drafts in the editor before changing links.") :
@@ -132,7 +132,8 @@ public partial class GameStartMenuController
         bool General(string key) => key.StartsWith("quest/", StringComparison.Ordinal) &&
             QuestRules.Spec(key[6..]) is { } q && QuestWorkshop.General(q);
         bool Event(string key) => key.StartsWith("event/", StringComparison.Ordinal);
-        string? SourceEvent(string key) => key.StartsWith("quest/", StringComparison.Ordinal) ? StoryLinks.Source(key[6..]) : null;
+        string? SourceEvent(string key) => key.StartsWith("choice/", StringComparison.Ordinal) ? key.Split('/')[1] :
+            key.StartsWith("quest/", StringComparison.Ordinal) ? StoryLinks.Source(key[6..]) : null;
         void Reload(string key)
         {
             graph = new StoryGraph(world, t);
@@ -147,7 +148,8 @@ public partial class GameStartMenuController
             if (source != null)
             {
                 if (source == key) { hint.Text = L("不可連接自身。", "Cannot link a node to itself."); return; }
-                if (Event(source) && SourceEvent(key) is { } template && StoryGraphEdits.Event(source[6..]).Id !=
+                if (Event(source) && key.StartsWith("quest/", StringComparison.Ordinal) &&
+                    StoryLinks.ChoiceForQuest(key[6..]) == null && SourceEvent(key) is { } template && StoryGraphEdits.Event(source[6..]).Id !=
                     StoryGraphEdits.Event(source[6..]).Template)
                 {
                     key = source;

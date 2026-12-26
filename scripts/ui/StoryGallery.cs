@@ -119,7 +119,7 @@ internal static class StoryGallery
                 StoryDialogue.BackgroundPath((StoryDialogue.Background)r.Backdrop));
             description.Text = r.Decision switch
             {
-                StoryEventStatus.Accepted => r.Accept + "    " + r.Effect,
+                StoryEventStatus.Accepted => r.ChoiceId != null ? r.Effect : r.Accept + "    " + r.Effect,
                 StoryEventStatus.Declined => r.Decline,
                 StoryEventStatus.Pending => text.T("quest.Pending"),
                 StoryEventStatus.Expired => text.T("quest.Expired"),

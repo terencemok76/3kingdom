@@ -11,6 +11,7 @@ public sealed record StoryRecording(Guid Id, string Scenario, string Scene, stri
     int RulerPortrait, int AdviserPortrait, StorySpeech[] Lines, string Accept, string Decline)
 {
     public StoryEventStatus? Decision { get; set; }
+    public string? ChoiceId { get; set; }
     public string Effect { get; set; } = "";
     public string Bgm { get; init; } = "";
     public RecordedQuest[] Quests { get; set; } = Array.Empty<RecordedQuest>();

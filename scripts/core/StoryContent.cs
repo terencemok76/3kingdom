@@ -19,7 +19,8 @@ internal static class StoryContent
     internal sealed record Event(string Id, int Version, int Year, int Month, int Faction, int Ruler, int City,
         string Chapter, StoryEventRules.Terms Effect, StoryDialogue.Background Background, int Adviser,
         int Illustration, string? Parent = null, StoryEventRules.Branch Path = StoryEventRules.Branch.Start,
-        string? RequiredQuest = null, string? Quest = null, string Bgm = "", StoryEventPolicy.Conditions? Conditions = null);
+        string? RequiredQuest = null, string? Quest = null, string Bgm = "", StoryEventPolicy.Conditions? Conditions = null,
+        StoryEventRules.Choice[]? Choices = null, string? ParentChoice = null, StoryOdds? Odds = null, string? ParentResult = null);
     internal enum Recipient { Protector, Neighbor, Other }
     internal enum Condition { Unclaimed, Besieged, LowGrain, BelowTarget }
     internal sealed record Trigger(string Id, Recipient Recipient, Condition[]? All = null, Condition[]? Any = null);
@@ -148,15 +149,18 @@ internal static class StoryContent
             Require(Id(e.Id) && events.Add(e.Id) && !chapters.Contains(e.Id) && e.Version > 0 &&
                 Date(e.Year, e.Month) && chapters.Contains(e.Chapter) && e.City > 0 && e.Ruler > 0 && e.Faction > 0 &&
                 e.Illustration is >= 0 and <= 10 && StoryMusic.Valid(e.Bgm) &&
-                StoryEventPolicy.Valid(e.Effect, e.Conditions), e.Id);
+                StoryEventPolicy.Valid(e.Effect, e.Conditions) && StoryOdds.Valid(e.Odds), e.Id);
             if (e.Quest != null) Require(links.Add(e.Quest) &&
                 p.Quests.Any(q => q.Id == e.Quest && q.Metric is "farm" or "defense"), e.Quest);
+            StoryWorkshop.ValidateOptions(p, e.Id, e.Choices, e.ParentChoice, e.Path,
+                p.Events.FirstOrDefault(a => a.Id == e.Parent)?.Choices, p.Events.FirstOrDefault(a => a.Id == e.Parent)?.Odds, e.ParentResult);
             if (e.Parent == null) Require(e.Path == StoryEventRules.Branch.Start && e.RequiredQuest == null, e.Id);
             else Require(p.Events.Any(a => a.Id == e.Parent && a.Faction == e.Faction &&
                 a.Year * 12 + a.Month < e.Year * 12 + e.Month &&
-                (e.Path is StoryEventRules.Branch.Declined or StoryEventRules.Branch.Accepted ? e.RequiredQuest == null :
+                (e.Path is StoryEventRules.Branch.Declined or StoryEventRules.Branch.Accepted or
+                    StoryEventRules.Branch.RollSuccess or StoryEventRules.Branch.RollFailure ? e.RequiredQuest == null :
                     e.Path is StoryEventRules.Branch.Success or StoryEventRules.Branch.Setback &&
-                    e.RequiredQuest != null && e.RequiredQuest == a.Quest)), e.Id + " parent");
+                    (e.ParentChoice != null ? e.RequiredQuest == null : e.RequiredQuest != null && e.RequiredQuest == a.Quest))), e.Id + " parent");
         }
         Require(p.Quests.All(q => QuestWorkshop.General(q) ? !links.Contains(q.Id) && q.Id != EdictRules.Grain :
             q.Metric == null || links.Contains(q.Id)), "unlinked event quest");

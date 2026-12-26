@@ -59,9 +59,17 @@ public partial class GameStartMenuController
         var caption = LabelOf(right, "", 22);
         caption.ClipText = true;
         var detail = Output(right, "SimDetail");
+        var rollRow = Row(right);
+        LabelOf(rollRow, L("測試點數 1–100（0 自動）", "Test roll 1–100 (0 automatic)"));
+        var roll = Number(rollRow, "SimRoll", 0, 100);
+        var ticketLabel = LabelOf(rollRow, L("組內點數", "Group roll"));
+        var ticket = Number(rollRow, "SimWeight", 0, StoryWeights.Maximum * (StoryWeights.Limit + 1));
         var actions = Row(right);
         var accept = Action(actions, "SimAccept", "");
         var reject = Action(actions, "SimReject", "");
+        var options = Picker(actions, "SimChoices");
+        var choose = Action(actions, "SimChoose", L("選擇", "Choose"));
+        System.Action? selectOption = null;
         Add(right, new HSeparator());
         LabelOf(right, L("模擬紀錄　最近的結果在上方", "History    Latest first"), 19);
         var history = Output(right, "SimLog");
@@ -93,6 +101,9 @@ public partial class GameStartMenuController
         void Show(int index)
         {
             yes = no = null;
+            options.Clear();
+            selectOption = null;
+            rollRow.Hide();
             caption.Text = detail.Text = "";
             if (index >= 0 && index < rows.Count)
             {
@@ -101,6 +112,8 @@ public partial class GameStartMenuController
             }
             accept.Visible = yes != null;
             reject.Visible = no != null;
+            options.Visible = choose.Visible = options.ItemCount > 0;
+            choose.Disabled = options.Selected < 0;
             detail.ScrollToLine(0);
             ReadValue();
         }
@@ -138,7 +151,9 @@ public partial class GameStartMenuController
                 string state = e?.Status switch
                 {
                     StoryEventStatus.Pending => L("待決", "Pending"),
-                    StoryEventStatus.Accepted => L("接受", "Accepted"),
+                    StoryEventStatus.Accepted => (e.ChoiceTitle(zh) ?? L("接受", "Accepted")) +
+                        (e.ResultTitle(zh) is { } result ? " · " + result :
+                            e.OutcomeSuccess == null ? "" : e.OutcomeSuccess == true ? L(" · 成功", " · Success") : L(" · 失敗", " · Failure")),
                     StoryEventStatus.Declined => L("拒絕", "Declined"),
                     _ => L("未觸發", "Blocked")
                 };
@@ -153,10 +168,13 @@ public partial class GameStartMenuController
                     {
                         string actual = sim.Entry(d.Parent)?.Status switch
                         {
-                            StoryEventStatus.Accepted => L("已接受", "Accepted"),
+                            StoryEventStatus.Accepted => sim.Entry(d.Parent)?.ChoiceTitle(zh) ?? L("已接受", "Accepted"),
                             StoryEventStatus.Declined => L("已拒絕", "Declined"),
                             _ => L("未決定", "No decision")
                         };
+                        if (sim.Entry(d.Parent)?.ResultTitle(zh) is { } outcome) actual += " · " + outcome;
+                        else if (sim.Entry(d.Parent)?.OutcomeSuccess is bool won)
+                            actual += won ? L(" · 成功", " · Success") : L(" · 失敗", " · Failure");
                         if (d.RequiredQuest != null && sim.Tasks.FirstOrDefault(q => q.Id == d.RequiredQuest) is { } task)
                             actual += "    " + sim.Name(task) + " " + t.T("quest." + task.Status);
                         lines.Add(d.Parent + " → " + StoryDiagnostics.Branch(d, zh) + L("　實際　", "    Actual    ") + actual);
@@ -170,13 +188,33 @@ public partial class GameStartMenuController
                         try { lines.Add(StoryDialogue.DecisionText(t, id, t.GetFactionName(w, sim.Player), town)); }
                         catch (FormatException) { lines.Add(L("事件文字格式錯誤", "Invalid event formatting")); }
                         lines.Add(StoryEventPolicy.Describe(terms, zh));
-                        if (StoryEventRules.CanPay(town, terms)) yes = () => sim.Decide(e, true);
+                        rollRow.Visible = d.Odds != null || StoryEventRules.Options(id).Any(o => o.Odds != null);
+                        if (d.Odds != null) lines.Add(d.Odds.Preview(town, zh));
+                        ticketLabel.Visible = ticket.Visible = d.Odds?.Weights != null ||
+                            StoryEventRules.Options(id).Any(o => o.Odds?.Weights != null);
+                        if (d.Odds?.Weights is { } weights) lines.Add(weights.Describe(d.Odds.Chance(town), zh, town));
+                        if (StoryEventRules.CanPay(town, terms, d.Odds)) yes = () => sim.Decide(e, true,
+                            roll: (int)roll.Value, weight: (int)ticket.Value);
                         else lines.Add(L("資源不足或效果已達上限", "Insufficient resources or effect capped"));
                         no = () => sim.Decide(e, false);
+                        int first = -1;
+                        foreach (var c in StoryEventRules.Options(id))
+                        {
+                            lines.Add(StoryEventRules.Preview(w, e, c, zh, out bool enabled));
+                            if (c.Odds?.Weights is { } group) lines.Add(group.Describe(c.Odds.Chance(town), zh, town));
+                            int index = options.ItemCount;
+                            options.AddItem(c.Title(zh));
+                            options.SetItemMetadata(index, c.Id);
+                            options.SetItemDisabled(index, !enabled);
+                            if (enabled && first < 0) first = index;
+                        }
+                        options.Select(first);
+                        selectOption = () => sim.Decide(e, true, options.GetItemMetadata(options.Selected).AsString(),
+                            (int)roll.Value, (int)ticket.Value);
                         accept.Text = L("接受事件", "Accept");
                         reject.Text = L("拒絕事件", "Decline");
                     }
-                    else lines.Add(state);
+                    else lines.Add(e?.OutcomeSuccess != null ? StoryEventPolicy.Recorded(e, zh) : state);
                     foreach (var child in StoryEventRules.Events.Where(x => x.Parent == id))
                         lines.Add($"{StoryDiagnostics.Branch(child, zh)} → {child.Key.Year}.{child.Key.Month:00}  {t.T("story." + child.Key.EventId)}");
                     detail.Text = string.Join("\n", lines);
@@ -237,6 +275,7 @@ public partial class GameStartMenuController
         skip.Pressed += () => { sim.UntilChange(); Refresh(); };
         list.ItemSelected += i => Show((int)i);
         accept.Pressed += () => { yes?.Invoke(); Refresh(Selection()); };
+        choose.Pressed += () => { selectOption?.Invoke(); Refresh(Selection()); };
         reject.Pressed += () => { no?.Invoke(); Refresh(Selection()); };
         city.ItemSelected += _ => ReadValue();
         stat.ItemSelected += _ => ReadValue();
