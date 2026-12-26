@@ -206,6 +206,7 @@ public partial class GameStartMenuController
         source.ClipText = true;
         var pending = LabelOf(nav, "", 16);
         pending.Name = "EditorPending";
+        var graph = Action(nav, "EditorGraph", L("分支流程圖", "Story graph"));
         var simulate = Action(nav, "EditorSimulate", L("流程模擬", "Simulation"));
         var mods = Action(nav, "EditorMods", L("MOD 管理", "Mods"));
         var ruler = Action(nav, "EditorRuler", L("君主與家族", "Ruler & family"));
@@ -857,6 +858,7 @@ public partial class GameStartMenuController
         var profile = ScenarioWorkshop.Read();
         if (raw == null || profile == null)
         {
+            graph.Disabled = true;
             ruler.Disabled = true;
             for (int i = 1; i < pages.Length; i++) tabs.SetTabDisabled(i, true);
             LabelOf(shell, L("資料檔無法讀取，請檢查 yellow-turban-workshop-v1.json。", "Cannot read yellow-turban-workshop-v1.json."));
@@ -1294,6 +1296,50 @@ public partial class GameStartMenuController
             write.Pressed += () => Submit(true);
         }
         editChapter.Pressed += () => OpenChapter(false);
+        graph.Pressed += () =>
+        {
+            string start = "event/" + current.Id;
+            if (tabs.CurrentTab != 0 && items.GetSelectedItems() is [var index] && index < matches.Length)
+            {
+                var key = matches[index].Id;
+                if (key.StartsWith("rules/event/", StringComparison.Ordinal)) start = key[6..];
+                else if (matches[index].Page is "Event" or "Chapter" or "Quest" or "Edict") start = key;
+            }
+            shell.Hide();
+            void ReturnFromGraph(bool changed)
+            {
+                shell.Show();
+                if (!changed) return;
+                // The previous selection can refer to a workshop event removed during a reload.
+                Select(StoryEventRules.Events.Any(e => e.Key.EventId == current.Id) ? current.Id : current.Template);
+                RefreshCatalog();
+                if (tabs.CurrentTab == 0) return;
+                Filter();
+                int index = Array.FindIndex(matches, item => item.Id == start || item.Id == "rules/" + start);
+                if (index >= 0) { items.Select(index); items.EnsureCurrentIsVisible(); ShowRecord(index); }
+            }
+            ShowStoryGraph(panel, world, t, start, dataDirty || !savedStory.Equals(Snapshot()), ReturnFromGraph, key =>
+            {
+                if (key.StartsWith("story/", StringComparison.Ordinal))
+                {
+                    string id = key[6..];
+                    if (current.Id == id) tabs.CurrentTab = 0;
+                    else LeaveStory(() => { Select(id); tabs.CurrentTab = 0; });
+                    return;
+                }
+                RefreshCatalog();
+                var entry = entries.FirstOrDefault(e => e.Id == key);
+                if (entry == null) return;
+                int page = Array.IndexOf(pages, entry.Page);
+                if (tabs.CurrentTab != page) tabs.CurrentTab = page;
+                else { search.Clear(); Filter(); }
+                int i = Array.FindIndex(matches, item => item.Id == key);
+                if (i < 0) return;
+                items.Select(i);
+                items.EnsureCurrentIsVisible();
+                ShowRecord(i);
+            });
+        };
         copyChapter.Pressed += () => OpenChapter(true);
         items.ItemSelected += i => ShowRecord((int)i);
         search.TextChanged += _ => Filter();

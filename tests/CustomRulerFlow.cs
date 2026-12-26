@@ -29,6 +29,173 @@ public partial class CustomRulerFlow : Node
                 ButtonIndex = MouseButton.Left, Pressed = down }, true);
         await WaitFrames();
     }
+    private async Task TestStoryGraph(WorldRepository repo, LocalizationService locale)
+    {
+        var world = repo.LoadScenario("res://data/scenarios/story1_scenario.json", CampaignMode.Historical)!;
+        var graph = new StoryGraph(world, locale);
+        foreach (var node in graph.Nodes.Values)
+        {
+            Check(node.Parent == null || graph.Nodes.ContainsKey(node.Parent), "graph parent " + node.Key);
+            var layout = graph.Layout(node.Key);
+            Check(layout.Select(n => n.Node.Key).Distinct().Count() == layout.Count &&
+                layout.All(n => !layout.Any(m => m != n && m.Column == n.Column && Math.Abs(m.Row - n.Row) < 1)),
+                "graph overlap " + node.Key);
+        }
+        Check(graph.Nodes["event/ye_settlement"].Parent == "quest/ye_fields" &&
+            graph.Nodes["event/ye_shortage"].Parent == "quest/ye_fields" &&
+            graph.Nodes["event/ye_reserve"].Parent == "event/ye_relief" &&
+            graph.Nodes["quest/defense"].Parent == "quest/farm" &&
+            graph.Nodes["edict/order_relief"].Parent == "event/luoyang_guard", "graph branch types");
+        async Task Locate(string key)
+        {
+            var find = Find<LineEdit>("GraphSearch");
+            find.Text = key;
+            find.EmitSignal(LineEdit.SignalName.TextChanged, key);
+            find.EmitSignal(LineEdit.SignalName.TextSubmitted, key);
+            await WaitFrames();
+        }
+        var tabs = Find<TabBar>("EditorTabs");
+        var title = Find<LineEdit>("EditTitle");
+        string saved = title.Text;
+        title.Text = "保留草稿";
+        await Press("EditorGraph");
+        Check(Find<Button>("GraphNew").Disabled, "protect unsaved draft from graph edits");
+        Check(Find<Button>("GraphNode_event_ye_settlement").GetGlobalRect().End.X <= GetViewport().GetVisibleRect().End.X,
+            "graph fits viewport");
+        string scale = Find<Label>("GraphScale").Text;
+        await Press("GraphMinus");
+        Check(Find<Label>("GraphScale").Text != scale, "graph zoom");
+        await Press("GraphFit");
+        await Press("GraphFocus_quest_ye_fields");
+        await Press("GraphPrevious");
+        await Press("GraphNode_event_ye_settlement");
+        Check(tabs.CurrentTab == 2 && Find<RichTextLabel>("EditorSummary").Text.StartsWith("ye_settlement"), "event navigation");
+        await Press("EditorGraph");
+        await Press("GraphDialogue");
+        var discard = Find<ConfirmationDialog>("DiscardStory");
+        Check(discard.Visible, "graph dirty dialogue guard");
+        discard.Hide();
+        discard.EmitSignal(ConfirmationDialog.SignalName.Canceled);
+        await WaitFrames();
+        Check(title.Text == "保留草稿" && tabs.CurrentTab == 2, "graph preserves draft");
+        title.Text = saved;
+        await Press("EditorGraph");
+        await Press("GraphRules");
+        Check(tabs.CurrentTab == 3 && Find<RichTextLabel>("EditorSummary").Text.Contains("ye_settlement"), "rules navigation");
+        await Press("EditorGraph");
+        await Press("GraphNode_quest_ye_fields");
+        Check(tabs.CurrentTab == 4 && Find<RichTextLabel>("EditorSummary").Text.StartsWith("ye_fields"), "quest navigation");
+        await Press("EditorGraph");
+        await Locate("edict/imperial_grain");
+        await Press("GraphRecord");
+        Check(tabs.CurrentTab == 5 && Find<RichTextLabel>("EditorSummary").Text.StartsWith("imperial_grain"), "edict navigation");
+        await Press("EditorGraph");
+        await Locate("event/ye_relief");
+        await Press("GraphChapter");
+        await Press("GraphRecord");
+        Check(tabs.CurrentTab == 1 && Find<RichTextLabel>("EditorSummary").Text.StartsWith("yellow_sky"), "chapter navigation");
+        await Press("EditorGraph");
+        await Locate("event/ye_relief");
+        await Press("GraphDialogue");
+        Check(tabs.CurrentTab == 0 && title.Text == saved, "dialogue navigation");
+        GD.Print("GRAPH EDITOR OK");
+    }
+
+    private async Task TestGraphEdit(LocalizationService locale)
+    {
+        async Task Locate(string key)
+        {
+            var search = Find<LineEdit>("GraphSearch");
+            search.Text = key;
+            search.EmitSignal(LineEdit.SignalName.TextChanged, key);
+            search.EmitSignal(LineEdit.SignalName.TextSubmitted, key);
+            await WaitFrames();
+        }
+        async Task Drag(string source, string target)
+        {
+            var a = Find<Button>("GraphDrag_" + source).GetGlobalRect().GetCenter();
+            var b = Find<Button>("GraphNode_" + target).GetGlobalRect().GetCenter();
+            GetViewport().PushInput(new InputEventMouseButton { Position = a, GlobalPosition = a,
+                ButtonIndex = MouseButton.Left, Pressed = true, ButtonMask = MouseButtonMask.Left }, true);
+            GetViewport().PushInput(new InputEventMouseMotion { Position = b, GlobalPosition = b,
+                Relative = b - a, ButtonMask = MouseButtonMask.Left }, true);
+            await WaitFrames();
+            GetViewport().PushInput(new InputEventMouseButton { Position = b, GlobalPosition = b,
+                ButtonIndex = MouseButton.Left, Pressed = false }, true);
+            await WaitFrames();
+            Check(Find<Control>("GraphEditForm")?.IsVisibleInTree() == true, "drag " + source + " to " + target);
+        }
+        await Press("EditorGraph");
+        await Locate("event/ye_relief");
+        await Press("GraphMinus");
+        await Drag("event_ye_relief", "event_ye_reserve");
+        var branch = Find<OptionButton>("GraphCondition");
+        branch.Select(branch.GetItemIndex((int)StoryEventRules.Branch.Accepted));
+        await Press("GraphEditSave");
+        StoryWorkshop.Load(locale);
+        Check(StoryWorkshop.Find("ye_reserve")?.Branch?.Path == StoryEventRules.Branch.Accepted, "drag saves to JSON");
+        await Press("GraphUndo");
+        Check(StoryWorkshop.Find("ye_reserve") == null, "undo restores original");
+        await Press("GraphRedo");
+        Check(StoryWorkshop.Find("ye_reserve")?.Branch?.Path == StoryEventRules.Branch.Accepted, "redo restores edit");
+        await Press("GraphUndo");
+        await Drag("quest_ye_fields", "event_ye_reserve");
+        Check(Find<OptionButton>("GraphCondition").GetSelectedId() == (int)StoryEventRules.Branch.Success, "drag success branch");
+        await Press("GraphEditCancel");
+        await Press("GraphNew");
+        Find<LineEdit>("GraphTitle").Text = "圖中新增";
+        var task = Find<OptionButton>("GraphTask");
+        task.Select(1);
+        task.EmitSignal(OptionButton.SignalName.ItemSelected, 1);
+        Find<SpinBox>("GraphGoal").Value = 7;
+        Find<SpinBox>("GraphMonth").Value = 2;
+        await Press("GraphEditSave");
+        Check(Find<Label>("GraphEditStatus").Text.StartsWith("未儲存") && StoryEventRules.Events.Length == 8, "reject equal month");
+        Find<SpinBox>("GraphMonth").Value = 3;
+        await Press("GraphEditSave");
+        var created = StoryEventRules.Events.Single(e => e.Key.EventId.StartsWith("custom_"));
+        string id = created.Key.EventId;
+        Check(created.Parent == "ye_relief" && StoryLinks.Tasks(id).Single().Target == 7 &&
+            Find<Button>("GraphRedo").Disabled, "new branch and independent quest");
+        await Press("GraphNew");
+        var path = Find<OptionButton>("GraphCondition");
+        path.Select(path.GetItemIndex((int)StoryEventRules.Branch.Success));
+        await Press("GraphEditSave");
+        await Locate("event/" + id);
+        await Press("GraphEdit");
+        Find<OptionButton>("GraphTask").Select(0);
+        await Press("GraphEditSave");
+        Check(Find<Label>("GraphEditStatus").Text.StartsWith("未儲存") && StoryLinks.Tasks(id).Length == 1, "protect dependent branch");
+        await Press("GraphEditCancel");
+        await Press("GraphUndo");
+        await Press("GraphUndo");
+        Check(StoryEventRules.Events.Length == 8, "restore events");
+        await Locate("quest/farm");
+        await Press("GraphPin");
+        await Locate("quest/officers");
+        await Press("GraphConnect");
+        await Press("GraphEditSave");
+        Check(QuestRules.Spec("officers")!.Requires == "farm", "pinned cross-tree quest link");
+        await Drag("quest_officers", "quest_farm");
+        await Press("GraphEditSave");
+        Check(Find<Label>("GraphEditStatus").Text.StartsWith("未儲存") && QuestRules.Spec("farm")!.Requires == null, "reject cycle");
+        await Press("GraphEditCancel");
+        await Press("GraphUndo");
+        await Locate("event/ye_relief");
+        await Press("GraphPin");
+        await Locate("event/luoyang_guard");
+        await Press("GraphConnect");
+        Check(Find<Label>("GraphHint").Text.Contains("同勢力"), "cross faction blocked");
+        await Press("GraphClose");
+        var restored = Find<OptionButton>("EditEvent");
+        Check(restored.Selected >= 0 && StoryEventRules.Events.Any(e =>
+            e.Key.EventId == restored.GetItemMetadata(restored.Selected).AsString()), "restored editor");
+        StoryWorkshop.Load(locale);
+        Check(StoryWorkshop.Find("ye_reserve") == null && QuestRules.Spec("officers")!.Requires == null &&
+            !StoryWorkshop.LoadFailed && !QuestWorkshop.LoadFailed, "undo reload");
+        GD.Print("GRAPH LINK EDITOR OK");
+    }
+
     private async Task TestSimulation(WorldRepository repo, LocalizationService locale)
     {
         const string scenario = "res://data/scenarios/story1_scenario.json";
@@ -65,6 +232,7 @@ public partial class CustomRulerFlow : Node
         try
         {
             Check(StoryDiagnostics.Check(decline.World, locale).Errors.Any(s => s.Contains(edit.Id)), "contradiction reported");
+            Check(new StoryGraph(decline.World, locale).Nodes["event/" + edit.Id].Warning, "graph contradiction");
             StoryWorkshop.Save(edit.Id, edit with { Policy = new(source.Effect, new(all)) }, locale);
             var probe = new StorySimulation(repo, scenario, 4, locale);
             probe.SetValue(5, StoryEventPolicy.Stat.Farm, 60);
@@ -201,6 +369,8 @@ public partial class CustomRulerFlow : Node
         var d = EdictWorkshop.Decrees.Single();
         Check(d.Zh?.Title == "勸農令" && d.Faction == 1 && d.Trigger == "lowGrain", "edict reload");
         var w = repo.LoadScenario("res://data/scenarios/story1_scenario.json", CampaignMode.Historical)!;
+        Check(new StoryGraph(w, locale).Nodes["edict/" + d.Id] is { Title: "勸農令", Parent: "edict/triggers" },
+            "custom decree graph");
         foreach (var f in w.Factions) f.IsPlayer = f.Id == 1;
         w.Month = 3;
         w.ImperialCourt!.Granary = 0;
@@ -317,6 +487,8 @@ public partial class CustomRulerFlow : Node
         Reject(edit with { Task = edit.Task with { Requires = "missing" } });
         Reject(edit with { Task = edit.Task with { Target = 0 } });
         var world = repo.LoadScenario("res://data/scenarios/story1_scenario.json", CampaignMode.Historical)!;
+        Check(new StoryGraph(world, locale).Nodes["quest/" + second.Id].Parent == "quest/" + first,
+            "custom quest graph");
         foreach (var faction in world.Factions) faction.IsPlayer = faction.Id == 4;
         QuestRules.Prepare(world);
         var active = world.Quests.Single(q => q.Id == first);
@@ -468,6 +640,14 @@ public partial class CustomRulerFlow : Node
                 QuestStatus.Failed, QuestStatus.Abandoned, QuestStatus.Expired })
             {
                 var world = repo.LoadScenario("res://data/scenarios/story1_scenario.json", CampaignMode.Historical)!;
+                if (outcome == null)
+                {
+                    var graph = new StoryGraph(world, locale);
+                    string expectedParent = path is StoryEventRules.Branch.Success or StoryEventRules.Branch.Setback ?
+                        "quest/ye_fields" : "event/ye_relief";
+                    Check(graph.Nodes["event/" + id].Parent == expectedParent &&
+                        graph.Nodes["quest/task_" + id].Parent == "event/" + id, "custom graph " + path);
+                }
                 foreach (var f in world.Factions) f.IsPlayer = f.Id == 4;
                 var city = world.GetCity(5)!;
                 city.Food = 2000;
@@ -797,11 +977,13 @@ public partial class CustomRulerFlow : Node
                 StoryWorkshop.Load(locale);
                 Check(StoryLinks.Tasks("ye_relief").Single().Target == 3 && StoryWorkshop.Find("ye_relief") == null,
                     "restore original target");
+                await TestStoryGraph(repo, locale);
                 await TestEventPolicy(repo, locale);
                 await TestEventBranches(repo, locale);
                 await TestQuestEditor(repo, locale, path);
                 await TestEdictEditor(repo, locale, path);
                 await TestSimulation(repo, locale);
+                await TestGraphEdit(locale);
                 await Press("EditorClose");
                 GD.Print("STORY WORKSHOP AND CG OK");
                 await Press("StoryGalleryButton");
