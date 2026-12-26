@@ -113,7 +113,8 @@ public partial class HudController
             (DynamicEdicts.Spec(order.Id) == null ? "" : "  ·  " + t.FormatYearMonth(order.Issued / 12, order.Issued % 12 + 1));
         foreach (var e in world.StoryEvents.Where(e => e.FactionId == player && e.StoryId == world.StoryId &&
             StoryEventRules.Events.Any(d => d.Key.EventId == e.EventId)))
-            rows.Add(new(e.EventId, "history", t.T("story." + e.EventId), e.Status switch
+            rows.Add(new(e.Occurrence == 1 ? e.EventId : $"{e.EventId}__{e.Occurrence}", "history",
+                t.T("story." + e.EventId) + (e.Occurrence > 1 ? $"    #{e.Occurrence}    {e.Year}.{e.Month:00}" : ""), e.Status switch
             {
                 StoryEventStatus.Accepted => e.OutcomeSuccess == false ? QuestStatus.Failed : QuestStatus.Completed,
                 StoryEventStatus.Declined => QuestStatus.Abandoned,

@@ -22,11 +22,12 @@ internal static class StoryArchive
         LocalizationService t, StoryEventRecord? entry = null)
     {
         if (StoryRules.Find(world, viewer, sceneId) is not { Seen: true } progress ||
-            world.StoryRecordings.Any(r => r.Scene == sceneId && r.Viewer == viewer && r.Scenario == world.StoryId)) return;
+            world.StoryRecordings.Any(r => r.Scene == sceneId && r.Viewer == viewer && r.Scenario == world.StoryId &&
+                (entry == null || r.Year == entry.Year && r.Month == entry.Month))) return;
         int Portrait(int id) => id > 0 ? world.GetOfficer(id)?.EffectivePortraitId ?? 0 : 0;
         var key = entry == null ? "chapter." + sceneId : "story." + entry.EventId;
         var recording = new StoryRecording(Guid.NewGuid(), world.StoryId, sceneId, entry?.EventId, viewer,
-            t.GetFactionName(world, viewer), progress.Year, progress.Month, t.T(key), (int)scene.Picture,
+            t.GetFactionName(world, viewer), entry?.Year ?? progress.Year, entry?.Month ?? progress.Month, t.T(key), (int)scene.Picture,
             scene.Illustration, scene.Ruler, scene.Adviser, Portrait(scene.Ruler), Portrait(scene.Adviser),
             scene.Lines.Select(l => new StorySpeech(l.OfficerId, l.Speaker, l.Text)).ToArray(),
             entry == null ? "" : t.T(key + ".accept"), t.T("story.decline")) { Decision = entry?.Status, Bgm = scene.Bgm };
@@ -62,7 +63,7 @@ internal static class StoryArchive
                 changed = true;
             }
             if (r.Event != null && world.StoryEvents.FirstOrDefault(e => e.EventId == r.Event &&
-                e.StoryId == r.Scenario && e.FactionId == r.Viewer) is { } e)
+                e.StoryId == r.Scenario && e.FactionId == r.Viewer && e.Year == r.Year && e.Month == r.Month) is { } e)
             {
                 if (e.Status != r.Decision)
                 {

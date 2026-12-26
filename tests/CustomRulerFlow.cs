@@ -538,6 +538,202 @@ public partial class CustomRulerFlow : Node
         GD.Print("QUEST EDITOR OK");
     }
 
+    private async Task TestSchedule(WorldRepository repo, LocalizationService locale, string path)
+    {
+        const string id = "ye_relief";
+        const string scenario = "res://data/scenarios/story1_scenario.json";
+        await Press("StoryBranch");
+        await Press("BranchSchedule");
+        var mode = Find<OptionButton>("ScheduleMode");
+        mode.Select(1);
+        mode.EmitSignal(OptionButton.SignalName.ItemSelected, 1);
+        Find<SpinBox>("ScheduleDelay").Value = 1;
+        Find<SpinBox>("ScheduleInterval").Value = 2;
+        Find<SpinBox>("ScheduleLimit").Value = 3;
+        Find<SpinBox>("ScheduleWindow").Value = 1;
+        Check(Find<Button>("ScheduleApply").Disabled, "delay outside window");
+        Find<SpinBox>("ScheduleWindow").Value = 12;
+        Check(Find<Label>("SchedulePreview").Text.Contains("184.07"), "schedule preview");
+        await Press("ScheduleApply");
+        await Press("BranchApply");
+        await Press("EditorSave");
+        StoryWorkshop.Load(locale);
+        var edit = StoryWorkshop.Find(id)!;
+        Check(edit.Schedule == new StorySchedule(true, 1, 2, 3, 12), "schedule roundtrip");
+        var sim = new StorySimulation(repo, scenario, 4, locale);
+        sim.Advance();
+        Check(sim.World.StoryTimers[id].Due == 184 * 12 + 2 && sim.Current(id) == null &&
+            repo.SaveGame(path, sim.World), "save countdown");
+        sim.UntilChange();
+        Check(sim.Current(id)?.Status == StoryEventStatus.Pending && sim.World.Month == 3, "skip to delayed event");
+        var w = repo.LoadSavedGame(path)!;
+        var city = w.GetCity(5)!;
+        city.Food = 1500;
+        city.Loyalty = 40;
+        for (int month = 3; month <= 9; month++)
+        {
+            w.Month = month;
+            StoryEventRules.Collect(w);
+            StoryEventRules.CheckDynamic(w);
+            var e = w.StoryEvents.SingleOrDefault(x => x.EventId == id && x.Month == month);
+            if (month is not (3 or 5 or 7)) { Check(e == null, "cooldown or limit"); continue; }
+            Check(e?.Occurrence == (month - 1) / 2 && StoryEventRules.Resolve(w, e!, month != 5) &&
+                !StoryEventRules.Resolve(w, e!, true), "one decision per occurrence");
+            Check(StoryEventRules.Decision(w, id) == e && StoryEventRules.AcceptedAt(w, id, 4, 5),
+                "latest branch and original task eligibility");
+            StoryEventRules.Collect(w);
+        }
+        Check(city.Food == 1100 && w.Quests.Count(q => q.Id == "ye_fields") == 1 &&
+            w.StoryEvents.Count(e => e.EventId == id) == 3 && w.StoryTimers.Count == 0 &&
+            repo.SaveGame(path, w) && repo.LoadSavedGame(path)!.StoryEvents.SequenceEqual(w.StoryEvents),
+            "no repeated quest or payment, preserve history");
+        var gate = StoryWorkshop.PolicyFor(edit) with { State = new([new(StoryCheckKind.FlagOn, "信使")]) };
+        StoryWorkshop.Save(id, edit with { Policy = gate, Schedule = new(true, 2, 1, 0, 14) }, locale);
+        var late = new StorySimulation(repo, scenario, 4, locale);
+        late.Advance();
+        Check(!late.World.StoryTimers.ContainsKey(id), "blocked start");
+        late.World.Month = 9;
+        late.SetStoryState(("信使", true), 1);
+        Check(late.World.StoryTimers[id].Due == 184 * 12 + 10, "late trigger");
+        late.Advance();
+        late.SetStoryState(("信使", true), 0);
+        Check(!late.World.StoryTimers.ContainsKey(id), "cancel interrupted timer");
+        late.Advance();
+        late.SetStoryState(("信使", true), 1);
+        late.Advance();
+        late.Advance();
+        Check(late.Current(id) is { Year: 185, Month: 1, Occurrence: 1 }, "restart across year");
+        late.SetStoryState(("信使", true), 0);
+        late.SetStoryState(("信使", true), 1);
+        Check(late.Current(id)?.Status == StoryEventStatus.Expired && !late.World.StoryTimers.ContainsKey(id),
+            "simulation edits cannot reset an issued event");
+        late.Advance();
+        Check(late.Current(id)?.Occurrence == 2 && late.World.StoryEvents.Any(e =>
+            e.EventId == id && e.Status == StoryEventStatus.Expired), "expiry counts");
+        late.Advance();
+        late.Advance();
+        Check(late.Current(id) == null && late.Entry(id)?.Occurrence == 3, "window closes");
+        StoryWorkshop.Save(id, edit with { Schedule = new(false, 1, 2, 2) }, locale);
+        var ai = new StorySimulation(repo, scenario, 2, locale);
+        ai.World.GetCity(5)!.Food = 100000;
+        ai.World.GetCity(5)!.Loyalty = 20;
+        for (int i = 0; i < 6; i++) ai.Advance();
+        Check(ai.World.StoryEvents.Where(e => e.EventId == id && e.Status == StoryEventStatus.Accepted)
+            .Select(e => e.Month).SequenceEqual(new[] { 3, 5 }), "fixed delayed AI repeat limit");
+        bool invalid = false;
+        try { StoryWorkshop.Save(id, edit with { Schedule = new(true, -1) }, locale); }
+        catch (System.IO.InvalidDataException) { invalid = true; }
+        Check(invalid, "invalid schedule");
+        await Press("EditorReset");
+        await Press("EditorReset");
+        Check(StoryEventRules.Events.Single(d => d.Key.EventId == id).Schedule == null, "restore fixed event");
+        GD.Print("SCHEDULE EDITOR OK");
+    }
+
+    private async Task TestStoryState(WorldRepository repo, LocalizationService locale, string path)
+    {
+        const string id = "ye_relief";
+        void TextField(string field, string key)
+        {
+            var input = Find<LineEdit>(field);
+            input.Text = key;
+            input.EmitSignal(LineEdit.SignalName.TextChanged, key);
+        }
+        async Task Pick(string field, int index)
+        {
+            var input = Find<OptionButton>(field);
+            input.Select(index);
+            input.EmitSignal(OptionButton.SignalName.ItemSelected, index);
+            await WaitFrames();
+        }
+        await Press("StoryPolicy");
+        await Press("PolicyState");
+        await Press("StateAllAdd");
+        await Pick("StateAllKind0", (int)StoryCheckKind.FlagOff);
+        TextField("StateAllKey0", "已賑災");
+        await Press("StateChangeAdd");
+        await Pick("StateAction0", (int)StoryWrite.Add);
+        TextField("StateKey0", "民望");
+        Find<SpinBox>("StateValue0").Value = 5;
+        await Press("StateChangeAdd");
+        await Pick("StateAction1", (int)StoryWrite.FlagOn);
+        TextField("StateKey1", "已賑災");
+        await Press("StateChangeAdd");
+        await Pick("StateWhen2", (int)StoryWhen.Declined);
+        TextField("StateKey2", "民望");
+        Find<SpinBox>("StateValue2").Value = -2;
+        await Press("StateApply");
+        await Press("PolicyApply");
+        await Press("EditorSave");
+        StoryWorkshop.Load(locale);
+        Check(StoryEventRules.StateFor(id) is { Changes.Length: 3, All.Length: 1 }, "state editor roundtrip");
+        var child = StoryGraphEdits.Event("ye_reserve");
+        StoryStateRules gate = new([new(StoryCheckKind.Variable, "民望", Value: 5), new(StoryCheckKind.FlagOn, "已賑災")],
+            [new(StoryCheckKind.Accepted, id), new(StoryCheckKind.FlagOn, "備用")],
+            [new(StoryWrite.FlagOff, "已賑災"), new(StoryWrite.Add, "民望", -1)]);
+        var edit = child with { Zh = StoryWorkshop.Read(child, locale, GameLanguage.TraditionalChinese),
+            Branch = StoryWorkshop.Routing(child) with { Parent = null, Path = StoryEventRules.Branch.Start },
+            Policy = new(new(0, 0, 0, 0), null, State: gate),
+            Choices = [new("report", "上報", new(0, 0, 0, 0), State: new(
+                [new(StoryCheckKind.Variable, "民望", Value: 6)], Changes: [new(StoryWrite.FlagOn, "通知洛陽")]))] };
+        StoryWorkshop.Save(child.Id, edit, locale);
+        var other = StoryGraphEdits.Event("luoyang_guard");
+        StoryWorkshop.Save(other.Id, other with { Zh = StoryWorkshop.Read(other, locale, GameLanguage.TraditionalChinese),
+            Policy = new(new(0, 0, 0, 0), null, State: new([new(StoryCheckKind.FlagOn, "通知洛陽"),
+                new(StoryCheckKind.Accepted, id)], Changes: [new(StoryWrite.Add, "洛陽回應", 1)])) }, locale);
+        bool rejected = false;
+        try { StoryWorkshop.Save(child.Id, edit with { Policy = edit.Policy! with {
+            State = gate with { All = [new(StoryCheckKind.Accepted, "ye_settlement")] } } }, locale); }
+        catch (System.IO.InvalidDataException) { rejected = true; }
+        Check(rejected && !StoryStateRules.KeyValid("a/b"), "reject future references and invalid names");
+        StoryWorkshop.Load(locale);
+        foreach (bool accept in new[] { true, false })
+        {
+            var sim = new StorySimulation(repo, "res://data/scenarios/story1_scenario.json", 4, locale);
+            sim.Advance();
+            var w = sim.World;
+            var e = sim.Entry(id)!;
+            Check(w.StoryVariables.Count == 0 && w.StoryFlags.Count == 0, "isolated initial state");
+            sim.Decide(e, accept);
+            Check(!StoryEventRules.Resolve(w, e, true) && w.StoryVariables["民望"] == (accept ? 5 : -2) &&
+                w.StoryFlags.Contains("已賑災") == accept && sim.History.Contains("民望") && repo.SaveGame(path, w),
+                "single state mutation");
+            w = repo.LoadSavedGame(path)!;
+            w.Month = 3;
+            StoryEventRules.Collect(w);
+            var next = StoryEventRules.Pending(w, 4);
+            Check((next?.EventId == child.Id) == accept, "cross month state and event checks");
+            if (accept) Check(StoryEventRules.Resolve(w, next!, true) && !w.StoryFlags.Contains("已賑災") &&
+                w.StoryVariables["民望"] == 4, "state-only decision");
+            if (!accept) continue;
+            w = repo.LoadSavedGame(path)!;
+            w.Month = 3;
+            StoryEventRules.Collect(w);
+            next = StoryEventRules.Pending(w, 4)!;
+            Check(!StoryEventRules.Resolve(w, next, true, "report") && w.StoryEvents.All(x => x.EventId != other.Id),
+                "blocked state choice");
+            w.StoryVariables["民望"] = 6;
+            Check(StoryEventRules.Resolve(w, next, true, "report") && w.StoryVariables["民望"] == 6 &&
+                w.StoryFlags.Contains("已賑災") && w.StoryVariables["洛陽回應"] == 1,
+                "same month cross faction AI state chain");
+            StoryEventRules.Collect(w);
+            Check(w.StoryVariables["洛陽回應"] == 1, "AI state once");
+        }
+        StoryWorkshop.Save(other.Id, null, locale);
+        StoryWorkshop.Save(child.Id, null, locale);
+        await Press("EditorSimulate");
+        var stat = Find<OptionButton>("SimStat");
+        await Pick("SimStat", Enumerable.Range(0, stat.ItemCount).Single(i => stat.GetItemText(i).Contains("民望")));
+        Find<SpinBox>("SimValue").Value = -9;
+        await Press("SimApply");
+        Check(Find<RichTextLabel>("SimLog").Text.Contains("民望 = -9"), "sim state input");
+        await Press("SimBack");
+        await Press("EditorReset");
+        await Press("EditorReset");
+        Check(StoryEventRules.StateFor(id) == null, "state cleanup");
+        GD.Print("STORY STATE EDITOR OK");
+    }
+
     private async Task TestWeights(WorldRepository repo, LocalizationService locale, string path)
     {
         const string id = "ye_relief";
@@ -554,6 +750,18 @@ public partial class CustomRulerFlow : Node
         Find<SpinBox>("WeightValue1").Value = 2;
         await Press("WeightsApply");
         await Press("OddsApply");
+        await Press("PolicyState");
+        await Press("StateChangeAdd");
+        var when = Find<OptionButton>("StateWhen0");
+        when.Select((int)StoryWhen.Failure);
+        when.EmitSignal(OptionButton.SignalName.ItemSelected, (int)StoryWhen.Failure);
+        await WaitFrames();
+        var resultPicker = Find<OptionButton>("StateResult0");
+        resultPicker.Select(2);
+        resultPicker.EmitSignal(OptionButton.SignalName.ItemSelected, 2);
+        Find<LineEdit>("StateKey0").EmitSignal(LineEdit.SignalName.TextChanged, "disaster");
+        Find<SpinBox>("StateValue0").Value = 1;
+        await Press("StateApply");
         await Press("PolicyApply");
         await Press("EditorSave");
         StoryWorkshop.Load(locale);
@@ -622,6 +830,7 @@ public partial class CustomRulerFlow : Node
                 entry.ResultId == (result?.Id ?? "normal") && entry.WeightRoll == pick &&
                 w.Quests.Any(q => q.Id == "ye_fields") == won, "weighted task and record");
             var town = w.GetCity(5)!;
+            Check(w.StoryVariables.ContainsKey("disaster") == (entry.ResultId == "great_failure"), "result state filter");
             Check(town.Gold == (entry.ResultId == "great_failure" ? 0 : 90) &&
                 town.Loyalty == (won ? result == null ? 63 : 73 : 55) && town.Food == (won ? 300 : 500), "one weighted effect");
             w.Month = 3;
@@ -1283,6 +1492,8 @@ public partial class CustomRulerFlow : Node
                 Check(StoryLinks.Tasks("ye_relief").Single().Target == 3 && StoryWorkshop.Find("ye_relief") == null,
                     "restore original target");
                 await TestStoryGraph(repo, locale);
+                await TestSchedule(repo, locale, path);
+                await TestStoryState(repo, locale, path);
                 await TestWeights(repo, locale, path);
                 await TestOdds(repo, locale, path);
                 await TestChoices(repo, locale, path);

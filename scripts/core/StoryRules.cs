@@ -52,6 +52,7 @@ internal static class StoryRules
     {
         if (world.GetFaction(entry.FactionId)?.IsPlayer != true ||
             StoryLinks.Dialogue(entry.EventId) != scene || !world.StoryEvents.Contains(entry)) return;
+        entry.DialogueSeen = true;
         if (Find(world, entry.FactionId, scene) == null)
             world.Stories.Add(new(world.StoryId, scene, entry.FactionId, entry.Year, entry.Month) { Seen = true });
     }

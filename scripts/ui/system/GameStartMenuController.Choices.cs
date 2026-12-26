@@ -112,9 +112,9 @@ public partial class GameStartMenuController
                 Action(row, "ChoicePolicy" + i, L("條件與效果", "Rules")).Pressed += () =>
                 {
                     form.Hide();
-                    rules(form.Show, new(c.Effect, c.Conditions, c.Odds), policy =>
+                    rules(form.Show, new(c.Effect, c.Conditions, c.Odds, c.State), policy =>
                     {
-                        items[i] = items[i] with { Effect = policy.Effect, Conditions = policy.Conditions, Odds = policy.Odds };
+                        items[i] = items[i] with { Effect = policy.Effect, Conditions = policy.Conditions, Odds = policy.Odds, State = policy.State };
                         Draw();
                         form.Show();
                     });
@@ -124,7 +124,9 @@ public partial class GameStartMenuController
                 var summary = LabelOf(box, StoryEventPolicy.Describe(c.Effect, zh) + "    " + StoryEventPolicy.Describe(c.Conditions, zh));
                 summary.ClipText = true;
                 if (c.Odds != null) summary.Text += "    " + c.Odds.Summary(zh);
-                summary.TooltipText = summary.Text;
+                if (c.State != null) summary.Text += L("    變數與旗標", "    Story state");
+                summary.TooltipText = summary.Text + (c.State == null ? "" : "\n" + c.State.Describe(zh));
+                summary.Text = summary.Text.Replace("\n", "   ");
             }
         }
         create.Pressed += () =>

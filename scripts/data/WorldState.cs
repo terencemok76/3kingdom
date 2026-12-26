@@ -15,10 +15,15 @@ public sealed record StoryProgress(string ScenarioId, string SceneId, int Viewer
     public bool Seen { get; set; }
 }
 
+public sealed record StoryTimer(StoryEventRecord Source, int Started, int Due);
+
 public sealed record StoryEventRecord(string StoryId, string EventId, int Version, int Year, int Month,
     int FactionId, int RulerId, int CityId)
 {
     public StoryEventStatus Status { get; set; }
+    public int? OriginMonth { get; init; }
+    public int Occurrence { get; init; } = 1;
+    public bool DialogueSeen { get; set; }
     public string? ChoiceId { get; set; }
     public string? ChoiceLabel { get; set; }
     public string? ChoiceEnglish { get; set; }
@@ -184,6 +189,9 @@ public class WorldState
     public string StoryId { get; set; } = string.Empty;
     public List<OpeningDecision> OpeningDecisions { get; set; } = new();
     public List<StoryEventRecord> StoryEvents { get; set; } = new();
+    public Dictionary<string, StoryTimer> StoryTimers { get; set; } = new();
+    public Dictionary<string, int> StoryVariables { get; set; } = new();
+    public HashSet<string> StoryFlags { get; set; } = new();
     public List<StoryProgress> Stories { get; set; } = new();
     public StanceDecision? CustomStance { get; set; }
     public ImperialCourtData? ImperialCourt { get; set; }

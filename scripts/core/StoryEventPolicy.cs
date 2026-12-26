@@ -14,17 +14,17 @@ internal static class StoryEventPolicy
     internal enum Comparison { AtLeast, Below, AtMost, Above, Equal, NotEqual }
     internal sealed record Test(Stat Field, Comparison Op, int Value)
     {
-        internal bool Matches(CityData city)
+        internal bool Matches(CityData city) => Compare(Read(city, Field), Op, Value);
+    }
+    internal static bool Compare(int actual, Comparison op, int value)
+    {
+        return op switch
         {
-            int actual = Read(city, Field);
-            return Op switch
-            {
-                Comparison.AtLeast => actual >= Value, Comparison.Below => actual < Value,
-                Comparison.AtMost => actual <= Value, Comparison.Above => actual > Value,
-                Comparison.Equal => actual == Value, Comparison.NotEqual => actual != Value,
-                _ => false
-            };
-        }
+            Comparison.AtLeast => actual >= value, Comparison.Below => actual < value,
+            Comparison.AtMost => actual <= value, Comparison.Above => actual > value,
+            Comparison.Equal => actual == value, Comparison.NotEqual => actual != value,
+            _ => false
+        };
     }
     internal const int Limit = 8;
     internal sealed record Conditions(Test[]? All = null, Test[]? Any = null)
@@ -32,7 +32,8 @@ internal static class StoryEventPolicy
         internal bool Matches(CityData city) => (All == null || All.All(t => t.Matches(city))) &&
             (Any == null || Any.Length == 0 || Any.Any(t => t.Matches(city)));
     }
-    internal sealed record Settings(StoryEventRules.Terms Effect, Conditions? Conditions, StoryOdds? Odds = null);
+    internal sealed record Settings(StoryEventRules.Terms Effect, Conditions? Conditions, StoryOdds? Odds = null,
+        StoryStateRules? State = null);
     internal static int Maximum(Stat field) => field is Stat.Loyalty or Stat.Defense or Stat.Farm or Stat.Commercial ? 100 : int.MaxValue;
     internal static int Read(CityData city, Stat field) => field switch
     {

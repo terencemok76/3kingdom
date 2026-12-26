@@ -24,6 +24,7 @@ internal sealed record StoryOdds([property: JsonRequired] int Percent, Terms Fai
         int seed = world.StorySeed ?? world.RandomSeed;
         foreach (char c in entry.StoryId + "/" + entry.EventId + "/" + choice)
             seed = unchecked(seed * 31 + c);
+        if (entry.Occurrence > 1) seed = unchecked(seed * 31 + entry.Occurrence);
         var random = new Random(seed);
         int roll = random.Next(1, 101);
         return weightTotal == null ? roll : random.Next(1, weightTotal.Value + 1);

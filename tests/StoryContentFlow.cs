@@ -27,7 +27,11 @@ public partial class StoryContentFlow : Node
                 var locale = new LocalizationService();
                 locale.Load();
                 StoryWorkshop.Load(locale);
+                Check((StoryEventRules.Events.Single(d => d.Key.EventId == "ye_relief").Schedule ==
+                    new StorySchedule(true, 0, 3, 2, 12)) == managed, "managed event schedule");
                 Check((StoryLinks.Tasks("ye_relief", "reserve").SingleOrDefault()?.Target == 6) == managed, "managed choices");
+                Check((StoryEventRules.StateFor("ye_relief", "reserve")?.Changes?.Single().Key == "reserve_flag") == managed,
+                    "managed choice state");
                 Check((StoryEventRules.OddsFor("ye_relief", "reserve")?.Weights?.Pick(false, 4)?.Id == "great_failure") == managed,
                     "managed result weights");
                 var preview = new WorldRepository().LoadScenario("res://data/scenarios/story1_scenario.json", CampaignMode.Historical)!;
@@ -53,8 +57,18 @@ public partial class StoryContentFlow : Node
                  "any":[{"field":"Loyalty","op":"Below","value":71},{"field":"Farm","op":"Above","value":60}]}
                 """);
             root["events"]![0]!["illustration"] = 5;
+            root["events"]![0]!["schedule"] = JsonNode.Parse("""
+                {"dynamic":true,"delay":0,"interval":3,"limit":2,"window":12}
+                """);
+            root["events"]![0]!["state"] = JsonNode.Parse("""
+                {"changes":[{"action":"Add","key":"relief","value":3}]}
+                """);
+            root["events"]![2]!["state"] = JsonNode.Parse("""
+                {"all":[{"kind":"Accepted","key":"ye_relief"},{"kind":"FlagOn","key":"reserve_flag"}]}
+                """);
             root["events"]![0]!["choices"] = JsonNode.Parse("""
                 [{"id":"reserve","label":"留糧","task":"ye_fields","target":6,
+                  "state":{"changes":[{"action":"FlagOn","key":"reserve_flag","when":"Failure","result":"great_failure"}]},
                   "odds":{"percent":45,"failure":{"gold":25,"food":0,"loyalty":-3,"defense":0},
                       "weights":{"success":3,"failure":3,"results":[{"id":"great_failure","label":"大失敗",
                         "success":false,"weight":1,"effect":{"gold":100,"food":0,"loyalty":-10,"defense":0}}]},
@@ -111,6 +125,7 @@ public partial class StoryContentFlow : Node
             Check(StoryDialogue.Build(world, e, t)?.Illustration == (invalid ? 2 : 5), "Art");
             Check((t.Original(GameLanguage.TraditionalChinese, "story.ye_relief") == "測試") != invalid, "Text");
             Check(StoryEventRules.Resolve(world, e, true) && city.Food == (invalid ? 800 : 923), "Cost");
+            Check(world.StoryVariables.GetValueOrDefault("relief") == (invalid ? 0 : 3), "MOD state mutation");
             Check(world.Quests.Single(q => q.Id == "ye_fields").Goal == (invalid ? 53 : 58), "Quest");
             foreach (var f in world.Factions) f.IsPlayer = f.Id == 1;
             Check(EdictRules.Issue(world, 1) != invalid, "Grain trigger");

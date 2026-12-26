@@ -13,7 +13,8 @@ public partial class HudController
     private string StoryBranchHint(StoryEventRecord entry)
     {
         var text = _localization!;
-        var tasks = StoryLinks.Tasks(entry.EventId);
+        var tasks = StoryLinks.Tasks(entry.EventId).Where(task => _turnManager?.World?.Quests.Any(q =>
+            q.Id == task.Id && q.FactionId == entry.FactionId) != true).ToArray();
         if (tasks.Length > 0)
             return string.Join("\n", tasks.Select(task => text.Format("chain.choice", text.T("quest." + task.Id), task.Months)));
         return StoryEventRules.ParentOf(entry.EventId) is { } parent
@@ -24,7 +25,9 @@ public partial class HudController
     {
         if (_storyDialog != null) return true;
         if (!Visible || _turnManager?.World is not { } world || _localization is not { } text ||
-            world.IsBattleResolutionPhase || (world.Stories.Count == 0 && world.StoryEvents.Count == 0)) return false;
+            world.IsBattleResolutionPhase) return false;
+        if (beforeEndTurn) StoryEventRules.CheckDynamic(world);
+        if (world.Stories.Count == 0 && world.StoryEvents.Count == 0) return false;
         int player = _turnManager.GetPlayerFactionId();
         var chapter = StoryRules.Pending(world, player);
         bool chooseStance = RulerStanceRules.Pending(world, player);
@@ -77,13 +80,14 @@ public partial class HudController
         panel.CustomMinimumSize = new(760, 330);
         string key = "story." + entry.EventId;
         var title = text.Format("story.heading", entry.Year, entry.Month, text.T(key));
+        if (entry.Occurrence > 1) title += $"    #{entry.Occurrence}";
         panel.GetNode<Label>("Root/Header/TitleLabel").Text = title;
         var content = panel.GetNode<VBoxContainer>("Root/Body/Content");
         var effect = StoryEventPolicy.Describe(terms, text.IsTraditionalChinese);
         var odds = StoryEventRules.OddsFor(entry.EventId);
         if (odds != null) effect = (text.IsTraditionalChinese ? "成功 " : "Success ") + effect + "\n" +
             odds.Preview(city, text.IsTraditionalChinese);
-        bool available = StoryEventRules.CanPay(city, terms, odds);
+        bool available = StoryEventRules.CanPay(city, terms, odds, StoryEventRules.StateFor(entry.EventId));
         content.GetNode<Label>("MessageLabel").Text = StoryDialogue.DecisionText(text, entry.EventId,
             text.GetOfficerName(ruler), city) + "\n\n" + effect +
             (available ? "" : "\n" + text.T("story.unavailable")) + "\n\n" + StoryBranchHint(entry);
@@ -113,13 +117,15 @@ public partial class HudController
             dialog.QueueFree();
             if (!decision.HasValue) { _deferredStory = entry; return; }
             _deferredStory = null;
+            int priorTasks = world.Quests.Count;
             if (!StoryEventRules.Resolve(world, entry, decision.Value, choiceId)) return;
             if (entry.OutcomeSuccess != false && choiceId == null && entry.EventId == StoryContent.Current.Rules.ExpeditionDecision && world.ImperialCourt?.Edicts.FirstOrDefault(e =>
                 e.FactionId == entry.FactionId && ExpeditionOrders.For(e.Id)?.Guard == entry.Status) is { } order)
                 AddLog(text.T("quest." + order.Id) + "  ·  " + EdictRules.Message(text, order), isPlayerRelated: true);
             AddLog(title + "  " + (decision.Value ? StoryEventPolicy.Recorded(entry, text.IsTraditionalChinese) : decline.Text), isPlayerRelated: true);
             if (decision.Value && entry.OutcomeSuccess != false)
-                foreach (var task in StoryLinks.Tasks(entry.EventId, choiceId))
+                foreach (var task in StoryLinks.Tasks(entry.EventId, choiceId).Where(task =>
+                    world.Quests.Skip(priorTasks).Any(q => q.Id == task.Id && q.FactionId == entry.FactionId)))
                     AddLog(text.Format("chain.started", text.T("quest." + task.Id)), isPlayerRelated: true);
             RefreshSelectedCity();
             RefreshMonth();
@@ -148,7 +154,7 @@ public partial class HudController
                 });
             }
             replay.Pressed += Play;
-            if (StoryRules.Find(world, player, sceneId)?.Seen != true) Play();
+            if (entry.Occurrence > 1 ? !entry.DialogueSeen : StoryRules.Find(world, player, sceneId)?.Seen != true) Play();
         }
         var options = StoryEventRules.Options(entry.EventId);
         if (options.Length > 0)

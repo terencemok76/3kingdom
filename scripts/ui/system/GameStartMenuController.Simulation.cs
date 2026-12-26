@@ -82,6 +82,9 @@ public partial class GameStartMenuController
         var fields = Enum.GetValues<StoryEventPolicy.Stat>();
         foreach (var field in fields) stat.AddItem(StoryEventPolicy.Label(field, zh));
         stat.AddItem(L("御倉存糧", "Imperial grain"));
+        var keys = StoryStateRules.Keys();
+        foreach (var key in keys)
+            stat.AddItem((key.Flag ? L("旗標 0/1　", "Flag 0/1    ") : L("變數　", "Variable    ")) + key.Key);
         var value = Number(inputs, "SimValue", 0, 100);
         value.CustomMinimumSize = new(170, 40);
         var apply = Action(inputs, "SimApply", L("套用至模擬", "Apply to test"));
@@ -93,6 +96,17 @@ public partial class GameStartMenuController
         void ReadValue()
         {
             bool grain = stat.Selected == fields.Length;
+            if (stat.Selected > fields.Length)
+            {
+                var key = keys[stat.Selected - fields.Length - 1];
+                city.Disabled = true;
+                value.MinValue = key.Flag ? 0 : int.MinValue;
+                value.MaxValue = key.Flag ? 1 : int.MaxValue;
+                value.Value = key.Flag ? sim.World.StoryFlags.Contains(key.Key) ? 1 : 0 :
+                    sim.World.StoryVariables.GetValueOrDefault(key.Key);
+                return;
+            }
+            value.MinValue = 0;
             city.Disabled = grain;
             value.MaxValue = grain ? 1000000 : Math.Min(10000000, StoryEventPolicy.Maximum(fields[stat.Selected]));
             value.Value = grain ? sim.World.ImperialCourt?.Granary ?? 0 :
@@ -147,7 +161,7 @@ public partial class GameStartMenuController
             foreach (var d in sim.Due.OrderBy(d => sim.Entry(d.Key.EventId)?.Status != StoryEventStatus.Pending))
             {
                 string id = d.Key.EventId;
-                var e = sim.Entry(id);
+                var e = sim.Current(id);
                 string state = e?.Status switch
                 {
                     StoryEventStatus.Pending => L("待決", "Pending"),
@@ -157,23 +171,43 @@ public partial class GameStartMenuController
                     StoryEventStatus.Declined => L("拒絕", "Declined"),
                     _ => L("未觸發", "Blocked")
                 };
-                string title = t.T("story." + id);
+                if (e == null && w.StoryTimers.TryGetValue(id, out var timer))
+                    state = L("預定 ", "Due ") + StorySchedule.Stamp(timer.Due);
+                else if (e == null && d.Schedule != null && sim.Entry(id) is { } last &&
+                    QuestRules.Date(w) < StorySchedule.Date(last) + d.Schedule.Interval)
+                    state = L("間隔中", "Cooldown");
+                string title = t.T("story." + id) + (e?.Occurrence > 1 ? $"    #{e.Occurrence}" : "");
                 AddRow(id, state + "    " + title, () =>
                 {
                     caption.Text = title + "    ·    " + id;
                     FocusCity(d.Key.CityId);
                     if (w.GetCity(d.Key.CityId) is not { } town) { detail.Text = L("缺少城市", "Missing city"); return; }
                     var lines = new List<string> { t.GetCityName(town) + "    " + StoryEventPolicy.Describe(d.Conditions, zh) };
+                    if (d.State != null) lines.Add(d.State.Describe(zh, w));
+                    if (d.Schedule is { } schedule)
+                    {
+                        lines.Add(schedule.Describe(zh));
+                        if (sim.Entry(id) is { } prior && schedule.More(prior))
+                        {
+                            int earliest = StorySchedule.Date(prior) + schedule.Interval;
+                            int now = QuestRules.Date(w);
+                            if (earliest < now) earliest = schedule.Dynamic ? now :
+                                earliest + (now - earliest + schedule.Interval - 1) / schedule.Interval * schedule.Interval;
+                            if (schedule.Window == 0 || earliest < StorySchedule.Date(d.Key) + schedule.Window)
+                                lines.Add(L("下次最早月份 ", "Earliest next month ") + StorySchedule.Stamp(earliest));
+                        }
+                    }
                     if (d.Parent != null)
                     {
-                        string actual = sim.Entry(d.Parent)?.Status switch
+                        var decision = StoryEventRules.Decision(w, d.Parent);
+                        string actual = decision?.Status switch
                         {
-                            StoryEventStatus.Accepted => sim.Entry(d.Parent)?.ChoiceTitle(zh) ?? L("已接受", "Accepted"),
+                            StoryEventStatus.Accepted => decision.ChoiceTitle(zh) ?? L("已接受", "Accepted"),
                             StoryEventStatus.Declined => L("已拒絕", "Declined"),
                             _ => L("未決定", "No decision")
                         };
-                        if (sim.Entry(d.Parent)?.ResultTitle(zh) is { } outcome) actual += " · " + outcome;
-                        else if (sim.Entry(d.Parent)?.OutcomeSuccess is bool won)
+                        if (decision?.ResultTitle(zh) is { } outcome) actual += " · " + outcome;
+                        else if (decision?.OutcomeSuccess is bool won)
                             actual += won ? L(" · 成功", " · Success") : L(" · 失敗", " · Failure");
                         if (d.RequiredQuest != null && sim.Tasks.FirstOrDefault(q => q.Id == d.RequiredQuest) is { } task)
                             actual += "    " + sim.Name(task) + " " + t.T("quest." + task.Status);
@@ -193,7 +227,7 @@ public partial class GameStartMenuController
                         ticketLabel.Visible = ticket.Visible = d.Odds?.Weights != null ||
                             StoryEventRules.Options(id).Any(o => o.Odds?.Weights != null);
                         if (d.Odds?.Weights is { } weights) lines.Add(weights.Describe(d.Odds.Chance(town), zh, town));
-                        if (StoryEventRules.CanPay(town, terms, d.Odds)) yes = () => sim.Decide(e, true,
+                        if (StoryEventRules.CanPay(town, terms, d.Odds, d.State)) yes = () => sim.Decide(e, true,
                             roll: (int)roll.Value, weight: (int)ticket.Value);
                         else lines.Add(L("資源不足或效果已達上限", "Insufficient resources or effect capped"));
                         no = () => sim.Decide(e, false);
@@ -201,6 +235,7 @@ public partial class GameStartMenuController
                         foreach (var c in StoryEventRules.Options(id))
                         {
                             lines.Add(StoryEventRules.Preview(w, e, c, zh, out bool enabled));
+                            if (c.State != null) lines.Add(c.State.Describe(zh, w));
                             if (c.Odds?.Weights is { } group) lines.Add(group.Describe(c.Odds.Chance(town), zh, town));
                             int index = options.ItemCount;
                             options.AddItem(c.Title(zh));
@@ -281,7 +316,9 @@ public partial class GameStartMenuController
         stat.ItemSelected += _ => ReadValue();
         apply.Pressed += () =>
         {
-            if (stat.Selected == fields.Length) sim.SetGrain((int)value.Value);
+            if (stat.Selected > fields.Length)
+                sim.SetStoryState(keys[stat.Selected - fields.Length - 1], (int)value.Value);
+            else if (stat.Selected == fields.Length) sim.SetGrain((int)value.Value);
             else sim.SetValue(city.GetSelectedId(), fields[stat.Selected], (int)value.Value);
             Refresh(Selection());
         };

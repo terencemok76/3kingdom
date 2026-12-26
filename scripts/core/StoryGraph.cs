@@ -34,12 +34,15 @@ internal sealed class StoryGraph
                 d.ParentChoice != null ? $"choice/{d.Parent}/{d.ParentChoice}" :
                 d.Parent != null ? "event/" + d.Parent : owner;
             Add(new("event/" + e.EventId, t.T("story." + e.EventId), story,
-                Date(e.Year, e.Month) + "   " + Faction(e.FactionId) + (d.Odds == null ? "" : "   " + d.Odds.Summary(zh)),
+                Date(e.Year, e.Month) + "   " + Faction(e.FactionId) + (d.Schedule == null ? "" : "   " + d.Schedule.Describe(zh)) +
+                    (d.Odds == null ? "" : "   " + d.Odds.Summary(zh)) +
+                    (d.State == null ? "" : "\n" + d.State.Describe(zh)),
                 parent, StoryDiagnostics.Branch(d, zh), owner,
                 !StoryDiagnostics.Possible(d.Conditions)));
             foreach (var c in d.Choices ?? [])
                 Add(new($"choice/{e.EventId}/{c.Id}", c.Title(zh), L("選項", "Choice"),
-                    StoryEventPolicy.Describe(c.Effect, zh) + (c.Odds == null ? "" : "   " + c.Odds.Summary(zh)),
+                    StoryEventPolicy.Describe(c.Effect, zh) + (c.Odds == null ? "" : "   " + c.Odds.Summary(zh)) +
+                        (c.State == null ? "" : "\n" + c.State.Describe(zh)),
                     "event/" + e.EventId, L("選擇", "Choose"), owner,
                     !StoryDiagnostics.Possible(c.Conditions)));
         }

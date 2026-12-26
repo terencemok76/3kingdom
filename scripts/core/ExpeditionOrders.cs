@@ -49,8 +49,9 @@ internal static class ExpeditionOrders
         if (route.Resistance) QuestRules.StartTask(world, player.Id, home.Id, route.Task);
         else
         {
-            int target = route.Guard == null ? home.Id : world.StoryEvents.Single(e => e.EventId == StoryContent.Current.Rules.ExpeditionDecision &&
-                e.StoryId == world.StoryId && e.FactionId == player.Id).CityId;
+            int target = route.Guard == null ? home.Id : world.StoryEvents.First(e => e.EventId == StoryContent.Current.Rules.ExpeditionDecision &&
+                e.StoryId == world.StoryId && e.FactionId == player.Id && e.RulerId == ruler.Id &&
+                e.Year == chapter.Year && e.Month == chapter.Month).CityId;
             if (world.GetCity(target)?.OwnerFactionId == player.Id)
                 EdictRules.IssueOrder(world, player.Id, route.Id, target);
         }

@@ -102,6 +102,22 @@ internal static class StoryDiagnostics
             if (world.GetCity(e.CityId) is not { } city) Error(id, L("找不到城市 ", "Missing city ") + e.CityId);
             else if (city.OwnerFactionId != e.FactionId) Warn(id, L("開局城市歸屬不符", "Initial owner mismatch"));
             if (!Possible(d.Conditions)) Error(id, L("條件互相矛盾，無法觸發", "Unsatisfiable conditions"));
+            foreach (var state in StoryStateRules.For(d))
+            {
+                report.Links.Add(id + "    " + state.Describe(zh));
+                foreach (var check in state.Checks.Where(c => !c.Event))
+                {
+                    bool flag = check.Kind != StoryCheckKind.Variable;
+                    bool writer = StoryEventRules.Events.Where(a => a.Key.Year * 12 + a.Key.Month <= e.Year * 12 + e.Month)
+                        .SelectMany(StoryStateRules.For).Any(s => s.Changes?.Any(c => c.Key == check.Key &&
+                            flag == (c.Action is StoryWrite.FlagOn or StoryWrite.FlagOff)) == true);
+                    if (!writer) Warn(id, L("找不到設定此劇情狀態的事件　", "No writer for state    ") + check.Key);
+                }
+                var conditions = state.All ?? [];
+                if (conditions.Any(a => a.Kind == StoryCheckKind.FlagOn &&
+                    conditions.Any(b => b.Key == a.Key && b.Kind == StoryCheckKind.FlagOff)))
+                    Error(id, L("同一旗標不能同時開啟及關閉。", "Conflicting flag conditions."));
+            }
             foreach (var option in d.Choices ?? [])
             {
                 var field = id + " / " + option.Title(zh);
@@ -112,7 +128,14 @@ internal static class StoryDiagnostics
                     Error(field, L("選項與事件條件互相矛盾", "Conflicting choice and event conditions"));
                 report.Links.Add(field + string.Concat(StoryLinks.Tasks(id, option.Id).Select(q => " → " + q.Id)));
             }
-            if (e.Year * 12 + e.Month - 1 < QuestRules.Date(world)) Warn(id, L("早於劇本開局", "Before scenario start"));
+            if (d.Schedule is { } schedule)
+            {
+                report.Links.Add(id + "    " + schedule.Describe(zh));
+                if (schedule.Window > 0 && schedule.Interval > 0 && schedule.Delay + schedule.Interval >= schedule.Window)
+                    Warn(id, L("有效期不足以觸發第二次。", "Window ends before the second occurrence."));
+            }
+            if (StorySchedule.Date(e) < QuestRules.Date(world) && !(d.Schedule is { Dynamic: true } active && active.Active(world, e)))
+                Warn(id, L("早於劇本開局", "Before scenario start"));
             Music(id, StoryWorkshop.Find(id)?.Bgm ?? source.Bgm);
             var chapter = StoryLinks.Chapter(id);
             var tasks = QuestRules.Catalog.Where(q => StoryLinks.Source(q.Id) == id).Select(q => q.Id);

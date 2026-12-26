@@ -20,8 +20,13 @@ internal sealed class StorySimulation
     internal IEnumerable<ImperialEdict> Orders => World.ImperialCourt?.Edicts.Where(e => e.FactionId == Player)
         ?? Enumerable.Empty<ImperialEdict>();
     internal IEnumerable<StoryEventRules.Definition> Due => StoryEventRules.Events.Where(d =>
-        d.Key.FactionId == Player && d.Key.Year == World.Year && d.Key.Month == World.Month);
-    internal StoryEventRecord? Entry(string id) => World.StoryEvents.FirstOrDefault(e =>
+        d.Key.FactionId == Player && (d.Key.Year == World.Year && d.Key.Month == World.Month ||
+        d.Schedule != null && d.Schedule.Active(World, d.Key) &&
+            (Current(d.Key.EventId) != null || World.StoryTimers.ContainsKey(d.Key.EventId) ||
+             (Entry(d.Key.EventId) is { } last ? d.Schedule.More(last) : d.Schedule.Dynamic))));
+    internal StoryEventRecord? Current(string id) => World.StoryEvents.LastOrDefault(e =>
+        e.FactionId == Player && e.EventId == id && e.Year == World.Year && e.Month == World.Month);
+    internal StoryEventRecord? Entry(string id) => World.StoryEvents.LastOrDefault(e =>
         e.FactionId == Player && e.EventId == id);
 
     internal StorySimulation(WorldRepository repo, string path, int player, LocalizationService text)
@@ -51,11 +56,23 @@ internal sealed class StorySimulation
         var before = Tasks.ToDictionary(q => q.Id, q => q.Status);
         var orders = Orders.ToDictionary(e => e.Id, e => e.Status);
         int scenes = World.Stories.Count, events = World.StoryEvents.Count;
+        var variables = World.StoryVariables.ToDictionary(k => k.Key, k => k.Value);
+        var flags = World.StoryFlags.ToHashSet();
+        var waiting = World.StoryTimers.Keys.ToHashSet();
         action();
+        foreach (var (id, timer) in World.StoryTimers)
+            if (!waiting.Contains(id) && timer.Source.FactionId == Player)
+                Log(_text.T("story." + id) + L("　預定 ", "    Due ") + StorySchedule.Stamp(timer.Due));
+        foreach (var (key, value) in World.StoryVariables)
+            if (variables.GetValueOrDefault(key) != value)
+                Log($"{key}    {variables.GetValueOrDefault(key)} → {value}");
+        foreach (var key in World.StoryFlags.Except(flags)) Log(key + L("　旗標開啟", "    Flag on"));
+        foreach (var key in flags.Except(World.StoryFlags)) Log(key + L("　旗標關閉", "    Flag off"));
         foreach (var c in World.Stories.Skip(scenes).Where(c => c.ViewerFactionId == Player))
             Log(L("章節　", "Chapter    ") + _text.T("chapter." + c.SceneId));
         foreach (var e in World.StoryEvents.Skip(events).Where(e => e.FactionId == Player))
-            Log(L("事件　", "Event    ") + _text.T("story." + e.EventId));
+            Log(L("事件　", "Event    ") + _text.T("story." + e.EventId) +
+                (e.Occurrence > 1 ? $"    #{e.Occurrence}" : ""));
         foreach (var q in Tasks)
         {
             if (before.TryGetValue(q.Id, out var prior) && prior == q.Status) continue;
@@ -104,7 +121,7 @@ internal sealed class StorySimulation
         for (int i = 0; i < 120; i++)
         {
             Advance();
-            if (_changes != before || Due.Any()) return;
+            if (_changes != before || Due.Any(d => StorySchedule.Date(d.Key) == QuestRules.Date(World))) return;
         }
         Log(L("已推進 120 個月，沒有新進展。", "No change after 120 months."));
     }
@@ -183,6 +200,18 @@ internal sealed class StorySimulation
         });
     }
 
+    internal void SetStoryState((string Key, bool Flag) key, int value)
+    {
+        if (!StoryStateRules.KeyValid(key.Key)) return;
+        if (!key.Flag) World.StoryVariables[key.Key] = value;
+        else if (value == 0) World.StoryFlags.Remove(key.Key);
+        else World.StoryFlags.Add(key.Key);
+        Log($"{key.Key} = {value}");
+        World.StoryEvents.RemoveAll(e => e.FactionId == Player && e.Status == StoryEventStatus.Pending &&
+            Due.Any(d => d.Schedule == null && d.Key.EventId == e.EventId && d.State?.Matches(World) == false));
+        Collect();
+    }
+
     internal void SetValue(int cityId, StoryEventPolicy.Stat field, int value)
     {
         if (World.GetCity(cityId) is not { } city || value < 0 || value > StoryEventPolicy.Maximum(field)) return;
@@ -206,7 +235,7 @@ internal sealed class StorySimulation
         // Re-evaluate only undecided cases for the edited city. A prior decision must never pay twice.
         World.StoryEvents.RemoveAll(e => e.FactionId == Player && e.CityId == cityId &&
             e.Year == World.Year && e.Month == World.Month && e.Status == StoryEventStatus.Pending &&
-            Due.Any(d => d.Key.EventId == e.EventId && d.Conditions?.Matches(city) == false));
+            Due.Any(d => d.Schedule == null && d.Key.EventId == e.EventId && d.Conditions?.Matches(city) == false));
         Collect();
         QuestRules.Update(World, false);
     }
