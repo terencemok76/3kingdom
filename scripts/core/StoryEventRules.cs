@@ -8,7 +8,8 @@ internal static class StoryEventRules
 {
     internal sealed record Terms(int Food, int Gold, int Loyalty, int Defense);
     internal sealed record Choice(string Id, string Label, Terms Effect, StoryEventPolicy.Conditions? Conditions = null,
-        string? Task = null, int Target = 1, string? En = null, StoryOdds? Odds = null, StoryStateRules? State = null)
+        string? Task = null, int Target = 1, string? En = null, StoryOdds? Odds = null, StoryStateRules? State = null,
+        StoryAiPreference? Ai = null)
     {
         internal string Title(bool zh) => zh ? Label : En ?? Label;
     }
@@ -64,7 +65,7 @@ internal static class StoryEventRules
     {
         if (!StillValid(world, key) || definition.Targets?.ValidBinding(world, key) == false) return false;
         if (definition.Conditions?.Matches(world.GetCity(key.CityId)!) == false) return false;
-        if (definition.State?.Matches(world) == false) return false;
+        if (definition.State?.Matches(world, key) == false) return false;
         if (definition.Parent == null) return true;
         var prior = Prior(world, definition.Parent, key.FactionId);
         if (prior?.ChoiceId != definition.ParentChoice) return false;
@@ -143,31 +144,56 @@ internal static class StoryEventRules
             var entry = world.StoryEvents[i];
             if (entry.Status != StoryEventStatus.Pending) continue;
             if (!Validate(world, entry) || world.GetFaction(entry.FactionId)!.IsPlayer) continue;
-            var city = world.GetCity(entry.CityId)!;
-
-            var rules = StoryContent.Current.Rules;
-            bool Reserve(Terms terms) =>
-                (terms.Food <= 0 || city.Food - terms.Food >= rules.AiFoodReserve) &&
-                (terms.Gold <= 0 || city.Gold - terms.Gold >= rules.AiGoldReserve);
-            bool Will(string? token)
-            {
-                var odds = OddsFor(entry.EventId, token);
-                if (odds != null && (odds.Chance(city) == 0 || odds.Chance(city) < 100 && !Reserve(odds.Failure))) return false;
-                if (odds?.Weights is { } weights && weights.Possible(odds.Chance(city)).Any(r => !Reserve(r.Effect))) return false;
-                var state = StateFor(entry.EventId, token);
-                var targets = TargetsFor(entry.EventId);
-                return Offer(world, entry, token) is { } terms && CanPay(city, terms, odds, state, targets, token) && Reserve(terms) &&
-                (targets?.Beneficial(token) == true ||
-                state?.HasAction == true && terms == new Terms(0, 0, 0, 0) ||
-                terms.Loyalty > 0 && city.Loyalty < rules.AiLoyaltyBelow ||
-                terms.Defense > 0 && city.Defense < rules.AiDefenseBelow ||
-                (terms.Food < 0 || terms.Gold < 0) && terms.Loyalty >= 0 && terms.Defense >= 0);
-            }
-            var standard = Will(null);
-            var alternative = standard ? null : Options(entry.EventId).FirstOrDefault(c => Will(c.Id));
-            Resolve(world, entry, standard || alternative != null, alternative?.Id);
+            var plan = Plan(world, entry, out var route);
+            Resolve(world, entry, plan.Accept, plan.Choice, conversation: route);
         }
         ExpeditionOrders.Collect(world);
+    }
+
+    // Use the same ranking in the simulator and the campaign. Ties retain the main choice, then author order.
+    internal static StoryAnswer Plan(WorldState world, StoryEventRecord entry, out StoryConversation? route)
+    {
+        var city = world.GetCity(entry.CityId)!;
+        StoryConversation? playback = null;
+        route = null;
+
+        var rules = StoryContent.Current.Rules;
+        bool Reserve(Terms terms) =>
+            (terms.Food <= 0 || city.Food - terms.Food >= rules.AiFoodReserve) &&
+            (terms.Gold <= 0 || city.Gold - terms.Gold >= rules.AiGoldReserve);
+        bool Will(string? token, int score)
+        {
+            var odds = OddsFor(entry.EventId, token);
+            if (odds != null && (odds.Chance(city) == 0 || odds.Chance(city) < 100 && !Reserve(odds.Failure))) return false;
+            if (odds?.Weights is { } weights && weights.Possible(odds.Chance(city)).Any(r => !Reserve(r.Effect))) return false;
+            var state = StateFor(entry.EventId, token);
+            var targets = TargetsFor(entry.EventId);
+            return Offer(world, entry, token, playback?.State) is { } terms && CanPay(city, terms, odds, state, targets, token) && Reserve(terms) &&
+            (score > 0 || targets?.Beneficial(token) == true ||
+            state?.HasAction == true && terms == new Terms(0, 0, 0, 0) ||
+            terms.Loyalty > 0 && city.Loyalty < rules.AiLoyaltyBelow ||
+            terms.Defense > 0 && city.Defense < rules.AiDefenseBelow ||
+            (terms.Food < 0 || terms.Gold < 0) && terms.Loyalty >= 0 && terms.Defense >= 0);
+        }
+        var script = StoryWorkshop.Find(entry.EventId)?.Performance ??
+            StoryContent.Current.Events.FirstOrDefault(e => e.Id == entry.EventId)?.Performance;
+        if (!entry.DialogueSeen && script?.Lines.Any(c => c.Choices?.Any(j => j.Ai != null) == true) == true)
+        {
+            playback = new(script, world, entry, null, true);
+            playback.SelectReplies(Will);
+            if (playback.Replies.Length > 0) route = playback;
+            if (playback.Answer != null) return playback.Answer;
+        }
+        var answer = new StoryAnswer(Will(null, 0));
+        int best = 0;
+        foreach (var option in Options(entry.EventId))
+        {
+            int score = option.Ai?.Score(playback?.State ?? world, entry) ?? 0;
+            if (score < best || score == best && answer.Accept || !Will(option.Id, score)) continue;
+            best = score;
+            answer = new(true, option.Id);
+        }
+        return answer;
     }
 
     private static bool Validate(WorldState world, StoryEventRecord entry)
@@ -193,7 +219,7 @@ internal static class StoryEventRules
         if (choiceId != null)
         {
             var option = Options(entry.EventId).SingleOrDefault(c => c.Id == choiceId);
-            if (option == null || option.Conditions?.Matches(city) == false || option.State?.Matches(dialogueState ?? world) == false) return null;
+            if (option == null || option.Conditions?.Matches(city) == false || option.State?.Matches(dialogueState ?? world, entry) == false) return null;
             effect = option.Effect;
         }
         return StoryEventPolicy.Offer(city, effect);
@@ -211,7 +237,7 @@ internal static class StoryEventRules
         if (targets?.EffectsText(option.Id, zh) is { Length: > 0 } impacts) label += "    " + impacts;
         if (option.Task != null && StoryLinks.Tasks(entry.EventId, option.Id).FirstOrDefault() is { } task)
             label += "    " + QuestWorkshop.Objective(task.Metric!, task.Target, zh);
-        if (option.State?.Matches(world) == false) label += zh ? "    劇情條件未符合" : "    Story conditions unmet";
+        if (option.State?.Matches(world, entry) == false) label += zh ? "    劇情條件未符合" : "    Story conditions unmet";
         else if (offer == null) label += "    " + StoryEventPolicy.Describe(option.Conditions, zh);
         else if (!enabled) label += zh ? "    資源不足或已達上限" : "    Unaffordable or capped";
         return label;
@@ -232,6 +258,7 @@ internal static class StoryEventRules
         int simulationRoll = 0, int simulationWeight = 0, StoryConversation? conversation = null)
     {
         if (conversation != null && (entry.DialogueSeen || !conversation.Owns(world, entry) ||
+            (conversation.Answer != null || world.GetFaction(entry.FactionId)?.IsPlayer != false) &&
             conversation.Answer != new StoryAnswer(accept, choiceId))) return false;
         if (!accept && choiceId != null || Offer(world, entry, choiceId, conversation?.State) is not { } terms) return false;
         if (accept)
@@ -281,7 +308,11 @@ internal static class StoryEventRules
         entry.Status = accept ? StoryEventStatus.Accepted : StoryEventStatus.Declined;
         TargetsFor(entry.EventId)?.Apply(world, entry);
         bool changed = conversation?.Apply(world) == true;
-        if (conversation != null) entry.Replies = conversation.Replies;
+        if (conversation != null)
+        {
+            entry.Replies = conversation.Replies;
+            if (world.GetFaction(entry.FactionId)?.IsPlayer == false) entry.DialogueSeen = true;
+        }
         changed |= StateFor(entry.EventId, choiceId)?.Apply(world, entry) == true;
         if (accept) StoryLinks.OnAccepted(world, entry);
         if (changed || Events.Any(d => d.Schedule?.Dynamic == true))

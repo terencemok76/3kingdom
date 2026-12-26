@@ -58,8 +58,11 @@ internal sealed class StorySimulation
         int scenes = World.Stories.Count, events = World.StoryEvents.Count;
         var variables = World.StoryVariables.ToDictionary(k => k.Key, k => k.Value);
         var flags = World.StoryFlags.ToHashSet();
+        var bonds = World.OfficerBonds.ToArray();
         var waiting = World.StoryTimers.Keys.ToHashSet();
         action();
+        foreach (var pair in bonds.Except(World.OfficerBonds).Concat(World.OfficerBonds.Except(bonds))
+            .Select(b => new StoryPair(b.From, b.To)).Distinct()) Log(pair.Describe(World, _text));
         foreach (var (id, timer) in World.StoryTimers)
             if (!waiting.Contains(id) && timer.Source.FactionId == Player)
                 Log(_text.T("story." + id) + L("　預定 ", "    Due ") + StorySchedule.Stamp(timer.Due));
@@ -98,6 +101,7 @@ internal sealed class StorySimulation
         if (++World.Month > 12) { World.Month = 1; World.Year++; }
         Observe(() =>
         {
+            foreach (var notice in OfficerLoyalty.Settle(World)) Log(notice.Describe(World, _text));
             QuestRules.Update(World, true);
             CourtFinance.Settle(World);
             EdictRules.Issue(World, Player);
@@ -221,6 +225,19 @@ internal sealed class StorySimulation
         else if (value == 0) World.StoryFlags.Remove(key.Key);
         else World.StoryFlags.Add(key.Key);
         Log($"{key.Key} = {value}");
+        RefreshConditions();
+    }
+
+    internal void SetLoyalty(int id, int value)
+    {
+        if (World.GetOfficer(id) is not { } officer || value is < 0 or > 100) return;
+        officer.Loyalty = value;
+        Log(_text.GetOfficerName(officer) + L("　忠誠 ", "    Loyalty ") + value);
+        RefreshConditions();
+    }
+
+    private void RefreshConditions()
+    {
         World.StoryEvents.RemoveAll(e => e.FactionId == Player && e.Status == StoryEventStatus.Pending &&
             Due.Any(d => d.Targets == null && d.Schedule == null && d.Group?.Named != true && d.Key.EventId == e.EventId && d.State?.Matches(World) == false));
         Collect();

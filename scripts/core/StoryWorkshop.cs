@@ -98,6 +98,7 @@ internal static class StoryWorkshop
         var names = new HashSet<string>();
         var english = new HashSet<string>();
         if (options is { Length: > 4 } || (options ?? []).Any(c => c == null || !Regex.IsMatch(c.Id ?? "", @"\A[a-zA-Z0-9_]{1,48}\z") ||
+            c.Ai?.Valid(targets) == false ||
             !ids.Add(c.Id!) || !Title(c.Label) || !Title(c.Title(false)) || !names.Add(c.Label.Trim()) || !english.Add(c.Title(false).Trim()) ||
             c.Target is < 1 or > 100 || c.Effect == null || !StoryEventPolicy.Valid(c.Effect, c.Conditions,
                 c.State?.HasAction != true && targets?.HasEffectFor(c.Id) != true) || !StoryOdds.Valid(c.Odds) ||
@@ -225,7 +226,7 @@ internal static class StoryWorkshop
                     ? (earlier.Targets ?? new StoryTargets()).Slot(n) : null) == false)
                 throw new InvalidDataException(id + " / targets");
             StoryStateRules.Validate(id, d.State, d.Odds, d.Choices, source => events.Any(a => a.Key.EventId == source &&
-                a.Key.Year * 12 + a.Key.Month < d.Key.Year * 12 + d.Key.Month));
+                a.Key.Year * 12 + a.Key.Month < d.Key.Year * 12 + d.Key.Month), d.Targets);
             foreach (var option in d.Choices ?? [])
             {
                 if (option.Task == null) continue;

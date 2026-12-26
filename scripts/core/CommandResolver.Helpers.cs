@@ -1234,7 +1234,9 @@ public partial class CommandResolver
     internal static int GetHireAcceptanceScore(WorldState world, CityData city, OfficerData officer, int actorFactionId, int goldOffer, int foodOffer, ItemData? giftedItem, int? observedLoyalty = null)
     {
         var rulerCharm = GetRulerCharm(world, actorFactionId);
-        var relationshipBonus = GetHireRelationshipBonus(world, officer, actorFactionId) + (world.GetOfficerAffection(actorFactionId, officer.Id)?.Score ?? 0) / 5;
+        var relationshipBonus = GetHireRelationshipBonus(world, officer, actorFactionId) +
+            (world.GetOfficerAffection(actorFactionId, officer.Id)?.Score ?? 0) / 5 +
+            OfficerDecisions.Score(world, officer, actorFactionId);
         if (FreeOfficerMovement.IsFreeOfficer(world, officer))
         {
             var offerBonus = goldOffer / 50 + foodOffer / 250;

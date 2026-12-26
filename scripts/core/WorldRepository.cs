@@ -533,8 +533,11 @@ public class WorldRepository
         world.Officers = document.Characters;
         foreach (var officer in world.Officers)
         {
+            if (world.InitialOfficerLoyalty?.TryGetValue(officer.Id, out int loyalty) == true)
+                officer.Loyalty = Math.Clamp(loyalty, 0, 100);
             OfficerAppointmentRules.NormalizeOfficer(officer);
         }
+        world.InitialOfficerLoyalty = null;
     }
 
     // Officer relationships are development-authored reference data. Save

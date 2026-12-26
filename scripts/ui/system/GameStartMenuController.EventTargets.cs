@@ -51,6 +51,16 @@ public partial class GameStartMenuController
         }
         var city = Select(L("事件城市", "Event city"), "TargetCity", seed.City);
         var officer = Select(L("本方武將", "Officer"), "TargetOfficer", seed.Officer);
+        var personalityRow = Row(form);
+        LabelOf(personalityRow, L("人際性格", "Temperament"), 20).CustomMinimumSize = new(200, 0);
+        var personality = Picker(personalityRow, "TargetTemperament");
+        foreach (var type in System.Enum.GetValues<OfficerTemperament>())
+            personality.AddItem(type == OfficerTemperament.Auto ? L("不限性格", "Any temperament") : OfficerDecisions.Label(type, zh));
+        LabelOf(personalityRow, L("行動性格", "Action personality"), 20);
+        var action = Picker(personalityRow, "TargetActionPersonality");
+        action.AddItem(L("不限", "Any"));
+        foreach (var type in System.Enum.GetValues<OfficerActionPersonality>())
+            action.AddItem(OfficerDecisions.Label(type, zh));
         var faction = Select(L("外交對象", "Foreign faction"), "TargetFaction", seed.Faction);
         SpinBox Field(Control row, string label, string name, int min, int value)
         {
@@ -80,7 +90,9 @@ public partial class GameStartMenuController
         {
             var current = new StoryTargets((StoryCity)city.Selected, (StoryOfficer)officer.Selected, (StoryFaction)faction.Selected,
                 officer.Selected == 0 ? 100 : (int)loyalty.Value, faction.Selected == 0 ? 100 : (int)relation.Value,
-                officer.Selected == 0 ? 0 : (int)reward.Value, faction.Selected == 0 ? 0 : (int)diplomacy.Value);
+                officer.Selected == 0 ? 0 : (int)reward.Value, faction.Selected == 0 ? 0 : (int)diplomacy.Value,
+                Temperament: officer.Selected == 0 ? OfficerTemperament.Auto : (OfficerTemperament)personality.Selected,
+                ActionPersonality: officer.Selected == 0 || action.Selected <= 0 ? null : (OfficerActionPersonality)(action.Selected - 1));
             if (current.UsesMemory && source.Selected > 0)
             {
                 var selected = sources[source.Selected - 1];
@@ -94,12 +106,15 @@ public partial class GameStartMenuController
             if (loading) return;
             var rule = Read();
             loyalty.Editable = reward.Editable = officer.Selected != 0;
+            action.Disabled = personality.Disabled = officer.Selected == 0;
             relation.Editable = diplomacy.Editable = faction.Selected != 0;
             add.Disabled = slots.Count >= StoryTargets.MaxSlots;
             remove.Disabled = slots.Count <= 1 || impacts?.Any(x => x.Slot == slots.Count) == true;
             remove.TooltipText = L("請先移除引用末組的進階效果。", "Remove effects on the last slot first.");
             advanced.Text = L("進階效果 ", "Effects ") + (impacts?.Length ?? 0);
-            apply.Disabled = !rule.Valid() || !rule.ValidLinks(policy.Odds, choices,
+            apply.Disabled = !rule.Valid() || choices.Any(c => c.Ai?.Valid(rule) == false ||
+                c.State?.Valid(c.Odds, true, _ => true, rule) == false) ||
+                policy.State?.Valid(policy.Odds, false, _ => true, rule) == false || !rule.ValidLinks(policy.Odds, choices,
                 (id, n) => sources.FirstOrDefault(s => s.Id == id && s.Slot == n).Rule);
             bool missingField = source.Selected > 0 && !slots[index].UsesMemory;
             apply.Disabled |= missingField;
@@ -119,6 +134,8 @@ public partial class GameStartMenuController
             slot.Select(i);
             var s = slots[i];
             city.Select((int)s.City); officer.Select((int)s.Officer); faction.Select((int)s.Faction);
+            personality.Select((int)s.Temperament);
+            action.Select(s.ActionPersonality is { } type ? (int)type + 1 : 0);
             loyalty.Value = s.MaxLoyalty; relation.Value = s.MaxRelation;
             reward.Value = s.LoyaltyDelta; diplomacy.Value = s.RelationDelta;
             source.Select(sources.FindIndex(p => p.Id == s.FromEvent && p.Slot == s.FromSlot) + 1);
@@ -140,7 +157,7 @@ public partial class GameStartMenuController
                 Update();
             });
         };
-        foreach (var picker in new[] { city, officer, faction }) picker.ItemSelected += _ => Update();
+        foreach (var picker in new[] { city, officer, faction, personality, action }) picker.ItemSelected += _ => Update();
         foreach (var n in new[] { loyalty, relation, reward, diplomacy }) n.ValueChanged += _ => Update();
         reset.Pressed += () =>
         {

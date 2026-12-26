@@ -12,7 +12,27 @@
     "aiLoyaltyBelow": 85,
     "aiDefenseBelow": 80,
     "aiFoodReserve": 500,
-    "aiGoldReserve": 300
+    "aiGoldReserve": 300,
+    "loyalty": {
+      "warning": 35, "defect": 20, "months": 2, "pointsPerStep": 5, "maxChange": 3,
+      "minimumPull": 5, "newLoyalty": 55, "reactionThreshold": 5, "chain": 4, "memory": "背叛"
+    },
+    "officerDecisions": {
+      "limit": 20,
+      "profiles": [
+        { "type": "Pragmatic", "minAmbition": 80, "affection": 6, "gratitude": 5, "grudge": 6, "memory": 50 },
+        { "type": "Grateful", "minCharm": 75, "affection": 10, "gratitude": 20, "grudge": 8, "memory": 125 },
+        { "type": "Vindictive", "minAmbition": 60, "affection": 10, "gratitude": 8, "grudge": 20, "memory": 125 },
+        { "type": "Balanced", "affection": 10, "gratitude": 10, "grudge": 10, "memory": 100 }
+      ],
+      "memories": { "釋放": 4, "收押": -4, "知遇": 3, "救援": 5, "背叛": -6 },
+      "reactions": {
+        "Free": { "affection": 8, "gratitude": 20, "grudge": -5, "remember": "釋放" },
+        "Jail": { "affection": -8, "grudge": 15, "remember": "收押" },
+        "Recruit": { "affection": 5, "gratitude": 10, "remember": "知遇" },
+        "Hire": { "affection": 5, "gratitude": 10, "remember": "知遇" }
+      }
+    }
   },
   "rewards": [
     { "score": 10, "prestige": 1 },

@@ -57,6 +57,57 @@ public partial class GameStartMenuController
         }
     }
 
+    private static void AiControls(Control box, string prefix, int i, bool zh, StoryTargets? targets,
+        StoryAiPreference? initial, Action<StoryAiPreference?> save)
+    {
+        string L(string a, string b) => zh ? a : b;
+        var aiRow = Row(box);
+        LabelOf(aiRow, L("AI 依據", "AI actor"), 17);
+        var actor = Picker(aiRow, prefix + "Actor" + i);
+        actor.AddItem(L("君主", "Ruler"), 0);
+        for (int n = 1; n <= StoryTargets.MaxSlots; n++)
+            if (targets?.Slot(n) is { Officer: not StoryOfficer.None })
+                actor.AddItem(StoryStateRules.ActorLabel(0, n, zh), n);
+        var ai = initial ?? new StoryAiPreference();
+        actor.Select(actor.GetItemIndex(ai.Slot));
+        SpinBox Score(string field, string label, int initial, int cap = 100)
+        {
+            LabelOf(aiRow, label, 17);
+            var input = Number(aiRow, prefix + field + i, -cap, cap);
+            input.Value = initial;
+            return input;
+        }
+        var balanced = Score("Balanced", L("平衡", "Balanced"), ai.Balanced);
+        var grateful = Score("Grateful", L("重恩", "Grateful"), ai.Grateful);
+        var vindictive = Score("Vindictive", L("記仇", "Vindictive"), ai.Vindictive);
+        var pragmatic = Score("Pragmatic", L("務實", "Pragmatic"), ai.Pragmatic);
+        var bond = Score("Bond", L("關係倍率", "Bond ×"), ai.BondWeight, 5);
+        bond.Editable = ai.Slot > 0;
+        aiRow = Row(box);
+        LabelOf(aiRow, L("行動性格加分", "Action modifiers"), 17);
+        var scores = ai.Action ?? new StoryActionScores();
+        var actions = Enum.GetValues<OfficerActionPersonality>().ToDictionary(type => type, type =>
+        {
+            if (type == OfficerActionPersonality.Cautious) aiRow = Row(box);
+            return Score("Action" + type, OfficerDecisions.Label(type, zh), scores.For(type));
+        });
+        int Points(OfficerActionPersonality type) => (int)actions[type].Value;
+        void UpdateAi()
+        {
+            bond.Editable = actor.GetSelectedId() > 0;
+            if (!bond.Editable) bond.Value = 0;
+            var action = new StoryActionScores(Points(OfficerActionPersonality.Balanced), Points(OfficerActionPersonality.Reckless),
+                Points(OfficerActionPersonality.Bold), Points(OfficerActionPersonality.Calm), Points(OfficerActionPersonality.Cautious),
+                Points(OfficerActionPersonality.Conservative), Points(OfficerActionPersonality.Cunning));
+            var preference = new StoryAiPreference(actor.GetSelectedId(), (int)balanced.Value, (int)grateful.Value,
+                (int)vindictive.Value, (int)pragmatic.Value, (int)bond.Value, action == new StoryActionScores() ? null : action);
+            save(preference == new StoryAiPreference() ? null : preference);
+        }
+        actor.ItemSelected += _ => UpdateAi();
+        foreach (var input in new[] { balanced, grateful, vindictive, pragmatic, bond }.Concat(actions.Values))
+            input.ValueChanged += _ => UpdateAi();
+    }
+
     private static void ShowChoices(Control panel, LocalizationService t, StoryWorkshop.Edit draft,
         System.Action<StoryEventRules.Choice[]?> done, System.Action<System.Action, Settings, System.Action<Settings>, string?> rules)
     {
@@ -73,7 +124,11 @@ public partial class GameStartMenuController
         var apply = Action(header, "ChoiceApply", L("套用至草稿", "Apply to draft"));
         LabelOf(form, L("保留接受與拒絕。可增設四個選項，儲存後可在後續事件指定選項及任務結果。",
             "Add up to four choices alongside accept and decline. Save before linking follow-up events."));
-        var list = Add(form, new VBoxContainer());
+        LabelOf(form, L("AI 偏好分數越高越優先。0 沿用原判斷，負分略過。關係倍率使用對象對君主的關係分。",
+            "Higher scores win. Zero keeps default logic. Negative scores skip. Bond uses the target's view of the ruler."), 17);
+        var scroll = Add(form, new ScrollContainer { SizeFlagsVertical = Control.SizeFlags.ExpandFill,
+            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled });
+        var list = Add(scroll, new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill });
         list.AddThemeConstantOverride("separation", 14);
         var hint = LabelOf(form, "");
         var templates = StoryLinks.OriginalQuests;
@@ -121,6 +176,7 @@ public partial class GameStartMenuController
                 };
                 var remove = Action(row, "ChoiceDelete" + i, L("刪除", "Delete"));
                 remove.Pressed += () => { items.RemoveAt(i); Draw(); };
+                AiControls(box, "Choice", i, zh, draft.Targets, c.Ai, ai => items[i] = items[i] with { Ai = ai });
                 var summary = LabelOf(box, StoryEventPolicy.Describe(c.Effect, zh) + "    " + StoryEventPolicy.Describe(c.Conditions, zh));
                 summary.ClipText = true;
                 if (c.Odds != null) summary.Text += "    " + c.Odds.Summary(zh);
@@ -133,6 +189,7 @@ public partial class GameStartMenuController
         {
             items.Add(new(Guid.NewGuid().ToString("N"), "", StoryWorkshop.PolicyFor(draft).Effect));
             Draw();
+            scroll.SetDeferred(ScrollContainer.PropertyName.ScrollVertical, int.MaxValue);
         };
         void Close(StoryEventRules.Choice[]? result) { form.Hide(); form.QueueFree(); done(result); }
         cancel.Pressed += () => Close(null);

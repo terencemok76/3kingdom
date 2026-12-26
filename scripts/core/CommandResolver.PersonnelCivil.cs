@@ -751,6 +751,7 @@ public partial class CommandResolver
             prefectOutcome = EnsureCityPrefectAppointment(world, sourceCity);
         }
 
+        OfficerDecisions.Record(world, officer, actorFactionId, OfficerDecisions.Interaction.Hire);
         var result = LocalizedResult(
             true,
             giftedItem == null ? "cmd.hire_officer.resolved" : "cmd.hire_officer.resolved_with_item",

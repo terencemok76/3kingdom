@@ -538,6 +538,113 @@ public partial class CustomRulerFlow : Node
         GD.Print("QUEST EDITOR OK");
     }
 
+    private static void TestLoyalty()
+    {
+        var w = new WorldState { Year = 184, Month = 1 };
+        var old = new FactionData { Id = 1, RulerOfficerId = 1, OfficerIds = [1, 3, 4, 5, 6, 7], ChancellorOfficerId = 3 };
+        var next = new FactionData { Id = 2, RulerOfficerId = 2, OfficerIds = [2] };
+        var origin = new CityData { Id = 1, OwnerFactionId = 1, OfficerIds = [..old.OfficerIds], ConnectedCityIds = [2] };
+        var target = new CityData { Id = 2, OwnerFactionId = 2, OfficerIds = [2] };
+        w.Factions.AddRange([old, next]);
+        w.Cities.AddRange([origin, target]);
+        for (int i = 1; i <= 7; i++) w.Officers.Add(new OfficerData { Id = i, CityId = i == 2 ? 2 : 1,
+            Temperament = OfficerTemperament.Balanced, Loyalty = i is 4 or 5 ? 50 : 15 });
+        var o = w.GetOfficer(3)!;
+        o.Appointments.Add(OfficerAppointmentRules.Chancellor);
+        w.OfficerBonds.AddRange([new(3, 1, -100, 0, 100, []), new(3, 2, 90, 0, 0, []),
+            new(4, 3, 80, 0, 0, []), new(5, 3, -80, 0, 0, []), new(6, 2, 100, 0, 0, []),
+            new(7, 2, 100, 0, 0, [])]);
+        w.PendingCommands.Add(new() { OfficerIds = [7] });
+        var first = OfficerLoyalty.Settle(w);
+        var conditions = new StoryStateRules([new(StoryCheckKind.Loyalty, Officer: 3, Value: 12),
+            new(StoryCheckKind.Temperament, "Balanced", Officer: 3),
+            new(StoryCheckKind.DiscontentMonths, Officer: 3, Value: 1)]);
+        Check(first.Any(n => n.Officer == 3 && n.Type == OfficerLoyalty.Kind.Warning) && o.Loyalty == 12 &&
+            conditions.Valid(null, true, _ => false) && conditions.Matches(w) && o.CityId == 1 &&
+            w.GetOfficer(1)!.DiscontentMonths == 0 && w.GetOfficer(7)!.DiscontentMonths == 0, "warning and protections");
+        Check(!OfficerLoyalty.Settle(w).Any() && o.DiscontentMonths == 1, "monthly guard");
+        w.Month++;
+        var second = OfficerLoyalty.Settle(w);
+        Check(second.Count(n => n.Type == OfficerLoyalty.Kind.Defection) == 1 && o.CityId == 2 && o.Loyalty == 55 &&
+            !origin.OfficerIds.Contains(3) && !old.OfficerIds.Contains(3) && target.OfficerIds.Contains(3) &&
+            next.OfficerIds.Contains(3) && old.ChancellorOfficerId == 0 && o.Appointments.Count == 0 &&
+            new StoryCheck(StoryCheckKind.Defected, Officer: 3).Matches(w) &&
+            new StoryCheck(StoryCheckKind.Remembers, "背叛", Pair: new(1, 3)).Matches(w), "strategic defection");
+        Check(w.GetOfficer(4)!.Loyalty == 46 && w.GetOfficer(5)!.Loyalty == 54 && w.GetOfficer(6)!.CityId == 1,
+            "opposite peer effects, no cascade");
+        var restore = new StoryStateRules(Changes: [new(StoryWrite.AddLoyalty, Value: 50, Officer: 6)]);
+        var preview = new StoryConversation(new([new("a", Choices: [new("b", 0, State: restore), new("c", 0)])]), w, null, null, true);
+        Check(preview.Pick(0, 0, "b") && preview.State.GetOfficer(6)!.Loyalty == 65 && w.GetOfficer(6)!.Loyalty == 15,
+            "temporary loyalty");
+        preview.Rewind(0);
+        Check(preview.State.GetOfficer(6)!.Loyalty == 15 && restore.Apply(w, null), "rewind and restore loyalty");
+        w.Month++;
+        Check(OfficerLoyalty.Settle(w).Any(n => n.Type == OfficerLoyalty.Kind.Recovered && n.Officer == 6) &&
+            w.GetOfficer(6)!.CityId == 1, "recovery before transfer");
+        GD.Print("LOYALTY DEFECT OK");
+    }
+
+    private static void TestOfficerDecisions(WorldRepository repo, LocalizationService t)
+    {
+        var w = repo.LoadScenario("res://data/scenarios/story1_scenario.json", CampaignMode.Historical)!;
+        var city = w.GetCity(5)!;
+        int actor = city.OwnerFactionId;
+        var faction = w.GetFaction(actor)!;
+        int ruler = faction.RulerOfficerId;
+        var policy = StoryContent.Current.Rules.OfficerDecisions!;
+        var o = new OfficerData { Id = w.Officers.Max(x => x.Id) + 1, Name = "Envoy", BirthYear = 150,
+            CaptiveFactionId = actor, JailedCityId = city.Id, HomeCityId = city.Id, Charm = 80, Ambition = 30 };
+        w.Officers.Add(o);
+        var pair = new StoryPair(o.Id, ruler);
+        var manager = new TurnManager();
+        manager.Initialize(w);
+        var commands = new CommandResolver();
+        commands.Initialize(manager, new CombatResolver(), t);
+        double Chance() => CommandResolver.CalculateCapturedOfficerRecruitChance(w, city, actor, o, new(), null);
+        int Score() => OfficerDecisions.Score(w, o, actor);
+        int Hire() => CommandResolver.GetHireAcceptanceScore(w, city, o, actor, 0, 0, null);
+        double baseline = Chance();
+        Check(policy.Resolve(o).Type == OfficerTemperament.Grateful && Score() == 0, "automatic personality");
+        w.PendingCapturedOfficerRecords.Add(new() { WinnerFactionId = actor, WinnerCityId = city.Id, OfficerId = o.Id });
+        Check(commands.ResolveCapturedOfficerDisposition(actor, o.Id, CapturedOfficerDisposition.Jail).Success &&
+            Score() < 0 && Math.Abs(Chance() - baseline - Score() / 100.0) < 0.0001, "jail reduces recruitment");
+        int previous = Score();
+        commands.ResolveCapturedOfficerDisposition(actor, o.Id, CapturedOfficerDisposition.Jail);
+        Check(Score() == previous, "no duplicate jail effect");
+        o.Temperament = OfficerTemperament.Vindictive;
+        Check(Score() < previous, "vindictive sensitivity");
+        o.Temperament = OfficerTemperament.Grateful;
+        Check(commands.ResolveCapturedOfficerDisposition(actor, o.Id, CapturedOfficerDisposition.Free).Success &&
+            Score() > 0 && new StoryCheck(StoryCheckKind.Remembers, "釋放", Pair: pair).Matches(w), "release memory");
+        int personal = Score();
+        int hire = Hire();
+        var original = w.OfficerBonds;
+        w.OfficerBonds = [];
+        Check(hire - Hire() == personal, "shared hire score");
+        w.OfficerBonds = original;
+        faction.RulerOfficerId = 0;
+        Check(Score() == 0, "bonds do not transfer to a faction");
+        faction.RulerOfficerId = ruler;
+        pair.Apply(w, new(StoryWrite.Remember, "救援"));
+        Check(Score() > personal && OfficerDecisions.Advice(w, o, actor, t, false).Contains("救援"), "weighted story memory");
+        pair.Apply(w, new(StoryWrite.Forget, "救援"));
+        Check(Score() == personal, "forgotten memory removed");
+        city.Gold = 1000;
+        city.Loyalty = 50;
+        o.Charm = 30;
+        o.Ambition = Hire() + o.Ambition - CommandResolver.GetHireAcceptanceThreshold(w, o);
+        Check(!commands.ExecuteHireOfficer(actor, city.Id, o.Id, 9999).Success && Score() == personal, "failed hire has no effect");
+        Check(commands.ExecuteHireOfficer(actor, city.Id, o.Id).Success &&
+            new StoryCheck(StoryCheckKind.Remembers, "知遇", Pair: pair).Matches(w), "hire at adjusted threshold");
+        pair.Apply(w, new(StoryWrite.AddGratitude, Value: 100));
+        pair.Apply(w, new(StoryWrite.AddAffection, Value: 100));
+        Check(Score() == policy.Limit && !(policy with { Limit = 101 }).Valid(), "bounded personal influence");
+        var settings = OfficerDecisions.Entries(w, policy, true).ToArray();
+        settings.Single(row => row.Id == "rules/bond/score").Fields.Single().Apply(3);
+        Check(Score() == 3, "campaign decision override");
+        GD.Print("OFFICER DECISIONS OK");
+    }
+
     private async Task TestDialogueDecisions(WorldRepository repo, LocalizationService locale, string path)
     {
         void Select(string name, int index)
@@ -561,6 +668,24 @@ public partial class CustomRulerFlow : Node
         await Press("StateChangeAdd");
         Field("StateKey0", "援助");
         Find<SpinBox>("StateValue0").Value = 7;
+        await Press("StateChangeAdd");
+        Select("StateAction1", (int)StoryWrite.AddAffection);
+        await WaitFrames();
+        Select("StateFrom1", 1);
+        Select("StateTo1", 2);
+        Find<SpinBox>("StateValue1").Value = 25;
+        await Press("StateChangeAdd");
+        Select("StateAction2", (int)StoryWrite.Remember);
+        await WaitFrames();
+        Select("StateFrom2", 1);
+        Select("StateTo2", 2);
+        Field("StateKey2", "救援");
+        Find<SpinBox>("ReplyGrateful0").Value = 8;
+        await Press("StateChangeAdd");
+        Select("StateAction3", (int)StoryWrite.AddLoyalty);
+        await WaitFrames();
+        Select("StateOfficer3", 1);
+        Find<SpinBox>("StateValue3").Value = -5;
         Select("StateDecision", 1);
         await WaitFrames();
         await Press("StateApply");
@@ -575,6 +700,18 @@ public partial class CustomRulerFlow : Node
         await Press("StateAllAdd");
         Field("StateAllKey0", "援助");
         Find<SpinBox>("StateAllValue0").Value = 7;
+        await Press("StateAllAdd");
+        Select("StateAllKind1", (int)StoryCheckKind.Remembers);
+        await WaitFrames();
+        Select("StateAllFrom1", 1);
+        Select("StateAllTo1", 2);
+        Field("StateAllKey1", "救援");
+        await Press("StateAllAdd");
+        Select("StateAllKind2", (int)StoryCheckKind.Loyalty);
+        await WaitFrames();
+        Select("StateAllOfficer2", 1);
+        Select("StateAllOp2", (int)StoryEventPolicy.Comparison.AtMost);
+        Find<SpinBox>("StateAllValue2").Value = 100;
         await Press("StateApply");
         await Press("ScriptPreview");
         var stage = Find<StoryStage>("StoryStage");
@@ -587,6 +724,7 @@ public partial class CustomRulerFlow : Node
         await Press("EditorSave");
         StoryWorkshop.Load(locale);
         var script = StoryWorkshop.Find("ye_relief")!.Performance!;
+        Check(script.Lines[0].Choices![0].Ai?.Grateful == 8, "dialogue AI preference roundtrip");
         var sim = new StorySimulation(repo, "res://data/scenarios/story1_scenario.json", 4, locale);
         var w = sim.World;
         var city = w.GetCity(5)!;
@@ -595,19 +733,58 @@ public partial class CustomRulerFlow : Node
         sim.Advance();
         var e = sim.Current("ye_relief")!;
         var route = StoryDialogue.Build(w, e, locale)!.Start!();
+        var pair = script.Lines[1].State!.Pairs.Single();
+        int priorLoyalty = w.GetOfficer(pair.From)!.Loyalty;
+        Check(script.Lines[1].State!.Officers.Single() == pair.From, "officer rule roundtrip");
+        var reverse = new StoryPair(pair.To, pair.From);
+        var remembers = new StoryCheck(StoryCheckKind.Remembers, "救援", Pair: pair);
+        Check(!remembers.Matches(w) && !StoryStateRules.Keys().Any(k => k.Key == "救援"), "private memory");
         int before = city.Food;
         Check(route.Next(2) == 3 && route.Pick(0, 0, "開倉") && route.Next(2) == 2 &&
             !w.StoryVariables.ContainsKey("援助"), "conditions and isolated writes");
+        Check(remembers.Matches(route.State) && !remembers.Matches(w), "temporary officer memory");
         route.Rewind(0);
+        Check(!remembers.Matches(route.State), "rewind officer memory");
         Check(route.Next(2) == 3 && route.Pick(0, 0, "開倉") &&
             !StoryEventRules.Resolve(w, e, false, conversation: route), "rewind and mismatch");
         sim.PlayDialogue(e, route);
         int after = city.Food;
         sim.PlayDialogue(e, route);
+        Check(w.GetOfficer(pair.From)!.Loyalty == Math.Max(0, priorLoyalty - 5), "dialogue loyalty once");
         Check(e.Status == StoryEventStatus.Accepted && after < before && city.Food == after &&
             e.DialogueSeen && w.StoryVariables["援助"] == 7, "single payment");
+        w.GetOfficer(pair.From)!.Temperament = OfficerTemperament.Pragmatic;
+        w.GetOfficer(pair.From)!.ActionPersonality = OfficerActionPersonality.Cautious;
+        var wavering = city.OfficerIds.Select(w.GetOfficer).OfType<OfficerData>().First(a => a.Id != e.RulerId);
+        wavering.DiscontentMonths = 1;
+        wavering.DiscontentFactionId = city.OwnerFactionId;
+        wavering.Loyalty = 30;
         Check(repo.SaveGame(path, w), "save dialogue");
         var saved = repo.LoadSavedGame(path)!;
+        Check(saved.GetOfficer(pair.From)!.Temperament == OfficerTemperament.Pragmatic, "personality survives save");
+        Check(saved.GetOfficer(pair.From)!.ActionPersonality == OfficerActionPersonality.Cautious, "action personality survives save");
+        var reload = saved.GetOfficer(wavering.Id)!;
+        Check(reload.DiscontentMonths == 1 && saved.LastLoyaltyMonth == w.Year * 12 + w.Month, "saved warning");
+        var turn = new TurnManager();
+        turn.Initialize(saved);
+        turn.AdvanceMonth();
+        Check(reload.DiscontentMonths == 2, "warning continues after reload");
+        Check(remembers.Matches(saved) && !(remembers with { Pair = reverse }).Matches(saved) &&
+            new StoryCheck(StoryCheckKind.Affection, Value: 25, Pair: pair).Matches(saved) &&
+            saved.OfficerBonds.Single().Affection == 25, "directional bond save and single application");
+        var adjust = new StoryStateRules(Changes: [new(StoryWrite.AddGratitude, Value: 12, Pair: pair),
+            new(StoryWrite.AddGrudge, Value: 8, Pair: pair), new(StoryWrite.AddAffection, Value: int.MaxValue, Pair: pair),
+            new(StoryWrite.Remember, "救援", Pair: pair)]);
+        Check(adjust.Valid(null, true, _ => false) && adjust.Apply(saved, null) &&
+            saved.OfficerBonds.Single() is { Affection: 100, Gratitude: 12, Grudge: 8, Memories.Length: 1 },
+            "independent bounded scores and unique memories");
+        var remove = new StoryStateRules(Changes: [new(StoryWrite.Forget, "救援", Pair: pair),
+            new(StoryWrite.AddGrudge, Value: -20, Pair: pair), new(StoryWrite.AddAffection, Value: int.MinValue, Pair: pair)]);
+        Check(remove.Apply(saved, null) && !remembers.Matches(saved) && remembers.Matches(w) &&
+            saved.OfficerBonds.Single() is { Affection: -100, Grudge: 0, Gratitude: 12 }, "forget and reduce");
+        Check(!new StoryStateRules([remembers with { Pair = new(pair.From, pair.From) }]).Valid(null, true, _ => false) &&
+            !new StoryStateRules([remembers with { Pair = null }]).Valid(null, true, _ => false), "invalid bond");
+        GD.Print("OFFICER BONDS OK");
         Check(saved.StoryVariables["援助"] == 7 && saved.StoryEvents.Single(x => x.EventId == e.EventId)
             .Replies!.Single().Label == "開倉", "saved route");
         StoryPerformance Linked(int to, string? key) => new([new("a", Choices:
@@ -644,6 +821,12 @@ public partial class CustomRulerFlow : Node
         await Press("StoryPath1");
         Check(Find<RichTextLabel>("SimLog").Text.Contains("暫緩") && !Find<Button>("SimDialogue").Visible,
             "simulated dialogue decline");
+        Select("SimStat", Find<OptionButton>("SimStat").ItemCount - 1);
+        await WaitFrames();
+        Select("SimOfficer", 1);
+        Find<SpinBox>("SimValue").Value = 18;
+        await Press("SimApply");
+        Check(Find<RichTextLabel>("SimLog").Text.Contains("忠誠 18"), "simulation loyalty control");
         await Press("SimBack");
         await Press("EditorReset");
         await Press("EditorReset");
@@ -738,6 +921,151 @@ public partial class CustomRulerFlow : Node
         await Press("EditorReset");
         await Press("EditorReset");
         GD.Print("PERFORMANCE EDITOR OK");
+    }
+
+    private async Task TestStoryPersonality(WorldRepository repo, LocalizationService locale)
+    {
+        const string id = "ye_relief";
+        void Select(string field, int index)
+        {
+            var picker = Find<OptionButton>(field);
+            picker.Select(index);
+            picker.EmitSignal(OptionButton.SignalName.ItemSelected, index);
+        }
+        await Press("StoryBranch");
+        await Press("BranchTargets");
+        Select("TargetCity", (int)StoryCity.OfficerHome);
+        Select("TargetOfficer", (int)StoryOfficer.Closest);
+        Select("TargetTemperament", (int)OfficerTemperament.Grateful);
+        Select("TargetActionPersonality", (int)OfficerActionPersonality.Bold + 1);
+        await Press("TargetApply");
+        await Press("BranchApply");
+        await Press("StoryChoices");
+        await Press("ChoiceAdd");
+        var title = Find<LineEdit>("ChoiceTitle0");
+        title.Text = "答謝";
+        title.EmitSignal(LineEdit.SignalName.TextChanged, title.Text);
+        Select("ChoiceActor0", 1);
+        Find<SpinBox>("ChoiceGrateful0").Value = 10;
+        Find<SpinBox>("ChoiceActionBold0").Value = 6;
+        Find<SpinBox>("ChoiceActionCalm0").Value = -20;
+        Find<SpinBox>("ChoiceBond0").Value = 2;
+        await Press("ChoicePolicy0");
+        await Press("PolicyState");
+        await Press("StateAllAdd");
+        Select("StateAllKind0", (int)StoryCheckKind.Temperament);
+        await WaitFrames();
+        Select("StateAllOfficer0", 1);
+        Select("StateAllTemperament0", (int)OfficerTemperament.Grateful - 1);
+        await Press("StateAllAdd");
+        Select("StateAllKind1", (int)StoryCheckKind.ActionPersonality);
+        await WaitFrames();
+        Select("StateAllOfficer1", 1);
+        Select("StateAllActionPersonality1", (int)OfficerActionPersonality.Bold);
+        await Press("StateChangeAdd");
+        Select("StateAction0", (int)StoryWrite.AddLoyalty);
+        await WaitFrames();
+        Select("StateOfficer0", 1);
+        Find<SpinBox>("StateValue0").Value = 7;
+        await Press("StateApply");
+        await Press("PolicyApply");
+        await Press("ChoiceApply");
+        await Press("EditorSave");
+        StoryWorkshop.Load(locale);
+        var edit = StoryWorkshop.Find(id)!;
+        var choice = edit.Choices!.Single();
+        Check(choice.Ai is { Slot: 1, Grateful: 10, BondWeight: 2 } &&
+            choice.Ai.Action is { Bold: 6, Calm: -20 } && edit.Targets!.ActionPersonality == OfficerActionPersonality.Bold &&
+            choice.State!.All! is [{ Slot: 1 }, { Slot: 1, Kind: StoryCheckKind.ActionPersonality, Key: "Bold" }] &&
+            choice.State.Changes!.Single().Slot == 1 &&
+            edit.Targets!.Temperament == OfficerTemperament.Grateful, "AI and actor editor roundtrip");
+        Check(!choice.Ai!.Valid(null) && !choice.State!.Valid(null, true, _ => false) &&
+            !(choice.Ai with { Slot = 0 }).Valid(edit.Targets), "reject missing actor or ruler self-bond");
+        Check(!(choice.Ai! with { Action = new(Cunning: -101) }).Valid(edit.Targets) &&
+            !(choice.Ai with { Action = new(Balanced: 101) }).Valid(edit.Targets), "action score limits");
+        var allScores = new StoryActionScores(1, 2, 3, 4, 5, 6, 7);
+        Check(Enum.GetValues<OfficerActionPersonality>().Select(allScores.For).SequenceEqual(Enumerable.Range(1, 7)),
+            "seven independent action modifiers");
+        foreach (int affinity in new[] { 80, -60, -100, 0 })
+        {
+            var w = repo.LoadScenario("res://data/scenarios/story1_scenario.json", CampaignMode.Historical)!;
+            var faction = w.GetFaction(4)!;
+            foreach (var f in w.Factions) f.IsPlayer = false;
+            w.Month = 2;
+            var city = w.GetCity(5)!;
+            city.Loyalty = 40;
+            city.Food = affinity == 0 ? 500 : 1500;
+            foreach (int officer in faction.OfficerIds) w.GetOfficer(officer)!.Temperament = OfficerTemperament.Balanced;
+            var actor = city.OfficerIds.Select(w.GetOfficer).OfType<OfficerData>().First(o => o.Id != faction.RulerOfficerId);
+            actor.Temperament = OfficerTemperament.Grateful;
+            actor.Loyalty = 50;
+            w.OfficerBonds.Add(new(actor.Id, faction.RulerOfficerId, affinity, 0, 0, []));
+            var key = StoryEventRules.Events.Single(d => d.Key.EventId == id).Key;
+            actor.ActionPersonality = OfficerActionPersonality.Balanced;
+            Check(edit.Targets!.Bind(w, key, null) == null &&
+                (edit.Targets with { ActionPersonality = OfficerActionPersonality.Balanced }).Bind(w, key, null)?.TargetOfficerId == actor.Id,
+                "balanced is a specific action filter");
+            actor.ActionPersonality = OfficerActionPersonality.Bold;
+            var binding = edit.Targets!.Bind(w, key, null)!;
+            int boldScore = choice.Ai!.Score(w, binding);
+            actor.ActionPersonality = OfficerActionPersonality.Calm;
+            Check(!choice.State!.Matches(w, binding) && choice.Ai.Score(w, binding) == boldScore - 26,
+                "action condition and additive scoring");
+            actor.ActionPersonality = OfficerActionPersonality.Bold;
+            if (affinity == -60)
+                Check(boldScore == 4 && (choice.Ai with { Action = null }).Score(w, binding) == -2, "bold changes ranking");
+            Check(binding.TargetOfficerId == actor.Id && choice.State!.Matches(w, binding) && !choice.State.Matches(w),
+                "bound personality and no missing actor fallback");
+            var condition = new StoryStateRules([new(StoryCheckKind.Loyalty, Value: 57, Slot: 1)]);
+            var script = new StoryPerformance([new("選擇", Choices: [new("答謝", 2, State: choice.State), new("略過", 0)]),
+                new("領命", StoryRole.Target1, State: condition)]);
+            var route = new StoryConversation(script, w, binding, null, true);
+            Check(script.Valid(false, edit.Targets) && !script.Valid(true, null) && route.Next(2) == 0 &&
+                route.Pick(0, 0, "答謝") && route.Next(2) == 2 && actor.Loyalty == 50, "bound dialogue reaction");
+            route.Rewind(0);
+            Check(route.Next(2) == 0, "rewind bound effect");
+            StoryEventRules.Collect(w);
+            var result = w.StoryEvents.Single(e => e.EventId == id);
+            Check(result.TargetOfficerId == actor.Id && (affinity == 0 ? result.Status == StoryEventStatus.Declined :
+                result.Status == StoryEventStatus.Accepted && result.ChoiceId == (affinity != -100 ? choice.Id : null)) &&
+                actor.Loyalty == (affinity is 80 or -60 ? 57 : 50), "AI personality ranking and reserve " + affinity);
+        }
+        var flag = new StoryStateRules(Changes: [new(StoryWrite.FlagOn, "聽取")]);
+        var listen = new StoryAiPreference(1, Action: new(Bold: 6, Calm: -6));
+        var act = new StoryPerformance([new("提議", Choices: [
+            new("聽取", 2, State: flag, Ai: listen),
+            new("拒絕", 0, Decision: new(false), Ai: new(1, Grateful: 2))]),
+            new("答覆", Choices: [
+                new("同意", 0, State: new([new(StoryCheckKind.FlagOn, "聽取")]), Decision: new(true, choice.Id), Ai: listen),
+                new("放棄", 0, Decision: new(false), Ai: new(1, Grateful: 1))])]);
+        foreach (bool linked in new[] { true, false })
+        {
+            var performance = linked ? act : new StoryPerformance([act.Lines[0], new("完")]);
+            StoryWorkshop.Save(id, edit with { Performance = performance }, locale);
+            var sim = new StorySimulation(repo, "res://data/scenarios/story1_scenario.json", 4, locale);
+            var w = sim.World;
+            foreach (int officer in w.GetFaction(4)!.OfficerIds) w.GetOfficer(officer)!.Temperament = OfficerTemperament.Grateful;
+            foreach (int officer in w.GetFaction(4)!.OfficerIds) w.GetOfficer(officer)!.ActionPersonality = OfficerActionPersonality.Bold;
+            w.GetCity(5)!.Food = 1600;
+            w.GetCity(5)!.Loyalty = 45;
+            sim.Advance();
+            var pending = sim.Current(id)!;
+            var speaker = w.GetOfficer(pending.TargetOfficerId!.Value)!;
+            speaker.ActionPersonality = OfficerActionPersonality.Calm;
+            Check(!StoryEventRules.Plan(w, pending, out var refusal).Accept && refusal?.Replies.Length == 1,
+                "calm actor prefers refusal");
+            speaker.ActionPersonality = OfficerActionPersonality.Bold;
+            var answer = StoryEventRules.Plan(w, pending, out var preview);
+            Check(answer.Choice == choice.Id && preview?.Replies.Length == (linked ? 2 : 1) &&
+                !w.StoryFlags.Contains("聽取") && !pending.DialogueSeen, "AI preview isolation");
+            w.GetFaction(4)!.IsPlayer = false;
+            StoryEventRules.Collect(w);
+            Check(pending.ChoiceId == choice.Id && pending.DialogueSeen && pending.Replies!.Length == (linked ? 2 : 1) &&
+                w.StoryFlags.Contains("聽取") && w.GetCity(5)!.Food == 1400, "AI dialogue and one payment");
+        }
+        await Press("EditorReset");
+        await Press("EditorReset");
+        GD.Print("STORY PERSONALITY OK");
     }
 
     private async Task TestMultiTargets(WorldRepository repo, LocalizationService locale, string path)
@@ -1803,6 +2131,20 @@ public partial class CustomRulerFlow : Node
                     tabs.CurrentTab = page;
                     await WaitFrames();
                     Check(records.ItemCount > 0 && records.IsVisibleInTree(), $"editor page {page}");
+                    if (page == 9) Check(Find<OptionButton>("DataTemperament").ItemCount == 5 &&
+                        Find<OptionButton>("DataActionPersonality").ItemCount == 7, "officer personality pickers");
+                    if (page == 3)
+                    {
+                        int index = Enumerable.Range(0, records.ItemCount).Single(i => records.GetItemText(i).Contains("人際性格　重恩"));
+                        records.Select(index);
+                        records.EmitSignal(ItemList.SignalName.ItemSelected, index);
+                        await WaitFrames();
+                        Check(Find<SpinBox>("DataGratitude").Value == 20 && Find<SpinBox>("DataMemory").Value == 125,
+                            "profile weights in rules tab");
+                        records.Select(0);
+                        records.EmitSignal(ItemList.SignalName.ItemSelected, 0);
+                        await WaitFrames();
+                    }
                     if (page <= 5) Check(summary.IsVisibleInTree() && summary.Text.Length > 0, $"summary {page}");
                     Check(Find<PanelContainer>("StoryWorkshop").Size.Y <= 900, $"height {page}");
                 }
@@ -2005,10 +2347,13 @@ public partial class CustomRulerFlow : Node
                 StoryArchive.UseTestProfile(profile + "-performance");
                 try
                 {
+                    TestLoyalty();
+                    TestOfficerDecisions(repo, locale);
                     await TestDialogueDecisions(repo, locale, path);
                     await TestPerformance(repo, locale, path);
                 }
                 finally { StoryArchive.UseTestProfile(profile); }
+                await TestStoryPersonality(repo, locale);
                 await TestMultiTargets(repo, locale, path);
                 await TestTargets(repo, locale, path);
                 await TestSchedule(repo, locale, path);

@@ -75,6 +75,13 @@ internal static class StoryDiagnostics
             else if (f.RulerOfficerId != ruler || !o.IsAliveIn(year))
                 Warn(id, L("開局君主或生存年份不符", "Starting ruler or lifetime mismatch"));
         }
+        void CheckPairs(string id, StoryStateRules state)
+        {
+            foreach (int officer in state.Officers)
+                if (world.GetOfficer(officer) == null) Error(id, L("條件或效果找不到武將 ", "Missing rule officer ") + officer);
+            foreach (var pair in state.Pairs)
+                if (!pair.Exists(world)) Error(id, L("關係找不到武將 ", "Missing officer in bond ") + pair);
+        }
         void Performance(string id, StoryPerformance? performance)
         {
             if (performance == null || performance.Lines.Length == 0) return;
@@ -94,6 +101,7 @@ internal static class StoryDiagnostics
         foreach (var c in StoryRules.Chapters)
         {
             Performance(c.Id, StoryDialogue.ChapterPerformance(c.Id));
+            foreach (var state in StoryDialogue.ChapterPerformance(c.Id)?.States ?? []) CheckPairs(c.Id, state);
             Actor(c.Id, c.Faction, c.Speaker, c.Year);
             if (c.RequireLandOf != 0 && world.GetFaction(c.RequireLandOf) == null)
                 Error(c.Id, L("缺少領地條件勢力 ", "Missing land requirement faction ") + c.RequireLandOf);
@@ -139,11 +147,12 @@ internal static class StoryDiagnostics
             foreach (var state in StoryStateRules.For(d))
             {
                 report.Links.Add(id + "    " + state.Describe(zh));
-                foreach (var check in state.Checks.Where(c => !c.Event))
+                CheckPairs(id, state);
+                foreach (var check in state.Checks.Where(c => !c.Event && c.Pair == null && !c.Personal))
                 {
                     bool flag = check.Kind != StoryCheckKind.Variable;
                     bool writer = StoryEventRules.Events.Where(a => a.Key.Year * 12 + a.Key.Month <= e.Year * 12 + e.Month)
-                        .SelectMany(StoryStateRules.For).Concat(StoryStateRules.ChapterStates()).Any(s => s.Changes?.Any(c => c.Key == check.Key &&
+                        .SelectMany(StoryStateRules.For).Concat(StoryStateRules.ChapterStates()).Any(s => s.Changes?.Any(c => c.Pair == null && c.Key == check.Key &&
                             flag == (c.Action is StoryWrite.FlagOn or StoryWrite.FlagOff)) == true);
                     if (!writer) Warn(id, L("找不到設定此劇情狀態的事件　", "No writer for state    ") + check.Key);
                 }

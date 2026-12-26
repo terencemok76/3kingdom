@@ -13,7 +13,8 @@ internal static class StoryContent
 {
     internal sealed record Rules(string OpeningChapter, string ExpeditionChapter, string ExpeditionDecision,
         int CourtFaction, int RebelFaction, int FirstCopyYear, int FirstCopyMonth,
-        int AiLoyaltyBelow, int AiDefenseBelow, int AiFoodReserve, int AiGoldReserve);
+        int AiLoyaltyBelow, int AiDefenseBelow, int AiFoodReserve, int AiGoldReserve, OfficerDecisions.Policy? OfficerDecisions = null,
+        OfficerLoyalty.Policy? Loyalty = null);
     internal sealed record Chapter(string Id, int Year, int Month, int Faction, int Speaker,
         StoryDialogue.Background Background, int Illustration, int RequireLandOf = 0, string Bgm = "", StoryPerformance? Performance = null);
     internal sealed record Event(string Id, int Version, int Year, int Month, int Faction, int Ruler, int City,
@@ -102,6 +103,8 @@ internal static class StoryContent
             edicts.DeclinedPrestige is >= -10000 and <= 0 &&
             rules.AiFoodReserve is >= 0 and <= 10000000 && rules.AiGoldReserve is >= 0 and <= 10000000,
             "version, dates or rules");
+        Require(rules.OfficerDecisions?.Valid() != false, "officer decision rules");
+        Require(rules.Loyalty == null || rules.OfficerDecisions != null && rules.Loyalty.Valid(), "loyalty rules");
         Require(p.Rewards.Length == 5 && p.Rewards.All(r => r is { Score: >= 0 and <= 1000000, Prestige: >= 0 and <= 10000 }) &&
             p.Ranks.Length > 0 && p.Ranks.All(r => r != null && Id(r.Grade)) && p.Ranks[0].Minimum == 0 &&
             p.Ranks.Zip(p.Ranks.Skip(1)).All(r => r.First.Minimum < r.Second.Minimum), "reward table");
@@ -164,7 +167,7 @@ internal static class StoryContent
                 a.Id == source && a.Faction == e.Faction && a.Year * 12 + a.Month < e.Year * 12 + e.Month) is { } earlier
                 ? (earlier.Targets ?? new StoryTargets()).Slot(n) : null) != false, e.Id + " / targets");
             StoryStateRules.Validate(e.Id, e.State, e.Odds, e.Choices, id => p.Events.Any(a => a.Id == id &&
-                a.Year * 12 + a.Month < e.Year * 12 + e.Month));
+                a.Year * 12 + a.Month < e.Year * 12 + e.Month), e.Targets);
             if (e.Parent == null) Require(e.Path == StoryEventRules.Branch.Start && e.RequiredQuest == null, e.Id);
             else Require(p.Events.Any(a => a.Id == e.Parent && a.Faction == e.Faction &&
                 a.Year * 12 + a.Month < e.Year * 12 + e.Month &&

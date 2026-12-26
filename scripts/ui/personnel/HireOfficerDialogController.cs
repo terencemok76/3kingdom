@@ -261,7 +261,8 @@ internal sealed class HireOfficerDialogController : FloatingOverlayController
             _ => localization.T("ui.personnel_advice_hire_relation_none")
         };
         var relationshipBonus = CommandResolver.GetHireRelationshipBonus(world, officer, playerFactionId);
-        return $"{result}\n{localization.Format("fmt.personnel_advice_hire_relationship", relationshipName, relationshipBonus)}";
+        return $"{result}\n{localization.Format("fmt.personnel_advice_hire_relationship", relationshipName, relationshipBonus)}" +
+            OfficerDecisions.Advice(world, officer, playerFactionId, localization, false);
     }
 
     private static string BuildHireOfficerStats(OfficerData officer, WorldState world, LocalizationService localization)

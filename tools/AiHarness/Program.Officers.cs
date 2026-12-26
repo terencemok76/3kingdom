@@ -135,6 +135,27 @@ internal static partial class Program
         enemyWorld.Factions.Add(TestHelpers.Faction(2, "Enemy", true, 201, new[] { 201, 202 }));
         var enemyServices = CreateServices(enemyWorld);
         var method = typeof(AiController).GetMethod("TryIssueOfficerHire", BindingFlags.NonPublic | BindingFlags.Instance)!;
+        foreach (var (memory, expectedGift) in new[] { ("釋放", 0), ("收押", 200) })
+        {
+            var personal = TestHelpers.World(year: 200, month: 2);
+            var home = TestHelpers.City(1, "Home", 1, 3000, 5000, 3000, new[] { 101 }, Array.Empty<int>());
+            personal.Cities.Add(home);
+            home.Loyalty = 40;
+            personal.Officers.Add(TestHelpers.Officer(101, "Ruler", 1, charm: 60));
+            var candidate = TestHelpers.Officer(102, "Free", 1, charm: 50);
+            candidate.Ambition = 40;
+            candidate.Temperament = OfficerTemperament.Balanced;
+            personal.Officers.Add(candidate);
+            personal.Factions.Add(TestHelpers.Faction(1, "AI", false, 101, new[] { 101 }));
+            personal.OfficerBonds.Add(new(102, 101, 0, 0, 0, [memory]));
+            var ai = CreateServices(personal);
+            method.Invoke(ai.Ai, new object[] { personal, home, 1, new List<int> { 101 } });
+            var plan = personal.PendingCommands.SingleOrDefault(c => c.Type == CommandType.HireOfficer);
+            Assert(plan?.GoldToSend == expectedGift, "AI prices ruler memory " + memory, $"gift={plan?.GoldToSend}");
+            ai.Turn.ResolvePendingCommands(ai.Resolver);
+            Assert(personal.GetFaction(1)!.OfficerIds.Contains(102) && personal.OfficerBonds.Single().Memories.Contains("知遇"),
+                "AI memory-aware hire resolves " + memory, "normal transfer and reaction");
+        }
         CommandResult? TryHire() => (CommandResult?)method.Invoke(enemyServices.Ai, new object[] { enemyWorld, enemyWorld.GetCity(1)!, 1, new List<int> { 101 } });
         Assert(TryHire() == null, "AI does not hire foreign officer without city intelligence", "unseen city");
         enemyWorld.CityIntelRecords.Add(new WorldState.CityIntelData { ViewerFactionId = 1, TargetCityId = 2, RemainingMonths = 3 });

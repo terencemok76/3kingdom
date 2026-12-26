@@ -262,11 +262,12 @@ internal sealed class PrisonerManagementDialogController : FloatingOverlayContro
     private static string BuildPrisonerRecommendation(WorldState world, CityData city, OfficerData officer, CapturedOfficerRecruitOfferData offer, ItemData? item, LocalizationService localization)
     {
         var chance = CommandResolver.CalculateCapturedOfficerRecruitChance(world, city, city.OwnerFactionId, officer, offer, item);
-        return chance >= 0.65
+        var recommendation = chance >= 0.65
             ? localization.T("ui.personnel_advice_prisoner_recruit")
             : chance < 0.30
                 ? localization.T("ui.personnel_advice_prisoner_improve_offer")
                 : localization.T("ui.personnel_advice_prisoner_caution");
+        return recommendation + OfficerDecisions.Advice(world, officer, city.OwnerFactionId, localization, true);
     }
 
     private void OnSelectOfficerPressed()

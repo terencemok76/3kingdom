@@ -27,7 +27,10 @@ def roster():
     print("sex", Counter(o["sex"] for o in rows))
     print("review", [(o["id"], o["name_cn"], o["name"], o["sex"]) for o in rows
                      if o["id"] in (125, 126, 138, 145, 149, 150, 173, 174)])
-    stats = "intelligence strength charm leadership politics combat loyalty ambition".split()
+    stats = "intelligence strength charm leadership politics combat ambition".split()
+    print("invalid personalities", [o["id"] for o in rows if
+          o.get("Temperament") not in {"Auto", "Balanced", "Grateful", "Vindictive", "Pragmatic"} or
+          o.get("ActionPersonality") not in {"Balanced", "Reckless", "Bold", "Calm", "Cautious", "Conservative", "Cunning"}])
     print("invalid stats", [(o["id"], k) for o in rows for k in stats if not 1 <= o[k] <= 100])
     for o in rows:
         for key in ("name_cn", "name"):
@@ -73,6 +76,9 @@ def portraits(people):
 
 def scenario(people):
     s = read("scenarios/story1_scenario.json")
+    loyalty = s["initialOfficerLoyalty"]
+    print("unmatched loyalty IDs", sorted(set(loyalty) ^ set(map(str, people))),
+          "invalid loyalty", [k for k, v in loyalty.items() if type(v) is not int or not 0 <= v <= 100])
     cities = {c["id"]: c["nameChi"] for c in read("scenarios/map_locations.json")["locations"]}
     roads = read("scenarios/map_roads.json")["roads"]
     edges = [tuple(sorted((r["node1"], r["node2"]))) for r in roads]

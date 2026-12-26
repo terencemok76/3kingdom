@@ -3,6 +3,9 @@ using System.Text.Json.Serialization;
 
 namespace ThreeKingdom.Data;
 
+public enum OfficerTemperament { Auto, Balanced, Grateful, Vindictive, Pragmatic }
+public enum OfficerActionPersonality { Balanced, Reckless, Bold, Calm, Cautious, Conservative, Cunning }
+
 public class OfficerData
 {
     public int Id { get; set; }
@@ -38,8 +41,16 @@ public class OfficerData
     public int Charm { get; set; }
     public int Leadership { get; set; }
     public int Politics { get; set; }
-    public int Loyalty { get; set; }
+    public int Loyalty { get; set; } = 60;
+    public int DiscontentMonths { get; set; }
+    public int DiscontentFactionId { get; set; }
+    public int LastDefectionFrom { get; set; }
+    public int LastDefectionMonth { get; set; }
+    internal OfficerData DialogueCopy() => (OfficerData)MemberwiseClone();
     public int Ambition { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public OfficerTemperament Temperament { get; set; }
+    public OfficerActionPersonality ActionPersonality { get; set; }
     // A data-authored advisory lens.  Empty values are deterministically derived
     // from the officer's existing attributes so newly added development officers
     // can immediately give differentiated advice.

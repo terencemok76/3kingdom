@@ -83,6 +83,10 @@ public partial class GameStartMenuController
         LabelOf(inputs, L("測試數值", "Test values"));
         var city = Picker(inputs, "SimCity");
         foreach (var c in preview.Cities) city.AddItem(t.GetCityName(c), c.Id);
+        var person = Picker(inputs, "SimOfficer");
+        foreach (var o in preview.Officers.Where(o => o.Id > 0).OrderBy(o => t.GetOfficerName(o)))
+            person.AddItem($"{t.GetOfficerName(o)}  #{o.Id}", o.Id);
+        person.Hide();
         var stat = Picker(inputs, "SimStat");
         var fields = Enum.GetValues<StoryEventPolicy.Stat>();
         foreach (var field in fields) stat.AddItem(StoryEventPolicy.Label(field, zh));
@@ -90,6 +94,8 @@ public partial class GameStartMenuController
         var keys = StoryStateRules.Keys();
         foreach (var key in keys)
             stat.AddItem((key.Flag ? L("旗標 0/1　", "Flag 0/1    ") : L("變數　", "Variable    ")) + key.Key);
+        int loyaltyIndex = stat.ItemCount;
+        stat.AddItem(L("武將忠誠", "Officer loyalty"));
         var value = Number(inputs, "SimValue", 0, 100);
         value.CustomMinimumSize = new(170, 40);
         var apply = Action(inputs, "SimApply", L("套用至模擬", "Apply to test"));
@@ -100,6 +106,15 @@ public partial class GameStartMenuController
         System.Action? yes = null, no = null;
         void ReadValue()
         {
+            person.Visible = stat.Selected == loyaltyIndex;
+            city.Visible = !person.Visible;
+            if (person.Visible)
+            {
+                value.MinValue = 0;
+                value.MaxValue = 100;
+                value.Value = sim.World.GetOfficer(person.GetSelectedId())?.Loyalty ?? 0;
+                return;
+            }
             bool grain = stat.Selected == fields.Length;
             if (stat.Selected > fields.Length)
             {
@@ -215,7 +230,17 @@ public partial class GameStartMenuController
                             if (s.Winner != null) lines.Add(L("整局鎖定 ", "Exclusive winner ") + t.T("story." + s.Winner));
                         }
                     }
-                    if (d.State != null) lines.Add(d.State.Describe(zh, w));
+                    if (d.State != null) lines.Add(d.State.Describe(zh, w, binding));
+                    foreach (int officerId in StoryStateRules.For(d).SelectMany(s => s.Officers).Distinct())
+                        if (w.GetOfficer(officerId) is { } o)
+                        {
+                            string type = StoryContent.Current.Rules.OfficerDecisions is { } policy ?
+                                OfficerDecisions.Label(policy.Resolve(o).Type, zh) : "";
+                            lines.Add(t.GetOfficerName(o) + $" #{o.Id}  {type}  " +
+                                L($"忠誠 {o.Loyalty}　離心 {o.DiscontentMonths} 月", $"Loyalty {o.Loyalty}    Wavering {o.DiscontentMonths} mo."));
+                        }
+                    foreach (var pair in StoryStateRules.For(d).SelectMany(s => s.Pairs).Distinct())
+                        lines.Add(pair.Describe(w, t));
                     if (d.Schedule is { } schedule)
                     {
                         lines.Add(schedule.Describe(zh));
@@ -279,11 +304,22 @@ public partial class GameStartMenuController
                             roll: (int)roll.Value, weight: (int)ticket.Value);
                         else lines.Add(L("資源不足或效果已達上限", "Insufficient resources or effect capped"));
                         no = () => sim.Decide(e, false);
+                        var plan = StoryEventRules.Plan(w, e, out var route);
+                        if (route != null)
+                            foreach (var reply in route.Replies)
+                            {
+                                lines.Add($"AI  #{reply.Line} → {reply.Label}");
+                                if (route.DescribePreference(reply, t) is { } score) lines.Add(score);
+                            }
+                        string decisionName = !plan.Accept ? L("拒絕", "Decline") :
+                            StoryEventRules.Options(id).FirstOrDefault(c => c.Id == plan.Choice)?.Title(zh) ?? L("接受主選項", "Accept");
+                        lines.Add(L("AI 預計選擇　", "AI prediction    ") + decisionName);
                         int first = -1;
                         foreach (var c in StoryEventRules.Options(id))
                         {
                             lines.Add(StoryEventRules.Preview(w, e, c, zh, out bool enabled));
-                            if (c.State != null) lines.Add(c.State.Describe(zh, w));
+                            if (c.Ai != null) lines.Add(c.Ai.Describe(route?.State ?? w, e, t));
+                            if (c.State != null) lines.Add(c.State.Describe(zh, w, e));
                             if (c.Odds?.Weights is { } group) lines.Add(group.Describe(c.Odds.Chance(town), zh, town));
                             int index = options.ItemCount;
                             options.AddItem(c.Title(zh));
@@ -361,10 +397,12 @@ public partial class GameStartMenuController
         choose.Pressed += () => { selectOption?.Invoke(); Refresh(Selection()); };
         reject.Pressed += () => { no?.Invoke(); Refresh(Selection()); };
         city.ItemSelected += _ => ReadValue();
+        person.ItemSelected += _ => ReadValue();
         stat.ItemSelected += _ => ReadValue();
         apply.Pressed += () =>
         {
-            if (stat.Selected > fields.Length)
+            if (stat.Selected == loyaltyIndex) sim.SetLoyalty(person.GetSelectedId(), (int)value.Value);
+            else if (stat.Selected > fields.Length)
                 sim.SetStoryState(keys[stat.Selected - fields.Length - 1], (int)value.Value);
             else if (stat.Selected == fields.Length) sim.SetGrain((int)value.Value);
             else sim.SetValue(city.GetSelectedId(), fields[stat.Selected], (int)value.Value);

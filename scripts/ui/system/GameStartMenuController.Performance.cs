@@ -85,6 +85,7 @@ public partial class GameStartMenuController
         StoryStateRules? lineState = null;
         var states = new StoryStateRules?[4];
         var answers = new StoryAnswer?[4];
+        var preferences = new StoryAiPreference?[4];
         var branches = Enumerable.Range(0, 4).Select(i =>
         {
             var row = Row(form);
@@ -116,7 +117,7 @@ public partial class GameStartMenuController
                 var b = branches[j];
                 b.Row.Visible = j < count;
                 b.Rule.Text = answers[j] != null ? L("已連結決策", "Decision ✓") :
-                    L("條件與效果", "Rules") + (states[j] == null ? "" : " ✓");
+                    L("條件與效果", "Rules") + (states[j] == null && preferences[j] == null ? "" : " ✓");
                 b.To.Disabled = answers[j] != null;
                 if (b.To.Disabled) b.To.Select(b.To.GetItemIndex(0));
             }
@@ -125,7 +126,7 @@ public partial class GameStartMenuController
                 bg.Selected == 0 ? null : (StoryDialogue.Background)(bg.Selected - 1), cg.Selected == 0 ? null : cg.Selected - 1,
                 tracks[music.Selected], count == 0 && next.Selected > 0 ? next.GetSelectedId() : null,
                 count == 0 ? null : branches.Take(count).Select((b,i) => new StoryJump(b.Label.Text.Trim(),
-                    b.To.GetSelectedId(), Optional(b.En.Text), states[i], answers[i])).ToArray(), Optional(english.Text), lineState);
+                    b.To.GetSelectedId(), Optional(b.En.Text), states[i], answers[i], preferences[i])).ToArray(), Optional(english.Text), lineState);
             list.SetItemText(index, Caption(index));
             apply.Disabled = play.Disabled = !Draft().Valid(chapter, targets, options,
                 key => EarlierStoryEvent(key, id, date, chapter));
@@ -168,6 +169,7 @@ public partial class GameStartMenuController
                 var jump = cue.Choices?.ElementAtOrDefault(i);
                 states[i] = jump?.State;
                 answers[i] = jump?.Decision;
+                preferences[i] = jump?.Ai;
                 var b = branches[i];
                 b.Label.Text = jump?.Label ?? "";
                 b.En.Text = jump?.En ?? "";
@@ -209,15 +211,16 @@ public partial class GameStartMenuController
         condition.Pressed += () =>
         {
             form.Hide();
-            ShowStoryState(panel, t, id, date, true, null, lineState, value => { lineState = value; Update(); },
-                form.Show, lineOnly: true, chapter: chapter);
+            ShowStoryState(panel, world, t, id, date, true, null, lineState, value => { lineState = value; Update(); },
+                form.Show, lineOnly: true, chapter: chapter, targets: targets);
         };
         foreach (int i in Enumerable.Range(0, branches.Length))
             branches[i].Rule.Pressed += () =>
             {
                 form.Hide();
-                ShowStoryState(panel, t, id, date, true, null, states[i], value => { states[i] = value; Update(); },
-                    form.Show, chapter: chapter, options: options, answer: answers[i], link: value => answers[i] = value);
+                ShowStoryState(panel, world, t, id, date, true, null, states[i], value => { states[i] = value; Update(); },
+                    form.Show, chapter: chapter, options: options, answer: answers[i], link: value => answers[i] = value, targets: targets,
+                    ai: preferences[i], saveAi: value => preferences[i] = value);
             };
         body.TextChanged += Update;
         english.TextChanged += Update;

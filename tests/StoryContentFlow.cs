@@ -40,6 +40,10 @@ public partial class StoryContentFlow : Node
                 Check((StoryEventRules.OddsFor("ye_relief", "reserve")?.Weights?.Pick(false, 4)?.Id == "great_failure") == managed,
                     "managed result weights");
                 var preview = new WorldRepository().LoadScenario("res://data/scenarios/story1_scenario.json", CampaignMode.Historical)!;
+                Check((preview.GetOfficer(66)!.Temperament == OfficerTemperament.Grateful) == managed &&
+                    (StoryContent.Current.Rules.Loyalty!.Settings(preview).Months == 4) == managed &&
+                    (preview.OfficerDecisionSettings.GetValueOrDefault("memory/救援/Weight") == 12) == managed &&
+                    (StoryContent.Current.Rules.OfficerDecisions?.Limit == 17) == managed, "managed personality and weights");
                 Check((StoryMods.Active != "") == managed && !StoryWorkshop.LoadFailed &&
                     (QuestRules.Spec("market_growth") != null) == managed &&
                     (EdictWorkshop.Find("decree_market") != null) == managed, "managed pack restart");
@@ -55,6 +59,7 @@ public partial class StoryContentFlow : Node
             }
             Check(path.Replace('\\', '/').Contains("/tmpbuild/pack-") && !System.IO.File.Exists(path), "Isolated profile required");
             var root = JsonNode.Parse(FileAccess.GetFileAsString("res://data/story/story.json"))!;
+            root["rules"]!["officerDecisions"]!["limit"] = 17;
             bool invalid = OS.GetCmdlineUserArgs().Contains("--invalid");
             root["events"]![0]!["effect"]!["food"] = 77;
             root["events"]![0]!["conditions"] = JsonNode.Parse("""
@@ -63,7 +68,9 @@ public partial class StoryContentFlow : Node
                 """);
             root["events"]![0]!["illustration"] = 5;
             root["events"]![0]!["performance"] = JsonNode.Parse("""
-                {"lines":[{"text":"{5}請見","choices":[{"label":"傳","to":2,"state":{"changes":[{"action":"FlagOn","key":"audience"}]}},
+                {"lines":[{"text":"{5}請見","choices":[{"label":"傳","to":2,"state":{"changes":[{"action":"FlagOn","key":"audience"},
+                  {"action":"Remember","key":"audience","pair":{"from":66,"to":1}},
+                  {"action":"AddLoyalty","slot":1,"value":-1}]}},
                   {"label":"稍候","to":0,"decision":{"accept":false}}]},
                  {"role":"Target1","text":"主公","right":true,"background":"Palace","bgm":"silent"}]}
                 """);
@@ -85,6 +92,7 @@ public partial class StoryContentFlow : Node
                 """);
             root["events"]![0]!["choices"] = JsonNode.Parse("""
                 [{"id":"reserve","label":"留糧","task":"ye_fields","target":6,
+                  "ai":{"slot":1,"grateful":12,"pragmatic":4,"bondWeight":1},
                   "state":{"changes":[{"action":"FlagOn","key":"reserve_flag","when":"Failure","result":"great_failure"}]},
                   "odds":{"percent":45,"failure":{"gold":25,"food":0,"loyalty":-3,"defense":0},
                       "weights":{"success":3,"failure":3,"results":[{"id":"great_failure","label":"大失敗",
@@ -147,8 +155,10 @@ public partial class StoryContentFlow : Node
             if (!invalid)
             {
                 var route = StoryDialogue.Build(world, e, t)!.Start!();
+                Check(StoryEventRules.Options(e.EventId).Single().Ai is { Slot: 1, Grateful: 12 }, "MOD actor preference");
                 Check(route.Pick(0, 0, "傳") && route.State.StoryFlags.Contains("audience") &&
-                    !world.StoryFlags.Contains("audience"), "MOD branch isolation");
+                    !world.StoryFlags.Contains("audience") && route.State.OfficerBonds.Single().Memories.Contains("audience") &&
+                    world.OfficerBonds.Count == 0, "MOD branch isolation");
             }
             Check((t.Original(GameLanguage.TraditionalChinese, "story.ye_relief") == "測試") != invalid, "Text");
             Check(StoryEventRules.Resolve(world, e, true) && city.Food == (invalid ? 800 : 923), "Cost");
@@ -170,6 +180,9 @@ public partial class StoryContentFlow : Node
             {
                 var settings = new ScenarioWorkshop();
                 settings.Values["city/5/Farm"] = 71;
+                settings.Values["officer/66/Temperament"] = (int)OfficerTemperament.Grateful;
+                settings.Values["rules/loyalty/Months"] = 4;
+                settings.Values["rules/bond/memory/救援/Weight"] = 12;
                 Check(settings.Save(), "settings");
                 var chapter = StoryRules.Originals[0];
                 ChapterWorkshop.Save(chapter.Id, new(chapter, new("出征", "旁白", "出發"), null, "silent"));

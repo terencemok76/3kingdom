@@ -10,7 +10,7 @@ internal enum StoryRole { Narrator, Ruler, Officer, Adviser, Target1, Target2, T
 
 internal sealed record StoryAnswer([property: JsonRequired] bool Accept, string? Choice = null);
 internal sealed record StoryJump(string Label, [property: JsonRequired] int To, string? En = null,
-    StoryStateRules? State = null, StoryAnswer? Decision = null);
+    StoryStateRules? State = null, StoryAnswer? Decision = null, StoryAiPreference? Ai = null);
 internal sealed record StoryCue(string Text, StoryRole Role = StoryRole.Narrator, int Officer = 0,
     bool Right = false, bool ClearLeft = false, bool ClearRight = false,
     StoryDialogue.Background? Background = null, int? Illustration = null, string? Bgm = null,
@@ -29,7 +29,7 @@ internal sealed record StoryPerformance(StoryCue[] Lines)
     internal bool Valid(bool chapter, StoryTargets? targets, StoryEventRules.Choice[]? choices = null,
         Func<string, bool>? earlier = null)
     {
-        bool StateValid(StoryStateRules? state) => state?.Valid(null, true, earlier ?? (_ => false)) != false;
+        bool StateValid(StoryStateRules? state) => state?.Valid(null, true, earlier ?? (_ => false), chapter ? null : targets) != false;
         bool LinkValid(StoryJump j) => j.Decision == null || !chapter && j.To == 0 &&
             (j.Decision.Choice == null || j.Decision.Accept && choices?.Any(c => c?.Id == j.Decision.Choice) == true);
         static bool Words(string? value, int max) => !string.IsNullOrWhiteSpace(value) && value.Length <= max &&
@@ -49,6 +49,7 @@ internal sealed record StoryPerformance(StoryCue[] Lines)
                 targets?.Slot((int)c.Role - (int)StoryRole.Target1 + 1) is not { Officer: not StoryOfficer.None })) return false;
             if (c.Choices is { } options && (c.Next != null || options.Length is < 2 or > 4 ||
                 options.Any(o => o == null || !StateValid(o.State) || !LinkValid(o) ||
+                    o.Ai != null && (chapter || !o.Ai.Valid(targets)) ||
                     !Words(o.Label, 40) || o.En != null && !Words(o.En, 40) ||
                     !Forward(o.To, i + 1, Lines.Length)) ||
                 options.Select(o => o.Label.Trim()).Distinct().Count() != options.Length ||

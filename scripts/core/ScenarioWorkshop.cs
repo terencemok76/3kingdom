@@ -53,6 +53,21 @@ internal sealed class ScenarioWorkshop
     internal static IEnumerable<Entry> Entries(WorldState w, LocalizationService? t, StoryContent.Pack? pack = null)
     {
         pack ??= StoryContent.Current;
+        if (pack.Rules.Loyalty is { } loyalty)
+        {
+            Field Setting(string key, string zh, string en, int value, int min, int max) =>
+                new(key, zh, en, value, min, max, n => w.OfficerDecisionSettings["loyalty/" + key] = n);
+            yield return new("Rules", "rules/loyalty", t?.IsTraditionalChinese == true ? "忠誠、離心與叛變" : "Loyalty and defection",
+                Setting("Months", "離心月數門檻", "Months wavering", loyalty.Months, 2, 120),
+                Setting("PointsPerStep", "每點忠誠所需關係分", "Score per loyalty point", loyalty.PointsPerStep, 1, 50),
+                Setting("MaxChange", "每月增減上限", "Monthly cap", loyalty.MaxChange, 0, 10),
+                Setting("MinimumPull", "轉投所需關係分", "Minimum appeal", loyalty.MinimumPull, 1, 50),
+                Setting("ReactionThreshold", "同僚反應門檻", "Peer threshold", loyalty.ReactionThreshold, 1, 50),
+                Setting("Chain", "同僚忠誠增減", "Peer impact", loyalty.Chain, 0, 20));
+        }
+        if (pack.Rules.OfficerDecisions is { } policy)
+            foreach (var entry in OfficerDecisions.Entries(w, policy, t?.IsTraditionalChinese == true))
+                yield return entry;
         if (w.ImperialCourt is { } court)
             yield return new("Scenario", "scenario", t?.IsTraditionalChinese == true ? w.StoryNameZhHant : w.StoryNameEn,
                 new("Treasury", "朝廷初始金", "Starting treasury", court.Treasury, 0, 999999, n => court.Treasury = n),
@@ -80,7 +95,11 @@ internal sealed class ScenarioWorkshop
                 new("Intelligence", "智力", "Intelligence", o.Intelligence, 0, 100, n => o.Intelligence = n),
                 new("Politics", "政治", "Politics", o.Politics, 0, 100, n => o.Politics = n),
                 new("Charm", "魅力", "Charm", o.Charm, 0, 100, n => o.Charm = n),
-                new("Combat", "戰鬥", "Combat", o.Combat, 0, 100, n => o.Combat = n));
+                new("Combat", "戰鬥", "Combat", o.Combat, 0, 100, n => o.Combat = n),
+                new("Temperament", "人際性格", "Temperament", (int)o.Temperament, 0, Enum.GetValues<OfficerTemperament>().Length - 1,
+                    n => o.Temperament = (OfficerTemperament)n, typeof(OfficerTemperament)),
+                new("ActionPersonality", "行動性格", "Action personality", (int)o.ActionPersonality, 0, Enum.GetValues<OfficerActionPersonality>().Length - 1,
+                    n => o.ActionPersonality = (OfficerActionPersonality)n, typeof(OfficerActionPersonality)));
         foreach (var q in pack.Quests.Where(QuestWorkshop.General))
             yield return new("Quest", "quest/" + q.Id, t?.T("quest." + q.Id) ?? q.Id,
                 new("Months", "任務期限（月）", "Duration (months)", q.Months, 1, 120, n => w.TaskMonths[q.Id] = n),

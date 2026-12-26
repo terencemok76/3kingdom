@@ -435,6 +435,7 @@ public class TurnManager
         return result;
     }
 
+    internal List<OfficerLoyalty.Notice> LoyaltyNotices { get; private set; } = new();
     public void AdvanceMonth()
     {
         if (World == null)
@@ -490,6 +491,7 @@ public class TurnManager
         AdvanceOfficerNaturalDeaths();
         AdvanceCapturedOfficerEscapes();
         FreeOfficerMovement.Advance(World);
+        LoyaltyNotices = OfficerLoyalty.Settle(World);
         QuestRules.Update(World, settle: true);
         CourtFinance.Settle(World);
         EdictRules.Issue(World, GetPlayerFactionId());

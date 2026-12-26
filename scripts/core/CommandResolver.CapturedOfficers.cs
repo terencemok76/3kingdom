@@ -58,6 +58,14 @@ public partial class CommandResolver
             world.PendingCapturedOfficerRecords.RemoveAll(record =>
                 record.WinnerFactionId == actorFactionId &&
                 record.OfficerId == officerId);
+            OfficerDecisions.Interaction? reaction = disposition switch
+            {
+                CapturedOfficerDisposition.Free => OfficerDecisions.Interaction.Free,
+                CapturedOfficerDisposition.Recruit => OfficerDecisions.Interaction.Recruit,
+                CapturedOfficerDisposition.Jail when pendingRecord != null => OfficerDecisions.Interaction.Jail,
+                _ => null
+            };
+            if (reaction.HasValue) OfficerDecisions.Record(world, officer, actorFactionId, reaction.Value);
         }
 
         return result;
@@ -379,6 +387,7 @@ public partial class CommandResolver
 
         var chance = CapturedOfficerRecruitBaseChance;
         chance += GetCapturedOfficerRecruitRelationshipBonus(world, faction, officer);
+        chance += OfficerDecisions.Score(world, officer, actorFactionId) / 100.0;
         chance += GetRulerCharm(world, faction.Id) * CapturedOfficerRecruitRulerCharmFactor;
         chance -= officer.Ambition * CapturedOfficerRecruitAmbitionPenaltyFactor;
         chance += recruitOffer.GoldAmount / 2000.0;

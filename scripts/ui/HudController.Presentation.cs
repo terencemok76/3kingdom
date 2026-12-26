@@ -270,6 +270,12 @@ public partial class HudController : CanvasLayer
         }
 
         entries.Add((_localization?.T("ui.ambition") ?? "AMB", MaskedNumberText(canViewOfficer, officer.Ambition)));
+        if (canViewOfficer && StoryContent.Current.Rules.OfficerDecisions is { } policy)
+        {
+            bool zh = _localization?.IsTraditionalChinese == true;
+            entries.Add((zh ? "人際性格" : "Temperament", OfficerDecisions.Label(policy.Resolve(officer).Type, zh)));
+            entries.Add((zh ? "行動性格" : "Action personality", OfficerDecisions.Label(officer.ActionPersonality, zh)));
+        }
         var internalAffairsEntries = new List<(string Label, string Value)>
         {
             (_localization?.T("ui.battle_experience") ?? "Battle Experience", MaskedNumberText(canViewOfficer, officer.BattleExperience)),
@@ -326,6 +332,23 @@ public partial class HudController : CanvasLayer
         bb.Append("[/table]");
         bb.Append('\n');
         bb.Append(itemSummary);
+        if (canViewOfficer && _turnManager?.World is { } state && _localization is { } text &&
+            StoryContent.Current.Rules.Loyalty is { } rules && state.GetCity(officer.CityId) is { } city &&
+            state.GetFaction(city.OwnerFactionId) is { } owner && owner.RulerOfficerId != officer.Id &&
+            owner.OfficerIds.Contains(officer.Id))
+        {
+            var p = rules.Settings(state);
+            int change = OfficerLoyalty.MonthlyDelta(OfficerDecisions.Score(state, officer, owner.Id), p);
+            bool zh = text.IsTraditionalChinese;
+            bb.Append(zh ? "\n君臣關係每月忠誠修正 " : "\nMonthly loyalty from ruler bond ").Append($"{change:+0;-0;0}");
+            if (officer.DiscontentMonths > 0)
+                bb.Append(zh ? "　離心月數 " : "    Months wavering ").Append($"{officer.DiscontentMonths}/{p.Months}");
+            if (officer.LastDefectionFrom > 0)
+                bb.Append(zh ? "　曾叛離 " : "    Defected from ").Append(text.GetFactionName(state, officer.LastDefectionFrom));
+        }
+        if (canViewOfficer && _turnManager?.World is { } campaign && _localization is { } t)
+            foreach (var b in campaign.OfficerBonds.Where(b => b.From == officer.Id))
+                bb.Append('\n').Append(new StoryPair(b.From, b.To).Describe(campaign, t));
         return bb.ToString();
     }
 

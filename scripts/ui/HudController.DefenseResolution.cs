@@ -562,6 +562,13 @@ public partial class HudController
                 : _localization.Format("log.campaign.envoy_declined", name);
             AddLog(message, isPlayerRelated: true);
         }
+        foreach (var notice in _turnManager.LoyaltyNotices)
+        {
+            bool relevant = notice.Faction == playerFactionId ||
+                notice.Type == OfficerLoyalty.Kind.Defection && notice.Target == playerFactionId;
+            AddLog(notice.Describe(world, _localization), isPlayerRelated: relevant, godModeOnly: !relevant);
+        }
+        _turnManager.LoyaltyNotices.Clear();
         foreach (var maintenance in _turnManager.ConsumeCovertMaintenanceEvents())
         {
             var officer = world.GetOfficer(maintenance.OfficerId);

@@ -10,6 +10,8 @@ public sealed record StanceDecision(RulerStance Choice, int FactionId, int Ruler
 
 public enum StoryEventStatus { Pending, Accepted, Declined, Expired }
 
+public sealed record OfficerBond(int From, int To, int Affection, int Gratitude, int Grudge, string[] Memories);
+
 public sealed record StoryReply(int Line, int Option, string Label);
 
 public sealed record StoryProgress(string ScenarioId, string SceneId, int ViewerFactionId, int Year, int Month)
@@ -203,11 +205,17 @@ public class WorldState
     }
 
     public string StoryId { get; set; } = string.Empty;
+    // Consumed when building a new campaign. Saves keep each officer's current loyalty.
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public Dictionary<int, int>? InitialOfficerLoyalty { get; set; }
     public List<OpeningDecision> OpeningDecisions { get; set; } = new();
     public List<StoryEventRecord> StoryEvents { get; set; } = new();
     public Dictionary<string, StoryTimer> StoryTimers { get; set; } = new();
     public Dictionary<string, int> StoryVariables { get; set; } = new();
     public HashSet<string> StoryFlags { get; set; } = new();
+    public List<OfficerBond> OfficerBonds { get; set; } = new();
+    public Dictionary<string, int> OfficerDecisionSettings { get; set; } = new();
+    public int LastLoyaltyMonth { get; set; }
     public List<StoryProgress> Stories { get; set; } = new();
     public StanceDecision? CustomStance { get; set; }
     public ImperialCourtData? ImperialCourt { get; set; }

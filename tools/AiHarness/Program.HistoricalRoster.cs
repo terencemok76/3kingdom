@@ -1116,6 +1116,13 @@ internal static partial class Program
         locale.LoadFromFileSystem(GetLocalizationDirectoryPath());
         var world = WorldRepository.LoadScenarioFiles(Path.Combine(scenarios, "story1_scenario.json"), path,
             Path.Combine(scenarios, "map_locations.json"), Path.Combine(scenarios, "map_roads.json"), locale);
+        using (var source = JsonDocument.Parse(File.ReadAllText(Path.Combine(scenarios, "story1_scenario.json"))))
+        {
+            var openingLoyalty = source.RootElement.GetProperty("initialOfficerLoyalty");
+            Assert(world.InitialOfficerLoyalty == null && world.Officers.Count == openingLoyalty.EnumerateObject().Count() &&
+                world.Officers.All(o => o.Loyalty == openingLoyalty.GetProperty(o.Id.ToString()).GetInt32()),
+                "Story 1 consumes scenario loyalty by officer ID at campaign creation", "all roster entries");
+        }
         RunCampaignModeTests(mode => WorldRepository.LoadScenarioFiles(Path.Combine(scenarios, "story1_scenario.json"), path,
             Path.Combine(scenarios, "map_locations.json"), Path.Combine(scenarios, "map_roads.json"), locale, mode));
         var opening = WorldRepository.LoadScenarioFiles(Path.Combine(scenarios, "story1_scenario.json"), path,

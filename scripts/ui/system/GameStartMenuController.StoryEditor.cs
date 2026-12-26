@@ -799,7 +799,7 @@ public partial class GameStartMenuController
             var initial = choice ?? StoryWorkshop.PolicyFor(current);
             var odds = initial.Odds;
             var state = initial.State;
-            var stateButton = Action(header, "PolicyState", L("變數與旗標", "Story state"));
+            var stateButton = Action(header, "PolicyState", L("變數與關係", "State & bonds"));
             var chance = Action(header, "PolicyOdds", L("成功率與結果", "Outcomes"));
             var all = initial.Conditions?.All?.ToList() ?? new List<StoryEventPolicy.Test>();
             var any = initial.Conditions?.Any?.ToList() ?? new List<StoryEventPolicy.Test>();
@@ -831,15 +831,15 @@ public partial class GameStartMenuController
                     choice == null ? policy.Conditions : StoryWorkshop.PolicyFor(current).Conditions);
                 selectedCity = world.GetCity(binding?.CityId ?? city.GetSelectedId())!;
                 var terms = StoryEventPolicy.Offer(selectedCity, policy.Effect);
-                bool matched = (current.Targets == null || binding != null) && policy.Conditions!.Matches(selectedCity) && state?.Matches(world) != false;
+                bool matched = (current.Targets == null || binding != null) && policy.Conditions!.Matches(selectedCity) && state?.Matches(world, binding) != false;
                 bool payable = StoryEventRules.CanPay(selectedCity, terms, odds, state, targets, choiceId);
-                stateButton.Text = L("變數與旗標", "Story state") + (state == null ? "" : " ✓");
+                stateButton.Text = L("變數與關係", "State & bonds") + (state == null ? "" : " ✓");
                 stateButton.TooltipText = state?.Describe(zh) ?? "";
                 chance.Text = odds == null ? L("成功率與結果", "Outcomes") :
                     L($"成功率 {odds.Chance(selectedCity)}%", $"Success {odds.Chance(selectedCity)}%");
                 chance.TooltipText = odds?.Summary(zh) ?? "";
                 apply.Disabled = !StoryEventPolicy.Valid(policy.Effect, policy.Conditions, state?.HasAction != true && targets?.HasEffectFor(choiceId) != true) ||
-                    state?.Valid(odds, choice != null, _ => true) == false;
+                    state?.Valid(odds, choice != null, _ => true, targets) == false;
                 apply.TooltipText = apply.Disabled ? L("檢查收益、變數及結果引用。", "Check gains, state and outcomes.") : "";
                 string resultText = matched ? L("城市條件符合", "City conditions met") : L("城市條件未符合", "City conditions unmet");
                 string available = payable ? L("資源足夠", "Affordable") : L("資源不足或無實際收益", "Insufficient stock or no gain");
@@ -851,8 +851,8 @@ public partial class GameStartMenuController
             stateButton.Pressed += () =>
             {
                 form.Hide();
-                ShowStoryState(panel, t, current.Id, (int)year.Value * 12 + (int)month.Value, choice != null, odds, state,
-                    value => { state = value; Update(); }, form.Show);
+                ShowStoryState(panel, world, t, current.Id, (int)year.Value * 12 + (int)month.Value, choice != null, odds, state,
+                    value => { state = value; Update(); }, form.Show, targets: current.Targets);
             };
             chance.Pressed += () =>
             {
@@ -993,9 +993,10 @@ public partial class GameStartMenuController
         void RefreshCatalog()
         {
             entries.Clear();
-            entries.AddRange(baseEntries);
+            entries.AddRange(baseEntries.Where(e => e.Page != "Rules"));
             summaries.Clear();
             AddStoryCatalog(world, t, entries, summaries);
+            entries.AddRange(baseEntries.Where(e => e.Page == "Rules"));
         }
         RefreshCatalog();
         var data = Row(shell);
@@ -1170,7 +1171,11 @@ public partial class GameStartMenuController
                 if (field.Policy is { } policy)
                 {
                     var picker = Picker(grid, "Data" + field.Key);
-                    foreach (var value in Enum.GetNames(policy)) picker.AddItem(t.T("policy." + value));
+                    if (policy == typeof(OfficerTemperament))
+                        foreach (var value in Enum.GetValues<OfficerTemperament>()) picker.AddItem(OfficerDecisions.Label(value, zh));
+                    else if (policy == typeof(OfficerActionPersonality))
+                        foreach (var value in Enum.GetValues<OfficerActionPersonality>()) picker.AddItem(OfficerDecisions.Label(value, zh));
+                    else foreach (var value in Enum.GetNames(policy)) picker.AddItem(t.T("policy." + value));
                     picker.Select(Math.Clamp(initial, field.Min, field.Max));
                     picker.ItemSelected += n => Edit((int)n);
                 }
