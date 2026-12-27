@@ -15,6 +15,11 @@ internal static partial class Program
 
     private static void Main(string[] args)
     {
+        if (args.FirstOrDefault() == "--readiness-balance")
+        {
+            RunReadinessBalance(args.Length > 1 ? int.Parse(args[1]) : 5, args.Contains("--original-garrisons"));
+            return;
+        }
         if (args.FirstOrDefault() == "--prefect-balance")
         {
             RunPrefectBalance(args.Length > 1 ? int.Parse(args[1]) : 5);

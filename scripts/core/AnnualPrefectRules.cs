@@ -69,7 +69,6 @@ internal static partial class AnnualPrefectRules
         int gap = plan.Target - (national ? AnnualCouncil.NationalValue(
             w.Cities.Where(x => x.OwnerFactionId == c.OwnerFactionId), plan.Domestic) : local);
         bool focus = c.Id == plan.CityId;
-        if ((focus || national) && gap <= 0) return null;
         var policy = FactionPolicyRules.Resolve(w, c.OwnerFactionId, plan.Domestic, plan.Foreign);
         var budget = CityBudget.Calculate(w, c, policy);
         int cash = Math.Max(0, Math.Min(budget.DiscretionaryGold,
@@ -77,6 +76,42 @@ internal static partial class AnnualPrefectRules
         int grain = budget.RecruitmentFood;
         var action = governor.ActionPersonality;
         bool cautious = action is OfficerActionPersonality.Cautious or OfficerActionPersonality.Conservative;
+        int loyaltyFloor = StabilityForecast.LoyaltyGoal;
+        if (plan.Military != null && w.GetFaction(c.OwnerFactionId) is { } faction &&
+            w.GetPendingSuccession(faction.Id) == null && plan.Year == w.Year)
+        {
+            if (plan.Military.Posture == MilitaryPosture.Defend && AiConstructionRules.IsFrontlineCity(w, c) &&
+                c.Defense < 65 && Defend() is { } fortify) return fortify;
+            var stage = plan.Military.SourceId == c.Id || c.SiegeWorkshopLevel > 0
+                ? AnnualReadiness.Project(w, faction, plan) : null;
+            if (stage?.Base == c)
+            {
+                loyaltyFloor = AnnualReadiness.RecruitmentFloor;
+                if (c.Loyalty < StabilityForecast.LoyaltyGoal && cash >= CommandResolver.CivilReliefGoldPerTenLoyalty)
+                    return new(CityDevelopmentDirection.Balanced, ReliefGold: CommandResolver.CivilReliefGoldPerTenLoyalty);
+                if (c.Food < stage.GrainFloor) return Farm();
+                grain = Math.Min(grain, Math.Max(0, budget.FreeFood - stage.GrainFloor));
+                if (stage.Infantry > 0 && c.Loyalty > loyaltyFloor)
+                {
+                    int recruits = Math.Min(Math.Min(stage.Infantry, cautious ? 200 : 300),
+                        Math.Min(RecruitRules.AffordableInfantry(cash, grain),
+                            RecruitRules.GetMaxRecruitableCount(c, TroopType.Infantry)));
+                    recruits = Math.Min(recruits, (c.Loyalty - loyaltyFloor) * 100);
+                    if (recruits > 0) return new(CityDevelopmentDirection.Fortress, Infantry: recruits);
+                }
+            }
+            if (stage != null && c.SiegeWorkshopLevel > 0 && cash > 0 && Free(InternalAffairsJobType.Manufacturing) &&
+                AnnualReadiness.Workshop(w, faction, stage) == c)
+            {
+                var step = AiConstructionRules.ManufacturingStep(c, ConstructionProjectType.Ram);
+                if (!ConstructionRules.IsAtMaximumLevel(c, step))
+                    return new(CityDevelopmentDirection.Workshop, InternalAffairsJobType.Manufacturing, Project: step);
+            }
+        }
+        if (national && plan.Domestic == DomesticPolicy.Expansion)
+            gap -= w.PendingCommands.Where(x => x.ActorFactionId == c.OwnerFactionId && x.Type == CommandType.Recruit)
+                .Sum(x => x.TroopsToSend);
+        if ((focus || national) && gap <= 0) return null;
         if (!focus)
         {
             // Supporting cities shore up local weaknesses before pursuing national priorities.
@@ -105,18 +140,22 @@ internal static partial class AnnualPrefectRules
                     int cap = cautious ? 200 : action is OfficerActionPersonality.Bold or OfficerActionPersonality.Reckless ? 500 : 300;
                     int count = Math.Min(Math.Min(gap, cap), Math.Min(RecruitRules.AffordableInfantry(cash, grain),
                         RecruitRules.GetMaxRecruitableCount(c, TroopType.Infantry)));
-                    count = Math.Min(count, (c.Loyalty - StabilityForecast.LoyaltyGoal) * 100);
+                    count = Math.Min(count, (c.Loyalty - loyaltyFloor) * 100);
                     if (count > 0) return new(CityDevelopmentDirection.Fortress, Infantry: count);
                     // Further farming cannot remove the loyalty constraint. Water works also raise loyalty.
-                    if (c.Loyalty <= StabilityForecast.LoyaltyGoal && c.DisasterPrevention < 100 &&
+                    if (c.Loyalty <= loyaltyFloor && c.DisasterPrevention < 100 &&
                         c.Wood >= 1 && c.Stone >= 2 && Free(InternalAffairsJobType.WaterControl))
                         return new(CityDevelopmentDirection.Balanced, InternalAffairsJobType.WaterControl);
                     return cash < RecruitRules.GetRecruitGoldCost(TroopType.Infantry, 100) ? Trade() : Farm();
                 default: return null;
             }
         }
-        // National candidates compete with local industries rather than receiving the focus-city bonus.
-        bool contribute = national && (plan.Domestic == DomesticPolicy.Expansion || local < plan.Target);
+        bool contribute = national && AnnualMissions.NeedsWork(c, plan);
+        if (contribute && plan.Objectives.FirstOrDefault(x => x.CityId == c.Id) is { } quota)
+        {
+            gap = Math.Min(gap, quota.Target - local);
+            if (Priority() is { } work) return work;
+        }
         return Coordinate(w, c, governor, plan, focus || contribute ? Priority() : null, Farm(), Trade(), Defend(), Free);
     }
 }

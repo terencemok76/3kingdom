@@ -79,7 +79,7 @@ internal static class Governance
 
     internal static void Delivered(WorldState w, PendingCommandData order, SupportDelivery cargo)
     {
-        if (cargo.Gold + cargo.Food + cargo.Horses + cargo.Wood + cargo.Metal + cargo.Stone + cargo.Rams <= 0 ||
+        if (cargo.Gold + cargo.Food + cargo.Horses + cargo.Wood + cargo.Metal + cargo.Stone + cargo.Rams + cargo.Troops <= 0 ||
             Record(w, order.ActorFactionId, order.SourceCityId, order.GovernorId) is not { } row) return;
         row.Deliveries.Add(cargo);
         Produced(row, w.Month);
@@ -90,6 +90,7 @@ internal static class Governance
         if (f.LastYearReview?.Year == w.Year) return;
         var report = f.Governance?.Year == w.Year ? f.Governance : new GovernanceReport { Year = w.Year };
         report.ClosingGoal = Goal(w, f);
+        report.CityResults = AnnualMissions.Results(w, f).ToList();
         f.LastYearReview = report;
         f.Governance = null;
     }

@@ -195,7 +195,8 @@ internal static class AnnualCouncil
         else f.PreviousAnnualPlans.Clear();
         f.LastAnnualPlan = new(w.Year, w.Month, f.RulerOfficerId, cityId, domestic, foreign, goal.Baseline,
             target, fresh.Proposals.Select(p => p.OfficerId).Prepend(f.RulerOfficerId).ToArray(), sponsor)
-            { Opinions = opinions, Seats = fresh.Seats, Military = military, Division = Division(fresh, sponsor, cityId, domestic),
+            { Objectives = AnnualMissions.Assign(w, f, cityId, domestic, goal.Baseline, target),
+                Opinions = opinions, Seats = fresh.Seats, Military = military, Division = Division(fresh, sponsor, cityId, domestic),
                 Extraordinary = session.Extraordinary, Version = (session.Prior?.Version ?? 0) + 1 };
         f.CouncilClosedYear = w.Year;
         return true;

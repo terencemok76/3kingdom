@@ -10,7 +10,7 @@ namespace ThreeKingdom.Core;
 // Forecast and dispatch share this read-only allocation pass. Actual cargo belongs to Move.
 internal static class PrefectSupply
 {
-    internal enum Goods { Food, Gold, Wood, Metal, Stone, Horses, Ram }
+    internal enum Goods { Food, Gold, Wood, Metal, Stone, Horses, Ram, Infantry }
     internal sealed record Need(CityData City, Goods Item, int Gap, int Priority);
     internal sealed record Allocation(Need Need, CityData? Source, int Quantity, int Legs, bool Risk)
     {
@@ -18,6 +18,9 @@ internal static class PrefectSupply
         {
             ActorFactionId = Need.City.OwnerFactionId, Type = CommandType.Move,
             SourceCityId = Source!.Id, TargetCityId = Need.City.Id,
+            HasTroopAllocation = Need.Item == Goods.Infantry,
+            TroopsToSend = Need.Item == Goods.Infantry ? Quantity : 0,
+            TroopAllocation = new() { Infantry = Need.Item == Goods.Infantry ? Quantity : 0 },
             FoodToSend = Need.Item == Goods.Food ? Quantity : 0,
             GoldToSend = Need.Item == Goods.Gold ? Quantity : 0,
             WoodToSend = Need.Item == Goods.Wood ? Quantity : 0,
@@ -33,6 +36,7 @@ internal static class PrefectSupply
             string item = Need.Item switch
             {
                 Goods.Gold => zh ? "金" : "Gold",
+                Goods.Infantry => zh ? "步兵" : "Infantry",
                 Goods.Ram => t.T(CommandResolver.ProjectNameKey(P.Ram)),
                 _ => t.GetProductName(Product(Need.Item))
             };
@@ -49,8 +53,11 @@ internal static class PrefectSupply
         Goods.Metal => M.Metal, Goods.Stone => M.Stone, _ => throw new ArgumentOutOfRangeException(nameof(item))
     };
 
-    private static bool Participates(WorldState w, FactionData f, CityData c) =>
-        c.OwnerFactionId == f.Id && c.PrefectAuthorizationType == PrefectAuthorizationType.Full &&
+    internal static bool Participates(WorldState w, FactionData f, CityData c) =>
+        c.PrefectAuthorizationType == PrefectAuthorizationType.Full && HasGovernor(w, f, c);
+
+    internal static bool HasGovernor(WorldState w, FactionData f, CityData c) =>
+        c.OwnerFactionId == f.Id &&
         c.OfficerIds.Select(w.GetOfficer).Any(o => o != null && o.CityId == c.Id && f.OfficerIds.Contains(o.Id) &&
             OfficerAppointmentRules.HasAppointment(o, OfficerAppointmentRules.Governor) &&
             o.IsAliveIn(w.Year) && o.CaptiveFactionId <= 0 && o.JailedCityId <= 0 &&
@@ -63,6 +70,19 @@ internal static class PrefectSupply
         Goods.Ram => p.SiegeEngineAllocation.Ram, _ => 0
     };
 
+    internal static (int Legs, int Low) SafeRoute(WorldState w, CityData donor, CityData target)
+    {
+        var route = CaravanRouteRules.FindFriendlyRoute(w, donor.Id, target.Id, donor.OwnerFactionId);
+        int low = 0;
+        for (int i = 1; i < route.Count; i++)
+        {
+            var level = CaravanRoadRiskRules.Assess(w, w.GetCity(route[i - 1])!, w.GetCity(route[i])!).Level;
+            if (level > CaravanRoadRiskLevel.Low) return (0, 0);
+            if (level == CaravanRoadRiskLevel.Low) low++;
+        }
+        return (route.Count - 1, low);
+    }
+
     internal static List<Allocation> Plan(WorldState w, FactionData f, AnnualPlan plan)
     {
         var result = new List<Allocation>();
@@ -70,6 +90,7 @@ internal static class PrefectSupply
         var cities = w.Cities.Where(c => Participates(w, f, c)).OrderBy(c => c.Id).ToArray();
         if (cities.Length < 2) return result;
         var policy = FactionPolicyRules.Resolve(w, f.Id, plan.Domestic, plan.Foreign);
+        var stage = AnnualReadiness.Project(w, f, plan);
         var moves = w.PendingCommands.Where(p => p.ActorFactionId == f.Id && p.Type == CommandType.Move).ToArray();
         var needs = new List<Need>();
         var surplus = new Dictionary<(int, Goods), int>();
@@ -78,13 +99,14 @@ internal static class PrefectSupply
         foreach (var c in cities)
         {
             bool front = AiConstructionRules.IsFrontlineCity(w, c);
-            bool priority = plan.CityId == c.Id || national && (plan.Domestic == DomesticPolicy.Expansion
-                ? front : AnnualCouncil.Value(c, plan.Domestic) < plan.Target);
-            bool staging = front || priority && plan.Domestic == DomesticPolicy.Expansion;
+            bool priority = plan.CityId == c.Id || national && AnnualMissions.NeedsWork(c, plan);
+            bool muster = stage?.Base == c;
+            bool staging = muster || front || priority && plan.Domestic == DomesticPolicy.Expansion;
             var inbound = moves.Where(p => p.TargetCityId == c.Id).ToArray();
             var budget = CityBudget.Calculate(w, c, policy);
             int upkeep = TurnManager.MonthlyTroopUpkeep(c.Troops);
             int foodFloor = Math.Max(1800, Math.Max(policy.FoodReserve, upkeep * 2));
+            if (muster) foodFloor = Math.Max(foodFloor, stage!.GrainFloor);
             int goldFloor = Math.Max(CityDevelopmentDirectionRules.DevelopmentReserve, policy.GoldReserve);
             void Balance(Goods item, int stock, int target, int spare, int rank)
             {
@@ -97,13 +119,24 @@ internal static class PrefectSupply
             }
             Balance(Goods.Food, c.Food, staging ? Math.Max(2500, foodFloor) : foodFloor,
                 Math.Min(1500, Math.Min(budget.RecruitmentFood, budget.FreeFood - Math.Max(2500, foodFloor))),
-                c.Food < Math.Max(500, upkeep) ? 100 : 65);
+                c.Food < Math.Max(500, upkeep) ? 100 : muster ? 80 : 65);
+            if (stage is { Infantry: > 0 } && stage.Base.Food >= stage.GrainFloor)
+            {
+                if (muster) needs.Add(new(c, Goods.Infantry, stage.Infantry, 73));
+                else if (!front && c.Loyalty >= StabilityForecast.LoyaltyGoal && budget.RecruitmentFood > 0)
+                {
+                    int reserve = Math.Max(policy.Garrison, BattleCampaignService.MinimumCityGarrison);
+                    int spare = Math.Min(c.InfantryTroops, c.Troops - reserve);
+                    if (spare > 0) surplus[(c.Id, Goods.Infantry)] = spare;
+                }
+            }
             Balance(Goods.Gold, c.Gold, goldFloor,
                 Math.Min(500, Math.Min(budget.DiscretionaryGold, budget.FreeGold - goldFloor)), c.Gold < 100 ? 90 : 45);
             Balance(Goods.Horses, c.Horses, staging && plan.Domestic == DomesticPolicy.Expansion ? 100 : 0,
                 Math.Min(100, c.Horses - 150), 30);
-            Balance(Goods.Ram, c.RamCount, staging && plan.Domestic == DomesticPolicy.Expansion ? 1 : 0,
-                !staging && c.SiegeWorkshopLevel > 0 ? Math.Min(1, c.RamCount) : 0, 55);
+            Balance(Goods.Ram, c.RamCount, muster ? (stage!.NeedsRam ? 1 : 0) :
+                staging && plan.Domestic == DomesticPolicy.Expansion ? 1 : 0,
+                !staging && c.SiegeWorkshopLevel > 0 ? Math.Min(1, c.RamCount) : 0, muster ? 74 : 55);
 
             var projects = w.InternalAffairsSchedules.Where(s => s.CityId == c.Id &&
                 s.State is InternalAffairsScheduleState.Active or InternalAffairsScheduleState.Paused)
@@ -134,15 +167,7 @@ internal static class PrefectSupply
         {
             var key = (donor.Id, target.Id);
             if (routes.TryGetValue(key, out var known)) return known;
-            var route = CaravanRouteRules.FindFriendlyRoute(w, donor.Id, target.Id, f.Id);
-            int low = 0;
-            for (int i = 1; i < route.Count; i++)
-            {
-                var level = CaravanRoadRiskRules.Assess(w, w.GetCity(route[i - 1])!, w.GetCity(route[i])!).Level;
-                if (level > CaravanRoadRiskLevel.Low) return routes[key] = (0, 0);
-                if (level == CaravanRoadRiskLevel.Low) low++;
-            }
-            return routes[key] = (route.Count - 1, low);
+            return routes[key] = SafeRoute(w, donor, target);
         }
         foreach (var need in needs.OrderByDescending(n => n.Priority).ThenBy(n => n.City.Id).ThenBy(n => n.Item))
         {

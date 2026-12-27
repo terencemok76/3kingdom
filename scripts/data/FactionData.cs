@@ -23,11 +23,13 @@ public sealed record CouncilOpinion(int OfficerId, CouncilPosition Position, int
 }
 
 public sealed record CouncilDivision(int LeadId, int PartnerId, CityDevelopmentDirection Support);
+public sealed record CityObjective(int CityId, int Start, int Target);
 
 public sealed record AnnualPlan(int Year, int Month, int RulerId, int CityId, DomesticPolicy Domestic,
     ForeignPolicy Foreign, int Baseline, int Target, int[] Participants, int SponsorId)
 {
     public CouncilOpinion[] Opinions { get; init; } = [];
+    public CityObjective[] Objectives { get; init; } = [];
     public CouncilSeat[] Seats { get; init; } = [];
     public CouncilDivision? Division { get; init; }
     public AnnualMilitaryPlan? Military { get; init; }

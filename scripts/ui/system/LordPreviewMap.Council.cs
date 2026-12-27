@@ -124,8 +124,12 @@ internal sealed partial class LordPreviewMap
     private void DrawAttack(int target, bool secondary)
     {
         var line = AttackPath(target);
+        DrawDirection(line, secondary, new Color(secondary ? "ffb33e" : "ff513a"));
+    }
+
+    private void DrawDirection(Vector2[] line, bool secondary, Color color)
+    {
         if (line.Length < 2) return;
-        var color = new Color(secondary ? "ffb33e" : "ff513a");
         DrawPolyline(line, Ink, secondary ? 4 : 6, true);
         if (!secondary) DrawPolyline(line, color, 3.5f, true);
         float distance = 0;

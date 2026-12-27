@@ -101,7 +101,7 @@ public partial class HudController
         return body;
     }
     private sealed record QuestRow(string Id, string Category, string Title, QuestStatus Status, int City,
-        QuestProgress? Quest = null, StoryEventRecord? Story = null);
+        QuestProgress? Quest = null, StoryEventRecord? Story = null, string? Brief = null);
 
     private static Button QuestButton(Control parent, string name, string text, Action click, bool gold = false)
     {
@@ -163,8 +163,12 @@ public partial class HudController
             count = world.StoryEvents.Count(e => e.FactionId == player && e.Status == StoryEventStatus.Pending);
             pendingEdict = 0;
         }
+        int help = alerts && world.GetFaction(player) is { } faction && Governance.Goal(world, faction) is { } goal
+            ? AnnualMissions.Tasks(world, faction, goal).Count(NeedsIntervention) : 0;
         var launch = RulerAction(_rulerActions, false, t.T("quest.title") + (count > 0 ? $" ({count})" : ""),
-            count > 0 || pendingEdict > 0, () => OpenQuests());
+            count > 0 || pendingEdict > 0 || help > 0, () => OpenQuests());
+        if (help > 0)
+            launch.TooltipText += t.IsTraditionalChinese ? $"\n需要君主介入 {help}" : $"\nIntervention needed · {help}";
         launch.TooltipText += "\n" + t.T("quest.tip") + (pendingEdict > 0 ? "\n" + t.T("edict.alert") + $" ({pendingEdict})" : "");
         AddCouncilHud(_rulerActions, _questHud, world, player, t);
         if (!alerts) return;
@@ -205,7 +209,7 @@ public partial class HudController
         _questDialog = null;
     }
 
-    private void OpenQuests(string? selected = null, string filter = "all", bool confirm = false)
+    private void OpenQuests(string? selected = null, string filter = "ruler", bool confirm = false)
     {
         if (_turnManager?.World is not { } world || _localization is not { } t ||
             (_questDialog == null && (!MapReady() || MainHudEndTurnButton?.Disabled == true))) return;
@@ -245,8 +249,12 @@ public partial class HudController
             var q = world.Quests.FirstOrDefault(q => q.FactionId == player && q.Id == task.Id);
             if (q != null) rows.Add(new(q.Id, task.Category, t.T("quest." + q.Id), QuestRules.Display(world, q), q.CityId, q));
         }
+        if (world.GetFaction(player) is { } faction) AddAnnualRows(rows, world, faction, t);
         var visible = rows.Where(r => filter switch
         {
+            "ruler" => r.Category != "delegated" && (r.Category == "annual" ||
+                r.Status is QuestStatus.Pending or QuestStatus.Active or QuestStatus.Urgent or QuestStatus.Available ||
+                r.Id == selected || r.Quest is { Seen: false } && r.Status != QuestStatus.Locked),
             "all" => true,
             "done" => r.Status == QuestStatus.Completed,
             "closed" => r.Status is QuestStatus.Failed or QuestStatus.Abandoned or QuestStatus.Expired,
@@ -284,6 +292,16 @@ public partial class HudController
                     OpenQuests();
                 }));
         QuestButton(header, "QuestClose", t.T("quest.close"), CloseQuests);
+        var roles = new HBoxContainer();
+        box.AddChild(roles);
+        foreach (var (key, zh, en) in new[] { ("ruler", "君主待辦", "Ruler tasks"), ("annual", "勢力年度目標", "Annual goals"),
+            ("delegated", "太守執行中", "Delegated"), ("help", "需要君主介入", "Intervention") })
+        {
+            int n = rows.Count(r => r.Category == key);
+            QuestButton(roles, "Filter_" + key, (t.IsTraditionalChinese ? zh : en) +
+                (key == "ruler" || n == 0 ? "" : $" ({n})"), () => OpenQuests(null, key), filter == key)
+                .SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        }
         var tabs = new HBoxContainer();
         box.AddChild(tabs);
         foreach (var tab in new[] { "all", "history", "court", "realm", "officer", "battle", "done", "closed", "achievements" })
@@ -310,7 +328,9 @@ public partial class HudController
         foreach (var row in visible)
         {
             var line = QuestButton(list, "Quest_" + row.Id, (row.Quest?.Tracked == true ? "★ " : "") + row.Title +
-                "    ·    " + t.T("quest." + row.Status), () => OpenQuests(row.Id, filter), current == row);
+                "    ·    " + (row.Brief != null && row.Status == QuestStatus.Abandoned
+                    ? t.IsTraditionalChinese ? "已免除" : "Waived" : t.T("quest." + row.Status)),
+                () => OpenQuests(row.Id, filter), current == row);
             line.CustomMinimumSize = new(0, 54);
             line.ClipText = true;
             line.TooltipText = line.Text;
@@ -328,6 +348,11 @@ public partial class HudController
         cardBody.AddChild(detailScroll);
         detailScroll.AddChild(detail);
         QuestLabel(detail, current.Title, 26, "ffda76");
+        if (current.Brief != null)
+        {
+            QuestLabel(detail, current.Brief, 19, current.Category == "help" ? "ffb18a" : "abdac4").Name = "AnnualMissionBrief";
+            return;
+        }
         var city = world.GetCity(current.City);
         var edict = EdictRules.Find(world, player, current.Id);
         var route = ExpeditionOrders.For(current.Id);

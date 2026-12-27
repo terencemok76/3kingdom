@@ -93,8 +93,11 @@ public partial class HudController
             if (plan.Military is { } campaign)
             {
                 string warning = MilitaryWarning(w, id, campaign, zh);
+                if (warning == "" && CouncilMilitary.Attacking(campaign.Posture))
+                    warning = AnnualReadiness.Summary(w, f, plan, zh);
                 var strategy = QuestLabel(panel, MilitaryText(w, t, campaign) + (warning == "" ? "" : " · " + warning),
-                    15, warning == "" ? "abdac4" : "ff967b");
+                    15, CouncilMilitary.Check(w, id, campaign) == CouncilMilitary.Status.Active ? "abdac4" : "ff967b");
+                strategy.Name = "CouncilHudMilitary";
                 strategy.HorizontalAlignment = HorizontalAlignment.Center;
             }
         }
@@ -140,12 +143,17 @@ public partial class HudController
         if (CoordinationText(CouncilMilitary.Conflicts(after, military), zh) is { Length: > 0 } conflict)
             QuestLabel(details, conflict, 16, "ffac84").Name = "CouncilCoordinationReview";
         if (military != null && SiegeReport(w, t, f.Id, military, after) is { Length: > 0 } review)
-            QuestLabel(details, review, 16, "abdac4").Name = "CouncilSiegeReview";
+            QuestLabel(details, L("本月軍情　", "Current outlook · ") + review.Split('\n')[0], 16, "abdac4").Name = "CouncilSiegeReview";
         QuestLabel(details, L("各城下次規劃預估　·　已下達的命令和太守工作不變",
             "Next planning cycle · Existing orders and prefect assignments stay in place"), 18, "ffda86");
+        int draftStart = AnnualCouncil.Goal(w, session, scope, domestic).Baseline;
         var draft = new AnnualPlan(w.Year, w.Month, f.RulerOfficerId, scope, domestic, foreign,
-            AnnualCouncil.Goal(w, session, scope, domestic).Baseline, target, [], sponsor)
-            { Division = AnnualCouncil.Division(session, sponsor, scope, domestic) };
+            draftStart, target, [], sponsor)
+            { Division = AnnualCouncil.Division(session, sponsor, scope, domestic), Military = military,
+                Objectives = AnnualMissions.Assign(w, f, scope, domestic, draftStart, target) };
+        if (military != null && CouncilMilitary.Attacking(military.Posture))
+            QuestLabel(details, L("全權太守每月按軍情備糧、補兵及調運器械。出兵由主公決定。",
+                "Fully delegated governors reassess grain, troops and siege gear monthly. The ruler orders attacks."), 16, "ffda86");
         if (draft.Division is { } pair) QuestLabel(details, DivisionText(w, t, pair), 17, "abdac4");
         foreach (var c in w.Cities.Where(c => c.OwnerFactionId == f.Id).OrderByDescending(c => c.Id == scope).ThenBy(c => c.Id))
         {
@@ -156,6 +164,8 @@ public partial class HudController
                 PrefectAuthorizationType.Half => L("半權委任　維持指定方向", "Partial delegation · Retain direction"),
                 _ => L("君主直轄", "Direct control")
             };
+            if (draft.Objectives.FirstOrDefault(x => x.CityId == c.Id) is { } quota)
+                impact += $"   ·   {CouncilMetric(domestic, t.IsTraditionalChinese)} {AnnualCouncil.Value(c, domestic)}/{quota.Target}";
             if (c.PrefectPlanRemainingMonths > 0)
                 impact += L($"　現行工作尚餘 {c.PrefectPlanRemainingMonths} 月", $"   Current work · {c.PrefectPlanRemainingMonths} months left");
             QuestLabel(details, t.GetCityName(c) + "   ·   " + impact, 16).Name = "CouncilImpact_" + c.Id;
@@ -260,7 +270,15 @@ public partial class HudController
         map.ShowCouncil(w, t, id, ruler.CityId);
         var tools = new HBoxContainer();
         left.AddChild(tools);
-        var mode = new OptionButton { Name = "AtlasMode", CustomMinimumSize = new(128, 0) };
+        var layers = new OptionButton { Name = "AtlasLayer", CustomMinimumSize = new(112, 0), FitToLongestItem = false };
+        tools.AddChild(layers);
+        foreach (var caption in new[] { L("勢力分布", "Realm"), L("軍事情報", "Military"), L("戰略威脅", "Threats"),
+            L("敵軍增援", "Support"), L("物資分布", "Supplies") }) layers.AddItem(caption, layers.ItemCount);
+        var resource = new OptionButton { Name = "AtlasStock", CustomMinimumSize = new(100, 0), FitToLongestItem = false };
+        tools.AddChild(resource);
+        foreach (var kind in Enum.GetValues<CouncilIntel.Stock>())
+            resource.AddItem(LordPreviewMap.StockName(kind, zh), (int)kind);
+        var mode = new OptionButton { Name = "AtlasMode", CustomMinimumSize = new(110, 0), FitToLongestItem = false };
         tools.AddChild(mode);
         mode.AddItem(L("主攻路線", "Primary"), 0);
         mode.AddItem(L("次要目標", "Secondary"), 1);
@@ -270,10 +288,11 @@ public partial class HudController
         QuestButton(tools, "AtlasIn", "+", () => map.ZoomAt(1.25f, map.Size / 2));
         QuestButton(tools, "AtlasFocus", L("定位", "Focus"), map.FramePlan);
         QuestButton(tools, "AtlasReset", L("全圖", "Fit"), map.ResetAtlas);
-        var legend = QuestLabel(tools, "", 14, "e8ca93");
+        bool compactLegend = viewport.X < 1450;
+        var legend = QuestLabel(compactLegend ? left : tools, "", 14, "e8ca93");
         legend.Name = "AtlasHint";
         legend.VerticalAlignment = VerticalAlignment.Center;
-        legend.MaxLinesVisible = 2;
+        legend.MaxLinesVisible = compactLegend ? 1 : 2;
         legend.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         map.TooltipText = L("滾輪縮放，拖曳平移。紅線主攻，橙色虛線次攻，青環施政。", "Scroll to zoom, drag to pan. Red primary, amber secondary, jade policy.");
         CouncilRibbon(left, L("會議提案　·　君主草案與重臣建議", "Council proposals · Ruler and advisers"));
@@ -437,7 +456,18 @@ public partial class HudController
             };
             legend.TooltipText = legend.Text;
         }
-        mode.ItemSelected += _ => { map.Stage(0); AtlasHint(); };
+        void RefreshIntel()
+        {
+            var layer = (CouncilIntel.Layer)layers.Selected;
+            resource.Visible = layer == CouncilIntel.Layer.Supply;
+            map.SetIntel(layer, (CouncilIntel.Stock)resource.GetSelectedId(), shownPolicy, mode.GetSelectedId() == 1);
+            if (layer != CouncilIntel.Layer.Realm) legend.TooltipText = legend.Text = map.LayerKey;
+            else if (considering != null) legend.TooltipText = legend.Text = L("預覽中，可點城查閱軍情。", "Preview · Click to inspect.");
+            else AtlasHint();
+        }
+        layers.ItemSelected += _ => RefreshIntel();
+        resource.ItemSelected += _ => RefreshIntel();
+        mode.ItemSelected += _ => { map.Stage(0); RefreshIntel(); };
         void EditMilitary(AnnualMilitaryPlan? next)
         {
             map.Stage(0);
@@ -453,11 +483,45 @@ public partial class HudController
         var details = QuestButton(draft, "CouncilIntelligence", L("詳細軍情", "Intelligence"),
             () => ShowSiegeDetails(panel, layout, siegeReport, zh));
         form = Fields();
+        var intelligence = new HBoxContainer();
+        draft.AddChild(intelligence);
+        details.Reparent(intelligence, false);
+        details.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        var candidates = new VBoxContainer { Name = "CouncilCandidates", Visible = false };
+        draft.AddChild(candidates);
+        string compareTitle = L("攻城目標比較", "Compare targets");
+        Button compareTargets = null!;
         var loadMilitary = MilitaryFields(Select, w, t, routes, EditMilitary);
-        foreach (Control item in new Control[] { militarySummary, coordination, details, preview })
+        void CloseTargets()
+        {
+            candidates.Hide();
+            compareTargets.Text = compareTitle;
+            foreach (var child in candidates.GetChildren()) { candidates.RemoveChild(child); child.QueueFree(); }
+        }
+        compareTargets = QuestButton(intelligence, "CompareTargets", compareTitle, () =>
+        {
+            if (candidates.Visible) { CloseTargets(); return; }
+            compareTargets.Text = L("收起目標比較", "Close comparison");
+            candidates.Show();
+            ShowCouncilTargets(candidates, w, t, id, shownPolicy, shownMilitary, proposals, considering != null, route =>
+            {
+                var next = CouncilMilitary.MapOrder(w, id, military, route.Source.Id, route.Target.Id, false);
+                if (considering != null || next == null || !CouncilMilitary.ValidDraft(w, session, next)) return;
+                mode.Select(0);
+                loadMilitary(next);
+                EditMilitary(next);
+                map.FramePlan();
+                draftScroll.EnsureControlVisible(militarySummary);
+            });
+            draftScroll.EnsureControlVisible(compareTargets);
+        });
+        compareTargets.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        compareTargets.Visible = routes.Length > 0;
+        foreach (Control item in new Control[] { militarySummary, coordination, intelligence, candidates, preview })
             draft.MoveChild(item, -1);
         void Preview(bool resetGoal = false)
         {
+            if (candidates.Visible) CloseTargets();
             bool reviewing = considering != null;
             int scope = considering?.Scope ?? place.GetSelectedId();
             int authorId = considering?.OfficerId ?? sponsor;
@@ -558,6 +622,7 @@ public partial class HudController
             votes = CouncilMilitary.Poll(w, p, shownMilitary, votes, proposals, id);
             var active = shownMilitary != null && CouncilMilitary.Check(w, id, shownMilitary) == CouncilMilitary.Status.Active ? shownMilitary : null;
             map.Highlight(active?.SourceId ?? 0, active?.TargetId ?? 0, active?.SecondaryId ?? 0, scope);
+            RefreshIntel();
             var issues = CouncilMilitary.Conflicts(p, shownMilitary);
             coordination.Text = CoordinationText(issues, zh);
             coordination.Visible = issues != CouncilMilitary.Conflict.None;
@@ -566,7 +631,13 @@ public partial class HudController
             string author = shownMilitary is { AuthorId: > 0 } plan && w.GetOfficer(plan.AuthorId) is { } writer
                 ? t.GetOfficerName(writer) : L("君主", "Ruler");
             militarySummary.Text = author + " · " + MilitaryText(w, t, shownMilitary);
-            if (details.Visible) militarySummary.Text += "\n" + siegeReport.Split('\n')[0];
+            if (details.Visible)
+            {
+                militarySummary.Text += "\n" + siegeReport.Split('\n')[0];
+                if (!session.Extraordinary)
+                    militarySummary.Text += L("\n全權太守按月整備，出兵由主公下令。",
+                        "\nFully delegated governors prepare monthly. You order the attack.");
+            }
             if (routes.Length == 0) militarySummary.Text += L("\n無可直接進攻的敵城。", "\nNo eligible adjacent enemy cities.");
             if (shownMilitary != null && MilitaryWarning(w, id, shownMilitary, zh) is { Length: > 0 } warning)
                 militarySummary.Text += "\n" + warning + L("，請重選軍事方針。", ". Revise military posture.");
@@ -660,7 +731,7 @@ public partial class HudController
             }
             loadMilitary(next);
             EditMilitary(next);
-            Hint(MilitaryText(w, t, next));
+            if (map.IntelLayer == CouncilIntel.Layer.Realm) Hint(MilitaryText(w, t, next));
             draftScroll.EnsureControlVisible(militarySummary);
         };
         foreach (var control in new[] { place, domestic, foreign })

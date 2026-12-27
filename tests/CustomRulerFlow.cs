@@ -1236,6 +1236,34 @@ public partial class CustomRulerFlow : Node
             published.Baseline == total && Find<Label>("CouncilHudProgress").Text.Contains("全國") &&
             repo.SaveGame(path, world) && repo.LoadSavedGame(path)!.GetFaction(id)!.LastAnnualPlan!.CityId == AnnualCouncil.Nationwide,
             "national adoption and persistence");
+        var ayPlan = faction.LastAnnualPlan!;
+        Check(ayPlan.Objectives.Length > 0 && repo.LoadSavedGame(path)!.GetFaction(id)!.LastAnnualPlan!
+            .Objectives.SequenceEqual(ayPlan.Objectives), "AY quota persistence");
+        var ayCity = delegated;
+        var ayAuth = ayCity.PrefectAuthorizationType;
+        ayCity.PrefectAuthorizationType = PrefectAuthorizationType.None;
+        int ayOrders = world.PendingCommands.Count;
+        await Press("QuestButton");
+        await Press("Quest_annual_city_" + ayCity.Id);
+        Check(Find<Label>("AnnualMissionBrief").Text.Contains("直轄"), "AY direct work");
+        await Press("Filter_delegated");
+        Check(Find<Button>("Quest_annual_city_" + ayCity.Id) == null, "AY delegated filter excludes direct work");
+        await Press("Filter_annual");
+        Check(Find<Label>("AnnualMissionBrief").Text.Contains("總兵力"), "AY annual summary");
+        await Press("QuestClose");
+        ayCity.PrefectAuthorizationType = ayAuth;
+        await Press("QuestButton");
+        Check(Find<Button>("Quest_annual_city_" + ayCity.Id) == null &&
+            Find<Button>("Quest_annual_goal") != null, "AY full hides local task only");
+        await Press("Filter_delegated");
+        await Press("Quest_annual_city_" + ayCity.Id);
+        Check(Find<Label>("AnnualMissionBrief").Text.Contains("太守"), "AY governor detail");
+        await Press("Filter_help");
+        await Press("Quest_annual_city_" + neighbor.Id);
+        Check(Find<Label>("AnnualMissionBrief").Text.Contains("官糧不足"), "AY governor grain alert");
+        await Press("QuestClose");
+        Check(world.PendingCommands.Count == ayOrders, "AY journal never orders transfers");
+        GD.Print("AY JOURNAL OK");
         Check(Find<ProgressBar>("CouncilHudBar").IsVisibleInTree() &&
             Find<Control>("CouncilTrackerPanel").GlobalPosition.Y >= hud.GetNode<Control>("Root/TopBarBg").GetGlobalRect().End.Y,
             "annual tracker under ruler bar");
@@ -1290,7 +1318,9 @@ public partial class CustomRulerFlow : Node
         async Task PressInColumn(string name)
         {
             var button = Find<Button>(name);
-            button.GetParent().GetParent<ScrollContainer>().EnsureControlVisible(button);
+            Node container = button.GetParent();
+            while (container is not ScrollContainer) container = container.GetParent();
+            ((ScrollContainer)container).EnsureControlVisible(button);
             await WaitFrames();
             await Press(button);
         }
@@ -1391,6 +1421,37 @@ public partial class CustomRulerFlow : Node
             Find<OptionButton>("MilitarySource").GetSelectedId() == route.Source.Id &&
             Find<OptionButton>("MilitaryEnemy").GetSelectedId() == route.Target.OwnerFactionId &&
             faction.LastAnnualPlan == beforeMilitary && world.PendingCommands.Count == pendingBefore, "map updates only draft");
+        ChooseMilitary("AtlasLayer", (int)CouncilIntel.Layer.Military);
+        Check(atlas.CityHint(route.Source).Contains("可調") && world.Cities.Where(c => !world.CanFactionViewCity(id, c.Id))
+            .All(c => atlas.CityHint(c).Contains("？")), "military layer respects scouting");
+        ChooseMilitary("AtlasLayer", (int)CouncilIntel.Layer.Threat);
+        Check(atlas.CityHint(route.Source).Contains("出兵後留守"), "threat layer after sortie");
+        ChooseMilitary("AtlasLayer", (int)CouncilIntel.Layer.Supply);
+        foreach (var stock in Enum.GetValues<CouncilIntel.Stock>())
+        {
+            ChooseMilitary("AtlasStock", (int)stock);
+            Check(atlas.CityHint(route.Source).Contains(LordPreviewMap.StockName(stock, true)) &&
+                world.Cities.Where(c => !world.CanFactionViewCity(id, c.Id)).All(c => atlas.CityHint(c).Contains("？")),
+                "supply visibility " + stock);
+        }
+        ChooseMilitary("AtlasLayer", (int)CouncilIntel.Layer.Support);
+        Check(atlas.SupportTarget == route.Target.Id && atlas.LayerKey.Contains("估援"), "reinforcement overlay");
+        var alternateCity = world.Cities.First(c => c.OwnerFactionId > 0 && c.OwnerFactionId != id && c.Id != route.Target.Id);
+        atlas.Highlight(route.Source.Id, route.Target.Id, alternateCity.Id, 0);
+        ChooseMilitary("AtlasMode", 1);
+        Check(atlas.SupportTarget == alternateCity.Id, "secondary support overlay");
+        ChooseMilitary("AtlasMode", 0);
+        Check(atlas.SupportTarget == route.Target.Id, "primary support restored");
+        atlas.Highlight(route.Source.Id, route.Target.Id, 0, 0);
+        await PressInColumn("CouncilOfficer_" + suggestion.AuthorId);
+        Check(atlas.SupportTarget == suggestion.TargetId && atlas.IntelLayer == CouncilIntel.Layer.Support,
+            "adviser preview refreshes intelligence");
+        await Press("CouncilRulerDraft");
+        Check(atlas.SupportTarget == route.Target.Id && world.PendingCommands.Count == pendingBefore,
+            "intelligence returns to ruler route");
+        ChooseMilitary("AtlasLayer", (int)CouncilIntel.Layer.Realm);
+        Check(atlas.SupportTarget == 0 && !Find<OptionButton>("AtlasStock").Visible, "clear layer");
+        GD.Print("ATLAS INTELLIGENCE OK");
         ChooseMilitary("AtlasMode", 1);
         await PickCity(route.Target.Id);
         Check(atlas.SecondaryTarget == 0 && atlas.PrimaryTarget == route.Target.Id, "duplicate target rejected");
@@ -1406,6 +1467,18 @@ public partial class CustomRulerFlow : Node
         await Press("CouncilReset");
         Check(atlas.PrimaryTarget == 0 && atlas.PendingSource == 0, "reset clears route");
         GD.Print("INTERACTIVE ATLAS OK");
+        await PressInColumn("CompareTargets");
+        Check(Find<VBoxContainer>("CouncilCandidates").GetChildCount() == routes.Length + 1 &&
+            atlas.PrimaryTarget == 0, "comparison shows all eligible routes without editing");
+        if (suggestion.TargetId > 0)
+            Check(Find<Label>($"Advice_{suggestion.SourceId}_{suggestion.TargetId}").Text.Contains(
+                hud.MainHudLocalization!.GetOfficerName(world.GetOfficer(suggestion.AuthorId)!)), "named officer recommendation");
+        await PressInColumn($"Target_{route.Source.Id}_{route.Target.Id}");
+        Check(atlas.PrimaryTarget == route.Target.Id && !Find<VBoxContainer>("CouncilCandidates").Visible &&
+            Find<OptionButton>("MilitarySource").GetSelectedId() == route.Source.Id &&
+            world.PendingCommands.Count == pendingBefore && faction.LastAnnualPlan == beforeMilitary, "comparison updates only ruler draft");
+        await Press("CouncilReset");
+        GD.Print("COUNCIL TARGETS OK");
         ChooseMilitary("MilitaryPosture", (int)MilitaryPosture.Limited + 1);
         ChooseMilitary("MilitaryEnemy", route.Target.OwnerFactionId);
         ChooseMilitary("MilitarySource", route.Source.Id);
@@ -1440,7 +1513,9 @@ public partial class CustomRulerFlow : Node
         await Press("CouncilButton");
         await Press("CouncilProgress");
         Check(Find<Label>("GovernanceMilitary").Text.Contains(objective), "military objective in report");
-        Check(Find<Label>("GovernanceSiege").Text.Contains(objective), "current siege assessment in report");
+        Check(Find<Label>("GovernanceSiege").Text.Contains(objective) &&
+            Find<Label>("GovernanceSiege").Text.StartsWith(AnnualReadiness.Summary(world, faction, faction.LastAnnualPlan!, true)),
+            "current siege assessment in report");
         GD.Print("SIEGE OUTLOOK UI OK");
         await Press("CouncilBack");
         await Press("CouncilLater");
@@ -1454,14 +1529,61 @@ public partial class CustomRulerFlow : Node
             CheckRulerBar();
             await Press("CouncilButton");
             var compact = Find<Control>("CouncilPanel");
+            ChooseMilitary("AtlasLayer", (int)CouncilIntel.Layer.Supply);
+            await WaitFrames();
+            Check(Find<OptionButton>("AtlasStock").IsVisibleInTree() &&
+                Find<Label>("AtlasHint").Size.X >= 240 &&
+                Find<Button>("AtlasReset").GetGlobalRect().End.X <= Find<Control>("CouncilMap").GetGlobalRect().End.X + 5,
+                "compact supply controls fit");
             Check(GetViewport().GetVisibleRect().Encloses(compact.GetGlobalRect()) &&
                 Find<Control>("CouncilMap").Size.Y >= 120 && Find<Button>("CouncilReview").IsVisibleInTree(),
                 $"compact council {compact.GetGlobalRect()}");
             GD.Print($"COUNCIL ATLAS COMPACT OK {GetViewport().GetVisibleRect().Size} {Find<Control>("CouncilMap").GetGlobalRect()}");
+            var committed = faction.LastAnnualPlan!;
+            await PressInColumn("CompareTargets");
+            var candidates = Find<Control>("CouncilCandidates");
+            Check(candidates.IsVisibleInTree() && candidates.GetGlobalRect().End.X <= compact.GetGlobalRect().End.X,
+                "compact comparison fits");
+            await PressInColumn("CompareTargets");
+            Check(!candidates.Visible, "collapse comparison");
+            ChooseMilitary("MilitaryPosture", (int)MilitaryPosture.Defend + 1);
+            await Press("CouncilReview");
+            Check(!Find<Button>("CouncilConfirm").Disabled && Find<Label>("CouncilMilitaryReview").Text.Contains("固守"),
+                "compact military revision");
+            await Press("CouncilBack");
             await Press("CouncilLater");
+            Check(faction.LastAnnualPlan == committed && world.PendingCommands.Count == pendingBefore &&
+                Find<Label>("CouncilHudMilitary").Text.Contains(objective), "cancel retains ratified route");
+            GD.Print("COMPACT COUNCIL CANCEL OK");
         }
         finally { window.ContentScaleSize = designSize; }
         await WaitFrames();
+        // Reopen the saved military plan, then change authority and diplomacy without re-ratifying it.
+        var restoredCouncil = repo.LoadSavedGame(path)!;
+        var restoredBase = restoredCouncil.GetCity(route.Source.Id)!;
+        restoredBase.PrefectAuthorizationType = PrefectAuthorizationType.None;
+        hud.ApplyLoadedWorld(restoredCouncil);
+        await WaitFrames();
+        Check(Find<Label>("CouncilHudMilitary").Text.Contains("直轄，手動整備") &&
+            Find<Control>("AnnualCouncil") == null, "restored route explains direct control");
+        restoredBase.PrefectAuthorizationType = PrefectAuthorizationType.Half;
+        hud.RefreshMonth();
+        await WaitFrames();
+        Check(Find<Label>("CouncilHudMilitary").Text.Contains("半權，手動整備"), "partial control status");
+        var ceasefire = CommandDiplomacyRules.GetOrCreateDiplomacyRelation(restoredCouncil, id, route.Target.OwnerFactionId);
+        ceasefire.Status = DiplomacyStatusType.Truce;
+        ceasefire.RemainingMonths = 2;
+        hud.RefreshMonth();
+        await WaitFrames();
+        Check(Find<Label>("CouncilHudMilitary").Text.Contains("停戰") &&
+            restoredCouncil.PendingCommands.Count == pendingBefore, "treaty overrides preparation status");
+        await Press("CouncilButton");
+        await Press("CouncilProgress");
+        Check(Find<Label>("GovernanceMilitary").Text.Contains("停戰") && Find<Label>("GovernanceSiege") == null,
+            "report suppresses obsolete forecast");
+        await Press("CouncilBack");
+        await Press("CouncilLater");
+        GD.Print("COUNCIL READINESS RELOAD OK");
     }
 
     private static void TestFreeStory(WorldRepository repo, string path)

@@ -56,13 +56,19 @@ internal static class CouncilMilitary
             CouncilStrategy.Horizon.Regional => r.Source.Id == home.Id || home.ConnectedCityIds.Contains(r.Source.Id),
             _ => r.Source.Id == home.Id
         });
+        var policy = FactionPolicyRules.Resolve(w, home.OwnerFactionId, p.Domestic, p.Foreign);
         int Priority(Route r)
         {
-            int score = (r.Source.Id == p.CityId ? 12 : 0) + Math.Min(30, r.Source.Troops / 200);
-            if (r.Source.Food < 1800) score -= 24;
-            if (!r.Scouted) return score - (cautious ? 20 : 5);
-            return score + Math.Clamp((r.Source.Troops - r.Target.Troops) / 100, -30, 30)
-                + (100 - r.Target.Defense) / (strategist ? 4 : 8);
+            var rating = CouncilTargets.Evaluate(w, r.Source.OwnerFactionId, policy, r);
+            int score = rating.Score + (r.Source.Id == p.CityId ? 6 : 0);
+            if (strategist) score += rating.Access / 2 + (rating.Economy ?? 12) / 3;
+            if (general) score += rating.Forces / 3;
+            if (cautious) score += rating.Security - (r.Scouted ? 0 : 20);
+            if (bold) score += rating.Access / 2 - rating.Security / 3;
+            if (rating.Siege.State == CouncilSiege.Readiness.Hold) score -= 25;
+            // A valuable fortress can still be far beyond this base's striking power.
+            if (rating.Siege.Required > 2L * rating.Siege.Mobile) score -= 40;
+            return score;
         }
         var best = choices.OrderByDescending(Priority).ThenBy(r => r.Target.Id).FirstOrDefault();
         if (best == null || best.Source.Troops == 0 || best.Source.Food < 500 ||

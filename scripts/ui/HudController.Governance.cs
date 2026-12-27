@@ -46,7 +46,9 @@ public partial class HudController
             QuestLabel(body, L("軍事戰略　", "Military strategy   ") + MilitaryText(w, t, orders) +
                 (warning == "" ? "" : " · " + warning), 18, "ffda86").Name = "GovernanceMilitary";
             if (!previous && SiegeReport(w, t, f.Id, orders, FactionPolicyRules.Resolve(w, f.Id)) is { Length: > 0 } siegeReport)
-                QuestLabel(body, siegeReport, 16, "abdac4").Name = "GovernanceSiege";
+                QuestLabel(body, AnnualReadiness.Summary(w, f, goal.Plan, zh) +
+                    L("　·　每月依軍情調整，由主公下令出兵。\n", " · Monthly review. Only the ruler orders an attack.\n") +
+                    siegeReport, 16, "abdac4").Name = "GovernanceSiege";
         }
         if (goal is { Lost: false })
         {
@@ -64,6 +66,18 @@ public partial class HudController
                 if (goal.LowLoyalty) flags.Add(L("民忠限制徵兵", "Loyalty limits recruitment"));
                 QuestLabel(body, L($"尚差 {gap}", $"Gap {gap}") + (flags.Count > 0 ?
                     L("　城況　", " · Conditions · ") + string.Join(" · ", flags) : ""), 18, "ffb18a");
+            }
+        }
+        if (goal != null)
+        {
+            var outcomes = previous ? report!.CityResults : AnnualMissions.Results(w, f);
+            foreach (var result in outcomes)
+            {
+                var q = result.Objective;
+                string who = result.GovernorId > 0 ? " · " + NameOf(result.GovernorId) : "";
+                string value = result.Lost ? L("失守", "Lost") : $"{q.Start} → {result.Value} / {q.Target}";
+                QuestLabel(body, $"{City(q.CityId)} · {CouncilMetric(goal.Plan.Domestic, zh)}  {value}{who}",
+                    17, !result.Lost && result.Value >= q.Target ? "abdac4" : "ffdc89");
             }
         }
         QuestLabel(body, L("依太守與任城統計全年委任成果，改案保留實績。支援按到貨月記給發運太守。",
@@ -110,6 +124,7 @@ public partial class HudController
                 Add(L("金屬", "Metal"), d.Metal);
                 Add(L("石", "Stone"), d.Stone);
                 Add(L("衝車", "Rams"), d.Rams);
+                Add(L("兵力", "Troops"), d.Troops);
                 QuestLabel(body, L($"{d.Month} 月送達", $"Month {d.Month} delivered") +
                     $" → {City(d.TargetCityId)}　" + string.Join("　", items), 16, "abdac4");
             }

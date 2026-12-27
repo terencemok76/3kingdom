@@ -131,6 +131,88 @@ internal static partial class Program
             SourceCityId = source.Id, TargetCityId = 5 });
         Assert(Send() == null, "Supply preserves a pending campaign source", "");
         w.PendingCommands.Clear();
+        target.FoodStorageCapacity = 5000;
+        target.Food = 4000;
+        target.InfantryTroops = 1500;
+        source.InfantryTroops = 3000;
+        source.Food = 4000;
+        target.SiegeWorkshopLevel = 0;
+        target.ConnectedCityIds.Add(5);
+        var enemy = new CityData { Id = 5, OwnerFactionId = 2, InfantryTroops = 3000, Defense = 40, ConnectedCityIds = [3] };
+        w.Cities.Add(enemy);
+        w.Factions.Add(new FactionData { Id = 2 });
+        var campaign = new AnnualMilitaryPlan(MilitaryPosture.Limited, 2, 3, 5);
+        plan = plan with { Military = campaign, Domestic = DomesticPolicy.Prosperity, Target = 50 };
+        f.DomesticPolicy = plan.Domestic;
+        f.LastAnnualPlan = plan;
+        AnnualReadiness.Stage? Stage() => AnnualReadiness.Project(w, f, plan);
+        Assert(Stage() is { Infantry: 0, Scouted: false, NeedsRam: false } &&
+            !Forecast().Any(a => a.Need.Item == Goods.Infantry), "Muster waits for reconnaissance", "");
+        w.UpsertCityIntel(f.Id, enemy.Id, 6);
+        Assert(Stage() is { Infantry: 250, NeedsRam: true } &&
+            AnnualPrefectRules.Decide(w, target, w.GetOfficer(target.Id), plan) is { Infantry: > 0 and <= 250 },
+            "Muster recruits independently of completed domestic goal", Stage()?.Infantry.ToString() ?? "inactive");
+        source.SiegeWorkshopLevel = 1;
+        Assert(AnnualPrefectRules.Decide(w, source, w.GetOfficer(1), plan) is { Job: InternalAffairsJobType.Manufacturing },
+            "Muster assigns a rear workshop", "");
+        source.SiegeWorkshopLevel = 0;
+        Assert(AnnualReadiness.Project(w, f, plan with { Military = campaign with { Posture = MilitaryPosture.Offensive } })
+            is { Infantry: 500 }, "Muster scales with posture", "");
+        target.Food = 1900;
+        Assert(Send() is { Need.Item: Goods.Food } && !Forecast().Any(a => a.Need.Item == Goods.Infantry),
+            "Muster stocks grain before troops", "");
+        target.Food = 4000;
+        target.PrefectAuthorizationType = PrefectAuthorizationType.Half;
+        Assert(Stage() == null, "Muster respects partial control", "");
+        target.PrefectAuthorizationType = PrefectAuthorizationType.Full;
+        var targetGovernor = w.GetOfficer(target.Id)!;
+        targetGovernor.CaptiveFactionId = 2;
+        Assert(Stage() == null && AnnualReadiness.Summary(w, f, plan, true) == "無可用太守",
+            "Muster explains unavailable governor", "");
+        targetGovernor.CaptiveFactionId = 0;
+        w.PendingCommands.Add(new PendingCommandData { Type = CommandType.Move, ActorFactionId = f.Id,
+            SourceCityId = target.Id, TargetCityId = source.Id, FoodToSend = 100 });
+        Assert(Stage() == null && AnnualReadiness.Summary(w, f, plan, false) == "Movement ordered",
+            "Muster explains conflicting manual movement", "");
+        w.PendingCommands.Clear();
+        f.DomesticPolicy = DomesticPolicy.Defense;
+        Assert(AnnualPrefectRules.Current(w, target) == null &&
+            AnnualReadiness.Summary(w, f, plan, true).Contains("內政已改"), "Muster explains superseded policy", "");
+        f.DomesticPolicy = plan.Domestic;
+        var treaty = CommandDiplomacyRules.GetOrCreateDiplomacyRelation(w, 1, 2);
+        treaty.Status = DiplomacyStatusType.Truce;
+        treaty.RemainingMonths = 2;
+        Assert(Stage() == null, "Muster pauses during truce", "");
+        treaty.RemainingMonths = 0;
+        enemy.InfantryTroops = 100;
+        target.InfantryTroops = 2500;
+        Assert(Stage() is { Infantry: 0 }, "Muster stops when enemy weakens", "");
+        enemy.InfantryTroops = 3000;
+        target.Loyalty = AnnualReadiness.RecruitmentFloor + 1;
+        Assert(AnnualPrefectRules.Decide(w, target, w.GetOfficer(3), plan) is { Infantry: 100 },
+            "Muster keeps a loyalty buffer", "");
+        target.Loyalty = StabilityForecast.LoyaltyGoal - 1;
+        Assert(AnnualPrefectRules.Decide(w, target, w.GetOfficer(3), plan) is { ReliefGold: > 0, Infantry: 0 },
+            "Muster prioritizes relief below the stability threshold", "");
+        target.Loyalty = StabilityForecast.LoyaltyGoal;
+        Assert(Stage() is { Infantry: 250 } && AnnualPrefectRules.Decide(w, target, w.GetOfficer(3), plan)?.Infantry is not > 0,
+            "Muster adjusts to enemy reinforcements without draining loyalty", "");
+        Assert(Send() is { Need.Item: Goods.Infantry, Source.Id: 1, Quantity: 250 },
+            "Muster chooses rear infantry", Send()?.Describe(locale) ?? "none");
+        turn.ResolvePendingCommandsExceptAttack(resolver);
+        Assert(w.PendingCommands.Any(p => p.Type == CommandType.Move && p.TroopAllocation.Infantry == 250 && p.IsTraveling)
+            && source.InfantryTroops == 2750 && target.InfantryTroops == 2500, "Muster dispatches through normal movement", "");
+        enemy.InfantryTroops = 1100;
+        Assert(Stage() is { Infantry: 70 }, "Muster deducts transit after wall adjustment", Stage()?.Infantry.ToString() ?? "inactive");
+        enemy.InfantryTroops = 1000;
+        Assert(Stage() is { Infantry: 0 }, "Muster counts troops in transit", "");
+        plan = plan with { Military = new(MilitaryPosture.Defend) };
+        f.LastAnnualPlan = plan;
+        w.Month++;
+        turn.ResolvePendingCommandsExceptAttack(resolver);
+        Assert(Stage() == null && target.InfantryTroops == 2750 && source.InfantryTroops == 2750 &&
+            f.Governance.Records.SelectMany(r => r.Deliveries).Any(d => d.Troops == 250 && d.TargetCityId == 3) &&
+            !w.PendingCommands.Any(p => p.Type == CommandType.Attack), "Muster honors existing transfers after plan change", "");
         w.Year++;
         Assert(Forecast().Count == 0, "Supply expires with annual plan", "");
     }

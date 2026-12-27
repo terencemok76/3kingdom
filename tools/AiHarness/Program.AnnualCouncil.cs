@@ -30,6 +30,11 @@ internal static partial class Program
         f.LastAnnualPlan = new(w.Year, w.Month, f.RulerOfficerId, AnnualCouncil.Nationwide,
             f.DomesticPolicy, f.ForeignPolicy, total, total + 50, [], 0);
         Assert(Next() is { Infantry: 50 }, "National recruitment capped by remaining total", "");
+        var reserved = new PendingCommandData { Type = CommandType.Recruit, ActorFactionId = f.Id,
+            SourceCityId = w.Cities.First(x => x.OwnerFactionId == f.Id && x.Id != c.Id).Id, TroopsToSend = 35 };
+        w.PendingCommands.Add(reserved);
+        Assert(Next() is { Infantry: 15 }, "AY deducts pending recruitment in other cities", "");
+        w.PendingCommands.Remove(reserved);
         c.Food = 300;
         Assert(Next()?.Job == InternalAffairsJobType.Farm, "National goal yields to local shortage", "");
         c.Food = 10000;
@@ -48,6 +53,28 @@ internal static partial class Program
         Assert(Next() == null, "No expired annual priority", "");
         w.Year--;
         Set(DomesticPolicy.Recovery, 5);
+        f.LastAnnualPlan = f.LastAnnualPlan! with { Objectives = [new(c.Id, c.Farm, c.Farm + 5)] };
+        AnnualMissions.Task Mission() => AnnualMissions.Tasks(w, f, Governance.Goal(w, f)!).Single();
+        var direct = Mission();
+        Assert(direct.Owner == AnnualMissions.Responsibility.Ruler, "AY direct city stays on ruler list", "");
+        c.PrefectAuthorizationType = PrefectAuthorizationType.Half;
+        var partialWork = new InternalAffairsScheduleData { CityId = c.Id, OfficerId = governor.Id,
+            JobType = InternalAffairsJobType.Farm, IsAuthorizedPlan = true, RemainingMonths = 2 };
+        w.InternalAffairsSchedules.Add(partialWork);
+        Assert(Mission().Owner == AnnualMissions.Responsibility.Governor, "AY half covers active farm work", "");
+        partialWork.JobType = InternalAffairsJobType.Defend;
+        Assert(Mission().Owner == AnnualMissions.Responsibility.Ruler, "AY unrelated half work remains visible", "");
+        w.InternalAffairsSchedules.Remove(partialWork);
+        c.PrefectAuthorizationType = PrefectAuthorizationType.None;
+        resolver.ExecuteAuthorizePrefect(f.Id, c.Id, PrefectAuthorizationType.Full);
+        Assert(Mission().Owner == AnnualMissions.Responsibility.Governor, "AY full delegation takes responsibility", "");
+        c.Food = 100;
+        Assert(Mission().Owner == AnnualMissions.Responsibility.Intervention, "AY grain alert overrides delegation", "");
+        c.Food = 10000;
+        c.Farm++;
+        resolver.ExecuteAuthorizePrefect(f.Id, c.Id, PrefectAuthorizationType.None);
+        Assert(Mission().Owner == AnnualMissions.Responsibility.Ruler && Mission().Result.Objective == direct.Result.Objective &&
+            Mission().Result.Value == direct.Result.Value + 1, "AY handback retains progress and quota", "");
         resolver.ExecuteAuthorizePrefect(f.Id, c.Id, PrefectAuthorizationType.Full);
         Assert(c.PrefectPlanJobType == InternalAffairsJobType.Farm && c.PrefectPlanRemainingMonths > 0,
             "Full authorization follows ratification", "");
@@ -145,6 +172,8 @@ internal static partial class Program
         int total = cities.Sum(c => c.Troops);
         Assert(Set(DomesticPolicy.Expansion) && f.LastAnnualPlan!.Baseline == total &&
             f.LastAnnualPlan.Target == total + 500 * cities.Length, "National council total troops", "");
+        Assert(f.LastAnnualPlan!.Objectives.Sum(x => x.Target) == total + 500 * cities.Length &&
+            f.LastAnnualPlan.Objectives.All(x => x.Target == x.Start + 500), "AY city shares match national target", "");
         foreach (var c in cities) c.AddTroops(TroopType.Infantry, 250);
         Assert(Governance.Percent(Governance.Goal(w, f)!) == 50 && !Set(DomesticPolicy.Expansion),
             "National progress counts all cities without resetting", "");
@@ -154,7 +183,10 @@ internal static partial class Program
             "National council average development", "");
         cities[0].Farm += 10;
         Assert(Governance.Percent(Governance.Goal(w, f)!) == 100, "National council pooled contributions", "");
+        Assert(AnnualMissions.Tasks(w, f, Governance.Goal(w, f)!).Any(x =>
+            x.Owner == AnnualMissions.Responsibility.Superseded), "AY pooled goal releases other city", "");
         Governance.CloseYear(w, f);
+        Assert(f.LastYearReview!.CityResults.Count == cities.Length, "AY frozen city results", "");
         var stale = AnnualCouncil.Prepare(w, f.Id, true)!;
         cities[1].OwnerFactionId = 4;
         Assert(!AnnualCouncil.Adopt(w, stale, AnnualCouncil.Nationwide, DomesticPolicy.Defense, ForeignPolicy.Auto, 0, resolver),
@@ -322,7 +354,21 @@ internal static partial class Program
         var suggestion = CouncilMilitary.Suggest(w, military, routes);
         var policy = FactionPolicyRules.Resolve(w, f.Id, DomesticPolicy.Expansion, ForeignPolicy.Neutral);
         var blind = CouncilSiege.Assess(w, f.Id, suggestion, policy);
+        var masked = CouncilTargets.Rank(w, f.Id, policy);
+        int originalGold = enemy.Gold;
+        enemy.Gold = 50000;
+        Assert(masked.Length == 2 && masked.All(x => x.Economy == null) &&
+            masked.SequenceEqual(CouncilTargets.Rank(w, f.Id, policy)), "Target comparison hides economic data", "");
+        enemy.Gold = originalGold;
+        Assert(CouncilIntel.Military(w, f.Id, enemy, policy, 0) == null &&
+            Enum.GetValues<CouncilIntel.Stock>().All(x => CouncilIntel.Inventory(w, f.Id, enemy, x) == null),
+            "Intel layers hide all unscouted inventories", "");
+        Assert(CouncilIntel.Inventory(w, f.Id, city, CouncilIntel.Stock.Grain) == city.Food &&
+            CouncilIntel.Inventory(w, f.Id, city, CouncilIntel.Stock.Siege) == city.RamCount + city.LadderCount + city.CatapultCount,
+            "Intel layers show known grain and siege stocks", "");
         enemy.AddTroops(TroopType.Infantry, 20000);
+        Assert(masked.SequenceEqual(CouncilTargets.Rank(w, f.Id, policy)),
+            "Target comparison hides garrisons", "");
         Assert(blind is { Required: null, Defenders: null, Walls: null, Odds: CouncilSiege.Outlook.Unknown } &&
             blind == CouncilSiege.Assess(w, f.Id, suggestion, policy), "Siege masks target and flank strength", "");
         Assert(routes.Length == 2 && routes.All(r => !r.Scouted) &&
@@ -335,6 +381,10 @@ internal static partial class Program
             CouncilMilitary.Position(w, f.Id, suggestion, custom with { Posture = MilitaryPosture.Offensive }) == CouncilPosition.Oppose,
             "Military council separates authors, support and opposition", "");
         w.UpsertCityIntel(f.Id, enemy.Id, 2);
+        var ranked = CouncilTargets.Rank(w, f.Id, policy);
+        Assert(ranked.Single(x => x.Route.Target == enemy) is { Economy: not null, Siege.Odds: CouncilSiege.Outlook.Poor }
+            && ranked.All(x => x.Score is >= 0 and <= 100) && ranked[0].Score >= ranked[1].Score,
+            "Target comparison ranks visible cities", "");
         Assert(CouncilMilitary.Suggest(w, military, CouncilMilitary.Routes(w, f.Id)).TargetId == other.Id,
             "Military council reconsiders scouted stronghold", "");
         var plan = new AnnualMilitaryPlan(MilitaryPosture.Offensive, 4, city.Id, enemy.Id, other.Id, 7);
@@ -363,6 +413,9 @@ internal static partial class Program
         foreach (var status in new[] { DiplomacyStatusType.Alliance, DiplomacyStatusType.Truce })
         {
             pact.Status = status;
+            Assert(CouncilTargets.Rank(w, f.Id, policy).Length == 0, "Target comparison excludes treaties", status.ToString());
+            Assert(CouncilIntel.Threat(w, f.Id, city, policy, 0) is { Level: CouncilIntel.Risk.Interior },
+                "Intel layers exclude treaty neighbors", status.ToString());
             Assert(CouncilMilitary.Routes(w, f.Id).Length == 0 && !Adopt(session, plan) &&
                 CouncilMilitary.MapOrder(w, f.Id, null, city.Id, enemy.Id, false) == null &&
                 CouncilSiege.Assess(w, f.Id, plan, policy) == null &&
@@ -393,6 +446,9 @@ internal static partial class Program
         enemy.Defense = 100;
         CouncilSiege.Estimate Forecast() => CouncilSiege.Assess(w, f.Id, plan, policy)!;
         var fortified = Forecast();
+        Assert(CouncilSiege.Reinforcements(w, f.Id, enemy).Single().Troops == null &&
+            CouncilIntel.Threat(w, f.Id, city, policy, enemy.Id) is { Unseen: 1, Strongest: 0 },
+            "Intel layers distinguish unknown reinforcements from zero", "");
         other.AddTroops(TroopType.Infantry, 6000);
         Assert(fortified == Forecast() && fortified.UnseenSupport == 1 && fortified.UnseenFlanks == 1 &&
             fortified.Odds == CouncilSiege.Outlook.Poor, "Siege ignores hidden reinforcements", "");
@@ -402,6 +458,14 @@ internal static partial class Program
             "Siege gear reduces wall penalty and grain requirement", "");
         w.UpsertCityIntel(f.Id, other.Id, 2);
         var exposed = Forecast();
+        var rating = CouncilTargets.Rank(w, f.Id, policy).Single(x => x.Route.Target == enemy);
+        Assert(rating.Siege == exposed && rating.Fronts > 0 && rating.Garrison >= other.Troops / 2,
+            "Target comparison estimates post-capture garrison", "");
+        Assert(CouncilSiege.Reinforcements(w, f.Id, enemy).Single().Troops == exposed.KnownSupport &&
+            CouncilIntel.Military(w, f.Id, city, policy, enemy.Id)?.Mobile == exposed.Mobile &&
+            CouncilIntel.Threat(w, f.Id, city, policy, enemy.Id) is { Level: CouncilIntel.Risk.High, Unseen: 0 } flank &&
+            flank.Strongest == exposed.StrongestFlank && flank.Remaining == city.Troops - exposed.Mobile,
+            "Intel layers align with siege estimate after reconnaissance", "");
         Assert(exposed.KnownSupport == other.Troops / 4 && exposed.FlankCity == other.Id &&
             exposed.Reserve == other.Troops / 2 && exposed.Required > equipped.Required &&
             exposed.UnseenSupport == 0, "Siege visible support and flank reserve", "");

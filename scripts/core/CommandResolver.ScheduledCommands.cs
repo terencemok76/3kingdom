@@ -936,7 +936,7 @@ public partial class CommandResolver
         targetCity.Parts += movableParts;
         targetCity.AddSiegeEngineAllocation(movableSiegeEngines);
         Governance.Delivered(world, pendingCommand, new(world.Month, targetCity.Id, movableGold,
-            movableFood, movableHorses, movableWood, movableMetal, movableStone, movableSiegeEngines.Ram));
+            movableFood, movableHorses, movableWood, movableMetal, movableStone, movableSiegeEngines.Ram, movableTroops));
 
         // Only settled, direct prefect shipments belong in the report. Use cargo after losses.
         if (pendingCommand.RepairAidProject != ConstructionProjectType.None &&
@@ -1063,7 +1063,8 @@ public partial class CommandResolver
         DeliverLongRouteCargo(nextCity, pendingCommand);
         Governance.Delivered(world, pendingCommand, new(world.Month, nextCity.Id, pendingCommand.GoldToSend,
             pendingCommand.FoodToSend, pendingCommand.HorsesToSend, pendingCommand.WoodToSend,
-            pendingCommand.MetalToSend, pendingCommand.StoneToSend, pendingCommand.SiegeEngineAllocation.Ram));
+            pendingCommand.MetalToSend, pendingCommand.StoneToSend, pendingCommand.SiegeEngineAllocation.Ram,
+            pendingCommand.TroopAllocation.Total));
         pendingCommand.IsTraveling = false;
         var result = LocalizedResult(
             true,

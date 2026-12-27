@@ -153,6 +153,10 @@ public class WorldRepository
         catch (JsonException) { return null; }
         if (document?.World == null || !Enum.IsDefined(document.World.Mode)) return null;
         NormalizeLoadedWorld(document.World);
+        foreach (var f in document.World.Factions)
+            if (f.LastAnnualPlan is { Objectives.Length: 0 } p && p.Year == document.World.Year)
+                f.LastAnnualPlan = p with { Objectives = AnnualMissions.Assign(document.World, f, p.CityId,
+                    p.Domestic, p.Baseline, p.Target) };
         if (_refreshOfficerReferenceDataOnLoad) RefreshOfficerRelationshipData(document.World);
         incompatible = false;
         return document;

@@ -7,7 +7,10 @@ public sealed class GovernanceReport
     public int Year { get; set; }
     public List<GovernorRecord> Records { get; set; } = new();
     public GoalReview? ClosingGoal { get; set; }
+    public List<CityResult> CityResults { get; set; } = new();
 }
+
+public sealed record CityResult(CityObjective Objective, int Value, int GovernorId, bool Lost);
 
 public sealed record GoalReview(AnnualPlan Plan, int Value, bool Lost, bool PolicyChanged,
     bool Delegated, bool HasGovernor, bool ShortFood, bool ShortGold, bool ShortStone, bool LowLoyalty);
@@ -35,4 +38,4 @@ public sealed class GovernorRecord
 }
 
 public sealed record SupportDelivery(int Month, int TargetCityId, int Gold, int Food, int Horses,
-    int Wood, int Metal, int Stone, int Rams);
+    int Wood, int Metal, int Stone, int Rams, int Troops = 0);

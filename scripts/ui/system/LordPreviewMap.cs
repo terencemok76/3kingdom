@@ -88,6 +88,8 @@ internal sealed partial class LordPreviewMap : Control
     {
         if (_world == null || _text == null) return "";
         var owner = city.OwnerFactionId > 0 ? _text.GetFactionName(_world, city.OwnerFactionId) : _text.T("ui.preview_vacant");
+        if (_council && _marks.TryGetValue(city.Id, out var mark))
+            return _text.GetCityName(city) + " · " + owner + "\n" + mark.Detail;
         if (_council && city.OwnerFactionId != _selected && !_world.CanFactionViewCity(_selected, city.Id))
             return _text.GetCityName(city) + " · " + owner + (_text.IsTraditionalChinese ? "　兵力？　城防？" : " · Troops ? · Defense ?");
         return _text.Format("fmt.preview_city", _text.GetCityName(city), owner, city.Troops, city.Defense);
@@ -139,8 +141,16 @@ internal sealed partial class LordPreviewMap : Control
         }
         if (_council)
         {
-            DrawAttack(_secondary, true);
-            DrawAttack(_objective, false);
+            if (_defending != 0)
+            {
+                DrawSupport();
+                DrawAttack(_defending, false);
+            }
+            else
+            {
+                DrawAttack(_secondary, true);
+                DrawAttack(_objective, false);
+            }
         }
         bool Selected(CityData city) => ChoosingVacantCity ? city.Id == _main : city.OwnerFactionId == _selected;
         foreach (var c in _world.Cities.OrderBy(Selected))
@@ -151,11 +161,16 @@ internal sealed partial class LordPreviewMap : Control
             {
                 bool marked = c.Id == _focus || c.Id == _objective || c.Id == _main || c.Id == _secondary || c.Id == _scope;
                 float r = marked ? 7 : selected ? 5 : 4;
+                if (_marks.TryGetValue(c.Id, out var mark))
+                {
+                    DrawCircle(p, r + 5, new Color(mark.Color, 0.32f));
+                    DrawCircle(p, r + 3, mark.Color);
+                }
                 if (marked) DrawArc(p, r + 5, 0, Mathf.Tau, 32, c.Id == _objective ? new Color("ff6749") :
                     c.Id == _secondary ? new Color("ffad42") : c.Id == _scope ? new Color("98ebd2") : Gold, 2, true);
                 if (c.Id == PendingSource) DrawArc(p, 16, 0, Mathf.Tau, 32, Colors.White, 2, true);
                 DrawCircle(p, r + 2, selected ? Gold : Ink);
-                DrawCircle(p, r, MapController.GetFactionColor(_world, c.OwnerFactionId));
+                DrawCircle(p, r, mark?.Color ?? MapController.GetFactionColor(_world, c.OwnerFactionId));
                 if (c.Id == _main) DrawCircle(p, 3, Gold);
                 continue;
             }
@@ -173,12 +188,15 @@ internal sealed partial class LordPreviewMap : Control
 
         var font = GetThemeDefaultFont();
         foreach (var c in _world.Cities.Where(c => (c.OwnerFactionId == 0) == ChoosingVacantCity)
-                     .OrderByDescending(c => _council && c.Id == _objective).ThenByDescending(c => _council && c.Id == _focus)
+                     .OrderByDescending(c => _defending > 0 && c.Id == _defending)
+                     .ThenByDescending(c => _council && c.Id == _objective).ThenByDescending(c => _council && c.Id == _focus)
+                     .ThenByDescending(c => _defending > 0 && _marks.ContainsKey(c.Id))
                      .ThenByDescending(c => c.Id == _main).ThenByDescending(Selected))
         {
             bool selected = Selected(c);
             int size = _council ? (selected ? 15 : 13) : selected ? 19 : 16;
             var name = _text.GetCityName(c);
+            if (_marks.TryGetValue(c.Id, out var intel)) name += " " + intel.Tag;
             var box = font.GetStringSize(name, fontSize: size) + new Vector2(12, 4);
             var center = _points[c.Id];
             if (_council && !new Rect2(Vector2.Zero, Size).HasPoint(center)) continue;
