@@ -930,6 +930,172 @@ public partial class CustomRulerFlow : Node
         GD.Print("PERFORMANCE EDITOR OK");
     }
 
+    private async Task TestAnnualCouncil(WorldRepository repo, string path, HudController hud)
+    {
+        var turn = hud.MainHudTurnManager!;
+        var world = turn.World!;
+        int id = turn.GetPlayerFactionId();
+        var faction = world.GetFaction(id)!;
+        var old = (faction.DomesticPolicy, faction.ForeignPolicy);
+        var ruler = faction.RulerOfficerId;
+        var ministers = faction.OfficerIds.Where(n => n != ruler && world.GetOfficer(n) is { } o &&
+            o.IsAliveIn(world.Year) && world.GetCity(o.CityId)?.OwnerFactionId == id).Distinct().Take(4).ToArray();
+        faction.ChancellorOfficerId = ministers[0];
+        faction.ChiefStrategistOfficerId = ministers[1];
+        OfficerAppointmentRules.AddAppointment(world.GetOfficer(ministers[2])!, OfficerAppointmentRules.GrandGeneral);
+        OfficerAppointmentRules.AddAppointment(world.GetOfficer(ministers[3])!, OfficerAppointmentRules.Governor);
+        var session = AnnualCouncil.Prepare(world, id)!;
+        Check(session.Proposals.Select(p => p.OfficerId).Distinct().Count() == session.Proposals.Length &&
+            ministers.All(n => session.Proposals.Any(p => p.OfficerId == n)), "annual council roster");
+        await Press("CouncilButton");
+        await Press("CouncilOfficer_" + ministers[1]);
+        await Press("CouncilUse");
+        var tally = Find<Label>("CouncilTally");
+        Check(tally.IsVisibleInTree() && Find<Button>("CouncilUse").Disabled &&
+            Find<Label>("CouncilReason").Text.Length > 30, "live tally and author attribution");
+        string originalTally = tally.Text;
+        var foreign = Find<OptionButton>("CouncilForeign");
+        foreign.Select((foreign.Selected + 1) % foreign.ItemCount);
+        foreign.EmitSignal(OptionButton.SignalName.ItemSelected, foreign.Selected);
+        await WaitFrames();
+        Check(!Find<Button>("CouncilUse").Disabled && tally.Text != originalTally,
+            "custom edits remove sponsorship and update opinions");
+        Check((faction.DomesticPolicy, faction.ForeignPolicy) == old && faction.LastAnnualPlan == null,
+            "proposal is only a draft");
+        await Press("CouncilLater");
+        Check(faction.CouncilDeferredYear == world.Year && repo.SaveGame(path, world), "save council deferral");
+        hud.ApplyLoadedWorld(repo.LoadSavedGame(path)!);
+        await WaitFrames();
+        world = turn.World!;
+        faction = world.GetFaction(id)!;
+        Check(Find<Control>("AnnualCouncil") == null, "postponed meeting stays closed");
+        await Press("CouncilButton");
+        await Press("CouncilOfficer_" + ministers[0]);
+        await Press("CouncilUse");
+        var proposal = session.Proposals.Single(p => p.OfficerId == ministers[0]);
+        var expectedVotes = CouncilDeliberation.Poll(world, session, world.GetCity(proposal.CityId)!,
+            proposal.Domestic, proposal.Foreign, proposal.OfficerId);
+        Check(Find<OptionButton>("CouncilCity").GetSelectedId() == proposal.CityId &&
+            Find<OptionButton>("CouncilDomestic").GetSelectedId() == (int)proposal.Domestic &&
+            Find<Button>("CouncilConfirm").GetGlobalRect().End.Y <= GetViewport().GetVisibleRect().End.Y,
+            "proposal preview and visible ratification");
+        await Press("CouncilConfirm");
+        Check(faction.LastAnnualPlan is { } plan && plan.SponsorId == ministers[0] && plan.RulerId == ruler &&
+            plan.Participants.Length == session.Proposals.Length + 1 && plan.CityId == proposal.CityId &&
+            faction.DomesticPolicy == proposal.Domestic && faction.ForeignPolicy == proposal.Foreign &&
+            !AnnualCouncil.Due(world, faction) && repo.SaveGame(path, world), "ratify annual policy");
+        hud.ApplyLoadedWorld(repo.LoadSavedGame(path)!);
+        await WaitFrames();
+        world = turn.World!;
+        faction = world.GetFaction(id)!;
+        Check(faction.LastAnnualPlan?.SponsorId == ministers[0] && faction.LastAnnualPlan.Opinions.SequenceEqual(expectedVotes) &&
+            Find<Control>("AnnualCouncil") == null && Find<Button>("CouncilButton").IsVisibleInTree(),
+            "council remains accessible without a second annual prompt");
+        var original = faction.LastAnnualPlan!;
+        await Press("CouncilButton");
+        Check(Find<Button>("CouncilSkip") == null && Find<SpinBox>("CouncilTarget").Value == original.Target,
+            "extraordinary session starts from the ratified plan");
+        await Press("CouncilReview");
+        Check(Find<Button>("CouncilConfirm").Disabled, "cannot republish unchanged plan");
+        await Press("CouncilBack");
+        var diplomacy = Find<OptionButton>("CouncilForeign");
+        diplomacy.Select((diplomacy.Selected + 1) % diplomacy.ItemCount);
+        diplomacy.EmitSignal(OptionButton.SignalName.ItemSelected, diplomacy.Selected);
+        await Press("CouncilReset");
+        Check(diplomacy.GetSelectedId() == (int)original.Foreign, "reset draft");
+        await Press("CouncilLater");
+        Check(ReferenceEquals(faction.LastAnnualPlan, original) && faction.PreviousAnnualPlans.Count == 0,
+            "cancelling extraordinary session keeps the plan");
+        world.Month = 7;
+        hud.RefreshMonth();
+        await WaitFrames();
+        var delegated = world.GetCity(world.GetOfficer(ministers[3])!.CityId)!;
+        delegated.PrefectAuthorizationType = PrefectAuthorizationType.Full;
+        delegated.Gold = delegated.Food = 20000;
+        delegated.Population = 60000;
+        delegated.Loyalty = 95;
+        delegated.Defense = 65;
+        var neighbor = world.GetCity(delegated.ConnectedCityIds.First())!;
+        neighbor.OwnerFactionId = id;
+        neighbor.Food = 100;
+        neighbor.Gold = 1000;
+        neighbor.Defense = neighbor.Loyalty = 80;
+        neighbor.PrefectAuthorizationType = PrefectAuthorizationType.Full;
+        var localGovernor = world.GetOfficer(ministers[2])!;
+        world.GetCity(localGovernor.CityId)!.OfficerIds.Remove(localGovernor.Id);
+        localGovernor.CityId = neighbor.Id;
+        neighbor.OfficerIds.Add(localGovernor.Id);
+        OfficerAppointmentRules.AddAppointment(localGovernor, OfficerAppointmentRules.Governor);
+        int existingOrders = world.PendingCommands.Count;
+        await Press("CouncilButton");
+        var location = Find<OptionButton>("CouncilCity");
+        location.Select(location.GetItemIndex(delegated.Id));
+        location.EmitSignal(OptionButton.SignalName.ItemSelected, location.Selected);
+        var focus = Find<OptionButton>("CouncilDomestic");
+        focus.Select(focus.GetItemIndex((int)DomesticPolicy.Expansion));
+        focus.EmitSignal(OptionButton.SignalName.ItemSelected, focus.Selected);
+        var target = Find<SpinBox>("CouncilTarget");
+        target.Value += 250;
+        int revised = (int)target.Value;
+        await WaitFrames();
+        await Press("CouncilReview");
+        var projection = Find<Label>("CouncilImpact_" + delegated.Id).Text;
+        Check((projection.Contains("徵步兵") || projection.Contains("infantry")) && delegated.Gold == 20000,
+            "annual prefect preview without payment " + projection);
+        GD.Print("ANNUAL PREFECT UI OK");
+        var supplyText = Find<Label>($"CouncilSupply_{neighbor.Id}_Food").Text;
+        int foodGoal = AiConstructionRules.IsFrontlineCity(world, neighbor) ? 2500 : 1800;
+        int deficit = Math.Min(MarketRules.GetCapacity(neighbor, MarketProductType.Food),
+            Math.Max(foodGoal, 2 * TurnManager.MonthlyTroopUpkeep(neighbor.Troops))) - neighbor.Food;
+        Check(supplyText.Contains(deficit.ToString()) &&
+            neighbor.Food == 100 && delegated.Food == 20000 && world.PendingCommands.Count == existingOrders,
+            $"supply preview {supplyText}, expected gap {deficit}, food {neighbor.Food}/{delegated.Food}, orders {existingOrders}/{world.PendingCommands.Count}");
+        GD.Print("PREFECT SUPPLY UI OK");
+        Check(Find<Label>("CouncilNewPlan").Text.Contains(revised.ToString()) &&
+            Find<Label>("CouncilOldPlan").Text.Contains(original.Target.ToString()) &&
+            ReferenceEquals(original, faction.LastAnnualPlan),
+            $"compare without committing {original.Target} -> {revised}, displayed {Find<Label>("CouncilOldPlan").Text} -> {Find<Label>("CouncilNewPlan").Text}");
+        await Press("CouncilConfirm");
+        Check(faction.LastAnnualPlan is { Extraordinary: true, Version: 2, Month: 7 } update &&
+            update.Target == revised && faction.DomesticPolicy == DomesticPolicy.Expansion &&
+            faction.PreviousAnnualPlans.Single() == original && repo.SaveGame(path, world),
+            "midyear revision updates policy and retains history");
+        var saved = repo.LoadSavedGame(path)!.GetFaction(id)!;
+        Check(saved.LastAnnualPlan!.Target == revised && saved.PreviousAnnualPlans.Single().Opinions.SequenceEqual(expectedVotes),
+            "old and new council votes survive saving");
+        GD.Print("SPECIAL COUNCIL UI OK");
+        delegated.AddTroops(TroopType.Infantry, 375);
+        var governorRow = Governance.Local(world, delegated)!;
+        governorRow.Extracted[StrategicResourceType.Metal] = 24;
+        Governance.Produced(governorRow, world.Month);
+        await Press("CouncilButton");
+        await Press("CouncilProgress");
+        string progress = Find<Label>("GovernanceGoal").Text;
+        Check(progress.Contains("50%") && progress.Contains("#2"), "governance progress " + progress);
+        await Press("CouncilBack");
+        Check(Find<SpinBox>("CouncilTarget").Value == revised, "report keeps open draft");
+        await Press("CouncilLater");
+        world.Month = 12;
+        turn.AdvanceMonth();
+        delegated.AddTroops(TroopType.Infantry, 375);
+        Check(repo.SaveGame(path, world) && repo.LoadSavedGame(path)!.GetFaction(id)!.LastYearReview is { } archive &&
+            archive.Records.Single().Extracted[StrategicResourceType.Metal] == 24 &&
+            Governance.Percent(archive.ClosingGoal!) == 50, "governance archive survives reload");
+        hud.RefreshMonth();
+        await WaitFrames();
+        Check(Find<Control>("AnnualCouncil")?.IsVisibleInTree() == true, "automatic January meeting");
+        await Press("CouncilYearEnd");
+        Check(Find<Label>("GovernanceGoal").Text == progress, "year-end review retains closing value");
+        await Press("CouncilBack");
+        GD.Print("GOVERNANCE REVIEW UI OK");
+        var unchanged = (faction.DomesticPolicy, faction.ForeignPolicy);
+        await Press("CouncilSkip");
+        Check(!AnnualCouncil.Due(world, faction) && unchanged == (faction.DomesticPolicy, faction.ForeignPolicy),
+            "skip keeps policy");
+        GD.Print("ANNUAL COUNCIL UI OK");
+        GD.Print("COUNCIL OPINIONS UI OK");
+    }
+
     private static void TestFreeStory(WorldRepository repo, string path)
     {
         WorldState Start(int faction)
@@ -3239,9 +3405,11 @@ public partial class CustomRulerFlow : Node
                     Check(state.StoryOptions == StoryPreferences.Free, "cancel settings");
                     await Press("StorySettings");
                     await Press("StoryFull");
+                    await Press("StoryFlag6");
                     await Press("StorySettingsApply");
-                    Check(state.StoryOptions == StoryPreferences.Full && state.Quests.Any(q => q.FactionId == faction),
-                        "restore requests from journal");
+                    Check(state.StoryOptions == (StoryPreferences.Full with { DelegateObjectives = true }) &&
+                        state.Quests.Any(q => q.FactionId == faction) && repo.SaveGame(path, state) &&
+                        repo.LoadSavedGame(path)!.StoryOptions.DelegateObjectives, "restore requests and save delegation");
                     await Press("QuestClose");
                     GD.Print("STORY SETTINGS UI OK");
                 }
@@ -3265,6 +3433,7 @@ public partial class CustomRulerFlow : Node
                     !OpeningDeployment.TryApply(restored, choice) &&
                     restored.GetCity(seat)!.Troops == state.GetCity(seat)!.Troops, "deployment once after load");
                 GD.Print($"OPENING faction={faction} target={target} OK");
+                if (target == 0) await TestAnnualCouncil(repo, path, _main.GetNode<HudController>("HUD"));
                 if (target == 16)
                 {
                     var hud = _main.GetNode<HudController>("HUD");

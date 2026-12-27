@@ -387,7 +387,7 @@ internal sealed class PrefectAuthorizationDialogController : FloatingOverlayCont
                 GetDirectionName((CityDevelopmentDirection)_directionOption.GetSelectedMetadata().AsInt32()),
             PrefectAuthorizationType.Full => _context.Localization.Format("policy.next",
                 _context.Localization.T($"policy.{FactionPolicyRules.Resolve(world, city.OwnerFactionId).Domestic}"),
-                GetDirectionName(CityDevelopmentDirectionRules.Choose(world, city))),
+                AnnualPrefectRules.Preview(world, city, AnnualPrefectRules.Current(world, city), _context.Localization)),
             _ => _context.Localization.T("ui.none")
         };
 

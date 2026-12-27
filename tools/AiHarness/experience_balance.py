@@ -121,7 +121,36 @@ def audit_focus(folder, samples):
     print("FOCUS AUDIT PASS", len(trials), "runs")
 
 
+def audit_planning(folder, samples):
+    months, tasks, events, planning = (read(folder, name) for name in ("months", "tasks", "events", "planning"))
+    sides = [str(i) for i in range(1, 11)] + ["Neutral"]
+    pairs = [(s, f, m) for s in range(16101, 16101 + samples) for f in sides
+             for m in ("full", "free", "strategy") if m == "full" or f in ("2", "4")]
+    keys = {(s, f, m + suffix) for s, f, m in pairs for suffix in ("", "-ai")}
+    check(keys and keys == months.keys() == planning.keys() and events.keys() <= keys and tasks.keys() <= keys,
+          "incomplete planning experiment")
+    for k in keys:
+        check([int(r["step"]) for r in months[k]] == list(range(13)) and
+              [int(r["step"]) for r in planning[k]] == list(range(1, 13)), (k, "monthly ledger"))
+        check(all(int(r["offering"]) in (0, 200, 400, 600) for r in planning[k]), (k, "invalid offering"))
+        if not k[2].endswith("-ai"):
+            check(all(int(r["actions"]) == 0 for r in planning[k]), (k, "unrequested action"))
+        if not k[2].startswith("full"):
+            check(not tasks[k] and all(int(r["offering"]) == 0 for r in planning[k]), (k, "disabled edict"))
+    for mode in sorted({k[2] for k in keys}):
+        group = [k for k in keys if k[2] == mode]
+        orders = [r for k in group for r in planning[k]]
+        court = [q for k in group for q in tasks[k] if q["kind"] == "court"]
+        branches = Counter(e["event"] for k in group for e in events[k] if e["parent"])
+        print(mode, len(group), "actions", sum(int(x["actions"]) for x in orders),
+              "grain queued", sum(int(x["offering"]) for x in orders), "branches", branches)
+        if court:
+            print("court", Counter(q["status"] for q in court),
+                  "grain", Counter(q["status"] for q in court if q["id"] == "imperial_grain"))
+    print("PLANNING AUDIT PASS", len(keys), "runs")
+
+
 if __name__ == "__main__":
     path = Path(sys.argv[1])
-    run = audit_focus if (path / "focus.csv").exists() else audit
+    run = audit_planning if (path / "planning.csv").exists() else audit_focus if (path / "focus.csv").exists() else audit
     run(path, int(sys.argv[2]) if len(sys.argv) > 2 else 5)

@@ -5,6 +5,21 @@ namespace ThreeKingdom.Data;
 public enum DomesticPolicy { Auto, Balanced, Expansion, Prosperity, Recovery, Defense }
 public enum ForeignPolicy { Auto, Neutral, Assertive, Peaceful }
 
+public enum CouncilPosition { Proposer, Support, Undecided, Oppose }
+public sealed record CouncilOpinion(int OfficerId, CouncilPosition Position, int Policy, int City, int Diplomacy,
+    int RulerTrust, int SponsorTrust, int AlternativeCity, DomesticPolicy AlternativeDomestic, ForeignPolicy AlternativeForeign)
+{
+    public int Total => Policy + City + Diplomacy + RulerTrust + SponsorTrust;
+}
+
+public sealed record AnnualPlan(int Year, int Month, int RulerId, int CityId, DomesticPolicy Domestic,
+    ForeignPolicy Foreign, int Baseline, int Target, int[] Participants, int SponsorId)
+{
+    public CouncilOpinion[] Opinions { get; init; } = [];
+    public bool Extraordinary { get; init; }
+    public int Version { get; init; } = 1;
+}
+
 public sealed class AiPreparationData
 {
     public int SourceCityId { get; set; }
@@ -15,6 +30,13 @@ public sealed class AiPreparationData
 
 public class FactionData
 {
+    public int CouncilDueYear { get; set; }
+    public int CouncilDeferredYear { get; set; }
+    public int CouncilClosedYear { get; set; }
+    public AnnualPlan? LastAnnualPlan { get; set; }
+    public GovernanceReport? Governance { get; set; }
+    public GovernanceReport? LastYearReview { get; set; }
+    public List<AnnualPlan> PreviousAnnualPlans { get; set; } = new();
     public AiPreparationData? Preparation { get; set; }
     public int NextPreparationMonth { get; set; }
     public DomesticPolicy DomesticPolicy { get; set; }

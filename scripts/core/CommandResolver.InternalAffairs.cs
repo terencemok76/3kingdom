@@ -547,8 +547,27 @@ public partial class CommandResolver
             city.CurrentEconomyMonth.GoldSpent += monthlyGoldCost;
             city.Gold -= monthlyGoldCost;
 
+            var before = (city.Farm, city.Commercial, city.Defense, city.DisasterPrevention, city.Loyalty);
             var gains = ApplyInternalAffairsJob(world, city, officer, schedule.JobType, project, schedule.InvestedGold,
                 points, schedule.RemainingPartsToProduce);
+            if (schedule.IsAuthorizedPlan && isPlayerRelated && Governance.Local(world, city) is { } row)
+            {
+                row.Farm += city.Farm - before.Farm;
+                row.Commerce += city.Commercial - before.Commercial;
+                row.Defense += city.Defense - before.Defense;
+                row.Water += city.DisasterPrevention - before.DisasterPrevention;
+                row.Loyalty += city.Loyalty - before.Loyalty;
+                var build = gains.ConstructionResult;
+                row.Projects += build.Restored ? 1 : build.ValuesGained;
+                bool progress = build.Restored || build.ValuesGained > 0 || build.CurrentProgress > previousProgress;
+                if (progress) row.ProgressMonths++;
+                if (gains.SurveyOutput.Success) row.Discoveries++;
+                var output = gains.ResourceOutput;
+                if (output.HasOutput) row.Extracted[output.Type] = row.Extracted.GetValueOrDefault(output.Type) + output.Amount;
+                if (progress || output.HasOutput || gains.SurveyOutput.Success ||
+                    before != (city.Farm, city.Commercial, city.Defense, city.DisasterPrevention, city.Loyalty))
+                    Governance.Produced(row, world.Month);
+            }
             var finishedBatch = false;
             if (project == ConstructionProjectType.Parts && schedule.RemainingPartsToProduce > 0)
             {
@@ -708,6 +727,23 @@ public partial class CommandResolver
             }
         }
         DispatchRepairAid(world, aidRequests, blocks, results);
+        if (world.GetFaction(_turnManager.GetPlayerFactionId()) is { LastAnnualPlan: { } plan } player &&
+            player.DomesticPolicy == plan.Domestic)
+        {
+            foreach (var allocation in PrefectSupply.Plan(world, player, plan))
+            {
+                if (allocation.Source == null) continue;
+                var request = allocation.Order();
+                request.GovernorId = Governance.Governor(world, allocation.Source)?.Id ?? 0;
+                var order = Execute(request);
+                if (!order.Success) continue;
+                order.IsPlayerRelated = true;
+                AppendLocalizedText(order, "（太守協作）", "(Governor support)");
+                results.Add(order);
+            }
+        }
+        foreach (var city in world.Cities.Where(c => c.OwnerFactionId == _turnManager.GetPlayerFactionId()))
+            Governance.Observe(world, city, blocks.GetValueOrDefault(city.Id));
         foreach (var pair in blocks)
         {
             var city = world.GetCity(pair.Key);
@@ -804,6 +840,33 @@ public partial class CommandResolver
         return results;
     }
 
+    private static AnnualPrefectRules.Decision? PlanFullDelegation(WorldState world, CityData city, OfficerData? prefect)
+    {
+        var decision = AnnualPrefectRules.Decide(world, city, prefect, AnnualPrefectRules.Current(world, city));
+        city.DevelopmentDirection = decision?.Direction ?? CityDevelopmentDirectionRules.Choose(world, city);
+        return decision;
+    }
+
+    private CommandResult? IssueAnnualOrder(WorldState world, CityData city, AnnualPrefectRules.Decision order)
+    {
+        if (world.PendingCommands.Any(p => p.SourceCityId == city.Id &&
+            p.Type is CommandType.CivilRelief or CommandType.Recruit)) return null;
+        var actor = city.OwnerFactionId;
+        var officer = city.OfficerIds.Select(world.GetOfficer).OfType<OfficerData>()
+            .Where(o => o.CityId == city.Id && o.CaptiveFactionId <= 0 && o.JailedCityId <= 0 &&
+                world.GetFaction(actor)!.OfficerIds.Contains(o.Id) && CanReceiveOrder(world, o) &&
+                !OfficerAvailabilityRules.IsTravelingWithLogistics(world, o.Id))
+            .OrderByDescending(o => order.Infantry > 0 ? o.Charm : o.Politics).ThenBy(o => o.Id).FirstOrDefault();
+        if (officer == null) return null;
+        return Execute(new CommandRequest
+        {
+            ActorFactionId = actor, SourceCityId = city.Id, GovernorId = Governance.Governor(world, city)?.Id ?? 0,
+            Type = order.Infantry > 0 ? CommandType.Recruit : CommandType.CivilRelief,
+            GoldToSend = order.ReliefGold, FoodToSend = order.ReliefFood,
+            RecruitTroopType = TroopType.Infantry, TroopsToSend = order.Infantry, OfficerIds = [officer.Id]
+        });
+    }
+
     private List<CommandResult> EnsureAuthorizedPrefectPlans(WorldState world, Dictionary<int, (string Zh, string En)> blocks,
         Dictionary<int, ConstructionProjectType> aidRequests)
     {
@@ -853,8 +916,8 @@ public partial class CommandResolver
 
             if ((effectiveAuthorizationType == PrefectAuthorizationType.Full || effectiveAuthorizationType == PrefectAuthorizationType.Half) && city.PrefectPlanRemainingMonths <= 0)
             {
-                if (effectiveAuthorizationType == PrefectAuthorizationType.Full)
-                    city.DevelopmentDirection = CityDevelopmentDirectionRules.Choose(world, city);
+                var annual = effectiveAuthorizationType == PrefectAuthorizationType.Full
+                    ? PlanFullDelegation(world, city, prefect) : null;
                 var aid = FindRepairAid(world, city);
                 if (aid != null)
                 {
@@ -862,7 +925,16 @@ public partial class CommandResolver
                     if (isPlayerCity) blocks[city.Id] = BlockNotice("prefect_block.supply");
                     continue;
                 }
-                var plannedJob = ChooseAuthorizedPlanJob(world, city, prefect);
+                if (annual is { IsOrder: true })
+                {
+                    if (IssueAnnualOrder(world, city, annual) is { Success: true } issued)
+                    {
+                        issued.IsPlayerRelated = isPlayerCity;
+                        results.Add(issued);
+                    }
+                    continue;
+                }
+                var plannedJob = annual?.Job ?? ChooseAuthorizedPlanJob(world, city, prefect);
                 if (!plannedJob.HasValue)
                 {
                     if (isPlayerCity)
@@ -883,9 +955,7 @@ public partial class CommandResolver
                 }
 
                 city.PrefectPlanJobType = plannedJob.Value;
-                city.PrefectPlanConstructionProjectType = IsConstructionProjectJob(plannedJob.Value)
-                    ? CityDevelopmentDirectionRules.ChooseConstruction(world, city)
-                    : ConstructionProjectType.None;
+                city.PrefectPlanConstructionProjectType = AnnualPrefectRules.Decision.ProjectFor(world, city, plannedJob.Value, annual);
                 city.PrefectPlanTotalMonths = effectiveAuthorizationType == PrefectAuthorizationType.Full
                     ? CityBudget.PrefectMonths(world, city, plannedJob.Value, prefect, city.PrefectPlanConstructionProjectType)
                     : ChooseAuthorizedPlanDuration(city, plannedJob.Value, prefect, city.PrefectPlanConstructionProjectType);

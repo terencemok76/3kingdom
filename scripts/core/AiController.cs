@@ -176,6 +176,7 @@ public partial class AiController
         }
         ScheduleCityRelief(world, faction, results);
         PlanPreparation(world, faction);
+        if (!faction.IsPlayer) results.AddRange(RunStoryPlanning(factionId));
         return results;
     }
 

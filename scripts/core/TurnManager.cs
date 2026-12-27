@@ -447,11 +447,15 @@ public class TurnManager
         foreach (var campaign in World.ActiveBattleCampaigns.Where(campaign => campaign.Stage == CampaignStage.SiegePreparation))
             BattleCampaignService.AdvanceInvitationResponses(World, campaign, BattleCampaignService.MaximumBattleDaysPerMonth);
 
+        if (World.Month == 12 && World.GetFaction(GetPlayerFactionId()) is { IsPlayer: true } closing)
+            Governance.CloseYear(World, closing);
         World.Month += 1;
         if (World.Month > 12)
         {
             World.Month = 1;
             World.Year += 1;
+            if (World.GetFaction(GetPlayerFactionId()) is { IsPlayer: true } player)
+                player.CouncilDueYear = World.Year;
         }
 
         BattleCampaignService.ExpirePrewarAlliances(World);

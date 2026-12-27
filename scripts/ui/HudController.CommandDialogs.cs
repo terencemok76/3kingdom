@@ -101,6 +101,14 @@ public partial class HudController : CanvasLayer
     // popup menus and editable fields their normal keyboard handling first.
     public override void _Input(InputEvent @event)
     {
+        if (_storyDialog != null && _storyDialog.Name == "AnnualCouncil" && @event is InputEventKey { Keycode: Key.Escape, Pressed: true, Echo: false } &&
+            !GetViewport().GetEmbeddedSubwindows().Any(w => w.Visible))
+        {
+            var back = _storyDialog.FindChild("CouncilBack", true, false) ?? _storyDialog.FindChild("CouncilLater", true, false);
+            back?.EmitSignal(Button.SignalName.Pressed);
+            GetViewport().SetInputAsHandled();
+            return;
+        }
         if (_questDialog != null)
         {
             if (@event is InputEventKey { Pressed: true, Echo: false, Keycode: Key.Escape or Key.Q })

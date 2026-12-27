@@ -367,13 +367,13 @@ public partial class CommandResolver
         }
         else if (authorizationType == PrefectAuthorizationType.Full && city.PrefectPlanRemainingMonths <= 0)
         {
-            city.DevelopmentDirection = CityDevelopmentDirectionRules.Choose(world, city);
-            var plannedJob = FindRepairAid(world, city) == null ? ChooseAuthorizedPlanJob(world, city, prefect) : null;
+            var annual = PlanFullDelegation(world, city, prefect);
+            var plannedJob = FindRepairAid(world, city) == null && annual?.IsOrder != true
+                ? annual?.Job ?? ChooseAuthorizedPlanJob(world, city, prefect) : null;
             if (plannedJob.HasValue)
             {
                 city.PrefectPlanJobType = plannedJob.Value;
-                city.PrefectPlanConstructionProjectType = plannedJob.Value == InternalAffairsJobType.Construction
-                    ? CityDevelopmentDirectionRules.ChooseConstruction(world, city) : ConstructionProjectType.None;
+                city.PrefectPlanConstructionProjectType = AnnualPrefectRules.Decision.ProjectFor(world, city, plannedJob.Value, annual);
                 city.PrefectPlanTotalMonths = CityBudget.PrefectMonths(world, city, plannedJob.Value, prefect, city.PrefectPlanConstructionProjectType);
                 city.PrefectPlanRemainingMonths = city.PrefectPlanTotalMonths;
                 city.PrefectPlanInvestedGold = GetRecommendedInternalAffairsGold(plannedJob.Value, city.PrefectPlanTotalMonths);

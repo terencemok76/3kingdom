@@ -14,7 +14,8 @@ internal readonly record struct CityBudget(int FreeGold, int FreeFood, int Discr
         foreach (var order in world.PendingCommands.Where(c => c.SourceCityId == city.Id &&
             c.ActorFactionId == city.OwnerFactionId && !c.IsTraveling))
         {
-            if (order.Type == CommandType.Move)
+            if (order.Type == CommandType.Move ||
+                order.Type == CommandType.Diplomacy && CourtOfferingRules.IsOffering(order.DiplomacyActionType))
             {
                 gold -= order.GoldToSend;
                 food -= order.FoodToSend;

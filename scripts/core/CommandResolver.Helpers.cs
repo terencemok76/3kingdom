@@ -660,13 +660,13 @@ public partial class CommandResolver
 
         if (city.PrefectAuthorizationType == PrefectAuthorizationType.Full)
         {
-            city.DevelopmentDirection = CityDevelopmentDirectionRules.Choose(world, city);
-            var plannedJob = FindRepairAid(world, city) == null ? ChooseAuthorizedPlanJob(world, city, prefect) : null;
+            var annual = PlanFullDelegation(world, city, prefect);
+            var plannedJob = FindRepairAid(world, city) == null && annual?.IsOrder != true
+                ? annual?.Job ?? ChooseAuthorizedPlanJob(world, city, prefect) : null;
             if (plannedJob.HasValue)
             {
                 city.PrefectPlanJobType = plannedJob.Value;
-                city.PrefectPlanConstructionProjectType = plannedJob.Value == InternalAffairsJobType.Construction
-                    ? CityDevelopmentDirectionRules.ChooseConstruction(world, city) : ConstructionProjectType.None;
+                city.PrefectPlanConstructionProjectType = AnnualPrefectRules.Decision.ProjectFor(world, city, plannedJob.Value, annual);
                 city.PrefectPlanTotalMonths = CityBudget.PrefectMonths(world, city, plannedJob.Value, prefect, city.PrefectPlanConstructionProjectType);
                 city.PrefectPlanRemainingMonths = city.PrefectPlanTotalMonths;
                 city.PrefectPlanInvestedGold = GetRecommendedInternalAffairsGold(plannedJob.Value, city.PrefectPlanTotalMonths);
@@ -961,9 +961,7 @@ public partial class CommandResolver
             : _localization?.FormatForLanguage(language, key) ?? jobType.ToString();
     }
 
-    private string GetConstructionProjectName(ConstructionProjectType projectType, GameLanguage language)
-    {
-        var key = projectType switch
+    internal static string ProjectNameKey(ConstructionProjectType projectType) => projectType switch
         {
             ConstructionProjectType.BowWorkshop => "construction_project.bow_workshop",
             ConstructionProjectType.Market => "construction_project.market",
@@ -980,6 +978,9 @@ public partial class CommandResolver
             _ => string.Empty
         };
 
+    private string GetConstructionProjectName(ConstructionProjectType projectType, GameLanguage language)
+    {
+        var key = ProjectNameKey(projectType);
         return string.IsNullOrWhiteSpace(key)
             ? projectType.ToString()
             : _localization?.TForLanguage(language, key) ?? projectType.ToString();

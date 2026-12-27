@@ -1210,6 +1210,8 @@ internal static partial class Program
         }
         TestCourtOffices(() => WorldRepository.LoadScenarioFiles(Path.Combine(scenarios, "story1_scenario.json"), path,
             Path.Combine(scenarios, "map_locations.json"), Path.Combine(scenarios, "map_roads.json"), locale));
+        TestStoryPlanning(locale);
+        TestAnnualCouncilRules(locale);
         TestCourtOfferings(WorldRepository.LoadScenarioFiles(Path.Combine(scenarios, "story1_scenario.json"), path,
             Path.Combine(scenarios, "map_locations.json"), Path.Combine(scenarios, "map_roads.json"), locale), locale);
         TestRulerStances(() => WorldRepository.LoadScenarioFiles(Path.Combine(scenarios, "story1_scenario.json"), path,

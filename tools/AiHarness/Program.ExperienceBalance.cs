@@ -5,14 +5,14 @@ namespace AiHarness;
 
 internal static partial class Program
 {
-    private static void RunExperienceBalance(int samples, bool focus)
+    private static void RunExperienceBalance(int samples, bool focus, bool planning)
     {
         if (samples < 1) throw new ArgumentOutOfRangeException(nameof(samples));
         var data = Directory.GetParent(GetLocalizationDirectoryPath())!.FullName;
         var locale = new LocalizationService();
         locale.LoadFromFileSystem(GetLocalizationDirectoryPath());
         var dir = Directory.CreateDirectory(Path.Combine(data, "..", "tmpbuild",
-            (focus ? "focus-ah-" : "experience-ah-") + DateTime.UtcNow.ToString("yyyyMMdd-HHmmss-fff")));
+            (planning ? "planning-ai-" : focus ? "focus-ah-" : "experience-ah-") + DateTime.UtcNow.ToString("yyyyMMdd-HHmmss-fff")));
         Console.WriteLine(dir.FullName);
         using var months = new StreamWriter(Path.Combine(dir.FullName, "months.csv"));
         using var events = new StreamWriter(Path.Combine(dir.FullName, "events.csv"));
@@ -21,29 +21,35 @@ internal static partial class Program
         events.WriteLine("seed,side,mode,year,month,event,occurrence,parent,status,choice,gold,food,development");
         tasks.WriteLine("seed,side,mode,id,kind,status,reward,score,prestige");
         using var trials = focus ? new StreamWriter(Path.Combine(dir.FullName, "focus.csv")) : null;
+        using var orders = planning ? new StreamWriter(Path.Combine(dir.FullName, "planning.csv")) : null;
+        orders?.WriteLine("seed,side,mode,step,actions,offering");
         trials?.WriteLine("seed,side,mode,baseline,target,orders,peakCheck,lastCheck,atEvent,branch");
         string[] sides = focus ? ["2", "4"] : Enumerable.Range(1, 10).Select(i => i.ToString()).Append("Neutral").ToArray();
         var modes = new[] { ("full", StoryPreferences.Full), ("free", StoryPreferences.Free), ("strategy", StoryPreferences.Strategy) };
+        int runs = 0;
         for (int seed = 16101; seed < 16101 + samples; seed++)
         foreach (var side in sides)
         {
             string? opening = null;
             foreach (var (mode, options) in modes)
-            foreach (var invest in focus ? new[] { false, true } : new[] { false })
+            foreach (var invest in focus || planning ? new[] { false, true } : new[] { false })
             {
+                if (planning && mode != "full" && side is not ("2" or "4")) continue;
                 var w = BalanceWorld(data, locale, side, seed);
                 string start = string.Join("|", w.Cities.Select(c =>
                     $"{c.Id}/{c.OwnerFactionId}/{c.Gold}/{c.Food}/{c.GetTotalTroops()}/{string.Join('.', c.OfficerIds)}"));
                 opening ??= start;
                 if (opening != start) throw new InvalidOperationException($"Unmatched start {seed} {side}");
-                Run(w, options, $"{seed},{side},{mode}" + (invest ? "-invest" : ""), invest);
+                Run(w, options with { DelegateObjectives = planning && invest },
+                    $"{seed},{side},{mode}" + (invest ? planning ? "-ai" : "-invest" : ""), focus && invest);
+                runs++;
             }
             months.Flush();
             events.Flush();
             tasks.Flush();
             Console.WriteLine($"AH {seed} {side} OK");
         }
-        Console.WriteLine($"EXPERIENCE BALANCE PASS {samples * sides.Length * modes.Length * (focus ? 2 : 1)} runs");
+        Console.WriteLine($"EXPERIENCE BALANCE PASS {runs} runs");
 
         void Run(WorldState w, StoryPreferences options, string key, bool invest)
         {
@@ -68,7 +74,7 @@ internal static partial class Program
             var job = id == 4 ? InternalAffairsJobType.Farm : InternalAffairsJobType.Defend;
             var city = w.GetCity(id == 4 ? 5 : 9)!;
             int Metric() => job == InternalAffairsJobType.Farm ? city.Farm : city.Defense;
-            for (int step = 0; step <= (focus ? 5 : 60); step++)
+            for (int step = 0; step <= (planning ? 12 : focus ? 5 : 60); step++)
             {
                 void Require(bool ok, string reason)
                 {
@@ -86,6 +92,14 @@ internal static partial class Program
                     foreach (var f in w.Factions.ToArray())
                     {
                         ai.RunFactionAppointmentDecisions(f.Id);
+                        if (planning && f.IsPlayer)
+                        {
+                            int actions = ai.RunStoryPlanning(id).Count;
+                            var offerings = w.PendingCommands.Where(c => c.ActorFactionId == id &&
+                                c.Type == CommandType.Diplomacy && CourtOfferingRules.IsOffering(c.DiplomacyActionType)).ToArray();
+                            Require(offerings.Length <= 1 && (options.DelegateObjectives || actions == 0), "delegation");
+                            orders!.WriteLine($"{key},{step},{actions},{offerings.Sum(c => c.FoodToSend)}");
+                        }
                         foreach (var c in w.Cities.Where(c => c.OwnerFactionId == f.Id).ToArray())
                             ai.RunSingleCityDecision(f.Id, c.Id);
                     }

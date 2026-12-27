@@ -186,6 +186,7 @@ public class AttackOfficerDeploymentData
 
 public class CommandRequest
 {
+    internal int GovernorId { get; set; }
     internal ConstructionProjectType RepairAidProject { get; set; }
     public CommandType Type { get; set; }
     public int ActorFactionId { get; set; }
@@ -222,6 +223,7 @@ public class CommandRequest
 
 public class PendingCommandData
 {
+    public int GovernorId { get; set; }
     // Removed orders may still be referenced by a snapshot of this turn's queue.
     internal bool Withdrawn { get; set; }
     public ConstructionProjectType RepairAidProject { get; set; }

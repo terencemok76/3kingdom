@@ -104,6 +104,7 @@ public partial class CommandResolver
                     Type = CommandType.Move, ActorFactionId = city.OwnerFactionId,
                     SourceCityId = aid.Donor.Id, TargetCityId = city.Id,
                     RepairAidProject = project,
+                    GovernorId = Governance.Governor(world, aid.Donor)?.Id ?? 0,
                     WoodToSend = aid.Cargo.Wood, MetalToSend = aid.Cargo.Metal, StoneToSend = aid.Cargo.Stone
                 });
                 if (!order.Success) continue;

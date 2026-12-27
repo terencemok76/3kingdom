@@ -9,7 +9,7 @@ internal static class CityDevelopmentDirectionRules
 {
     internal const int DevelopmentReserve = 700;
 
-    internal static CityDevelopmentDirection Choose(WorldState world, CityData city)
+    internal static CityDevelopmentDirection Choose(WorldState world, CityData city, DomesticPolicy? proposed = null)
     {
         if (city.Food < 1800) return CityDevelopmentDirection.Agriculture;
         if (city.Gold < DevelopmentReserve) return CityDevelopmentDirection.Commerce;
@@ -30,7 +30,7 @@ internal static class CityDevelopmentDirectionRules
             return CityDevelopmentDirection.Logistics;
         if (WantsStorage(city, MarketProductType.Food, ConstructionProjectType.Granary))
             return CityDevelopmentDirection.Agriculture;
-        switch (FactionPolicyRules.Resolve(world, city.OwnerFactionId).Domestic)
+        switch (proposed ?? FactionPolicyRules.Resolve(world, city.OwnerFactionId).Domestic)
         {
             case DomesticPolicy.Prosperity when city.Commercial < 85:
                 return CityDevelopmentDirection.Commerce;
@@ -86,7 +86,7 @@ internal static class CityDevelopmentDirectionRules
               InternalAffairsPlanningRules.GetRecommendedInternalAffairsGold(InternalAffairsJobType.Construction, 1), DevelopmentReserve) == null));
 
     // Complete a started store before expanding the most congested supply.
-    private static ConstructionProjectType LogisticsTarget(CityData city)
+    internal static ConstructionProjectType LogisticsTarget(CityData city)
     {
         var target = ConstructionProjectType.None;
         var best = 0;

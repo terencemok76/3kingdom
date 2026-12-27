@@ -118,6 +118,7 @@ public partial class HudController : CanvasLayer
 
         if (_questDialog != null || TryShowStoryEvent(beforeEndTurn: true)) return;
         if (TryShowPendingAiCampaignSupport(OnEndTurnPressed)) return;
+        if (TryOpenCouncil(beforeEndTurn: true)) return;
         if (!_turnManager.World.IsBattleResolutionPhase && TryReviewEndTurn()) return;
         CommitEndTurn();
     }
@@ -137,6 +138,13 @@ public partial class HudController : CanvasLayer
             return;
         }
 
+        // Keep an opening invitation that was blocked when the player ended January.
+        if (world.Month == 1 && world.GetFaction(_turnManager.GetPlayerFactionId()) is { } host &&
+            AnnualCouncil.Due(world, host)) host.CouncilDueYear = world.Year;
+        if (_aiController != null)
+            foreach (var result in _aiController.RunStoryPlanning(_turnManager.GetPlayerFactionId()))
+                AddLog((_localization.IsTraditionalChinese ? "委託執行　" : "Delegated · ") +
+                    GetLocalizedResultMessage(result), isPlayerRelated: true);
         _pendingAiFactionTurns.Clear();
         foreach (var faction in world.Factions.Where(faction => !faction.IsPlayer))
         {

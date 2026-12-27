@@ -77,6 +77,7 @@ public partial class HudController
         launch.TooltipText = t.T("quest.tip");
         launch.CustomMinimumSize = new(130, 42);
         launch.SizeFlagsHorizontal = Control.SizeFlags.ShrinkEnd;
+        AddCouncilHud(_questHud, world, player, t);
         if (!alerts) return;
         if (StabilityForecast.For(world, player) is { AtRisk: true, TooLate: false } risk)
         {

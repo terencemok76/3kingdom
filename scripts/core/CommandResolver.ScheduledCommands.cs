@@ -125,6 +125,7 @@ public partial class CommandResolver
         UpsertPendingCommand(world, new PendingCommandData
         {
             Type = CommandType.Recruit,
+            GovernorId = request.GovernorId,
             ActorFactionId = request.ActorFactionId,
             SourceCityId = city.Id,
             TroopsToSend = requestedTroopCount,
@@ -171,6 +172,11 @@ public partial class CommandResolver
         city.Population = Math.Max(0, city.Population - recruits);
         var loyaltyPenalty = RecruitRules.GetRecruitLoyaltyPenalty(recruits);
         city.Loyalty = ClampStat(city.Loyalty - loyaltyPenalty);
+        if (recruits > 0 && Governance.Record(world, pendingCommand.ActorFactionId, city.Id, pendingCommand.GovernorId) is { } governor)
+        {
+            governor.Recruits += recruits;
+            Governance.Produced(governor, world.Month);
+        }
 
         return LocalizedResult(
             true,
@@ -241,6 +247,7 @@ public partial class CommandResolver
         {
             Type = CommandType.Move,
             RepairAidProject = request.RepairAidProject,
+            GovernorId = request.GovernorId,
             ActorFactionId = request.ActorFactionId,
             SourceCityId = sourceCity.Id,
             TargetCityId = targetCity.Id,
@@ -455,6 +462,7 @@ public partial class CommandResolver
         UpsertPendingCommand(world, new PendingCommandData
         {
             Type = CommandType.CivilRelief,
+            GovernorId = request.GovernorId,
             ActorFactionId = request.ActorFactionId,
             SourceCityId = city.Id,
             GoldToSend = request.GoldToSend,
@@ -468,7 +476,13 @@ public partial class CommandResolver
     private CommandResult ResolveCivilRelief(WorldState world, CityData city, PendingCommandData pendingCommand)
     {
         var loyaltyGain = ReliefGain(pendingCommand.GoldToSend, pendingCommand.FoodToSend);
+        int before = city.Loyalty;
         city.Loyalty = ClampStat(city.Loyalty + loyaltyGain);
+        if (city.Loyalty > before && Governance.Record(world, pendingCommand.ActorFactionId, city.Id, pendingCommand.GovernorId) is { } governor)
+        {
+            governor.Loyalty += city.Loyalty - before;
+            Governance.Produced(governor, world.Month);
+        }
 
         return LocalizedResult(
             true,
@@ -921,6 +935,8 @@ public partial class CommandResolver
         targetCity.Stone += movableStone;
         targetCity.Parts += movableParts;
         targetCity.AddSiegeEngineAllocation(movableSiegeEngines);
+        Governance.Delivered(world, pendingCommand, new(world.Month, targetCity.Id, movableGold,
+            movableFood, movableHorses, movableWood, movableMetal, movableStone, movableSiegeEngines.Ram));
 
         // Only settled, direct prefect shipments belong in the report. Use cargo after losses.
         if (pendingCommand.RepairAidProject != ConstructionProjectType.None &&
@@ -1045,6 +1061,9 @@ public partial class CommandResolver
         }
 
         DeliverLongRouteCargo(nextCity, pendingCommand);
+        Governance.Delivered(world, pendingCommand, new(world.Month, nextCity.Id, pendingCommand.GoldToSend,
+            pendingCommand.FoodToSend, pendingCommand.HorsesToSend, pendingCommand.WoodToSend,
+            pendingCommand.MetalToSend, pendingCommand.StoneToSend, pendingCommand.SiegeEngineAllocation.Ram));
         pendingCommand.IsTraveling = false;
         var result = LocalizedResult(
             true,

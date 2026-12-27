@@ -417,10 +417,10 @@ public partial class HudController : CanvasLayer
         UpdateFloatingPanelDragging();
         ProcessFloatingPanelDeferredRefresh();
         ProcessEventPresentation();
-        TryShowStoryEvent();
+        if (!TryShowStoryEvent()) TryOpenCouncil();
         if (_questHud != null)
             _questHud.Visible = !_isEndTurnTransitionUiActive && !_eventPresentationUiSuppressed && !_gameEnded &&
-                _questDialog == null && MainHudEndTurnButton?.Visible == true;
+                _questDialog == null && _storyDialog == null && MainHudEndTurnButton?.Visible == true;
     }
 
     private void AttachClickSfxToButtons(Node node)

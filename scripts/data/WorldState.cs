@@ -6,7 +6,7 @@ namespace ThreeKingdom.Data;
 public enum CampaignMode { NonHistorical, Historical }
 
 public sealed record StoryPreferences(bool Scenes = true, bool Decisions = true, bool Missions = true,
-    bool Requests = true, bool Alerts = true, bool Edicts = true)
+    bool Requests = true, bool Alerts = true, bool Edicts = true, bool DelegateObjectives = false)
 {
     public static readonly StoryPreferences Full = new();
     public static readonly StoryPreferences Free = new(true, true, false, false, false, false);
