@@ -19,10 +19,10 @@ public partial class CustomRulerFlow : Node
     {
         for (int i = 0; i < 5; i++) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
     }
-    private async Task Press(string name)
+    private Task Press(string name) => Press(Find<Button>(name));
+    private async Task Press(Button button)
     {
-        var button = Find<Button>(name);
-        Check(button.IsVisibleInTree() && !button.Disabled, name);
+        Check(button.IsVisibleInTree() && !button.Disabled, button.Name);
         var point = button.GetGlobalRect().GetCenter();
         foreach (var down in new[] { true, false })
             GetViewport().PushInput(new InputEventMouseButton { Position = point, GlobalPosition = point,
@@ -281,6 +281,13 @@ public partial class CustomRulerFlow : Node
         for (int i = 0; i < 3; i++) await Press("SimNext");
         Check(Find<RichTextLabel>("SimLog").Text.Contains(locale.T("story.ye_settlement")) &&
             !Find<RichTextLabel>("SimLog").Text.Contains(locale.T("story.ye_shortage")), "success branch");
+        var field = Find<OptionButton>("SimStat");
+        field.Select(field.ItemCount - 2);
+        field.EmitSignal(OptionButton.SignalName.ItemSelected, field.Selected);
+        await WaitFrames();
+        Check(Find<OptionButton>("SimSuccessor").ItemCount > 0 && !Find<SpinBox>("SimValue").Visible, "successor picker");
+        await Press("SimApply");
+        Check(Find<RichTextLabel>("SimLog").Text.Contains(locale.T("quest.succession_stability")), "successor task in simulator");
         await Press("SimReset");
         Check(Find<Label>("SimDate").Text == "184.01" && !Find<RichTextLabel>("SimLog").Text.Contains("184.05"), "simulation reset");
         await Press("SimBack");
@@ -921,6 +928,316 @@ public partial class CustomRulerFlow : Node
         await Press("EditorReset");
         await Press("EditorReset");
         GD.Print("PERFORMANCE EDITOR OK");
+    }
+
+    private static void TestFreeStory(WorldRepository repo, string path)
+    {
+        WorldState Start(int faction)
+        {
+            var w = repo.LoadScenario("res://data/scenarios/story1_scenario.json", CampaignMode.Historical)!;
+            foreach (var f in w.Factions) f.IsPlayer = f.Id == faction;
+            w.Month = faction == 4 ? 2 : 3;
+            return w;
+        }
+        foreach (int faction in new[] { 4, 2 })
+        foreach (bool improve in new[] { false, true })
+        {
+            var w = Start(faction);
+            int id = faction == 4 ? 5 : 9;
+            var city = w.GetCity(id)!;
+            city.Farm = city.Defense = 50;
+            city.Gold = city.Food = 2000;
+            bool convert = faction == 2 && improve;
+            if (!convert) StoryExperience.Apply(w, StoryPreferences.Free);
+            StoryRules.Collect(w);
+            FactionMissions.Collect(w);
+            StoryEventRules.Collect(w);
+            var parent = StoryEventRules.Pending(w, faction)!;
+            Check(StoryRules.Pending(w, faction) != null && StoryEventRules.Resolve(w, parent, true), "story choices remain");
+            if (convert) StoryExperience.Apply(w, StoryPreferences.Free);
+            Check(!w.Quests.Any(q => q.FactionId == faction) && w.StoryDevelopments.Count == 1 &&
+                !EdictRules.IssueOrder(w, faction, EdictRules.Grain, 0), "free story suppresses player tasks");
+            Check(repo.SaveGame(path, w), "save story settings");
+            w = repo.LoadSavedGame(path)!;
+            Check(w.StoryOptions == StoryPreferences.Free, "free story saved");
+            city = w.GetCity(id)!;
+            int gold = city.Gold;
+            if (improve) city.Farm = city.Defense = 90;
+            if (convert) StoryExperience.Apply(w, StoryPreferences.Full);
+            w.Month += 3;
+            QuestRules.Update(w, true);
+            StoryEventRules.Collect(w);
+            string expected = faction == 4 ? (improve ? "ye_settlement" : "ye_shortage") :
+                (improve ? "luoyang_watch" : "luoyang_repairs");
+            Check(StoryEventRules.Pending(w, faction)?.EventId == expected && city.Gold == gold, "independent route " + expected);
+            city.Farm = city.Defense = improve ? 1 : 100;
+            Check(StoryEventRules.Pending(w, faction)?.EventId == expected, "issued outcome stable");
+        }
+        var auto = Start(4);
+        StoryExperience.Apply(auto, StoryPreferences.Strategy);
+        StoryRules.Collect(auto);
+        StoryEventRules.Collect(auto);
+        StoryExperience.Automate(auto, 4);
+        Check(StoryRules.Pending(auto, 4) == null && StoryEventRules.Pending(auto, 4) == null &&
+            auto.StoryEvents.Any(e => e.FactionId == 4 && e.Status is StoryEventStatus.Accepted or StoryEventStatus.Declined),
+            "strategy resolves story");
+        var active = Start(2);
+        QuestRules.Prepare(active);
+        var farm = active.Quests.Single(q => q.Id == "farm");
+        Check(QuestRules.Accept(active, farm) && EdictRules.IssueOrder(active, 2, EdictRules.Grain, 0), "active requests");
+        int deadline = farm.Deadline, reply = EdictRules.Find(active, 2)!.ReplyBy;
+        StoryExperience.Apply(active, StoryPreferences.Free);
+        Check(repo.SaveGame(path, active), "save paused requests");
+        active = repo.LoadSavedGame(path)!;
+        active.Month += 4;
+        QuestRules.Update(active, true);
+        Check(EdictRules.PendingCount(active, 2) == 0 && active.Quests.All(q => q.FactionId != 2), "requests paused");
+        StoryExperience.Apply(active, StoryPreferences.Full);
+        Check(active.Quests.Single(q => q.Id == "farm").Deadline == deadline + 4 &&
+            EdictRules.Find(active, 2)!.ReplyBy == reply + 4, "restore remaining months");
+        GD.Print("FREE STORY ROUTES OK");
+    }
+
+    private async Task TestStabilityWarning(WorldRepository repo, HudController hud)
+    {
+        var world = repo.LoadScenario("res://data/scenarios/story1_scenario.json", CampaignMode.Historical)!;
+        foreach (var faction in world.Factions) faction.IsPlayer = faction.Id == 1;
+        world.Month = 2;
+        StoryRules.Collect(world);
+        StoryRules.Finish(world, 1, StoryRules.Pending(world, 1)!);
+        var seat = world.Cities.First(c => c.OwnerFactionId == 1 && c.OfficerIds.Count > 0);
+        QuestRules.StartTask(world, 1, seat.Id, FactionMissions.For("succession_stability")!.Task);
+        world.QuestTrackerCollapsed = true;
+        seat.Gold = 200;
+        seat.Food = 1499;
+        seat.Loyalty = 60;
+        hud.ApplyLoadedWorld(world);
+        await WaitFrames();
+        await Press("StabilityAlert");
+        await Press("QuestLocate");
+        Check(hud.MainHudSelectedCity == seat, "locate untracked successor city");
+        await Press("EndTurnButton");
+        await Press("ReviewStability");
+        await Press("StabilityRelief");
+        var dialog = Find<Control>("CivilReliefDialogOverlay");
+        var food = (SpinBox)dialog.FindChild("FoodSpinBox", true, false);
+        var gold = (SpinBox)dialog.FindChild("GoldSpinBox", true, false);
+        Check(dialog.IsVisibleInTree() && gold.Value == 100 && food.Value == 0 && seat.Gold == 200,
+            "relief suggestion without spending");
+        food.Value = 1000;
+        Check(((Label)dialog.FindChild("SummaryLabel", true, false)).Text.Contains("499/500"), "live grain warning");
+        food.Value = 0;
+        var confirm = (Button)dialog.FindChild("ConfirmButton", true, false);
+        Check(!confirm.Disabled, "relief officer selected");
+        await Press(confirm);
+        Check(seat.Gold == 100 && seat.Loyalty == 60 && Find<Button>("StabilityAlert") == null &&
+            StabilityForecast.For(world, 1) is { QueuedGain: 10, Loyalty: 70, Used: true }, "queued relief clears alert");
+        seat.Food = 499;
+        hud.RefreshMonth();
+        await WaitFrames();
+        await Press("StabilityAlert");
+        Check(Find<Button>("StabilityRelief") == null, "no duplicate relief for grain shortage");
+        await Press("QuestClose");
+        GD.Print("STABILITY WARNING UI OK");
+    }
+
+    private static void TestMissionHandover(WorldRepository repo, string path)
+    {
+        var locale = new LocalizationService();
+        locale.Load();
+        var w = repo.LoadScenario("res://data/scenarios/story1_scenario.json", CampaignMode.Historical)!;
+        foreach (var f in w.Factions) f.IsPlayer = f.Id == 1;
+        w.Month = 2;
+        StoryRules.Collect(w);
+        FactionMissions.Collect(w);
+        var levy = w.Quests.Single(q => q.Id == "levies");
+        int founder = levy.AssignedRulerId;
+        int deadline = levy.Deadline;
+        levy.Tracked = true;
+        w.GetCity(levy.CityId)!.AddTroops(TroopType.Infantry, 300);
+        var turn = new TurnManager();
+        turn.Initialize(w);
+        var resolver = new CommandResolver();
+        resolver.Initialize(turn, new CombatResolver(), locale);
+        Check(resolver.ResolvePlayerRulerChange(1, 1).Success, "voluntary handover");
+        QuestRules.Update(w, false);
+        Check(levy.AssignedRulerId == 1 && levy.OriginalRulerId == founder && levy.Tracked &&
+            levy.Current - levy.Baseline == 300 && levy.Deadline == deadline, "preserve levy and tracker");
+        var stability = w.Quests.Single(q => q.Id == "succession_stability");
+        var city = w.GetCity(stability.CityId)!;
+        city.Gold = 100;
+        city.Loyalty = 50;
+        city.Food = 1500;
+        Check(StabilityForecast.For(w, 1)!.Relief() == (100, 1000), "mixed relief keeps grain reserve");
+        city.Food--;
+        Check(StabilityForecast.For(w, 1)!.Relief() == (100, 0), "partial plan preserves 500 grain");
+        city.Loyalty = 70;
+        city.Food = 500;
+        Check(StabilityForecast.For(w, 1) is { AtRisk: false }, "exact stability thresholds");
+        var recruit = new PendingCommandData { Type = CommandType.Recruit, ActorFactionId = 1,
+            SourceCityId = city.Id, TroopsToSend = 200 };
+        w.PendingCommands.Add(recruit);
+        Check(StabilityForecast.For(w, 1) is { RecruitLoss: 2, AtRisk: true }, "recruitment risk");
+        w.PendingCommands.Remove(recruit);
+        int originalDeadline = stability.Deadline;
+        stability.Deadline = QuestRules.Date(w) + stability.Goal;
+        Check(StabilityForecast.For(w, 1) is { MustMaintain: true, TooLate: false }, "last chance to start streak");
+        stability.Deadline--;
+        Check(StabilityForecast.For(w, 1) is { TooLate: true }, "cannot restart before deadline");
+        stability.Deadline = originalDeadline;
+        QuestRules.Update(w, true);
+        Check(stability.Current == 0, "no credit in issue month");
+        w.Month++;
+        QuestRules.Update(w, true);
+        QuestRules.Update(w, true);
+        Check(stability.Current == 1 && repo.SaveGame(path, w), "one credit per month");
+        w = repo.LoadSavedGame(path)!;
+        levy = w.Quests.Single(q => q.Id == "levies");
+        stability = w.Quests.Single(q => q.Id == "succession_stability");
+        city = w.GetCity(stability.CityId)!;
+        Check(levy.HandoverCount == 1 && stability.Current == 1 && levy.OriginalRulerId == founder, "handover save");
+        w.PendingSuccessionRecords.Add(new() { FactionId = 1, PreviousRulerOfficerId = 1, CandidateOfficerIds = [founder] });
+        w.GetFaction(1)!.RulerOfficerId = 0;
+        QuestRules.Update(w, true);
+        Check(levy.Status == QuestStatus.Active && stability.Current == 1, "suspend while succession pending");
+        turn.Initialize(w);
+        Check(resolver.ResolvePlayerSuccession(1, founder).Success && levy.HandoverCount == 2 &&
+            stability.HandoverCount == 1 && stability.AssignedRulerId == founder && stability.Current == 1 &&
+            levy.Deadline == deadline, "second succession keeps deadlines");
+        w.Month++;
+        city.Food = 499;
+        QuestRules.Update(w, true);
+        Check(stability.Current == 0, "low grain breaks streak");
+        city.Food = 500;
+        w.GetCity(levy.CityId)!.AddTroops(TroopType.Infantry, 300);
+        for (int i = 0; i < 2; i++) { w.Month++; QuestRules.Update(w, true); }
+        Check(stability.Current == 2 && levy.Status == QuestStatus.Completed && levy.RewardedRulerId == founder,
+            "mission reward goes to completing ruler");
+        int gold = city.Gold;
+        w.Month++;
+        QuestRules.Update(w, true);
+        QuestRules.Update(w, true);
+        Check(stability.Status == QuestStatus.Completed && stability.RewardedRulerId == founder &&
+            city.Gold == gold + stability.Reward && resolver.ResolvePlayerRulerChange(1, 1).Success &&
+            w.Quests.Count(q => q.Id == stability.Id) == 1 && levy.RewardedRulerId == founder &&
+            stability.AssignedRulerId == founder, "no reward replay after changing back");
+        GD.Print("MISSION HANDOVER OK");
+    }
+
+    private static void TestStoryContinuity(WorldRepository repo, string path)
+    {
+        var locale = new LocalizationService();
+        locale.Load();
+        var w = repo.LoadScenario("res://data/scenarios/story1_scenario.json", CampaignMode.Historical)!;
+        foreach (var f in w.Factions) f.IsPlayer = f.Id == 2;
+        w.Month = 3;
+        var faction = w.GetFaction(2)!;
+        var city = w.GetCity(9)!;
+        city.Gold = 100;
+        city.Defense = 50;
+        StoryRules.Collect(w);
+        StoryEventRules.Collect(w);
+        var entry = StoryEventRules.Pending(w, 2)!;
+        Check(entry.RulerId == 127 && entry.EventId == "luoyang_guard", "original guard ruler");
+        w.PendingSuccessionRecords.Add(new() { FactionId = 2, PreviousRulerOfficerId = 127, CandidateOfficerIds = [21] });
+        faction.RulerOfficerId = 0;
+        Check(StoryEventRules.Pending(w, 2) == null && entry.Status == StoryEventStatus.Pending, "suspend pending decision");
+        var turn = new TurnManager();
+        turn.Initialize(w);
+        var resolver = new CommandResolver();
+        resolver.Initialize(turn, new CombatResolver(), locale);
+        resolver.ResolvePlayerSuccession(2, 21);
+        var chapter = StoryRules.Pending(w, 2)!;
+        Check(chapter.Speaker == 21 && StoryDialogue.BuildChapter(w, chapter, locale).Lines.Last().OfficerId == 21 &&
+            StoryDialogue.Build(w, entry, locale)!.Lines.Last().OfficerId == 21 &&
+            StoryEventRules.Pending(w, 2) == entry && entry.RulerId == 21, "successor speaks and decides");
+        city.Gold = 450;
+        Check(!StoryEventRules.Resolve(w, entry, true, StoryEventRules.Limited), "reject stale partial funding");
+        city.Gold = 74;
+        Check(!StoryEventRules.Resolve(w, entry, true, StoryEventRules.Limited), "cannot overspend partial funding");
+        city.Gold = 100;
+        Check(!StoryEventRules.Resolve(w, entry, true) && StoryEventRules.Resolve(w, entry, true, StoryEventRules.Limited) &&
+            !StoryEventRules.Resolve(w, entry, true, StoryEventRules.Limited) && city.Gold == 25 && city.Defense == 53 &&
+            w.Quests.Single(q => q.Id == "luoyang_walls").AssignedRulerId == 21 && repo.SaveGame(path, w),
+            "limited funding starts main quest exactly once");
+        w = repo.LoadSavedGame(path)!;
+        var previous = StoryEventRules.Decision(w, "luoyang_guard")!;
+        Check(previous.RulerId == 21 && previous.ChoiceId == StoryEventRules.Limited && previous.ChoiceLabel == "先補門閂",
+            "save actual decision maker and option");
+        w.GetFaction(2)!.RulerOfficerId = 127;
+        var task = w.Quests.Single(q => q.Id == "luoyang_walls");
+        w.GetCity(9)!.Defense = task.Goal;
+        w.Month = 4;
+        QuestRules.Update(w, true);
+        w.Month = 6;
+        StoryEventRules.Collect(w);
+        Check(task.Status == QuestStatus.Completed && previous.RulerId == 21 &&
+            StoryEventRules.Pending(w, 2) is { EventId: "luoyang_watch", RulerId: 127 }, "inherited quest follow-up");
+        GD.Print("STORY SUCCESSION AND LIMITED FUNDING OK");
+    }
+
+    private static void TestOriginalPreferences(WorldRepository repo)
+    {
+        var rules = StoryContent.Current.Rules;
+        int cases = 0;
+        foreach (var source in StoryContent.Current.Events)
+        {
+            var ai = source.MainAi!;
+            Check(ai is { Slot: 0, Action: not null } && ai.Valid(null), source.Id + " ruler preference");
+            var world = repo.LoadScenario("res://data/scenarios/story1_scenario.json", CampaignMode.Historical)!;
+            world.Month = source.Month;
+            StoryEventRecord Copy(string id) => StoryEventRules.Originals.Single(d => d.Key.EventId == id).Key with { };
+            if (source.Parent != null)
+            {
+                var parent = Copy(source.Parent);
+                parent.Status = source.Path == StoryEventRules.Branch.Declined ? StoryEventStatus.Declined : StoryEventStatus.Accepted;
+                world.StoryEvents.Add(parent);
+                if (source.RequiredQuest != null)
+                {
+                    world.Quests.RemoveAll(q => q.Id == source.RequiredQuest);
+                    world.Quests.Add(new QuestProgress { Id = source.RequiredQuest, CityId = parent.CityId,
+                        FactionId = parent.FactionId, Status = source.Path == StoryEventRules.Branch.Success ?
+                            QuestStatus.Completed : QuestStatus.Failed });
+                }
+            }
+            var entry = Copy(source.Id);
+            world.StoryEvents.Add(entry);
+            var ruler = world.GetOfficer(source.Ruler)!;
+            var city = world.GetCity(source.City)!;
+            bool relief = source.Effect.Loyalty > 0;
+            int baseline = relief ? rules.AiLoyaltyBelow : rules.AiDefenseBelow;
+            void SetNeed(int value)
+            {
+                if (relief) city.Loyalty = value;
+                else city.Defense = value;
+            }
+            bool Accept() => StoryEventRules.Plan(world, entry, out _).Accept;
+            int original = ai.Score(world, entry);
+            GD.Print($"MAIN AI {source.Id} {ruler.Temperament}/{ruler.ActionPersonality} {baseline} -> {baseline + original}");
+            Check(original != 0, source.Id + " original ruler bias");
+            foreach (var tone in Enum.GetValues<OfficerTemperament>().Where(v => v != OfficerTemperament.Auto))
+            foreach (var action in Enum.GetValues<OfficerActionPersonality>())
+            {
+                ruler.Temperament = tone;
+                ruler.ActionPersonality = action;
+                int threshold = baseline + ai.Score(world, entry);
+                city.Food = rules.AiFoodReserve + source.Effect.Food;
+                city.Gold = rules.AiGoldReserve + source.Effect.Gold;
+                SetNeed(threshold);
+                Check(!Accept(), source.Id + " strict threshold");
+                SetNeed(threshold - 1);
+                Check(Accept(), source.Id + " accepts at reserve");
+                if (source.Effect.Food > 0) city.Food--;
+                else city.Gold--;
+                Check(StoryEventRules.Plan(world, entry, out _) is { Accept: true, Choice: StoryEventRules.Limited },
+                    source.Id + " reduced cost at reserve");
+                city.Food = rules.AiFoodReserve + (source.Effect.Food + 1) / 2 - 1;
+                city.Gold = rules.AiGoldReserve + (source.Effect.Gold + 1) / 2 - 1;
+                Check(!Accept() && entry.Status == StoryEventStatus.Pending, source.Id + " protects reserve");
+                cases++;
+            }
+        }
+        GD.Print($"ORIGINAL PERSONALITY {cases} OK");
     }
 
     private async Task TestStoryPersonality(WorldRepository repo, LocalizationService locale)
@@ -2121,6 +2438,10 @@ public partial class CustomRulerFlow : Node
             if (OS.GetCmdlineUserArgs().Contains("--test-workshop"))
             {
                 Check(!FileAccess.FileExists("user://story-workshop-v1.json"), "use a clean test profile");
+                TestOriginalPreferences(repo);
+                TestStoryContinuity(repo, path);
+                TestMissionHandover(repo, path);
+                TestFreeStory(repo, path);
                 await Press("StoryEditorButton");
                 var tabs = Find<TabBar>("EditorTabs");
                 var records = Find<ItemList>("EditorRecords");
@@ -2893,6 +3214,12 @@ public partial class CustomRulerFlow : Node
             {
                 await Press("StartGameButton");
                 await Press("HistoricalMode");
+                if (target == 0)
+                {
+                    await Press("NewStorySettings");
+                    await Press("StoryFree");
+                    await Press("StorySettingsApply");
+                }
                 await Press("StoryConfirmButton");
                 var list = Find<ItemList>("LordList");
                 int index = Enumerable.Range(0, list.ItemCount).Single(i => list.GetItemMetadata(i).AsInt32() == faction);
@@ -2901,6 +3228,23 @@ public partial class CustomRulerFlow : Node
                 await Press("LordConfirmButton");
                 await Press($"DeployTo{target}");
                 var state = _main.GetNode<HudController>("HUD").MainHudTurnManager!.World!;
+                if (target == 0)
+                {
+                    Check(state.StoryOptions == StoryPreferences.Free && !state.Quests.Any(q => q.FactionId == faction),
+                        "new game free story");
+                    await Press("QuestButton");
+                    await Press("StorySettings");
+                    await Press("StoryFull");
+                    await Press("StorySettingsCancel");
+                    Check(state.StoryOptions == StoryPreferences.Free, "cancel settings");
+                    await Press("StorySettings");
+                    await Press("StoryFull");
+                    await Press("StorySettingsApply");
+                    Check(state.StoryOptions == StoryPreferences.Full && state.Quests.Any(q => q.FactionId == faction),
+                        "restore requests from journal");
+                    await Press("QuestClose");
+                    GD.Print("STORY SETTINGS UI OK");
+                }
                 var choice = state.OpeningDecisions.Single(d => d.FactionId == faction);
                 Check(state.OpeningDecisions.Count == 2 && choice.ToCityId == target, "player and AI decisions");
                 int seat = faction == 4 ? 5 : 10;
@@ -3080,8 +3424,15 @@ public partial class CustomRulerFlow : Node
                         StoryEventRules.Events = originalEvents.Select(d => d.Key.EventId != pending.EventId ? d :
                             d with { Choices = [new("limited", "屯糧", new(0, 501, 2, 0)),
                                 new("aid", "救濟", new(0, 30, 3, 0))] }).ToArray();
+                    if (faction == 2) resumed.GetCity(9)!.Gold = 100;
                     hud.ApplyLoadedWorld(resumed);
                     await WaitFrames();
+                    if (faction == 2)
+                    {
+                        Check(Find<Button>("StoryAccept").Disabled && !Find<Button>("StoryLimited").Disabled &&
+                            Find<Button>("StoryLimited").Text.Contains("75"), "limited choice visible after loading");
+                        resumed.GetCity(9)!.Gold = 500;
+                    }
                     if (faction == 4)
                     {
                         Check(Find<Button>("StoryChoice_limited").Disabled && !Find<Button>("StoryChoice_aid").Disabled,
@@ -3209,6 +3560,7 @@ public partial class CustomRulerFlow : Node
                     Check(final.StoryEvents.Count(e => e.FactionId == faction) == 2 &&
                         StoryEventRules.Pending(final, faction) == null, "branch settled once");
                     GD.Print($"CHAIN {result.EventId} to {follow.EventId} OK");
+                    if (faction == 4) await TestStabilityWarning(repo, hud);
                 }
                 _main.ReturnToMainMenu();
                 await WaitFrames();

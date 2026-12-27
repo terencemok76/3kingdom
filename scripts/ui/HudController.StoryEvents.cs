@@ -13,7 +13,7 @@ public partial class HudController
     private string StoryBranchHint(StoryEventRecord entry)
     {
         var text = _localization!;
-        var tasks = StoryLinks.Tasks(entry.EventId).Where(task => _turnManager?.World?.Quests.Any(q =>
+        var tasks = StoryLinks.Tasks(entry.EventId).Where(task => StoryExperience.Options(_turnManager!.World!).Requests && _turnManager?.World?.Quests.Any(q =>
             q.Id == task.Id && q.FactionId == entry.FactionId) != true).ToArray();
         if (tasks.Length > 0)
             return string.Join("\n", tasks.Select(task => text.Format("chain.choice", text.T("quest." + task.Id), task.Months)));
@@ -29,6 +29,7 @@ public partial class HudController
         if (beforeEndTurn) StoryEventRules.CheckDynamic(world);
         if (world.Stories.Count == 0 && world.StoryEvents.Count == 0) return false;
         int player = _turnManager.GetPlayerFactionId();
+        StoryExperience.Automate(world, player);
         var chapter = StoryRules.Pending(world, player);
         bool chooseStance = RulerStanceRules.Pending(world, player);
         if (!chooseStance && chapter == null && !world.StoryEvents.Exists(e => e.FactionId == player &&
@@ -147,7 +148,7 @@ public partial class HudController
             RefreshMonth();
         }
         dialog.Show();
-        if (StoryLinks.Dialogue(entry.EventId) is { } sceneId && StoryDialogue.Build(world, entry, text) is { } scene)
+        if (StoryExperience.Options(world).Scenes && StoryLinks.Dialogue(entry.EventId) is { } sceneId && StoryDialogue.Build(world, entry, text) is { } scene)
         {
             var center = dialog.GetNode<Control>("Center");
             var replay = (Button)later.Duplicate();
@@ -196,7 +197,7 @@ public partial class HudController
             replay.Pressed += Play;
             if (entry.Occurrence > 1 ? !entry.DialogueSeen : StoryRules.Find(world, player, sceneId)?.Seen != true) Play();
         }
-        var options = StoryEventRules.Options(entry.EventId);
+        var options = StoryEventRules.AvailableOptions(world, entry);
         if (options.Length > 0)
         {
             var scroll = new ScrollContainer { CustomMinimumSize = new(0, System.Math.Min(216, options.Length * 68)),
@@ -208,10 +209,14 @@ public partial class HudController
             foreach (var c in options)
             {
                 var button = (Button)later.Duplicate();
-                button.Name = "StoryChoice_" + c.Id;
+                button.Name = c.Id == StoryEventRules.Limited ? "StoryLimited" : "StoryChoice_" + c.Id;
                 button.Text = StoryEventRules.Preview(world, entry, c, text.IsTraditionalChinese, out bool enabled);
                 button.AutowrapMode = TextServer.AutowrapMode.WordSmart;
                 button.TooltipText = button.Text + "\n" + StoryEventPolicy.Describe(c.Conditions, text.IsTraditionalChinese);
+                if (c.Id == StoryEventRules.Limited)
+                    button.TooltipText = button.Text + (text.IsTraditionalChinese ?
+                        "\n原方案會動用保留糧金。縮減方案仍會延續接受路線。" :
+                        "\nFull funding would draw on reserves. Limited funding continues the accepted path.");
                 if (c.Odds?.Weights is { } group)
                 {
                     button.Text += text.IsTraditionalChinese ? "（多重結果）" : " (weighted)";

@@ -173,8 +173,9 @@ internal static partial class Program
         state.GetFaction(2)!.IsPlayer = false;
         capital.Gold = 449;
         StoryEventRules.Collect(state);
-        Assert(state.StoryEvents.Single().Status == StoryEventStatus.Declined && capital.Gold == 449,
-            "AI keeps reserve", "Luoyang");
+        Assert(state.StoryEvents.Single().ChoiceId == StoryEventRules.Limited && capital.Gold == 374,
+            "AI keeps reserve with partial repairs", "Luoyang");
+        capital.Gold = 449;
         state.StoryEvents.Clear();
         state.GetFaction(2)!.IsPlayer = true;
         StoryEventRules.Collect(state);
@@ -1023,6 +1024,20 @@ internal static partial class Program
                 w.Quests.Count(x => FactionMissions.For(x.Id)?.Stance != null) == 2,
                 "Stance rewards paid once", choice.ToString());
         }
+        var inherited = Found();
+        var custom = inherited.Factions.Single(f => f.IsPlayer);
+        var founder = custom.RulerOfficerId;
+        RulerStanceRules.Choose(inherited, custom.Id, RulerStance.Neutral);
+        var walls = inherited.Quests.Single(x => x.Id == "neutral_walls");
+        custom.RulerOfficerId = custom.OfficerIds.First(id => id != founder);
+        FactionMissions.Collect(inherited);
+        inherited.GetCity(8)!.Defense = walls.Goal;
+        inherited.Month++;
+        QuestRules.Update(inherited, true);
+        Assert(walls.OriginalRulerId == founder && walls.RewardedRulerId == custom.RulerOfficerId &&
+            inherited.CustomStance!.RulerId == founder && !RulerStanceRules.Pending(inherited, custom.Id) &&
+            inherited.Quests.Single(q => q.Id == "neutral_fields").AssignedRulerId == custom.RulerOfficerId,
+            "Successor continues chosen stance without replay", walls.Id);
         foreach (var reason in new[] { "abandon", "lost city", "timeout" })
         {
             var w = Found();
@@ -1092,15 +1107,61 @@ internal static partial class Program
             StoryRules.Collect(w);
             Assert(StoryRules.Find(w, id, StoryRules.Expedition) != null, "Second chapter shared", id.ToString());
         }
+        for (int id = 1; id <= expected.Length; id++)
+        {
+            var w = create();
+            foreach (var f in w.Factions) f.IsPlayer = f.Id == id;
+            var player = w.GetFaction(id)!;
+            int founder = player.RulerOfficerId;
+            w.Month = 2;
+            StoryRules.Collect(w);
+            FactionMissions.Collect(w);
+            var q = w.Quests.Single(x => x.Id == expected[id - 1]);
+            q.Tracked = true;
+            var saved = (q.CityId, q.Baseline, q.Goal, q.Deadline, q.LastReportId, q.Reward);
+            player.RulerOfficerId = player.OfficerIds.First(oid => oid != founder && w.GetOfficer(oid)?.IsAliveIn(w.Year) == true);
+            FactionMissions.Collect(w);
+            FactionMissions.Collect(w);
+            QuestRules.Update(w, false);
+            Assert(q.Status == QuestStatus.Active && q.Tracked && q.OriginalRulerId == founder && q.HandoverCount == 1 &&
+                q.AssignedRulerId == player.RulerOfficerId &&
+                saved == (q.CityId, q.Baseline, q.Goal, q.Deadline, q.LastReportId, q.Reward) &&
+                w.Quests.Count(x => x.Id == "succession_stability") == 1, "Mission handover without reset", q.Id);
+        }
+        foreach (bool abandon in new[] { true, false })
+        {
+            var w = create();
+            foreach (var f in w.Factions) f.IsPlayer = f.Id == 1;
+            w.Month = 2;
+            StoryRules.Collect(w);
+            FactionMissions.Collect(w);
+            w.GetFaction(1)!.RulerOfficerId = 1;
+            FactionMissions.Collect(w);
+            var task = w.Quests.Single(q => q.Id == "succession_stability");
+            var home = w.GetCity(task.CityId)!;
+            home.Food = 500;
+            home.Loyalty = 69;
+            int gold = home.Gold;
+            if (abandon) QuestRules.Abandon(w, task);
+            for (int i = 0; i < 6; i++) { w.Month++; QuestRules.Update(w, true); }
+            FactionMissions.Collect(w);
+            Assert(task.Status == (abandon ? QuestStatus.Abandoned : QuestStatus.Failed) &&
+                task.Current == 0 && home.Gold == gold && task.RewardedRulerId == 0 &&
+                w.Quests.Count(q => q.Id == task.Id) == 1, "No succession mission replay or payment", task.Status.ToString());
+        }
         var state = create();
         foreach (var f in state.Factions) f.IsPlayer = f.Id == 1;
         state.Month = 2;
+        state.GetFaction(1)!.RulerOfficerId = 1;
         StoryRules.Collect(state);
         FactionMissions.Collect(state);
         var levy = state.Quests.Single(q => q.Id == "levies");
-        state.GetFaction(1)!.RulerOfficerId = 1;
+        var stable = state.Quests.Single(q => q.Id == "succession_stability");
+        Assert(levy.AssignedRulerId == 1 && stable.AssignedRulerId == 1, "Succession before chapter", levy.Id);
+        state.GetCity(levy.CityId)!.OwnerFactionId = 0;
         QuestRules.Update(state, true);
-        Assert(levy.Status == QuestStatus.Expired, "Succession expires ruler mission", levy.Id);
+        Assert(levy.Status == QuestStatus.Expired && stable.Status == QuestStatus.Expired,
+            "Losing the mission city still expires both tasks", levy.Id);
         state.Month = 3;
         state.GetOfficer(127)!.IsDead = true;
         StoryRules.Collect(state);

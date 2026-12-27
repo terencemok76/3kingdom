@@ -179,6 +179,11 @@ internal sealed class StorySimulation
             case "gold": city.Gold = q.Goal; break;
             case "horses": city.Horses = q.Goal; break;
             case "troops": city.AddTroops(TroopType.Infantry, delta); break;
+            case "stability":
+                city.Loyalty = Math.Max(StabilityForecast.LoyaltyGoal, city.Loyalty);
+                city.Food = Math.Max(StabilityForecast.FoodGoal, city.Food);
+                Log(Name(q) + L("　已備妥民忠與官糧，請推進月份。", "    Loyalty and grain ready. Advance the month."));
+                return;
             case "officers":
                 var owner = World.GetFaction(Player)!;
                 var available = World.Officers.Where(o => !owner.OfficerIds.Contains(o.Id) && o.IsAliveIn(World.Year) &&
@@ -227,6 +232,23 @@ internal sealed class StorySimulation
         Log($"{key.Key} = {value}");
         RefreshConditions();
     }
+
+    internal void ChangeRuler(int officerId) => Observe(() =>
+    {
+        var turn = new TurnManager();
+        turn.Initialize(World);
+        var resolver = new CommandResolver();
+        resolver.Initialize(turn, new CombatResolver(), _text);
+        if (!resolver.ResolvePlayerRulerChange(Player, officerId).Success)
+        {
+            Log(L("該武將目前無法繼任。", "This officer cannot take office now."));
+            return;
+        }
+        Log(L("繼任君主　", "Successor    ") + _text.GetOfficerName(World.GetOfficer(officerId)!));
+        QuestRules.Update(World, false);
+        foreach (var e in World.StoryEvents.Where(e => e.FactionId == Player && e.Status == StoryEventStatus.Pending))
+            StoryEventRules.Offer(World, e);
+    });
 
     internal void SetLoyalty(int id, int value)
     {

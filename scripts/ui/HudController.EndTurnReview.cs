@@ -74,7 +74,9 @@ public partial class HudController
         var locale = _localization!;
         var rows = EndTurnReview.Collect(world, _turnManager.GetPlayerFactionId());
         var forms = OpenCommandForms();
-        if (!EndTurnReview.ShouldShow(rows, forms.Count > 0, _skipRoutineTurnReview)) return false;
+        var forecast = StoryExperience.Options(world).Alerts ? StabilityForecast.For(world, _turnManager.GetPlayerFactionId()) : null;
+        if (forecast is not { AtRisk: true, TooLate: false } &&
+            !EndTurnReview.ShouldShow(rows, forms.Count > 0, _skipRoutineTurnReview)) return false;
 
         var overlay = new ColorRect
         {
@@ -123,6 +125,17 @@ public partial class HudController
         var list = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         list.AddThemeConstantOverride("separation", 8);
         scroll.AddChild(list);
+        if (forecast is { AtRisk: true, TooLate: false })
+        {
+            Line(list, StabilityTitle(forecast) + "\n" + StabilityAdvice(forecast), warning);
+            if (forms.Count == 0)
+                ActionButton(list, "quest.title", () =>
+                {
+                    CloseTurnReview();
+                    CloseMonthlyEconomyReport();
+                    OpenQuests(forecast.Quest.Id);
+                }).Name = "ReviewStability";
+        }
         foreach (var row in rows)
         {
             var card = new PanelContainer();

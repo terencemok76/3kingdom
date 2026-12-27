@@ -40,6 +40,8 @@ public sealed class CivilUiController
 
     public void ShowCivilDialog() => _commandDialogController.Show();
 
+    internal void ShowSuggestedRelief((int Gold, int Food) plan) => _reliefDialogController.ShowSuggested(plan);
+
     public void ShowVisitCitizenDialog() => _visitCitizenDialogController.Show();
 
     public void CollectVisibleDialogOverlays(List<Control> overlays)

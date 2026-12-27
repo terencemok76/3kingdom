@@ -25,8 +25,8 @@
     "en": "The relevant faction holds no cities."
   },
   "stance.expired": {
-    "zhHant": "任務城失守、君主更替或敵方已無城池，任務失效。",
-    "en": "The quest city was lost, the ruler changed, or the opposing faction no longer holds a city."
+    "zhHant": "任務城失守、使命條件不符或敵方已無城池，任務失效。",
+    "en": "The quest city was lost, mission requirements changed, or the opposing faction no longer holds a city."
   },
   "stance.Court": {
     "zhHant": "支持朝廷",

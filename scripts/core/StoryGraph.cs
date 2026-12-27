@@ -85,7 +85,8 @@ internal sealed class StoryGraph
                 else
                 {
                     parent = "chapter/" + mission.Chapter;
-                    relation = mission.Stance is { } choice ? t.T("stance." + choice) : Faction(mission.Faction);
+                    relation = mission.Successor ? L("首次繼任", "First succession") :
+                        mission.Stance is { } choice ? t.T("stance." + choice) : Faction(mission.Faction);
                 }
             }
             else if (order)

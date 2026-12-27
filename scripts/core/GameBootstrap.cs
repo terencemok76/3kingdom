@@ -100,8 +100,10 @@ public partial class GameBootstrap : Node
 
     private void BeginNewCampaign(WorldState world)
     {
+        var menu = GetNode<GameStartMenuController>("GameStartMenu");
+        world.StoryOptions = world.Mode == CampaignMode.Historical ? menu.StoryOptions : StoryPreferences.Full;
         OpeningDeployment.ResolveAi(world);
-        GetNode<GameStartMenuController>("GameStartMenu").ChooseOpeningDeployment(world, () => EnterGameplay(world));
+        menu.ChooseOpeningDeployment(world, () => EnterGameplay(world));
     }
 
     private void OnLoadGameConfirmed(int slotNumber)

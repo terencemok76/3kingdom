@@ -15,6 +15,21 @@ internal static partial class Program
 
     private static void Main(string[] args)
     {
+        if (args.Length > 0 && args[0] is "--experience-balance" or "--experience-focus")
+        {
+            RunExperienceBalance(args.Length > 1 ? int.Parse(args[1]) : 5, args[0] == "--experience-focus");
+            return;
+        }
+        if (args.Length > 0 && args[0] is "--mission-balance" or "--mission-relief")
+        {
+            RunMissionBalance(args.Length > 1 ? int.Parse(args[1]) : 3, args[0] == "--mission-relief");
+            return;
+        }
+        if (args.Length > 0 && args[0] is "--story-balance" or "--story-branches")
+        {
+            RunStoryBalance(args.Length > 1 ? int.Parse(args[1]) : 12, args[0] == "--story-branches");
+            return;
+        }
         if (args.Contains("--city-commerce-only", StringComparer.OrdinalIgnoreCase))
         {
             RunCityCommerceTests();

@@ -4,8 +4,28 @@
     "en": "Faction mission   {0} · {1} · {2} months"
   },
   "mission.expired": {
-    "zhHant": "任務城失守或原君主已不在位，任務失效。",
-    "en": "The quest city was lost or the original ruler is no longer in power."
+    "zhHant": "任務城失守或不再符合使命條件，任務失效。",
+    "en": "The quest city was lost or the mission requirements are no longer met."
+  },
+  "mission.inherited": {
+    "zhHant": "原受命君主　{0}　·　已交接 {1} 次，期限不變",
+    "en": "First assigned to {0} · {1} handovers · Original deadline retained"
+  },
+  "mission.handover": {
+    "zhHant": "{0} 接掌使命「{1}」，進度 {2}/{3}。",
+    "en": "{0} took over {1}. Progress {2}/{3}."
+  },
+  "mission.stability": {
+    "zhHant": "任務城民忠 {0}/70　·　官糧 {1}/500　·　連續達標 {2}/{3} 個月",
+    "en": "City loyalty {0}/70 · Grain {1}/500 · Consecutive months {2}/{3}"
+  },
+  "quest.succession_stability": {
+    "zhHant": "穩定民心",
+    "en": "Secure Public Trust"
+  },
+  "quest.desc.succession_stability": {
+    "zhHant": "自繼任次月起，任務城每月結算時須有至少 70 民忠及 500 官糧。任一項不足，連續月數歸零。",
+    "en": "Starting next month, keep city loyalty at 70 or more and grain at 500 or more at each monthly check. Missing either target resets the streak."
   },
   "quest.levies": {
     "zhHant": "幽州募勇",

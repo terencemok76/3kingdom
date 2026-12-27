@@ -24,8 +24,10 @@ public partial class CommandResolver
     private const double CapturedOfficerRecruitAmbitionPenaltyFactor = 0.0025;
     private const double CapturedOfficerRecruitMinimumChance = 0.05;
     private const double CapturedOfficerRecruitMaximumChance = 0.95;
-    private const int CivilReliefGoldPerTenLoyalty = 100;
-    private const int CivilReliefFoodPerTenLoyalty = 1000;
+    internal const int CivilReliefGoldPerTenLoyalty = 100;
+    internal const int CivilReliefFoodPerTenLoyalty = 1000;
+    internal static int ReliefGain(int gold, int food) =>
+        (gold / CivilReliefGoldPerTenLoyalty + food / CivilReliefFoodPerTenLoyalty) * 10;
     private const float FailedAttackSupplyReturnRatio = 0.5f;
 
     private Random _random = new();
@@ -153,6 +155,12 @@ public partial class CommandResolver
         ApplyFactionSuccessor(world, faction, successor);
 
         world.PendingSuccessionRecords.RemoveAll(record => record.FactionId == factionId);
+        if (world.Mode == CampaignMode.Historical)
+        {
+            StoryRules.Collect(world);
+            FactionMissions.OnSuccession(world, faction, pendingSuccession.PreviousRulerOfficerId);
+            StoryEventRules.ResumeSuccession(world, factionId);
+        }
         return LocalizedResult(
             true,
             "cmd.succession.player_resolved",
@@ -207,6 +215,7 @@ public partial class CommandResolver
         var previousNameZh = previousRuler == null ? string.Empty : GetOfficerDisplayName(previousRuler, GameLanguage.TraditionalChinese);
         var previousNameEn = previousRuler == null ? string.Empty : GetOfficerDisplayName(previousRuler, GameLanguage.English);
         ApplyFactionSuccessor(world, faction, successor);
+        FactionMissions.OnSuccession(world, faction, previousRuler?.Id ?? 0);
         return LocalizedResult(
             true,
             "cmd.ruler_change.resolved",

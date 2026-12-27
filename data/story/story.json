@@ -59,6 +59,7 @@
   "chapters": [
     {
       "id": "yellow_sky",
+      "followRuler": true,
       "bgm": "bgm_battle_01.ogg",
       "year": 184,
       "month": 2,
@@ -69,6 +70,7 @@
     },
     {
       "id": "three_armies",
+      "followRuler": true,
       "bgm": "bgm_palace_01.ogg",
       "year": 184,
       "month": 3,
@@ -82,6 +84,12 @@
   "events": [
     {
       "id": "ye_relief",
+      "followRuler": true,
+      "limited": { "label": "先賑急戶", "en": "Feed the neediest families" },
+      "mainAi": {
+        "balanced": 0, "grateful": 6, "vindictive": -3, "pragmatic": -1,
+        "action": { "balanced": 0, "reckless": 2, "bold": 4, "calm": 2, "cautious": -4, "conservative": -6, "cunning": 5 }
+      },
       "bgm": "bgm_world_map_01.ogg",
       "version": 1,
       "year": 184,
@@ -103,6 +111,12 @@
     },
     {
       "id": "luoyang_guard",
+      "followRuler": true,
+      "limited": { "label": "先補門閂", "en": "Reinforce the gate bars" },
+      "mainAi": {
+        "balanced": 0, "grateful": 2, "vindictive": -2, "pragmatic": 2,
+        "action": { "balanced": 0, "reckless": -7, "bold": -3, "calm": 3, "cautious": 6, "conservative": 4, "cunning": 2 }
+      },
       "bgm": "bgm_palace_02.ogg",
       "version": 1,
       "year": 184,
@@ -124,6 +138,12 @@
     },
     {
       "id": "ye_reserve",
+      "followRuler": true,
+      "limited": { "label": "先守倉門", "en": "Guard the granary doors" },
+      "mainAi": {
+        "balanced": 0, "grateful": 1, "vindictive": -1, "pragmatic": 4,
+        "action": { "balanced": 0, "reckless": -5, "bold": -2, "calm": 2, "cautious": 6, "conservative": 5, "cunning": 3 }
+      },
       "bgm": "bgm_battle_02.ogg",
       "version": 1,
       "year": 184,
@@ -146,6 +166,12 @@
     },
     {
       "id": "ye_settlement",
+      "followRuler": true,
+      "limited": { "label": "先撥半數種糧", "en": "Distribute half the seed grain" },
+      "mainAi": {
+        "balanced": 0, "grateful": 5, "vindictive": -2, "pragmatic": 3,
+        "action": { "balanced": 0, "reckless": -4, "bold": 1, "calm": 3, "cautious": 2, "conservative": -3, "cunning": 6 }
+      },
       "bgm": "bgm_world_map_02.ogg",
       "version": 1,
       "year": 184,
@@ -169,6 +195,12 @@
     },
     {
       "id": "ye_shortage",
+      "followRuler": true,
+      "limited": { "label": "減量施粥", "en": "Serve smaller portions" },
+      "mainAi": {
+        "balanced": 0, "grateful": 7, "vindictive": -4, "pragmatic": -3,
+        "action": { "balanced": 0, "reckless": 3, "bold": 2, "calm": 4, "cautious": -3, "conservative": -6, "cunning": 1 }
+      },
       "bgm": "bgm_defeat_01.ogg",
       "version": 1,
       "year": 184,
@@ -192,6 +224,12 @@
     },
     {
       "id": "luoyang_patrol",
+      "followRuler": true,
+      "limited": { "label": "只供夜班口糧", "en": "Feed the night watch only" },
+      "mainAi": {
+        "balanced": 0, "grateful": 4, "vindictive": -2, "pragmatic": 1,
+        "action": { "balanced": 0, "reckless": 2, "bold": 5, "calm": 2, "cautious": 4, "conservative": -4, "cunning": 3 }
+      },
       "bgm": "bgm_battle_02.ogg",
       "version": 1,
       "year": 184,
@@ -214,6 +252,12 @@
     },
     {
       "id": "luoyang_watch",
+      "followRuler": true,
+      "limited": { "label": "先設要道烽火", "en": "Light beacons on key routes" },
+      "mainAi": {
+        "balanced": 0, "grateful": 1, "vindictive": -2, "pragmatic": 3,
+        "action": { "balanced": 0, "reckless": -6, "bold": -1, "calm": 3, "cautious": 7, "conservative": -4, "cunning": 6 }
+      },
       "bgm": "bgm_battle_01.ogg",
       "version": 1,
       "year": 184,
@@ -237,6 +281,12 @@
     },
     {
       "id": "luoyang_repairs",
+      "followRuler": true,
+      "limited": { "label": "先堵最大缺口", "en": "Patch the widest breach" },
+      "mainAi": {
+        "balanced": 0, "grateful": 3, "vindictive": -1, "pragmatic": 4,
+        "action": { "balanced": 0, "reckless": -3, "bold": 3, "calm": 6, "cautious": 5, "conservative": 2, "cunning": 1 }
+      },
       "bgm": "bgm_world_map_02.ogg",
       "version": 1,
       "year": 184,
@@ -330,6 +380,7 @@
   ],
   "missions": [
     {
+      "followRuler": true,
       "chapter": "yellow_sky",
       "faction": 1,
       "ruler": 142,
@@ -344,6 +395,7 @@
       }
     },
     {
+      "followRuler": true,
       "chapter": "yellow_sky",
       "faction": 2,
       "ruler": 127,
@@ -358,6 +410,7 @@
       }
     },
     {
+      "followRuler": true,
       "chapter": "yellow_sky",
       "faction": 3,
       "ruler": 43,
@@ -372,6 +425,7 @@
       }
     },
     {
+      "followRuler": true,
       "chapter": "yellow_sky",
       "faction": 4,
       "ruler": 66,
@@ -386,6 +440,7 @@
       }
     },
     {
+      "followRuler": true,
       "chapter": "yellow_sky",
       "faction": 5,
       "ruler": 202,
@@ -400,6 +455,7 @@
       }
     },
     {
+      "followRuler": true,
       "chapter": "yellow_sky",
       "faction": 6,
       "ruler": 62,
@@ -414,6 +470,7 @@
       }
     },
     {
+      "followRuler": true,
       "chapter": "yellow_sky",
       "faction": 7,
       "ruler": 65,
@@ -428,6 +485,7 @@
       }
     },
     {
+      "followRuler": true,
       "chapter": "yellow_sky",
       "faction": 8,
       "ruler": 75,
@@ -442,6 +500,7 @@
       }
     },
     {
+      "followRuler": true,
       "chapter": "yellow_sky",
       "faction": 9,
       "ruler": 193,
@@ -456,6 +515,7 @@
       }
     },
     {
+      "followRuler": true,
       "chapter": "yellow_sky",
       "faction": 10,
       "ruler": 195,
@@ -470,6 +530,7 @@
       }
     },
     {
+      "followRuler": true,
       "chapter": "yellow_sky",
       "faction": 0,
       "ruler": 0,
@@ -484,6 +545,7 @@
       }
     },
     {
+      "followRuler": true,
       "chapter": "yellow_sky",
       "faction": 0,
       "ruler": 0,
@@ -500,6 +562,7 @@
       }
     },
     {
+      "followRuler": true,
       "chapter": "yellow_sky",
       "faction": 0,
       "ruler": 0,
@@ -516,6 +579,7 @@
       }
     },
     {
+      "followRuler": true,
       "chapter": "yellow_sky",
       "faction": 0,
       "ruler": 0,
@@ -532,6 +596,7 @@
       }
     },
     {
+      "followRuler": true,
       "chapter": "yellow_sky",
       "faction": 0,
       "ruler": 0,
@@ -548,6 +613,7 @@
       }
     },
     {
+      "followRuler": true,
       "chapter": "yellow_sky",
       "faction": 0,
       "ruler": 0,
@@ -564,6 +630,7 @@
       }
     },
     {
+      "followRuler": true,
       "chapter": "yellow_sky",
       "faction": 0,
       "ruler": 0,
@@ -580,6 +647,7 @@
       }
     },
     {
+      "followRuler": true,
       "chapter": "yellow_sky",
       "faction": 0,
       "ruler": 0,
@@ -596,6 +664,7 @@
       }
     },
     {
+      "followRuler": true,
       "chapter": "yellow_sky",
       "faction": 0,
       "ruler": 0,
@@ -609,6 +678,21 @@
         "target": 1,
         "metric": "expand",
         "difficulty": 3
+      }
+    },
+    {
+      "followRuler": true,
+      "chapter": "yellow_sky",
+      "faction": 0,
+      "ruler": 0,
+      "task": {
+        "id": "succession_stability",
+        "category": "history",
+        "months": 6,
+        "reward": 120,
+        "target": 3,
+        "metric": "stability",
+        "difficulty": 2
       }
     }
   ],

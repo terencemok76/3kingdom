@@ -87,6 +87,8 @@ public partial class GameStartMenuController
         foreach (var o in preview.Officers.Where(o => o.Id > 0).OrderBy(o => t.GetOfficerName(o)))
             person.AddItem($"{t.GetOfficerName(o)}  #{o.Id}", o.Id);
         person.Hide();
+        var heir = Picker(inputs, "SimSuccessor");
+        heir.Hide();
         var stat = Picker(inputs, "SimStat");
         var fields = Enum.GetValues<StoryEventPolicy.Stat>();
         foreach (var field in fields) stat.AddItem(StoryEventPolicy.Label(field, zh));
@@ -94,6 +96,8 @@ public partial class GameStartMenuController
         var keys = StoryStateRules.Keys();
         foreach (var key in keys)
             stat.AddItem((key.Flag ? L("旗標 0/1　", "Flag 0/1    ") : L("變數　", "Variable    ")) + key.Key);
+        int successionIndex = stat.ItemCount;
+        stat.AddItem(L("君主更替", "Change ruler"));
         int loyaltyIndex = stat.ItemCount;
         stat.AddItem(L("武將忠誠", "Officer loyalty"));
         var value = Number(inputs, "SimValue", 0, 100);
@@ -107,7 +111,23 @@ public partial class GameStartMenuController
         void ReadValue()
         {
             person.Visible = stat.Selected == loyaltyIndex;
-            city.Visible = !person.Visible;
+            heir.Visible = stat.Selected == successionIndex;
+            city.Visible = !person.Visible && !heir.Visible;
+            value.Visible = !heir.Visible;
+            apply.Disabled = false;
+            if (heir.Visible)
+            {
+                int selectedId = heir.GetSelectedId();
+                heir.Clear();
+                var factionData = sim.World.GetFaction(sim.Player)!;
+                foreach (var id in factionData.OfficerIds)
+                    if (id != factionData.RulerOfficerId && sim.World.GetOfficer(id) is { CaptiveFactionId: <= 0, CityId: > 0 } candidate &&
+                        candidate.IsAliveIn(sim.World.Year) && !BattleCampaignService.IsOfficerCommitted(sim.World, id))
+                        heir.AddItem(t.GetOfficerName(candidate) + $"  #{id}", id);
+                apply.Disabled = heir.ItemCount == 0;
+                if (!apply.Disabled) heir.Select(Math.Max(0, heir.GetItemIndex(selectedId)));
+                return;
+            }
             if (person.Visible)
             {
                 value.MinValue = 0;
@@ -271,8 +291,11 @@ public partial class GameStartMenuController
                         lines.Add(d.Parent + " → " + StoryDiagnostics.Branch(d, zh) + L("　實際　", "    Actual    ") + actual);
                     }
                     if (town.OwnerFactionId != sim.Player) lines.Add(L("城市歸屬不符", "City owner mismatch"));
-                    if (w.GetFaction(sim.Player)?.RulerOfficerId != d.Key.RulerId ||
-                        w.GetOfficer(d.Key.RulerId)?.IsAliveIn(w.Year) != true) lines.Add(L("君主條件不符", "Ruler mismatch"));
+                    int actingRuler = StoryEventRules.Follows(d.Key) ? StoryRules.CurrentRuler(w, sim.Player, d.Key.RulerId) : d.Key.RulerId;
+                    if (w.GetFaction(sim.Player)?.RulerOfficerId != actingRuler ||
+                        w.GetOfficer(actingRuler)?.IsAliveIn(w.Year) != true) lines.Add(L("君主條件不符", "Ruler mismatch"));
+                    else if (actingRuler != d.Key.RulerId)
+                        lines.Add(L("繼任君主　", "Successor    ") + t.GetOfficerName(w.GetOfficer(actingRuler)!));
                     if (d.Conditions?.Matches(town) == false) lines.Add(L("城市條件不符", "City conditions unmet"));
                     foreach (var reply in e?.Replies ?? []) lines.Add($"#{reply.Line}  →  {reply.Label}");
                     if (e?.Status == StoryEventStatus.Pending && StoryEventRules.Offer(w, e) is { } terms)
@@ -305,17 +328,25 @@ public partial class GameStartMenuController
                         else lines.Add(L("資源不足或效果已達上限", "Insufficient resources or effect capped"));
                         no = () => sim.Decide(e, false);
                         var plan = StoryEventRules.Plan(w, e, out var route);
+                        if (StoryContent.Current.Events.FirstOrDefault(item => item.Id == id)?.MainAi is { } mainAi)
+                        {
+                            var limits = StoryEventRules.MainThresholds(w, e, mainAi);
+                            lines.Add(L("主選項　", "Main choice    ") + mainAi.Describe(w, e, t));
+                            if (terms.Loyalty > 0) lines.Add(L($"民忠門檻 < {limits.Loyalty}", $"Loyalty threshold < {limits.Loyalty}"));
+                            if (terms.Defense > 0) lines.Add(L($"城防門檻 < {limits.Defense}", $"Defense threshold < {limits.Defense}"));
+                        }
                         if (route != null)
                             foreach (var reply in route.Replies)
                             {
                                 lines.Add($"AI  #{reply.Line} → {reply.Label}");
                                 if (route.DescribePreference(reply, t) is { } score) lines.Add(score);
                             }
+                        var available = StoryEventRules.AvailableOptions(w, e);
                         string decisionName = !plan.Accept ? L("拒絕", "Decline") :
-                            StoryEventRules.Options(id).FirstOrDefault(c => c.Id == plan.Choice)?.Title(zh) ?? L("接受主選項", "Accept");
+                            available.FirstOrDefault(c => c.Id == plan.Choice)?.Title(zh) ?? L("接受主選項", "Accept");
                         lines.Add(L("AI 預計選擇　", "AI prediction    ") + decisionName);
                         int first = -1;
-                        foreach (var c in StoryEventRules.Options(id))
+                        foreach (var c in available)
                         {
                             lines.Add(StoryEventRules.Preview(w, e, c, zh, out bool enabled));
                             if (c.Ai != null) lines.Add(c.Ai.Describe(route?.State ?? w, e, t));
@@ -368,8 +399,17 @@ public partial class GameStartMenuController
                         (q.Deadline > 0 ? "    " + t.Format("quest.due", q.Deadline / 12, q.Deadline % 12 + 1) : "") + "\n" +
                         (order == null ? t.T("quest.desc." + q.Id) : EdictWorkshop.Objective(t, order)) +
                         (spec?.Requires is { } pre ? "\n" + L("前置任務　", "Requires    ") + pre : "");
+                    if (FactionMissions.For(q.Id) is { } mission && w.GetOfficer(q.AssignedRulerId) is { } ruler)
+                    {
+                        detail.Text += "\n" + L("受命君主　", "Assigned ruler    ") + t.GetOfficerName(ruler);
+                        if (q.HandoverCount > 0 && w.GetOfficer(q.OriginalRulerId) is { } firstRuler)
+                            detail.Text += "\n" + t.Format("mission.inherited", t.GetOfficerName(firstRuler), q.HandoverCount);
+                        if (mission.Successor && w.GetCity(q.CityId) is { } home)
+                            detail.Text += "\n" + t.Format("mission.stability", home.Loyalty, home.Food, q.Current, q.Goal);
+                    }
                     if (q.Status is not (QuestStatus.Available or QuestStatus.Active)) return;
-                    accept.Text = q.Status == QuestStatus.Available ? L("接受任務", "Accept quest") : L("模擬達標", "Simulate goal");
+                    accept.Text = q.Status == QuestStatus.Available ? L("接受任務", "Accept quest") :
+                        spec?.Metric == "stability" ? L("備妥民忠與官糧", "Set loyalty and grain") : L("模擬達標", "Simulate goal");
                     yes = () => sim.Act(q, false);
                     if (order == null && q.Status == QuestStatus.Active)
                     {
@@ -401,7 +441,8 @@ public partial class GameStartMenuController
         stat.ItemSelected += _ => ReadValue();
         apply.Pressed += () =>
         {
-            if (stat.Selected == loyaltyIndex) sim.SetLoyalty(person.GetSelectedId(), (int)value.Value);
+            if (stat.Selected == successionIndex) sim.ChangeRuler(heir.GetSelectedId());
+            else if (stat.Selected == loyaltyIndex) sim.SetLoyalty(person.GetSelectedId(), (int)value.Value);
             else if (stat.Selected > fields.Length)
                 sim.SetStoryState(keys[stat.Selected - fields.Length - 1], (int)value.Value);
             else if (stat.Selected == fields.Length) sim.SetGrain((int)value.Value);

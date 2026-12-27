@@ -5,6 +5,21 @@ namespace ThreeKingdom.Data;
 
 public enum CampaignMode { NonHistorical, Historical }
 
+public sealed record StoryPreferences(bool Scenes = true, bool Decisions = true, bool Missions = true,
+    bool Requests = true, bool Alerts = true, bool Edicts = true)
+{
+    public static readonly StoryPreferences Full = new();
+    public static readonly StoryPreferences Free = new(true, true, false, false, false, false);
+    public static readonly StoryPreferences Strategy = new(false, false, false, false, false, false);
+}
+
+public sealed record PausedQuest(QuestProgress Quest, int Month);
+public sealed record PausedEdict(ImperialEdict Order, int Month);
+public sealed record StoryDevelopment(string Source, int Occurrence, int Faction, int City, string Link, string Metric, int Goal)
+{
+    public bool? Outcome { get; set; }
+}
+
 public enum RulerStance { Court, Yellow, Neutral, Independent }
 public sealed record StanceDecision(RulerStance Choice, int FactionId, int RulerId, int CityId, int Year, int Month);
 
@@ -28,6 +43,8 @@ public sealed record StoryTargetDelta(int Slot, int Loyalty, int Relation, int P
 public sealed record StoryEventRecord(string StoryId, string EventId, int Version, int Year, int Month,
     int FactionId, int RulerId, int CityId)
 {
+    // Only pending decisions can be handed over. Resolved records keep their actual decision maker.
+    public int RulerId { get; set; } = RulerId;
     public StoryEventStatus Status { get; set; }
     public int? OriginMonth { get; init; }
     public int? SourceCityId { get; init; }
@@ -225,6 +242,10 @@ public class WorldState
     public Dictionary<string, int> TaskRewards { get; set; } = new();
     public Dictionary<string, int> EdictReplyMonths { get; set; } = new();
     public bool QuestTrackerCollapsed { get; set; }
+    public StoryPreferences StoryOptions { get; set; } = StoryPreferences.Full;
+    public List<PausedQuest> PausedQuests { get; set; } = new();
+    public List<PausedEdict> PausedEdicts { get; set; } = new();
+    public List<StoryDevelopment> StoryDevelopments { get; set; } = new();
     [System.Text.Json.Serialization.JsonInclude]
     public CampaignMode Mode { get; internal set; } = CampaignMode.NonHistorical;
     public string StoryNameEn { get; set; } = string.Empty;

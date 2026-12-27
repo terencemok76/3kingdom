@@ -65,12 +65,26 @@ public partial class HudController
         int count = quests.Count(q => !q.Seen && q.Status != QuestStatus.Locked) +
             world.StoryEvents.Count(e => e.FactionId == player && e.Status == StoryEventStatus.Pending);
         int pendingEdict = EdictRules.PendingCount(world, player);
+        bool alerts = StoryExperience.Options(world).Alerts;
+        if (!alerts)
+        {
+            count = world.StoryEvents.Count(e => e.FactionId == player && e.Status == StoryEventStatus.Pending);
+            pendingEdict = 0;
+        }
         var launch = QuestButton(_questHud, "QuestButton", t.T("quest.title") + (count > 0 ? $"  ({count})" : "") +
             (pendingEdict > 0 ? "  ·  " + t.T("edict.alert") + $" ({pendingEdict})" : ""),
             () => OpenQuests(), true);
         launch.TooltipText = t.T("quest.tip");
         launch.CustomMinimumSize = new(130, 42);
         launch.SizeFlagsHorizontal = Control.SizeFlags.ShrinkEnd;
+        if (!alerts) return;
+        if (StabilityForecast.For(world, player) is { AtRisk: true, TooLate: false } risk)
+        {
+            var alert = QuestButton(_questHud, "StabilityAlert", StabilityTitle(risk), () => OpenQuests(risk.Quest.Id));
+            alert.ClipText = true;
+            alert.TooltipText = StabilityAdvice(risk);
+            alert.AddThemeColorOverride("font_color", new Color("ff967b"));
+        }
         var tracked = quests.Where(q => q.Tracked).ToList();
         if (tracked.Count == 0) return;
         QuestButton(_questHud, "QuestFold", t.T("quest.tracker") + $"   {tracked.Count} / {QuestRules.TrackLimit}     " +
@@ -171,6 +185,13 @@ public partial class HudController
         QuestButton(header, "QuestGallery", t.T("gallery.stories"), () =>
             StoryGallery.Open(root, t, world.StoryRecordings.Where(r => r.Viewer == player && r.Scenario == world.StoryId),
                 id => _officerPortraitTextures.GetValueOrDefault(id), false));
+        if (world.Mode == CampaignMode.Historical)
+            QuestButton(header, "StorySettings", t.IsTraditionalChinese ? "劇情設定" : "Story settings", () =>
+                StoryPreferencesDialog.Open(root, t, world.StoryOptions, options =>
+                {
+                    StoryExperience.Apply(world, options);
+                    OpenQuests();
+                }));
         QuestButton(header, "QuestClose", t.T("quest.close"), CloseQuests);
         var tabs = new HBoxContainer();
         box.AddChild(tabs);
@@ -304,7 +325,10 @@ public partial class HudController
             if (mission != null)
                 QuestLabel(detail, (mission.Stance is { } choice ? t.Format("stance.stage", t.T("stance." + choice), mission.Stage)
                     : t.T("chapter." + mission.Chapter)) + "   ·   " +
-                    t.GetOfficerName(world.GetOfficer(q.AssignedRulerId)!), 17, "e2c387");
+                    (world.GetOfficer(q.AssignedRulerId) is { } assigned ? t.GetOfficerName(assigned) : t.T("ui.unknown")), 17, "e2c387");
+            if (mission != null && q.HandoverCount > 0)
+                QuestLabel(detail, t.Format("mission.inherited", world.GetOfficer(q.OriginalRulerId) is { } firstRuler ?
+                    t.GetOfficerName(firstRuler) : t.T("ui.unknown"), q.HandoverCount), 16, "c2bdb4");
             QuestLabel(detail, edict == null ? t.T("quest.desc." + DynamicEdicts.Key(q.Id)) : EdictWorkshop.Objective(t, edict), 20);
             if (QuestWorkshop.General(spec))
             {
@@ -318,7 +342,25 @@ public partial class HudController
                 var next = RulerStanceRules.Step(stance, 2).Task;
                 QuestLabel(detail, t.Format("stance.step", 2, t.T("quest." + next.Id), next.Months, next.Reward), 16, "c2bdb4");
             }
-            QuestLabel(detail, t.Format("quest.progress", q.Current, q.Goal));
+            if (mission?.Successor == true && StabilityForecast.For(world, player) is { } forecast && forecast.Quest == q)
+            {
+                var seat = forecast.City;
+                QuestLabel(detail, t.Format("mission.stability", seat.Loyalty, seat.Food, q.Current, q.Goal), 17,
+                    StabilityForecast.MeetsGoal(seat.Loyalty, seat.Food) ? "9bd39d" : "f4cd81");
+                if (!confirm && forecast.Relief() != default && !world.IsBattleResolutionPhase && OpenCommandForms().Count == 0)
+                    QuestButton(detail, "StabilityRelief", t.IsTraditionalChinese ? "前往任務城賑濟" : "Review relief in mission city",
+                        () =>
+                        {
+                            if (StabilityForecast.For(world, player) is not { } live || live.Quest != q ||
+                                live.Relief() == default || world.IsBattleResolutionPhase || OpenCommandForms().Count > 0) return;
+                            CloseQuests();
+                            _mapController?.FocusCityById(seat.Id);
+                            if (_selectedCity == seat)
+                                SwitchCommand(OnCivilPressed, () => _civilUiController?.ShowSuggestedRelief(live.Relief()));
+                        }, true);
+                QuestLabel(detail, StabilityAdvice(forecast), 16, forecast.AtRisk || forecast.TooLate ? "ffb18a" : "9bd39d");
+            }
+            else QuestLabel(detail, t.Format("quest.progress", q.Current, q.Goal));
             var bar = new ProgressBar { Name = "QuestProgressBar", MaxValue = Math.Max(1, q.Goal - q.Baseline),
                 Value = q.Current >= q.Goal ? Math.Max(1, q.Goal - q.Baseline) : Math.Max(0, q.Current - q.Baseline),
                 ShowPercentage = false, CustomMinimumSize = new(0, 12) };
@@ -375,7 +417,7 @@ public partial class HudController
                     QuestLabel(detail, odds.Preview(city, t.IsTraditionalChinese));
                     if (odds.Weights != null) QuestLabel(detail, odds.Weights.Describe(odds.Chance(city), t.IsTraditionalChinese, city));
                 }
-                foreach (var option in StoryEventRules.Options(story.EventId))
+                foreach (var option in StoryEventRules.AvailableOptions(world, story))
                 {
                     QuestLabel(detail, StoryEventRules.Preview(world, story, option, t.IsTraditionalChinese, out _));
                     if (option.Odds?.Weights is { } weights)
@@ -393,13 +435,13 @@ public partial class HudController
             else QuestLabel(detail, story.Status == StoryEventStatus.Accepted ?
                 StoryEventPolicy.Recorded(story, t.IsTraditionalChinese) :
                 t.T(story.Status == StoryEventStatus.Pending ? "quest.succession" : "quest.noCost"));
-            if (story.Status == StoryEventStatus.Declined && StoryLinks.Tasks(story.EventId).Length > 0 &&
+            if (StoryExperience.Options(world).Requests && story.Status == StoryEventStatus.Declined && StoryLinks.Tasks(story.EventId).Length > 0 &&
                 QuestRules.Date(world) == story.Year * 12 + story.Month - 1)
                 QuestLabel(detail, t.T("chain.declined"), 16, "f4cd81");
         }
         detail.AddChild(new Control { SizeFlagsVertical = Control.SizeFlags.ExpandFill });
         cardBody.AddChild(actions);
-        if (city != null && !confirm)
+        if (city != null && !confirm && (_selectedCity == city || OpenCommandForms().Count == 0))
             QuestButton(actions, "QuestLocate", t.T("quest.locate"), () => { CloseQuests(); _mapController?.FocusCityById(city.Id); });
     }
 }

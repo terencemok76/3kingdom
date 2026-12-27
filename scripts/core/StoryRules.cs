@@ -15,6 +15,17 @@ internal static class StoryRules
             c.Background, c.Illustration, c.RequireLandOf)).ToArray();
     internal static Chapter[] Chapters { get; set; } = Originals;
 
+    internal static int CurrentRuler(WorldState world, int faction, int original)
+    {
+        int id = world.GetFaction(faction)?.RulerOfficerId ?? 0;
+        return world.GetOfficer(id) is { IsCustomRuler: false, CaptiveFactionId: <= 0 } ? id : original;
+    }
+
+    private static Chapter Bind(WorldState world, Chapter chapter) =>
+        StoryContent.Current.Chapters.Any(c => c.Id == chapter.Id && c.FollowRuler &&
+            c.Faction == chapter.Faction && c.Speaker == chapter.Speaker)
+        ? chapter with { Speaker = CurrentRuler(world, chapter.Faction, chapter.Speaker) } : chapter;
+
     private static bool CanShow(WorldState world, Chapter chapter) =>
         world.Mode == CampaignMode.Historical && world.StoryId == chapter.Scenario &&
         (chapter.RequireLandOf == 0 || world.Cities.Any(c => c.OwnerFactionId == chapter.RequireLandOf)) &&
@@ -28,7 +39,7 @@ internal static class StoryRules
     internal static void Collect(WorldState world)
     {
         if (world.Factions.FirstOrDefault(f => f.IsPlayer) is not { } viewer) return;
-        foreach (var chapter in Chapters)
+        foreach (var chapter in Chapters.Select(c => Bind(world, c)))
             if (world.Year == chapter.Year && world.Month == chapter.Month && CanShow(world, chapter) &&
                 Find(world, viewer.Id, chapter.Id) == null)
                 world.Stories.Add(new(world.StoryId, chapter.Id, viewer.Id, world.Year, world.Month));
@@ -38,7 +49,7 @@ internal static class StoryRules
     {
         if (world.Stories.Count == 0 || world.GetFaction(viewer)?.IsPlayer != true ||
             world.GetPendingSuccession(viewer) != null) return null;
-        return Chapters.FirstOrDefault(c => Find(world, viewer, c.Id) is { Seen: false } p &&
+        return Chapters.Select(c => Bind(world, c)).FirstOrDefault(c => Find(world, viewer, c.Id) is { Seen: false } p &&
             p.Year == c.Year && p.Month == c.Month && CanShow(world, c));
     }
 

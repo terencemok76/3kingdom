@@ -16,14 +16,16 @@ internal static class StoryContent
         int AiLoyaltyBelow, int AiDefenseBelow, int AiFoodReserve, int AiGoldReserve, OfficerDecisions.Policy? OfficerDecisions = null,
         OfficerLoyalty.Policy? Loyalty = null);
     internal sealed record Chapter(string Id, int Year, int Month, int Faction, int Speaker,
-        StoryDialogue.Background Background, int Illustration, int RequireLandOf = 0, string Bgm = "", StoryPerformance? Performance = null);
+        StoryDialogue.Background Background, int Illustration, int RequireLandOf = 0, string Bgm = "", StoryPerformance? Performance = null,
+        bool FollowRuler = false);
+    internal sealed record LimitedPlan(string Label, string En);
     internal sealed record Event(string Id, int Version, int Year, int Month, int Faction, int Ruler, int City,
         string Chapter, StoryEventRules.Terms Effect, StoryDialogue.Background Background, int Adviser,
         int Illustration, string? Parent = null, StoryEventRules.Branch Path = StoryEventRules.Branch.Start,
         string? RequiredQuest = null, string? Quest = null, string Bgm = "", StoryEventPolicy.Conditions? Conditions = null,
         StoryEventRules.Choice[]? Choices = null, string? ParentChoice = null, StoryOdds? Odds = null, string? ParentResult = null,
         StoryStateRules? State = null, StorySchedule? Schedule = null, StoryGroup? Group = null, StoryTargets? Targets = null,
-        StoryPerformance? Performance = null);
+        StoryPerformance? Performance = null, StoryAiPreference? MainAi = null, bool FollowRuler = false, LimitedPlan? Limited = null);
     internal enum Recipient { Protector, Neighbor, Other }
     internal enum Condition { Unclaimed, Besieged, LowGrain, BelowTarget }
     internal sealed record Trigger(string Id, Recipient Recipient, Condition[]? All = null, Condition[]? Any = null);
@@ -128,9 +130,13 @@ internal static class StoryContent
                      .Concat(edicts.Orders.Select(o => o.Task)).Concat(edicts.Emergencies))
             Require(Id(q.Id) && tasks.Add(q.Id) && q.Months is >= 1 and <= 120 && q.Target is > 0 and <= 1000000 &&
                 q.Reward is >= 0 and <= 1000000 && q.Difficulty is >= 1 and <= 5 &&
-                (q.Metric ?? q.Id) is "farm" or "defense" or "officers" or "expand" or "victory" or "troops" or
+                ((q.Metric ?? q.Id) is "farm" or "defense" or "officers" or "expand" or "victory" or "troops" or
                     "horses" or "commerce" or "food" or "gold" or "against_court" or "against_yellow" or EdictRules.Grain or
-                    DynamicEdicts.Secure or DynamicEdicts.Defend or DynamicEdicts.Stock or DynamicEdicts.Aid, q.Id);
+                    DynamicEdicts.Secure or DynamicEdicts.Defend or DynamicEdicts.Stock or DynamicEdicts.Aid ||
+                    q.Metric == "stability" && p.Missions.Any(m => m.Task == q && m.FollowRuler &&
+                        m.Faction == 0 && m.Ruler == 0 && m.Stance == null && m.Stage == 0 &&
+                        q.Category == "history" && q.Target <= q.Months)), q.Id);
+        Require(p.Missions.Count(m => m.Successor) <= 1, "duplicate succession mission");
         Require(p.Quests.Any(q => q.Id == EdictRules.Grain) &&
             p.Quests.All(q => q.Requires == null || tasks.Contains(q.Requires)) &&
             p.Missions.All(m => chapters.Contains(m.Chapter)), "quest references");
@@ -155,6 +161,9 @@ internal static class StoryContent
             Require(Id(e.Id) && events.Add(e.Id) && !chapters.Contains(e.Id) && e.Version > 0 &&
                 Date(e.Year, e.Month) && chapters.Contains(e.Chapter) && e.City > 0 && e.Ruler > 0 && e.Faction > 0 &&
                 e.Illustration is >= 0 and <= 10 && StoryMusic.Valid(e.Bgm) &&
+                e.MainAi?.Valid(null) != false &&
+                (e.Limited == null || new[] { e.Limited.Label, e.Limited.En }.All(s =>
+                    !string.IsNullOrWhiteSpace(s) && s.Length <= 32 && !s.Any(char.IsControl))) &&
                 e.Targets?.Valid() != false && StoryEventPolicy.Valid(e.Effect, e.Conditions,
                     e.State?.HasAction != true && e.Targets?.HasEffect != true) && StoryOdds.Valid(e.Odds) &&
                 e.Schedule?.Valid() != false && e.Group?.Valid() != false && e.Performance?.Valid(false, e.Targets, e.Choices,

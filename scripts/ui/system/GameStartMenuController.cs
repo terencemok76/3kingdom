@@ -86,6 +86,8 @@ public partial class GameStartMenuController : CanvasLayer
     private CheckBox _historicalMode = null!, _nonHistoricalMode = null!;
     private Label _modeLabel = null!, _modeHint = null!;
     private CampaignMode SelectedMode => _historicalMode.ButtonPressed ? CampaignMode.Historical : CampaignMode.NonHistorical;
+    internal StoryPreferences StoryOptions { get; private set; } = StoryPreferences.Full;
+    private readonly Button _storySettings = new() { Name = "NewStorySettings" };
     private RichTextLabel? _storySummaryLabel;
     private Label? _storySectionLabel;
     private Label? _lordSectionLabel;
@@ -178,6 +180,12 @@ public partial class GameStartMenuController : CanvasLayer
         _nonHistoricalMode.ButtonPressed = true;
         _historicalMode.Pressed += RefreshMode;
         _nonHistoricalMode.Pressed += RefreshMode;
+        modes.AddChild(_storySettings);
+        _storySettings.Pressed += () => StoryPreferencesDialog.Open(_root!, _localization!, StoryOptions, value =>
+        {
+            StoryOptions = value;
+            RefreshMode();
+        });
         _storySummaryLabel = GetNodeOrNull<RichTextLabel>("Root/CenterContainer/MenuPanel/MenuRoot/StoryPanel/StorySummaryLabel");
         _storyBackButton = GetNodeOrNull<Button>("Root/CenterContainer/MenuPanel/MenuRoot/StoryPanel/StoryButtonRow/StoryBackButton");
         _storyConfirmButton = GetNodeOrNull<Button>("Root/CenterContainer/MenuPanel/MenuRoot/StoryPanel/StoryButtonRow/StoryConfirmButton");
@@ -770,6 +778,9 @@ public partial class GameStartMenuController : CanvasLayer
 
     private void RefreshMode()
     {
+        _storySettings.Visible = SelectedMode == CampaignMode.Historical;
+        _storySettings.Text = (_localization!.IsTraditionalChinese ? "劇情設定 · " : "Story · ") +
+            StoryPreferencesDialog.Title(StoryOptions, _localization.IsTraditionalChinese);
         _modeHint.Text = _localization!.T(SelectedMode.LabelKey() + "_hint");
         RefreshStorySummary();
     }

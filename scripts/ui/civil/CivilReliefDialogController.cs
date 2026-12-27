@@ -1,5 +1,6 @@
 using System.Linq;
 using Godot;
+using ThreeKingdom.Core;
 
 namespace ThreeKingdom.UI;
 
@@ -28,6 +29,13 @@ internal sealed class CivilReliefDialogController : FloatingOverlayController
     }
 
     public void Hide() => HideOverlay();
+
+    internal void ShowSuggested((int Gold, int Food) plan)
+    {
+        Show();
+        if (_goldSpinBox != null) _goldSpinBox.Value = plan.Gold;
+        if (_foodSpinBox != null) _foodSpinBox.Value = plan.Food;
+    }
 
     public void Show()
     {
@@ -119,11 +127,11 @@ internal sealed class CivilReliefDialogController : FloatingOverlayController
         _context.ConfigureMoveSpinBox(_foodSpinBox, city.Food, 0);
         if (_goldSpinBox != null)
         {
-            _goldSpinBox.Step = 100;
+            _goldSpinBox.Step = CommandResolver.CivilReliefGoldPerTenLoyalty;
         }
         if (_foodSpinBox != null)
         {
-            _foodSpinBox.Step = 1000;
+            _foodSpinBox.Step = CommandResolver.CivilReliefFoodPerTenLoyalty;
         }
 
         UpdateSummary();
@@ -151,8 +159,17 @@ internal sealed class CivilReliefDialogController : FloatingOverlayController
 
         var gold = (int)_goldSpinBox.Value;
         var food = (int)_foodSpinBox.Value;
-        var gain = gold / 100 * 10 + food / 1000 * 10;
+        var gain = CommandResolver.ReliefGain(gold, food);
         _summaryLabel.Text = _context.Localization.Format("fmt.civil_relief_preview", gain);
+        if (_context.TurnManager is { World: { } world } turn &&
+            StabilityForecast.For(world, turn.GetPlayerFactionId()) is { Used: false } f && f.City == _context.SelectedCity)
+        {
+            int loyalty = System.Math.Min(100, f.Loyalty + gain), stock = f.City.Food - food;
+            bool safe = StabilityForecast.MeetsGoal(loyalty, stock);
+            _summaryLabel.Text += _context.Localization.IsTraditionalChinese
+                ? $"\n任務預估　民忠 {loyalty}/70　官糧 {stock}/500" + (safe ? "" : "　⚠ 未達標")
+                : $"\nMission estimate · Loyalty {loyalty}/70 · Grain {stock}/500" + (safe ? "" : " · At risk");
+        }
     }
 
     private void UpdateConfirmButtonState()
@@ -166,7 +183,7 @@ internal sealed class CivilReliefDialogController : FloatingOverlayController
         var gold = (int)(_goldSpinBox?.Value ?? 0);
         var food = (int)(_foodSpinBox?.Value ?? 0);
         var hasReliefAmount = gold > 0 || food > 0;
-        var effectiveGain = gold / 100 * 10 + food / 1000 * 10;
+        var effectiveGain = CommandResolver.ReliefGain(gold, food);
         _confirmButton.Disabled = !hasOfficer || !hasReliefAmount || effectiveGain <= 0;
     }
 

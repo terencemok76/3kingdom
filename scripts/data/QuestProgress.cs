@@ -7,6 +7,9 @@ public sealed class QuestProgress
     public string Id { get; set; } = "";
     public int FactionId { get; set; }
     public int AssignedRulerId { get; set; }
+    public int OriginalRulerId { get; set; }
+    public int HandoverCount { get; set; }
+    public int LastStabilityMonth { get; set; }
     public int CityId { get; set; }
     public int Goal { get; set; }
     public string? Metric { get; set; }

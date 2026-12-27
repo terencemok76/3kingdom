@@ -431,6 +431,7 @@ public class TurnManager
         StoryRules.Collect(World);
         FactionMissions.Collect(World);
         StoryEventRules.Collect(World);
+        StoryExperience.Automate(World, playerFactionId);
         DynamicEdicts.Collect(World, playerFactionId);
         return result;
     }

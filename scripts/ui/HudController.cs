@@ -263,7 +263,12 @@ public partial class HudController : CanvasLayer
     internal UiEventHub UiEventHub => _uiEventHub;
     public override void _Ready()
     {
-        _uiEventHub.CityStateChanged += _ => _commandDrafts.Clear();
+        _uiEventHub.CityStateChanged += change =>
+        {
+            _commandDrafts.Clear();
+            if (_turnManager?.World?.Quests.Any(q => q.CityId == change.CityId && q.Status == QuestStatus.Active &&
+                FactionMissions.For(q.Id)?.Successor == true) == true) RefreshQuestHud();
+        };
         _uiEventHub.OfficerStateChanged += _ => _commandDrafts.Clear();
         _uiEventHub.OfficerAppointmentsChanged += _ => _commandDrafts.Clear();
         _uiEventHub.FactionLeadershipChanged += _ => _commandDrafts.Clear();

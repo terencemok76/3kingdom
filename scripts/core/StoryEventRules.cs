@@ -14,6 +14,33 @@ internal static class StoryEventRules
         internal string Title(bool zh) => zh ? Label : En ?? Label;
     }
     internal static Choice[] Options(string id) => Events.FirstOrDefault(e => e.Key.EventId == id)?.Choices ?? [];
+    // '@' cannot occur in a workshop choice ID. Limited funding follows the main route.
+    internal const string Limited = "@limited";
+    internal static string? RouteChoice(string? id) => id == Limited ? null : id;
+
+    private static bool KeepsReserve(CityData city, Terms terms)
+    {
+        var rules = StoryContent.Current.Rules;
+        return (terms.Food <= 0 || city.Food - terms.Food >= rules.AiFoodReserve) &&
+            (terms.Gold <= 0 || city.Gold - terms.Gold >= rules.AiGoldReserve);
+    }
+
+    private static Choice? LimitedOffer(WorldState world, StoryEventRecord entry)
+    {
+        var source = StoryContent.Current.Events.FirstOrDefault(e => e.Id == entry.EventId);
+        if (source?.Limited is not { } plan || world.GetCity(entry.CityId) is not { } city ||
+            Events.FirstOrDefault(d => d.Key.EventId == entry.EventId) is not
+                { Odds: null, State: null, Targets: null, Choices: null or { Length: 0 } } definition ||
+            definition.Effect != source.Effect || KeepsReserve(city, definition.Effect)) return null;
+        var t = definition.Effect;
+        if (t.Food < 0 || t.Gold < 0 || t.Loyalty < 0 || t.Defense < 0 ||
+            Math.Max(t.Food, t.Gold) < 2 || Math.Max(t.Loyalty, t.Defense) < 2) return null;
+        return new(Limited, plan.Label, new((t.Food + 1) / 2, (t.Gold + 1) / 2, t.Loyalty / 2, t.Defense / 2),
+            En: plan.En);
+    }
+
+    internal static Choice[] AvailableOptions(WorldState world, StoryEventRecord entry) =>
+        LimitedOffer(world, entry) is { } limited ? [limited] : Options(entry.EventId);
     internal enum Branch { Start, Declined, Success, Setback, Accepted, RollSuccess, RollFailure }
     internal sealed record Definition(StoryEventRecord Key, Terms Effect, string? Parent = null, Branch Path = Branch.Start,
         string? RequiredQuest = null, StoryEventPolicy.Conditions? Conditions = null,
@@ -35,16 +62,23 @@ internal static class StoryEventRules
         : Options(id).FirstOrDefault(c => c.Id == choice)?.Odds;
     internal static string? ParentOf(string eventId) => Events.FirstOrDefault(d => d.Key.EventId == eventId)?.Parent;
 
+    internal static bool Follows(StoryEventRecord key) => StoryContent.Current.Events.Any(e =>
+        e.Id == key.EventId && e.FollowRuler && e.Faction == key.FactionId && e.Ruler == key.RulerId);
+
     private static bool StillValid(WorldState world, StoryEventRecord key) =>
         world.Mode == CampaignMode.Historical && world.StoryId == key.StoryId &&
-        world.GetFaction(key.FactionId) is { } faction && faction.RulerOfficerId == key.RulerId &&
-        faction.OfficerIds.Contains(key.RulerId) && world.GetOfficer(key.RulerId)?.IsAliveIn(world.Year) == true &&
+        world.GetFaction(key.FactionId) is { } faction &&
+        (faction.RulerOfficerId == key.RulerId || key.Status != StoryEventStatus.Pending &&
+            Events.Any(d => d.Key.EventId == key.EventId && Follows(d.Key)) &&
+            StoryRules.CurrentRuler(world, faction.Id, 0) == faction.RulerOfficerId) &&
+        faction.OfficerIds.Contains(faction.RulerOfficerId) &&
+        world.GetOfficer(faction.RulerOfficerId) is { CaptiveFactionId: <= 0 } ruler && ruler.IsAliveIn(world.Year) &&
         world.GetCity(key.CityId)?.OwnerFactionId == key.FactionId;
 
     // Presentation state and settlement amounts are not part of the event identity.
     private static bool Matches(StoryEventRecord e, StoryEventRecord key) =>
         e.StoryId == key.StoryId && e.EventId == key.EventId && e.Version == key.Version &&
-        e.FactionId == key.FactionId && e.RulerId == key.RulerId && (e.SourceCityId ?? e.CityId) == key.CityId &&
+        e.FactionId == key.FactionId && (e.RulerId == key.RulerId || Follows(key)) && (e.SourceCityId ?? e.CityId) == key.CityId &&
         (e.OriginMonth ?? StorySchedule.Date(e)) == StorySchedule.Date(key);
 
     private static StoryEventRecord? Prior(WorldState world, string id, int factionId)
@@ -58,7 +92,7 @@ internal static class StoryEventRules
     {
         var key = Events.Single(d => d.Key.EventId == source).Key;
         return world.StoryEvents.Any(e => e.FactionId == faction && Matches(e, key) && e.Status == StoryEventStatus.Accepted &&
-            e.OutcomeSuccess != false && e.ChoiceId == choiceId && e.CityId == city && StillValid(world, e));
+            e.OutcomeSuccess != false && RouteChoice(e.ChoiceId) == RouteChoice(choiceId) && e.CityId == city && StillValid(world, e));
     }
 
     private static bool Eligible(WorldState world, Definition definition, StoryEventRecord key)
@@ -68,7 +102,7 @@ internal static class StoryEventRules
         if (definition.State?.Matches(world, key) == false) return false;
         if (definition.Parent == null) return true;
         var prior = Prior(world, definition.Parent, key.FactionId);
-        if (prior?.ChoiceId != definition.ParentChoice) return false;
+        if (RouteChoice(prior?.ChoiceId) != definition.ParentChoice) return false;
         if (definition.ParentResult != null && prior?.ResultId != definition.ParentResult) return false;
         if (definition.Path == Branch.Declined) return prior?.Status == StoryEventStatus.Declined;
         if (prior?.Status != StoryEventStatus.Accepted) return false;
@@ -76,6 +110,8 @@ internal static class StoryEventRules
         if (definition.Path == Branch.RollSuccess) return prior.OutcomeSuccess == true;
         if (definition.Path == Branch.RollFailure) return prior.OutcomeSuccess == false;
         if (prior.OutcomeSuccess == false) return false;
+        if (StoryExperience.Development(world, prior, definition.RequiredQuest) is { } development)
+            return StillValid(world, prior) && (definition.Path == Branch.Success) == StoryExperience.Improved(world, development);
         var quest = world.Quests.FirstOrDefault(q => q.Id == definition.RequiredQuest && q.FactionId == key.FactionId);
         return quest != null && quest.CityId == prior.CityId && StillValid(world, prior) && definition.Path switch
         {
@@ -105,13 +141,22 @@ internal static class StoryEventRules
         SettlePending(world);
     }
 
-    private static void Discover(WorldState world, bool monthly = false, bool stateChanged = false)
+    internal static void ResumeSuccession(WorldState world, int faction)
+    {
+        Discover(world, monthly: true, succession: faction);
+        foreach (var e in world.StoryEvents.Where(e => e.FactionId == faction && e.Status == StoryEventStatus.Pending))
+            Validate(world, e);
+        ExpeditionOrders.Collect(world);
+    }
+
+    private static void Discover(WorldState world, bool monthly = false, bool stateChanged = false, int? succession = null)
     {
         foreach (string id in world.StoryTimers.Keys.Where(id => !Events.Any(d => d.Key.EventId == id &&
             d.Schedule is { Delay: > 0 })).ToArray()) world.StoryTimers.Remove(id);
         var candidates = new System.Collections.Generic.List<(Definition Definition, StoryEventRecord Entry)>();
         foreach (var definition in Events)
         {
+            if (succession != null && (definition.Key.FactionId != succession || !Follows(definition.Key))) continue;
             if (!monthly && !(stateChanged && definition.State != null) && definition.Schedule?.Dynamic != true) continue;
             var key = definition.Key;
             if (definition.Group is { Named: true } group && group.Status(world, key.FactionId).Winner is { } winner &&
@@ -123,7 +168,8 @@ internal static class StoryEventRules
             StoryEventRecord? bound = null;
             bool Ready()
             {
-                bound = definition.Targets == null ? key : definition.Targets.Bind(world, key, definition.Conditions);
+                var actor = Follows(key) ? key with { RulerId = StoryRules.CurrentRuler(world, key.FactionId, key.RulerId) } : key;
+                bound = definition.Targets == null ? actor : definition.Targets.Bind(world, actor, definition.Conditions);
                 return bound != null && Eligible(world, definition, bound);
             }
             if (definition.Schedule is { } schedule)
@@ -133,7 +179,13 @@ internal static class StoryEventRules
                 !world.StoryEvents.Any(e => e.StoryId == key.StoryId && e.EventId == key.EventId))
                 candidates.Add((definition, bound! with { }));
         }
+        int before = world.StoryEvents.Count;
         StoryGroup.Issue(world, candidates);
+        // Lock only branches actually issued, never a preview or a losing group candidate.
+        foreach (var issued in world.StoryEvents.Skip(before))
+            if (Events.First(d => Matches(issued, d.Key)) is { Parent: { } parent, RequiredQuest: { } link } &&
+                Prior(world, parent, issued.FactionId) is { } prior && StoryExperience.Development(world, prior, link) is { } d)
+                d.Outcome ??= StoryExperience.Improved(world, d);
     }
 
     private static void SettlePending(WorldState world)
@@ -150,6 +202,14 @@ internal static class StoryEventRules
         ExpeditionOrders.Collect(world);
     }
 
+    // The ruler's preference shifts the need threshold without competing with authored choice scores.
+    internal static (int Loyalty, int Defense) MainThresholds(WorldState world, StoryEventRecord entry, StoryAiPreference? ai)
+    {
+        var rules = StoryContent.Current.Rules;
+        int shift = ai?.Score(world, entry) ?? 0;
+        return (Math.Clamp(rules.AiLoyaltyBelow + shift, 0, 101), Math.Clamp(rules.AiDefenseBelow + shift, 0, 101));
+    }
+
     // Use the same ranking in the simulator and the campaign. Ties retain the main choice, then author order.
     internal static StoryAnswer Plan(WorldState world, StoryEventRecord entry, out StoryConversation? route)
     {
@@ -158,9 +218,9 @@ internal static class StoryEventRules
         route = null;
 
         var rules = StoryContent.Current.Rules;
-        bool Reserve(Terms terms) =>
-            (terms.Food <= 0 || city.Food - terms.Food >= rules.AiFoodReserve) &&
-            (terms.Gold <= 0 || city.Gold - terms.Gold >= rules.AiGoldReserve);
+        var source = StoryContent.Current.Events.FirstOrDefault(e => e.Id == entry.EventId);
+        var main = MainThresholds(world, entry, source?.MainAi);
+        bool Reserve(Terms terms) => KeepsReserve(city, terms);
         bool Will(string? token, int score)
         {
             var odds = OddsFor(entry.EventId, token);
@@ -171,12 +231,11 @@ internal static class StoryEventRules
             return Offer(world, entry, token, playback?.State) is { } terms && CanPay(city, terms, odds, state, targets, token) && Reserve(terms) &&
             (score > 0 || targets?.Beneficial(token) == true ||
             state?.HasAction == true && terms == new Terms(0, 0, 0, 0) ||
-            terms.Loyalty > 0 && city.Loyalty < rules.AiLoyaltyBelow ||
-            terms.Defense > 0 && city.Defense < rules.AiDefenseBelow ||
+            terms.Loyalty > 0 && city.Loyalty < (RouteChoice(token) == null ? main.Loyalty : rules.AiLoyaltyBelow) ||
+            terms.Defense > 0 && city.Defense < (RouteChoice(token) == null ? main.Defense : rules.AiDefenseBelow) ||
             (terms.Food < 0 || terms.Gold < 0) && terms.Loyalty >= 0 && terms.Defense >= 0);
         }
-        var script = StoryWorkshop.Find(entry.EventId)?.Performance ??
-            StoryContent.Current.Events.FirstOrDefault(e => e.Id == entry.EventId)?.Performance;
+        var script = StoryWorkshop.Find(entry.EventId)?.Performance ?? source?.Performance;
         if (!entry.DialogueSeen && script?.Lines.Any(c => c.Choices?.Any(j => j.Ai != null) == true) == true)
         {
             playback = new(script, world, entry, null, true);
@@ -186,7 +245,7 @@ internal static class StoryEventRules
         }
         var answer = new StoryAnswer(Will(null, 0));
         int best = 0;
-        foreach (var option in Options(entry.EventId))
+        foreach (var option in AvailableOptions(world, entry))
         {
             int score = option.Ai?.Score(playback?.State ?? world, entry) ?? 0;
             if (score < best || score == best && answer.Accept || !Will(option.Id, score)) continue;
@@ -199,13 +258,16 @@ internal static class StoryEventRules
     private static bool Validate(WorldState world, StoryEventRecord entry)
     {
         if (entry.Status != StoryEventStatus.Pending || !world.StoryEvents.Any(e => ReferenceEquals(e, entry))) return false;
+        if (world.GetPendingSuccession(entry.FactionId) != null) return false;
+        if (Events.FirstOrDefault(d => Matches(entry, d.Key)) is { } source && Follows(source.Key))
+            entry.RulerId = StoryRules.CurrentRuler(world, entry.FactionId, source.Key.RulerId);
         if (entry.Year != world.Year || entry.Month != world.Month ||
             !Events.Any(d => Matches(entry, d.Key) && Eligible(world, d, entry)))
         {
             entry.Status = StoryEventStatus.Expired;
             return false;
         }
-        return world.GetPendingSuccession(entry.FactionId) == null;
+        return true;
     }
 
     internal static StoryEventRecord? Pending(WorldState world, int factionId) =>
@@ -218,7 +280,7 @@ internal static class StoryEventRules
         var city = world.GetCity(entry.CityId)!;
         if (choiceId != null)
         {
-            var option = Options(entry.EventId).SingleOrDefault(c => c.Id == choiceId);
+            var option = AvailableOptions(world, entry).SingleOrDefault(c => c.Id == choiceId);
             if (option == null || option.Conditions?.Matches(city) == false || option.State?.Matches(dialogueState ?? world, entry) == false) return null;
             effect = option.Effect;
         }
@@ -231,11 +293,12 @@ internal static class StoryEventRules
         var city = world.GetCity(entry.CityId)!;
         var targets = TargetsFor(entry.EventId);
         enabled = offer != null && CanPay(city, offer, option.Odds, option.State, targets, option.Id);
-        var label = option.Title(zh) + "    " + (option.Odds == null ? "" : zh ? "成功 " : "Success ") +
+        var label = (option.Id == Limited ? zh ? "縮減方案　" : "Limited funding    " : "") +
+            option.Title(zh) + "    " + (option.Odds == null ? "" : zh ? "成功 " : "Success ") +
             StoryEventPolicy.Describe(offer ?? option.Effect, zh);
         if (option.Odds != null) label += "    " + option.Odds.Preview(city, zh);
         if (targets?.EffectsText(option.Id, zh) is { Length: > 0 } impacts) label += "    " + impacts;
-        if (option.Task != null && StoryLinks.Tasks(entry.EventId, option.Id).FirstOrDefault() is { } task)
+        if (StoryExperience.Options(world).Requests && (option.Task != null || option.Id == Limited) && StoryLinks.Tasks(entry.EventId, option.Id).FirstOrDefault() is { } task)
             label += "    " + QuestWorkshop.Objective(task.Metric!, task.Target, zh);
         if (option.State?.Matches(world, entry) == false) label += zh ? "    劇情條件未符合" : "    Story conditions unmet";
         else if (offer == null) label += "    " + StoryEventPolicy.Describe(option.Conditions, zh);
@@ -258,7 +321,7 @@ internal static class StoryEventRules
         int simulationRoll = 0, int simulationWeight = 0, StoryConversation? conversation = null)
     {
         if (conversation != null && (entry.DialogueSeen || !conversation.Owns(world, entry) ||
-            (conversation.Answer != null || world.GetFaction(entry.FactionId)?.IsPlayer != false) &&
+            (conversation.Answer != null || world.GetFaction(entry.FactionId)?.IsPlayer != false && StoryExperience.Options(world).Decisions) &&
             conversation.Answer != new StoryAnswer(accept, choiceId))) return false;
         if (!accept && choiceId != null || Offer(world, entry, choiceId, conversation?.State) is not { } terms) return false;
         if (accept)
@@ -289,14 +352,14 @@ internal static class StoryEventRules
                 entry.SuccessPercent = percent;
                 entry.OutcomeRoll = roll;
             }
+            var chosen = choiceId == null ? null : AvailableOptions(world, entry).Single(c => c.Id == choiceId);
             city.Food -= terms.Food;
             city.Gold -= terms.Gold;
             city.Loyalty += terms.Loyalty;
             city.Defense += terms.Defense;
             entry.ChoiceId = choiceId;
-            if (choiceId != null)
+            if (chosen != null)
             {
-                var chosen = Options(entry.EventId).Single(c => c.Id == choiceId);
                 entry.ChoiceLabel = chosen.Label;
                 entry.ChoiceEnglish = chosen.En;
             }

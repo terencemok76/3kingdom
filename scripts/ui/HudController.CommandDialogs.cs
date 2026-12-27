@@ -41,7 +41,7 @@ public partial class HudController : CanvasLayer
         return true;
     }
 
-    private void SwitchCommand(Action open)
+    private void SwitchCommand(Action open, Action? firstOpen = null)
     {
         var visible = VisibleDialogs().ToList();
         if (visible.Any(root => _floatingDialogs.TryGetValue(root, out var dialog) &&
@@ -72,7 +72,7 @@ public partial class HudController : CanvasLayer
         {
             foreach (var form in draft) ShowOverlay(form);
         }
-        else open();
+        else (firstOpen ?? open)();
     }
 
     private void ResetCommandNavigation()

@@ -318,6 +318,8 @@ internal sealed class SuccessionDialogController : FloatingOverlayController
             ? currentFaction?.RulerOfficerId ?? 0
             : pendingSuccession?.PreviousRulerOfficerId ?? 0;
         var previousRuler = currentWorld?.GetOfficer(previousRulerOfficerId);
+        var missions = currentWorld?.Quests.Where(q => q.FactionId == factionId && q.Status == QuestStatus.Active &&
+            FactionMissions.For(q.Id) != null).ToDictionary(q => q.Id, q => q.AssignedRulerId);
         var result = wasVoluntaryRulerChange
             ? commandResolver.ResolvePlayerRulerChange(factionId, _selectedOfficerId)
             : commandResolver.ResolvePlayerSuccession(factionId, _selectedOfficerId);
@@ -344,6 +346,17 @@ internal sealed class SuccessionDialogController : FloatingOverlayController
         var successorName = successor == null
             ? localization.T("ui.unknown")
             : localization.GetOfficerName(successor);
+        if (currentWorld != null && missions != null)
+            foreach (var q in currentWorld.Quests.Where(q => q.FactionId == factionId && q.Status == QuestStatus.Active &&
+                FactionMissions.For(q.Id) != null && q.AssignedRulerId == successor?.Id))
+            {
+                string title = localization.T("quest." + q.Id);
+                if (!missions.TryGetValue(q.Id, out int old))
+                    _context.AddLog(localization.Format("mission.assigned", title,
+                        localization.GetCityName(currentWorld.GetCity(q.CityId)!), q.Deadline - QuestRules.Date(currentWorld)), isPlayerRelated: true);
+                else if (old != q.AssignedRulerId)
+                    _context.AddLog(localization.Format("mission.handover", successorName, title, q.Current, q.Goal), isPlayerRelated: true);
+            }
         var reasonMessage = wasVoluntaryRulerChange
             ? localization.Format("ui.ruler_changed_manual_reason", previousRulerName)
             : localization.Format(

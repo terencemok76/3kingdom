@@ -6,7 +6,7 @@
   "dialogue.exit": {"zhHant":"結束回顧","en":"Exit replay"},
   "gallery.stories": {"zhHant":"劇情回顧","en":"Story Gallery"},
   "chapter.yellow_sky": {"zhHant":"蒼天已死，黃天當立","en":"The Rise of the Yellow Sky"},
-  "chapter.yellow_sky.intro": {"zhHant":"中平元年二月，村口的老樹下掛起了黃布。有人放下鋤頭，有人從家中帶來乾糧。待張角登壇，坡上坡下已是一片黃巾。","en":"In the second month of 184, yellow cloth appeared on an old tree by the village gate. Some laid down their hoes. Others brought food from home. When the leader stepped onto the altar, yellow scarves covered the hillside."},
+  "chapter.yellow_sky.intro": {"zhHant":"中平元年二月，村口的老樹下掛起了黃布。有人放下鋤頭，有人從家中帶來乾糧。待主帥登壇，坡上坡下已是一片黃巾。","en":"In the second month of 184, yellow cloth appeared on an old tree by the village gate. Some laid down their hoes. Others brought food from home. When the leader stepped onto the altar, yellow scarves covered the hillside."},
   "chapter.yellow_sky.speech": {"zhHant":"蒼天已死，黃天當立！歲在甲子，天下大吉！今日諸位結巾為記，往後無論走到何處，見此黃巾，便是同道。","en":"The blue sky has fallen. The yellow sky shall rise! In this year of Jiazi, may all under heaven prosper. Tie on your scarves today. Wherever you go, know your fellows by that strip of yellow."},
   "dialogue.finish": {"zhHant":"結束劇情","en":"Finish"},
   "dialogue.narrator": {"zhHant":"旁白","en":"Narrator"},

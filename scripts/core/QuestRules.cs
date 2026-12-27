@@ -25,6 +25,7 @@ internal static class QuestRules
 
     internal static void StartTask(WorldState world, int faction, int city, Task task)
     {
+        if (!StoryExperience.Allows(world, faction, task.Id)) return;
         if (world.Quests.Any(q => q.Id == task.Id && q.FactionId == faction)) return;
         var q = new QuestProgress { Id = task.Id, FactionId = faction, CityId = city,
             Metric = EdictWorkshop.Custom(task.Id) || StoryLinks.ChoiceForQuest(task.Id) != null ? task.Metric : null,
@@ -32,6 +33,7 @@ internal static class QuestRules
             LastReportId = world.BattleReports.Select(r => r.Id).DefaultIfEmpty().Max(),
             Status = QuestStatus.Active, Reward = task.Reward, Deadline = Date(world) + task.Months };
         q.Baseline = q.Current = Measure(world, q);
+        if (task.Metric == "stability") q.LastStabilityMonth = Date(world);
         q.Goal = task.Metric is "farm" or "commerce" or "defense" ?
             Math.Min(100, q.Current + task.Target) : (int)Math.Min(int.MaxValue, (long)q.Current + task.Target);
         if (DynamicEdicts.Spec(q.Id) != null) q.Goal = task.Target;
@@ -40,7 +42,7 @@ internal static class QuestRules
     internal static void Prepare(WorldState world)
     {
         var player = world.Factions.FirstOrDefault(f => f.IsPlayer);
-        if (player == null) return;
+        if (player == null || !StoryExperience.Options(world).Requests) return;
         int id = player.Id;
         var home = MainCityRules.FindMainCity(world, id);
         if (home == null) return;
@@ -85,6 +87,7 @@ internal static class QuestRules
         "troops" => world.GetCity(q.CityId)?.GetTotalTroops() ?? 0,
         "officers" => world.GetFaction(q.FactionId)?.OfficerIds.Count ?? 0,
         "expand" => world.Cities.Count(c => c.OwnerFactionId == q.FactionId),
+        "stability" => q.Current,
         string metric when metric is "victory" or "against_yellow" or "against_court" =>
             WonBattle(world, q, RulerStanceRules.Enemy(metric)) ? 1 : 0,
         _ => 0
@@ -105,7 +108,7 @@ internal static class QuestRules
     internal static bool Accept(WorldState world, QuestProgress q)
     {
         Prepare(world);
-        if (!Owned(world, q) || q.Status != QuestStatus.Available ||
+        if (!StoryExperience.Allows(world, q.FactionId, q.Id) || !Owned(world, q) || q.Status != QuestStatus.Available ||
             world.GetCity(q.CityId)?.OwnerFactionId != q.FactionId ||
             StoryLinks.Source(q.Id) != null || FactionMissions.For(q.Id) != null ||
             Catalog.FirstOrDefault(t => t.Id == q.Id) is not { } task) return false;
@@ -150,6 +153,8 @@ internal static class QuestRules
             if (q.Metric == null && QuestWorkshop.Metrics.Contains(q.Id) && Spec(q.Id) is { } spec &&
                 QuestWorkshop.General(spec)) q.Metric = q.Id;
             var source = StoryLinks.Source(q.Id);
+            if (source != null && world.GetPendingSuccession(q.FactionId) != null &&
+                StoryEventRules.Events.Any(d => d.Key.EventId == source && StoryEventRules.Follows(d.Key))) continue;
             if (source == null && (q.Id.StartsWith("task_custom_", StringComparison.Ordinal) || q.Id.StartsWith("task_choice_", StringComparison.Ordinal)))
             {
                 q.Status = QuestStatus.Expired;
@@ -173,11 +178,20 @@ internal static class QuestRules
                 if (city != null) q.CityId = city.Id;
             }
             var mission = FactionMissions.For(q.Id);
+            if (mission?.FollowRuler == true && world.GetPendingSuccession(q.FactionId) != null) continue;
             if (city == null || (!dynamicOrder && city.OwnerFactionId != q.FactionId) ||
                 (mission != null && !FactionMissions.Valid(world, q, mission)) ||
                 (source != null && !StoryLinks.StillEligible(world, q, source))) q.Status = QuestStatus.Expired;
             else
             {
+                if (mission?.FollowRuler == true) FactionMissions.Transfer(world, q);
+                if (mission?.Successor == true && settle && Date(world) > q.LastStabilityMonth)
+                {
+                    int month = Date(world);
+                    if (month != q.LastStabilityMonth + 1) q.Current = 0;
+                    q.Current = StabilityForecast.MeetsGoal(city.Loyalty, city.Food) ? q.Current + 1 : 0;
+                    q.LastStabilityMonth = month;
+                }
                 q.Current = Measure(world, q);
                 int enemy = RulerStanceRules.Enemy(mission?.Task.Metric ?? ExpeditionOrders.For(q.Id)?.Metric);
                 if (q.Current < q.Goal && enemy > 0 &&

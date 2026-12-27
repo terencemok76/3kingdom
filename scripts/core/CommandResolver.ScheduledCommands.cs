@@ -442,7 +442,7 @@ public partial class CommandResolver
             return LocalizedResult(false, "cmd.civil_relief.not_enough_resources", GetCityArgs(city, GameLanguage.TraditionalChinese), GetCityArgs(city, GameLanguage.English));
         }
 
-        var loyaltyGain = request.GoldToSend / CivilReliefGoldPerTenLoyalty * 10 + request.FoodToSend / CivilReliefFoodPerTenLoyalty * 10;
+        var loyaltyGain = ReliefGain(request.GoldToSend, request.FoodToSend);
         if (loyaltyGain <= 0)
         {
             return LocalizedResult(false, "cmd.civil_relief.too_small");
@@ -467,8 +467,7 @@ public partial class CommandResolver
 
     private CommandResult ResolveCivilRelief(WorldState world, CityData city, PendingCommandData pendingCommand)
     {
-        var loyaltyGain = pendingCommand.GoldToSend / CivilReliefGoldPerTenLoyalty * 10 +
-                          pendingCommand.FoodToSend / CivilReliefFoodPerTenLoyalty * 10;
+        var loyaltyGain = ReliefGain(pendingCommand.GoldToSend, pendingCommand.FoodToSend);
         city.Loyalty = ClampStat(city.Loyalty + loyaltyGain);
 
         return LocalizedResult(

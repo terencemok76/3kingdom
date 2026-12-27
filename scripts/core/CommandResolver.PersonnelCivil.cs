@@ -129,7 +129,7 @@ public partial class CommandResolver
             return LocalizedResult(false, "cmd.civil_relief.not_enough_resources", GetCityArgs(city, GameLanguage.TraditionalChinese), GetCityArgs(city, GameLanguage.English));
         }
 
-        var loyaltyGain = goldAmount / CivilReliefGoldPerTenLoyalty * 10 + foodAmount / CivilReliefFoodPerTenLoyalty * 10;
+        var loyaltyGain = ReliefGain(goldAmount, foodAmount);
         if (loyaltyGain <= 0)
         {
             return LocalizedResult(false, "cmd.civil_relief.too_small");

@@ -19,7 +19,7 @@ internal static class StoryLinks
     internal static string? Chapter(string id) => _scenes.FirstOrDefault(x => x.Event == id)?.Chapter;
     internal static string? Source(string quest) => _quests.FirstOrDefault(x => x.Quest == quest)?.Event;
     internal static string? ChoiceForQuest(string id) => _quests.FirstOrDefault(x => x.Quest == id)?.ChoiceId;
-    internal static QuestRules.Task[] Tasks(string id, string? choiceId = null) => _quests.Where(x => x.Event == id && x.ChoiceId == choiceId)
+    internal static QuestRules.Task[] Tasks(string id, string? choiceId = null) => _quests.Where(x => x.Event == id && x.ChoiceId == StoryEventRules.RouteChoice(choiceId))
         .Select(x => QuestRules.Catalog.Single(t => t.Id == x.Quest)).ToArray();
 
     internal static void OnAccepted(WorldState world, StoryEventRecord entry)
@@ -27,7 +27,9 @@ internal static class StoryLinks
         if (entry.Status != StoryEventStatus.Accepted || entry.OutcomeSuccess == false ||
             !world.StoryEvents.Any(e => ReferenceEquals(e, entry))) return;
         foreach (var task in Tasks(entry.EventId, entry.ChoiceId))
-            QuestRules.StartTask(world, entry.FactionId, entry.CityId, task);
+            if (StoryExperience.Allows(world, entry.FactionId, task.Id))
+                QuestRules.StartTask(world, entry.FactionId, entry.CityId, task);
+            else StoryExperience.Follow(world, entry, task);
     }
 
     internal static bool StillEligible(WorldState world, QuestProgress quest, string source) =>

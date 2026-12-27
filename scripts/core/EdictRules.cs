@@ -53,7 +53,7 @@ internal static class EdictRules
 
     internal static bool IssueOrder(WorldState world, int id, string key, int cityId, int protector = 0)
     {
-        if (!IsOrder(key) || Find(world, id, key) != null || !Eligible(world, id)) return false;
+        if (!StoryExperience.Options(world).Edicts || !IsOrder(key) || Find(world, id, key) != null || !Eligible(world, id)) return false;
         int now = QuestRules.Date(world);
         int months = world.EdictReplyMonths.TryGetValue(DynamicEdicts.Key(key), out int reply) ? reply : Policy.ReplyMonths;
         var design = EdictWorkshop.Find(DynamicEdicts.Key(key));

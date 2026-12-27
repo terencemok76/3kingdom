@@ -23,7 +23,8 @@ public partial class HudController
         layout.AddThemeConstantOverride("separation", 18);
         panel.AddChild(layout);
         QuestLabel(layout, t.T("stance.title"), 29, "ffda86");
-        QuestLabel(layout, t.T("stance.hint"), 19);
+        bool missions = StoryExperience.Options(world).Missions;
+        if (missions) QuestLabel(layout, t.T("stance.hint"), 19);
         var options = new HBoxContainer();
         options.AddThemeConstantOverride("separation", 12);
         layout.AddChild(options);
@@ -42,6 +43,7 @@ public partial class HudController
         var effect = QuestLabel(detail, "", 19, "a9d6c2");
         var first = QuestLabel(detail, "", 19);
         var second = QuestLabel(detail, "", 19);
+        first.Visible = second.Visible = missions;
         RulerStance? selection = null;
         var confirm = QuestButton(layout, "ConfirmStance", t.T("stance.confirm"), () =>
         {
@@ -50,8 +52,8 @@ public partial class HudController
             _storyDialog = null;
             root.QueueFree();
             var task = RulerStanceRules.Step(choice, 1).Task;
-            AddLog(t.T("stance." + choice) + "   ·   " + t.Format("mission.assigned", t.T("quest." + task.Id),
-                t.GetCityName(home), task.Months), isPlayerRelated: true);
+            AddLog(t.T("stance." + choice) + (missions ? "   ·   " + t.Format("mission.assigned", t.T("quest." + task.Id),
+                t.GetCityName(home), task.Months) : ""), isPlayerRelated: true);
             RefreshMonth();
         }, true);
         confirm.Disabled = true;

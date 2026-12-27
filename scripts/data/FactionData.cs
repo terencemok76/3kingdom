@@ -20,6 +20,7 @@ public class FactionData
     public DomesticPolicy DomesticPolicy { get; set; }
     public ForeignPolicy ForeignPolicy { get; set; }
     public int Id { get; set; }
+    public int MissionFounderId { get; set; }
     public string NameEn { get; set; } = string.Empty;
     public string NameZhHant { get; set; } = string.Empty;
     public string MapColorHex { get; set; } = string.Empty;
