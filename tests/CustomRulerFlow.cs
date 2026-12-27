@@ -895,6 +895,8 @@ public partial class CustomRulerFlow : Node
         Check(Find<Label>("StoryLine").Text.StartsWith("第四幕") && !Find<Label>("StoryLine").Text.Contains("{1}") &&
             Find<TextureRect>("StoryBackground").Texture.ResourcePath.EndsWith("bg11_prison.png") &&
             !Find<Control>("StoryRuler").Visible && Find<Control>("StoryAdviser").Visible &&
+            !Find<Label>("StoryRulerName").IsVisibleInTree() &&
+            Find<Label>("StoryAdviserName").Text == Find<Label>("StorySpeaker").Text &&
             !Find<AudioStreamPlayer>("StoryBgmPlayer").Playing, "jump, stage, speaker and silence");
         await Press("StoryPrevious");
         Check(Find<Label>("StoryLine").Text == "第一幕", "return along selected path");
@@ -938,6 +940,130 @@ public partial class CustomRulerFlow : Node
         var faction = world.GetFaction(id)!;
         var old = (faction.DomesticPolicy, faction.ForeignPolicy);
         var ruler = faction.RulerOfficerId;
+        var opening = AnnualCouncil.Prepare(world, id)!;
+        void CheckRulerBar()
+        {
+            var bar = hud.GetNode<Control>("Root/TopBarBg").GetGlobalRect();
+            var quests = Find<Button>("QuestButton");
+            var meeting = Find<Button>("CouncilButton");
+            var report = hud.GetNode<Button>("Root/MonthlyReportButton").GetGlobalRect();
+            Check(quests.Icon != null && meeting.Icon != null && bar.Encloses(quests.GetGlobalRect()) &&
+                quests.Text == "" && meeting.Text == "" && quests.Size == report.Size && meeting.Size == report.Size &&
+                quests.TooltipText.Length > 0 && meeting.TooltipText.Length > 0 &&
+                bar.Encloses(meeting.GetGlobalRect()) && quests.GetGlobalRect().End.X <= meeting.GlobalPosition.X &&
+                meeting.GetGlobalRect().End.X <= report.Position.X &&
+                hud.GetNode<Control>("Root/TopBar").GetGlobalRect().End.X <= quests.GlobalPosition.X,
+                $"ruler actions {bar} {quests.GetGlobalRect()} {meeting.GetGlobalRect()} {report}");
+            GD.Print($"RULER BAR OK {GetViewport().GetVisibleRect().Size}");
+        }
+        CheckRulerBar();
+        Check(opening.Proposals.Length >= 3 && opening.Proposals.Any(p => p.Invited), "opening advisers without prior appointments");
+        await Press("CouncilButton");
+        Check(Find<OptionButton>("CouncilCity").GetSelectedId() == AnnualCouncil.Nationwide &&
+            Find<Label>("CouncilReason").Text.Contains("主公") && Find<Label>("CouncilGoal").Text.Contains("全國"),
+            "opening advice and national draft");
+        var guest = opening.Proposals.First(p => p.Invited && p.Scope == AnnualCouncil.Nationwide);
+        var hall = Find<TextureRect>("CouncilHall");
+        var chamber = Find<Control>("CouncilPanel");
+        var councilMap = Find<LordPreviewMap>("CouncilMap");
+        var dais = Find<Control>("CouncilDais");
+        Check(councilMap.IsVisibleInTree() && councilMap.Size.Y >= 120 &&
+            councilMap.GetGlobalRect().End.X <= Find<OptionButton>("CouncilCity").GetGlobalRect().Position.X &&
+            dais.GetGlobalRect().End.Y <= councilMap.GetGlobalRect().Position.Y &&
+            Find<TextureRect>("CouncilSeat_" + ruler).Texture != null &&
+            opening.Proposals.All(p => Find<TextureRect>("CouncilSeat_" + p.OfficerId) is { Texture: not null } face &&
+                face.IsVisibleInTree() && face.Size.X > 0 && dais.GetGlobalRect().Encloses(face.GetGlobalRect())) &&
+            opening.Seats.All(s => Find<Label>("MilitaryBadge_" + s.OfficerId).Text.Contains("軍事")),
+            $"council stage and atlas {dais.GetGlobalRect()} {councilMap.GetGlobalRect()}");
+        Check(world.Cities.Where(c => c.OwnerFactionId != id && !world.CanFactionViewCity(id, c.Id))
+            .All(c => councilMap.CityHint(c).Contains("？")), "council atlas respects intelligence");
+        GD.Print($"COUNCIL ATLAS OK {GetViewport().GetVisibleRect().Size} {councilMap.GetGlobalRect()}");
+        Check(hall.Texture != null && GetViewport().GetVisibleRect().Encloses(chamber.GetGlobalRect()) &&
+            Find<TextureRect>("CouncilPortrait").Texture != null &&
+            Find<Button>("CouncilOfficer_" + guest.OfficerId).Icon != null &&
+            Find<Label>("CouncilStrategy").Text.Length > 5, $"council chamber {chamber.GetGlobalRect()}");
+        await Press("CouncilSurveyButton");
+        Check(Find<Control>("CouncilSurvey").IsVisibleInTree() &&
+            opening.Cities.All(n => Find<Control>("District_" + n).IsVisibleInTree()), "realm overview includes owned cities");
+        await Press("CouncilBack");
+        Check(Find<Control>("CouncilSurvey") == null && !Find<Label>("CouncilBreakdown").Visible,
+            "return from strategic overview");
+        Check(Find<Button>("CouncilOfficer_" + guest.OfficerId).Text.Contains("全國") &&
+            opening.Proposals.All(p => !new[] { "列席", "書面", "出席", "赴會" }.Any(term =>
+                Find<Button>("CouncilOfficer_" + p.OfficerId).Text.Contains(term))), "proposal list omits attendance");
+        var rulerDraft = Find<Button>("CouncilRulerDraft");
+        Check(rulerDraft.ButtonPressed && rulerDraft.Icon != null && rulerDraft.Text.Contains("君主草案") &&
+            rulerDraft.GetGlobalRect().End.Y <= Find<Button>("CouncilOfficer_" + guest.OfficerId).GetGlobalRect().Position.Y &&
+            Find<Button>("CouncilReturnDraft") == null, "pinned ruler draft leads proposals");
+        await Press("CouncilOfficer_" + guest.OfficerId);
+        Check(Find<Label>("CouncilComparison").IsVisibleInTree() && Find<Button>("CouncilConfirm").Disabled &&
+            Find<Label>("CouncilResponse").Text.StartsWith(hud.MainHudLocalization!.GetOfficerName(world.GetOfficer(guest.OfficerId)!) + "草案") &&
+            Find<Label>("CouncilTally").Text.Contains("預評"), "proposal preview has independent votes");
+        Check(!rulerDraft.ButtonPressed, "proposal selection follows preview");
+        var summaryText = Find<Label>("CouncilPolicySummary");
+        Check(summaryText.Text.Split('\n').Length == 2 && !summaryText.Text.Contains("治下") &&
+            summaryText.TooltipText.Contains("結盟"), "compact policy summary with diplomacy details on hover");
+        await Press("CouncilRulerDraft");
+        string personal = Find<Label>("CouncilReason").Text;
+        var policy = Find<OptionButton>("CouncilDomestic");
+        policy.Select(policy.GetItemIndex((int)DomesticPolicy.Expansion));
+        policy.EmitSignal(OptionButton.SignalName.ItemSelected, policy.Selected);
+        var numeric = Find<SpinBox>("CouncilTarget");
+        numeric.Value = numeric.MinValue;
+        await WaitFrames();
+        string feasible = Find<Label>("CouncilComment").Text;
+        string oldTally = Find<Label>("CouncilTally").Text;
+        numeric.Value += 100000;
+        await WaitFrames();
+        Check(feasible.Contains("已達標") && Find<Label>("CouncilComment").Text.Contains("尚差") &&
+            Find<Label>("CouncilEstimate").Text.Contains("難度高") && Find<Label>("CouncilReason").Text == personal &&
+            Find<Label>("CouncilTally").Text != oldTally && faction.LastAnnualPlan == null,
+            "target alone changes evaluation without rewriting the personal proposal");
+        GD.Print("COUNCIL LIVE COMMENT OK");
+        int editedGoal = (int)numeric.Value;
+        await Press("CouncilOfficer_" + guest.OfficerId);
+        Check(rulerDraft.Text.Contains(editedGoal.ToString()), "pinned ruler target remains during preview");
+        await Press("CouncilRulerDraft");
+        Check(rulerDraft.ButtonPressed, "ruler proposal selected after preview");
+        Check((int)numeric.Value == editedGoal && !Find<Button>("CouncilConfirm").Disabled &&
+            Find<Label>("CouncilResponse").Text.StartsWith("君主草案") &&
+            !Find<Label>("CouncilComparison").Visible, "preview restores edited target");
+        await Press("CouncilUse");
+        Check(Find<OptionButton>("CouncilCity").GetSelectedId() == AnnualCouncil.Nationwide &&
+            Find<Button>("CouncilUse").Disabled && Find<Label>("CouncilDivision").Text.Contains("協力") &&
+            Find<Label>("CouncilReason").Text.Contains("另請"), "guest national proposal");
+        GD.Print("COUNCIL STRATEGY UI OK");
+        var remote = faction.OfficerIds.Select(world.GetOfficer).OfType<OfficerData>().First(o =>
+            o.CityId != world.GetOfficer(ruler)!.CityId && AnnualCouncil.Available(world, faction, o) &&
+            !opening.Seats.Any(s => s.OfficerId == o.Id));
+        int origin = remote.CityId;
+        string originalGoal = Find<Label>("CouncilGoal").Text;
+        async Task ToggleInvitation(bool confirm)
+        {
+            await Press("CouncilInviteButton");
+            var filter = Find<OptionButton>("CouncilInviteCity");
+            filter.Select(filter.GetItemIndex(origin));
+            filter.EmitSignal(OptionButton.SignalName.ItemSelected, filter.Selected);
+            await WaitFrames();
+            await Press("CouncilInvite_" + remote.Id);
+            await Press(confirm ? "CouncilInviteConfirm" : "CouncilBack");
+        }
+        await ToggleInvitation(false);
+        Check(Find<Button>("CouncilOfficer_" + remote.Id) == null, "cancel an invitation");
+        await ToggleInvitation(true);
+        Check(Find<Button>("CouncilOfficer_" + remote.Id).Text.Contains("欽點") &&
+            Find<TextureRect>("CouncilSeat_" + remote.Id)?.Texture != null &&
+            Find<Label>("CouncilOrigin").Text.Contains(hud.MainHudLocalization!.GetCityName(world.GetCity(origin)!)) &&
+            Find<Label>("CouncilGoal").Text == originalGoal && remote.CityId == origin && faction.LastAnnualPlan == null,
+            "summon across cities without moving or changing draft");
+        await Press("CouncilUse");
+        await ToggleInvitation(true);
+        Check(Find<Button>("CouncilOfficer_" + remote.Id) == null && Find<TextureRect>("CouncilSeat_" + remote.Id) == null &&
+            !Find<Button>("CouncilUse").Disabled,
+            "withdraw summoned sponsor without losing the draft");
+        GD.Print("COUNCIL INVITATIONS OK");
+        await Press("CouncilLater");
+        GD.Print("OPENING COUNCIL ADVICE OK");
         var ministers = faction.OfficerIds.Where(n => n != ruler && world.GetOfficer(n) is { } o &&
             o.IsAliveIn(world.Year) && world.GetCity(o.CityId)?.OwnerFactionId == id).Distinct().Take(4).ToArray();
         faction.ChancellorOfficerId = ministers[0];
@@ -973,15 +1099,16 @@ public partial class CustomRulerFlow : Node
         await Press("CouncilOfficer_" + ministers[0]);
         await Press("CouncilUse");
         var proposal = session.Proposals.Single(p => p.OfficerId == ministers[0]);
-        var expectedVotes = CouncilDeliberation.Poll(world, session, world.GetCity(proposal.CityId)!,
-            proposal.Domestic, proposal.Foreign, proposal.OfficerId);
-        Check(Find<OptionButton>("CouncilCity").GetSelectedId() == proposal.CityId &&
+        var expectedVotes = CouncilDeliberation.Poll(world, session, world.GetCity(proposal.Scope),
+            proposal.Domestic, proposal.Foreign, proposal.OfficerId, CouncilDeliberation.Assess(world, faction,
+                world.GetCity(proposal.Scope), proposal.Domestic, proposal.Foreign, (int)Find<SpinBox>("CouncilTarget").Value));
+        Check(Find<OptionButton>("CouncilCity").GetSelectedId() == proposal.Scope &&
             Find<OptionButton>("CouncilDomestic").GetSelectedId() == (int)proposal.Domestic &&
             Find<Button>("CouncilConfirm").GetGlobalRect().End.Y <= GetViewport().GetVisibleRect().End.Y,
             "proposal preview and visible ratification");
         await Press("CouncilConfirm");
         Check(faction.LastAnnualPlan is { } plan && plan.SponsorId == ministers[0] && plan.RulerId == ruler &&
-            plan.Participants.Length == session.Proposals.Length + 1 && plan.CityId == proposal.CityId &&
+            plan.Participants.Length == session.Proposals.Length + 1 && plan.CityId == proposal.Scope &&
             faction.DomesticPolicy == proposal.Domestic && faction.ForeignPolicy == proposal.Foreign &&
             !AnnualCouncil.Due(world, faction) && repo.SaveGame(path, world), "ratify annual policy");
         hud.ApplyLoadedWorld(repo.LoadSavedGame(path)!);
@@ -989,6 +1116,8 @@ public partial class CustomRulerFlow : Node
         world = turn.World!;
         faction = world.GetFaction(id)!;
         Check(faction.LastAnnualPlan?.SponsorId == ministers[0] && faction.LastAnnualPlan.Opinions.SequenceEqual(expectedVotes) &&
+            faction.LastAnnualPlan.Seats.SequenceEqual(session.Seats) &&
+            faction.LastAnnualPlan.Division != null && faction.LastAnnualPlan.Division == proposal.Strategy!.Division &&
             Find<Control>("AnnualCouncil") == null && Find<Button>("CouncilButton").IsVisibleInTree(),
             "council remains accessible without a second annual prompt");
         var original = faction.LastAnnualPlan!;
@@ -1094,6 +1223,245 @@ public partial class CustomRulerFlow : Node
             "skip keeps policy");
         GD.Print("ANNUAL COUNCIL UI OK");
         GD.Print("COUNCIL OPINIONS UI OK");
+        await Press("CouncilButton");
+        var national = Find<OptionButton>("CouncilDomestic");
+        national.Select(national.GetItemIndex((int)DomesticPolicy.Expansion));
+        national.EmitSignal(OptionButton.SignalName.ItemSelected, national.Selected);
+        int total = world.Cities.Where(c => c.OwnerFactionId == id).Sum(c => c.Troops);
+        Check(Find<Label>("CouncilGoal").Text.Contains($"總兵力 {total}"), "national troops preview");
+        await Press("CouncilReview");
+        Check(Find<Label>("CouncilNewPlan").Text.Contains("全國"), "national review");
+        await Press("CouncilConfirm");
+        Check(faction.LastAnnualPlan is { CityId: AnnualCouncil.Nationwide } published &&
+            published.Baseline == total && Find<Label>("CouncilHudProgress").Text.Contains("全國") &&
+            repo.SaveGame(path, world) && repo.LoadSavedGame(path)!.GetFaction(id)!.LastAnnualPlan!.CityId == AnnualCouncil.Nationwide,
+            "national adoption and persistence");
+        Check(Find<ProgressBar>("CouncilHudBar").IsVisibleInTree() &&
+            Find<Control>("CouncilTrackerPanel").GlobalPosition.Y >= hud.GetNode<Control>("Root/TopBarBg").GetGlobalRect().End.Y,
+            "annual tracker under ruler bar");
+        await Press("CouncilFold");
+        Check(world.CouncilTrackerCollapsed && Find<Label>("CouncilHudProgress") == null &&
+            repo.SaveGame(path, world) && repo.LoadSavedGame(path)!.CouncilTrackerCollapsed, "annual fold saved");
+        await Press("CouncilFold");
+        Check(!world.CouncilTrackerCollapsed && Find<Label>("CouncilHudProgress").IsVisibleInTree(), "annual fold restored");
+        var pins = world.Quests.Where(q => q.FactionId == id && QuestRules.Spec(q.Id) != null && !q.Tracked)
+            .Take(QuestRules.TrackLimit).ToArray();
+        foreach (var pin in pins) pin.Tracked = true;
+        hud.RefreshMonth();
+        await WaitFrames();
+        var stack = Find<ScrollContainer>("TrackerArea");
+        Check(Find<Control>("QuestTrackerPanel").IsVisibleInTree() &&
+            stack.GetGlobalRect().End.Y <= GetViewport().GetVisibleRect().End.Y, "combined tracker stack fits");
+        await Press("CouncilFold");
+        Check(!world.QuestTrackerCollapsed && Find<Button>("QuestFold").IsVisibleInTree(), "annual fold independent of quests");
+        await Press("CouncilFold");
+        foreach (var pin in pins) pin.Tracked = false;
+        hud.RefreshMonth();
+        await WaitFrames();
+        GD.Print("ANNUAL TRACKER OK");
+        await Press("CouncilButton");
+        await Press("CouncilProgress");
+        Check(Find<Label>("GovernanceGoal").Text.Contains("全國") &&
+            Find<Label>("CouncilSeatHistory").IsVisibleInTree(), "national governance and attendance");
+        await Press("CouncilBack");
+        await Press("CouncilLater");
+        GD.Print("NATIONAL COUNCIL UI OK");
+        var beforeMilitary = faction.LastAnnualPlan!;
+        int pendingBefore = world.PendingCommands.Count;
+        await Press("CouncilButton");
+        Check(Find<Button>("CouncilMilitaryButton") == null && Find<OptionButton>("MilitaryPosture").IsVisibleInTree(),
+            "military fields on ruler draft");
+        var militarySession = AnnualCouncil.Prepare(world, id, true)!;
+        var routes = CouncilMilitary.Routes(world, id);
+        var suggestions = militarySession.Proposals.Select(p => CouncilMilitary.Suggest(world, p, routes)).ToArray();
+        foreach (var order in suggestions)
+        {
+            var entry = Find<Button>("CouncilOfficer_" + order.AuthorId);
+            if (CouncilMilitary.Attacking(order.Posture))
+                Check(entry.Text.Contains(hud.MainHudLocalization!.GetCityName(world.GetCity(order.SourceId)!) +
+                    " → " + hud.MainHudLocalization.GetCityName(world.GetCity(order.TargetId)!)) &&
+                    entry.Text.Contains("進攻"), "proposal row shows attack posture and route");
+            else
+                Check(entry.Text.Contains(order.Posture == MilitaryPosture.Rest ? "休養生息" : "固守防線"),
+                    "proposal row shows non-attacking posture");
+        }
+        var suggestion = suggestions.OrderByDescending(p => CouncilMilitary.Attacking(p.Posture)).First();
+        var policyAuthor = militarySession.Proposals.First(p => p.OfficerId != suggestion.AuthorId);
+        async Task PressInColumn(string name)
+        {
+            var button = Find<Button>(name);
+            button.GetParent().GetParent<ScrollContainer>().EnsureControlVisible(button);
+            await WaitFrames();
+            await Press(button);
+        }
+        await PressInColumn("CouncilOfficer_" + suggestion.AuthorId);
+        var previewMap = Find<LordPreviewMap>("CouncilMap");
+        var previewSummary = Find<Label>("CouncilMilitarySummary").Text;
+        Check(previewMap.PrimaryTarget == suggestion.TargetId && Find<Button>("CouncilReview").Disabled &&
+            Find<OptionButton>("MilitaryPosture").GetSelectedId() == 0, "preview map without drafting");
+        var otherVoice = Find<Button>("CouncilVoice_" + policyAuthor.OfficerId);
+        otherVoice.GetParent().GetParent().GetParent<ScrollContainer>().EnsureControlVisible(otherVoice);
+        await WaitFrames();
+        await Press(otherVoice);
+        Check(otherVoice.ButtonPressed && Find<Button>("CouncilOfficer_" + suggestion.AuthorId).ButtonPressed &&
+            Find<Label>("CouncilResponse").Text.StartsWith(hud.MainHudLocalization!.GetOfficerName(world.GetOfficer(suggestion.AuthorId)!) + "草案") &&
+            Find<Label>("CouncilResponse").Text.Contains(hud.MainHudLocalization.GetOfficerName(world.GetOfficer(policyAuthor.OfficerId)!)) &&
+            Find<Label>("CouncilMilitarySummary").Text == previewSummary, "listen without changing preview owner");
+        await Press("CouncilUseAll");
+        var both = militarySession.Proposals.Single(x => x.OfficerId == suggestion.AuthorId);
+        Check(Find<OptionButton>("CouncilDomestic").GetSelectedId() == (int)both.Domestic &&
+            Find<OptionButton>("CouncilForeign").GetSelectedId() == (int)both.Foreign &&
+            Find<OptionButton>("MilitaryPosture").GetSelectedId() == (int)suggestion.Posture + 1 &&
+            Find<Button>("CouncilUse").Disabled && Find<Button>("CouncilUseMilitary").Disabled &&
+            faction.LastAnnualPlan == beforeMilitary && Find<Button>("CouncilReview").Disabled == false,
+            "use both from preview owner only");
+        await Press("CouncilReset");
+        GD.Print("COUNCIL PREVIEW OK");
+        await PressInColumn("CouncilOfficer_" + policyAuthor.OfficerId);
+        await Press("CouncilUse");
+        await PressInColumn("CouncilOfficer_" + suggestion.AuthorId);
+        Check(Find<Button>("CouncilUseMilitary").IsVisibleInTree() && !Find<Button>("CouncilUseMilitary").Disabled,
+            $"military adoption available · {Find<Label>("CouncilMilitarySummary").Text} / {Find<Label>("MilitaryResponse").Text} / {Find<Button>("CouncilUseMilitary").Text}");
+        await Press("CouncilUseMilitary");
+        Check(Find<OptionButton>("MilitaryPosture").GetSelectedId() == (int)suggestion.Posture + 1 &&
+            Find<Label>("CouncilResponse").Text.StartsWith(hud.MainHudLocalization!.GetOfficerName(world.GetOfficer(policyAuthor.OfficerId)!) + "草案") &&
+            Find<Label>("MilitaryResponse").Text.StartsWith(hud.MainHudLocalization.GetOfficerName(world.GetOfficer(suggestion.AuthorId)!) + "草案") &&
+            Find<Label>("MilitaryResponse").Text.Contains("提案") &&
+            Find<OptionButton>("CouncilDomestic").GetSelectedId() == (int)policyAuthor.Domestic &&
+            Find<Label>("MilitaryTally").IsVisibleInTree(), "military proposal preview and separate vote");
+        await PressInColumn("CouncilOfficer_" + policyAuthor.OfficerId);
+        Check(Find<Button>("CouncilUse").Disabled && !Find<Button>("CouncilUseMilitary").Disabled,
+            "separate policy and military authors");
+        await Press("CouncilReset");
+        Check(Find<Label>("CouncilMilitarySummary").Text.Contains("未指定"), "reset both drafts");
+        void ChooseMilitary(string name, int choice)
+        {
+            var field = Find<OptionButton>(name);
+            field.Select(field.GetItemIndex(choice));
+            field.EmitSignal(OptionButton.SignalName.ItemSelected, field.Selected);
+        }
+        var route = routes.First();
+        ChooseMilitary("CouncilDomestic", (int)DomesticPolicy.Recovery);
+        ChooseMilitary("CouncilForeign", (int)ForeignPolicy.Peaceful);
+        ChooseMilitary("MilitaryPosture", (int)MilitaryPosture.Offensive + 1);
+        Check(Find<Label>("CouncilCoordination").Text.Contains("休養生息") &&
+            Find<Label>("MilitaryResponse").Text.Contains("求和"), "live policy conflict");
+        await Press("CouncilReview");
+        Check(Find<Label>("CouncilCoordinationReview").Text.Contains("求和"), "review retains policy conflict");
+        await Press("CouncilBack");
+        await Press("CouncilReset");
+        Check(!Find<Label>("CouncilCoordination").Visible, "reset clears conflict");
+        GD.Print("UNIFIED COUNCIL UI OK");
+        var atlas = Find<LordPreviewMap>("CouncilMap");
+        void MapButton(Vector2 point, MouseButton key, bool down)
+        {
+            var pointOnScreen = atlas.GlobalPosition + point;
+            GetViewport().PushInput(new InputEventMouseButton { ButtonIndex = key, Pressed = down,
+                Position = pointOnScreen, GlobalPosition = pointOnScreen }, true);
+        }
+        async Task PickCity(int cityId)
+        {
+            var point = atlas.CityPoint(cityId);
+            MapButton(point, MouseButton.Left, true);
+            MapButton(point, MouseButton.Left, false);
+            await WaitFrames();
+        }
+        var center = atlas.Size / 2;
+        MapButton(center, MouseButton.WheelUp, true);
+        MapButton(center, MouseButton.WheelUp, false);
+        await WaitFrames();
+        Check(atlas.Zoom > 1, "wheel zoom on council atlas");
+        var beforePan = atlas.CityPoint(route.Source.Id);
+        MapButton(center, MouseButton.Left, true);
+        var end = center + new Vector2(24, 12);
+        GetViewport().PushInput(new InputEventMouseMotion { Position = atlas.GlobalPosition + end,
+            GlobalPosition = atlas.GlobalPosition + end, ButtonMask = MouseButtonMask.Left, Relative = end - center }, true);
+        MapButton(end, MouseButton.Left, false);
+        await WaitFrames();
+        Check(atlas.CityPoint(route.Source.Id).DistanceTo(beforePan) > 10 && atlas.PendingSource == 0,
+            "pan without selecting a city");
+        await Press("AtlasReset");
+        await PickCity(route.Source.Id);
+        Check(atlas.PendingSource == route.Source.Id && atlas.PrimaryTarget == 0, "staged city leaves draft unchanged");
+        await PickCity(route.Target.Id);
+        var pathOnMap = atlas.AttackPath(atlas.PrimaryTarget);
+        Check(pathOnMap.Length >= 2 && pathOnMap[0].DistanceTo(atlas.CityPoint(route.Source.Id)) < 1 &&
+            pathOnMap[^1].DistanceTo(atlas.CityPoint(route.Target.Id)) < 1, "arrow follows road from base to target");
+        Check(atlas.PrimaryTarget == route.Target.Id && Find<OptionButton>("MilitaryTarget").GetSelectedId() == route.Target.Id &&
+            Find<OptionButton>("MilitarySource").GetSelectedId() == route.Source.Id &&
+            Find<OptionButton>("MilitaryEnemy").GetSelectedId() == route.Target.OwnerFactionId &&
+            faction.LastAnnualPlan == beforeMilitary && world.PendingCommands.Count == pendingBefore, "map updates only draft");
+        ChooseMilitary("AtlasMode", 1);
+        await PickCity(route.Target.Id);
+        Check(atlas.SecondaryTarget == 0 && atlas.PrimaryTarget == route.Target.Id, "duplicate target rejected");
+        ChooseMilitary("AtlasMode", 2);
+        await PickCity(route.Source.Id);
+        Check(Find<OptionButton>("CouncilCity").GetSelectedId() == route.Source.Id &&
+            atlas.PrimaryTarget == route.Target.Id, "map policy scope retains military order");
+        ChooseMilitary("AtlasMode", 3);
+        await PickCity(route.Target.Id);
+        Check(Find<Label>("AtlasHint").Text == atlas.CityHint(route.Target), "inspect city");
+        await Press("AtlasFocus");
+        Check(new Rect2(Vector2.Zero, atlas.Size).HasPoint(atlas.CityPoint(route.Target.Id)), "focus selected route");
+        await Press("CouncilReset");
+        Check(atlas.PrimaryTarget == 0 && atlas.PendingSource == 0, "reset clears route");
+        GD.Print("INTERACTIVE ATLAS OK");
+        ChooseMilitary("MilitaryPosture", (int)MilitaryPosture.Limited + 1);
+        ChooseMilitary("MilitaryEnemy", route.Target.OwnerFactionId);
+        ChooseMilitary("MilitarySource", route.Source.Id);
+        ChooseMilitary("MilitaryTarget", route.Target.Id);
+        ChooseMilitary("MilitaryMonth", 6);
+        await WaitFrames();
+        Check(Find<OptionButton>("MilitarySecondary").GetItemIndex(route.Target.Id) < 0 &&
+            Find<Button>("CouncilIntelligence").IsVisibleInTree(), "distinct campaign targets");
+        await PressInColumn("CouncilIntelligence");
+        var siege = Find<Label>("MilitarySiege");
+        Check(siege.IsVisibleInTree() && siege.Text.Contains("側翼威脅") &&
+            siege.Text.Contains(route.Scouted ? "攻城基準" : "敵情未明"), "live siege intelligence");
+        await Press("CouncilBack");
+        ChooseMilitary("MilitaryPosture", (int)MilitaryPosture.Defend + 1);
+        Check(atlas.PrimaryTarget == 0 && !Find<Button>("CouncilIntelligence").Visible && !Find<OptionButton>("MilitaryTarget").IsVisibleInTree(),
+            "no stale siege forecast on defense");
+        ChooseMilitary("MilitaryPosture", (int)MilitaryPosture.Limited + 1);
+        string objective = hud.MainHudLocalization!.GetCityName(route.Target);
+        Check(Find<Label>("CouncilMilitarySummary").Text.Contains(objective) && faction.LastAnnualPlan == beforeMilitary,
+            "military draft does not issue orders");
+        await Press("CouncilReview");
+        Check(Find<Label>("CouncilSiegeReview").Text.Contains(objective) &&
+            Find<Label>("CouncilMilitaryReview").Text.Contains(objective) && !Find<Button>("CouncilConfirm").Disabled,
+            "military-only revision");
+        await Press("CouncilConfirm");
+        Check(faction.LastAnnualPlan is { Military: { Month: 6 } action } issued &&
+            action.TargetId == route.Target.Id && issued.Baseline == beforeMilitary.Baseline &&
+            issued.Opinions.All(v => v.MilitaryPosition != null) &&
+            issued.Target == beforeMilitary.Target && world.PendingCommands.Count == pendingBefore &&
+            repo.SaveGame(path, world) && repo.LoadSavedGame(path)!.GetFaction(id)!.LastAnnualPlan!.Military == action,
+            "military target survives reload without dispatch");
+        await Press("CouncilButton");
+        await Press("CouncilProgress");
+        Check(Find<Label>("GovernanceMilitary").Text.Contains(objective), "military objective in report");
+        Check(Find<Label>("GovernanceSiege").Text.Contains(objective), "current siege assessment in report");
+        GD.Print("SIEGE OUTLOOK UI OK");
+        await Press("CouncilBack");
+        await Press("CouncilLater");
+        GD.Print("MILITARY COUNCIL UI OK");
+        var window = GetWindow();
+        var designSize = window.ContentScaleSize;
+        try
+        {
+            window.ContentScaleSize = new Vector2I(1280, 720);
+            await WaitFrames();
+            CheckRulerBar();
+            await Press("CouncilButton");
+            var compact = Find<Control>("CouncilPanel");
+            Check(GetViewport().GetVisibleRect().Encloses(compact.GetGlobalRect()) &&
+                Find<Control>("CouncilMap").Size.Y >= 120 && Find<Button>("CouncilReview").IsVisibleInTree(),
+                $"compact council {compact.GetGlobalRect()}");
+            GD.Print($"COUNCIL ATLAS COMPACT OK {GetViewport().GetVisibleRect().Size} {Find<Control>("CouncilMap").GetGlobalRect()}");
+            await Press("CouncilLater");
+        }
+        finally { window.ContentScaleSize = designSize; }
+        await WaitFrames();
     }
 
     private static void TestFreeStory(WorldRepository repo, string path)
@@ -2575,6 +2943,131 @@ public partial class CustomRulerFlow : Node
         await Press("AcceptPortrait");
     }
 
+    private async Task TestMenuNavigation()
+    {
+        var hud = _main.GetNode<HudController>("HUD");
+        var exit = Find<Button>("ExitGameButton");
+        var menu = _main.GetNode<GameStartMenuController>("GameStartMenu");
+        async Task Answer(Button trigger, bool accept)
+        {
+            Check(GetViewport().GetVisibleRect().Encloses(trigger.GetGlobalRect()), "button fits " + trigger.Name);
+            await Press(trigger);
+            var dialog = Find<Control>("MenuConfirmation");
+            var yes = (Button)dialog.FindChild("ConfirmYesButton", true, false);
+            var no = (Button)dialog.FindChild("ConfirmNoButton", true, false);
+            var frame = (NinePatchRect)dialog.FindChild("Frame", true, false);
+            Check(dialog.IsVisibleInTree() && frame.Texture != null && frame.Size.X >= 500 &&
+                dialog.GetGlobalRect().Encloses(frame.GetGlobalRect()) &&
+                yes.Text is "確認" or "Confirm" && no.Text is "取消" or "Cancel" && no.HasFocus() &&
+                yes.HasThemeStyleboxOverride("normal") && no.HasThemeStyleboxOverride("hover") &&
+                frame.GetGlobalRect().Encloses(yes.GetGlobalRect()) && frame.GetGlobalRect().Encloses(no.GetGlobalRect()),
+                $"styled confirmation {trigger.Name} {frame.Size}/{dialog.Size} {yes.Text}/{no.Text} {yes.GetGlobalRect()}");
+            await Press(accept ? yes : no);
+            Check(Find<Control>("MenuConfirmation") == null, "prompt dismissed " + trigger.Name);
+        }
+        Check(exit.Text is "退出遊戲" or "Exit Game", "exit label");
+        await Answer(exit, false);
+        Check(menu.Visible && !hud.Visible, "cancel exit");
+        bool audioTest = OS.GetCmdlineUserArgs().Contains("--test-story-audio");
+        if (audioTest)
+        {
+            await Press(menu.GetNode<Button>("Root/CenterContainer/MenuPanel/MenuRoot/MainMenuPanel/OptionButton"));
+            var panel = menu.GetNode("Root/OptionDialogCenter/OptionDialogPanel/OptionDialogRoot");
+            var toggle = panel.GetNode<Button>("StoryBgmAudioRow/StoryBgmToggleButton");
+            Check(toggle.Disabled && Find<AudioStreamPlayer>("BgmPlayer").StreamPaused, "master starts off");
+            await Press(panel.GetNode<Button>("BgmAudioRow/BgmToggleButton"));
+            Check(!toggle.Disabled, "master enables story controls");
+            await Press(toggle);
+            Check(!OptionSettingsStore.LoadOrDefault().StoryAudio.MusicEnabled, "save story mute");
+            await Press(toggle);
+            panel.GetNode<HSlider>("StoryBgmAudioRow/StoryBgmVolumeSlider").Value = 70;
+            await Press(panel.GetNode<Button>("OptionDialogCloseButton"));
+        }
+        await Press("StartGameButton");
+        await Press("HistoricalMode");
+        await Press("StoryConfirmButton");
+        var list = Find<ItemList>("LordList");
+        int index = Enumerable.Range(0, list.ItemCount).Single(i => list.GetItemMetadata(i).AsInt32() == 2);
+        list.Select(index);
+        list.EmitSignal(ItemList.SignalName.ItemSelected, index);
+        await Press("LordConfirmButton");
+        await Press("DeployTo0");
+        var world = hud.MainHudTurnManager!.World;
+        if (audioTest)
+        {
+            Check(hud.SystemBgmEnabled, "menu BGM survives map initialization");
+            if (Find<StoryStage>("StoryStage") == null)
+            {
+                var stage = new StoryStage();
+                hud.AddChild(stage);
+                var scene = StoryDialogue.BuildChapter(world!, StoryRules.Originals.First(), hud.MainHudLocalization!);
+                stage.Present(scene, hud.MainHudLocalization!, "Audio", _ => null, () => {}, decision: false);
+                await WaitFrames();
+            }
+            var player = Find<AudioStreamPlayer>("StoryBgmPlayer");
+            var wind = Find<AudioStreamPlayer>("StoryAmbiencePlayer");
+            var audio = GameAudioController.Instance!;
+            Check(player.Playing && !player.StreamPaused && wind.Playing &&
+                Mathf.IsEqualApprox(player.VolumeDb, Mathf.LinearToDb(0.7f)), "original story audio");
+            audio.SetBgmEnabled(false);
+            Check(player.StreamPaused && wind.Playing, "BGM off keeps SFX");
+            audio.SetBgmEnabled(true);
+            audio.SetSfxEnabled(false);
+            Check(!player.StreamPaused && !wind.Playing, "SFX off keeps music");
+            // Sample the story player in isolation so menu clicks or ambience cannot pass this check.
+            int bus = AudioServer.BusCount;
+            AudioServer.AddBus();
+            AudioServer.SetBusName(bus, "StoryTest");
+            var capture = new AudioEffectCapture { BufferLength = 2 };
+            AudioServer.AddBusEffect(bus, capture);
+            player.Bus = "StoryTest";
+            try
+            {
+                bool signal = false;
+                for (int i = 0; i < 30 && !signal; i++)
+                {
+                    await ToSignal(GetTree().CreateTimer(0.1), SceneTreeTimer.SignalName.Timeout);
+                    int frames = capture.GetFramesAvailable();
+                    if (frames > 0) signal = capture.GetBuffer(frames).Any(v => v.LengthSquared() > 0.000001f);
+                }
+                Check(signal, "original story track produces nonzero samples");
+                GD.Print("STORY AUDIO SIGNAL OK");
+            }
+            finally
+            {
+                player.Bus = "Master";
+                AudioServer.RemoveBus(bus);
+            }
+            audio.SetSfxEnabled(true);
+            await Press("StorySkip");
+            var map = Find<AudioStreamPlayer>("BgmPlayer");
+            Check(!wind.Playing && !player.Playing && !map.StreamPaused && map.Playing,
+                $"map resumes wind={wind.Playing} story={player.Playing} paused={map.StreamPaused} stage={Find<StoryStage>("StoryStage")}");
+            GD.Print("ORIGINAL STORY AUDIO OK");
+        }
+        await Press(hud.SystemOptionEntryButton!);
+        if (audioTest)
+        {
+            var toggle = (Button)hud.FindChild("StoryAmbienceToggleButton", true, false);
+            await Press(toggle);
+            Check(!OptionSettingsStore.LoadOrDefault().StoryAudio.AmbienceEnabled, "map ambience toggle");
+            await Press(toggle);
+        }
+        var leave = Find<Button>("ReturnMainMenuButton");
+        Check(leave.Text is "返回主選單" or "Return to Main Menu", "return label");
+        await Answer(leave, false);
+        Check(leave.IsVisibleInTree() && !menu.Visible && world == hud.MainHudTurnManager.World, "cancel return");
+        await Answer(leave, true);
+        Check(menu.Visible && exit.IsVisibleInTree() && !hud.Visible && !_main.GetNode<Node2D>("MapScene").Visible,
+            "return to main menu");
+        GD.Print("RETURN MAIN MENU OK");
+        await Press("StartGameButton");
+        await Press("StoryBackButton");
+        GD.Print("CONFIRMING EXIT GAME");
+        await Answer(exit, true);
+        throw new InvalidOperationException("exit did not quit");
+    }
+
     public override async void _Ready()
     {
         var path = ProjectSettings.GlobalizePath($"user://custom-{Guid.NewGuid():N}.json");
@@ -2584,10 +3077,18 @@ public partial class CustomRulerFlow : Node
         try
         {
             await WaitFrames();
+            if (OS.GetCmdlineUserArgs().Contains("--test-menu-navigation") &&
+                OS.GetCmdlineUserArgs().Contains("--test-story-audio") && !FileAccess.FileExists(OptionSettingsStore.OptionSettingsPath))
+                OptionSettingsStore.Save(new OptionSettingsData { BgmEnabled = false });
             _main = GD.Load<PackedScene>("res://scenes/main/Main.tscn").Instantiate<GameBootstrap>();
             GetTree().Root.AddChild(_main);
             GetTree().CurrentScene = _main;
             await WaitFrames();
+            if (OS.GetCmdlineUserArgs().Contains("--test-menu-navigation"))
+            {
+                await TestMenuNavigation();
+                return;
+            }
             var repo = new WorldRepository();
             var backgrounds = Enum.GetValues<StoryDialogue.Background>().Select(StoryDialogue.BackgroundPath).ToArray();
             Check(backgrounds.Distinct().Count() == 12, "unique story backgrounds");
@@ -2678,13 +3179,15 @@ public partial class CustomRulerFlow : Node
                     await Press("ChapterBgmRefresh");
                     music.Select(Enumerable.Range(0, music.ItemCount).Single(i => music.GetItemMetadata(i).AsString() == track));
                     Check(!StoryMusic.Valid("../test.ogg") && !StoryMusic.Valid("C:\\test.mp3"), "music path validation");
-                    GameAudioController.Instance!.SetBgmEnabled(true);
+                    GameAudioController.Instance!.SetBgmEnabled(false);
                 }
                 await Press("ChapterPreview");
                 if (testAudio)
                 {
                     var audio = GameAudioController.Instance!;
                     var player = Find<AudioStreamPlayer>("StoryBgmPlayer");
+                    Check(!player.Playing && Find<AudioStreamPlayer>("BgmPlayer").StreamPaused, "no story music on muted entry");
+                    audio.SetBgmEnabled(true);
                     Check(Find<AudioStreamPlayer>("BgmPlayer").StreamPaused && player.Playing && !player.StreamPaused,
                         "custom music playing");
                     audio.SetBgmEnabled(false);
@@ -2692,6 +3195,14 @@ public partial class CustomRulerFlow : Node
                     audio.SetBgmEnabled(true);
                     audio.SetBgmVolume(0.5f);
                     Check(Mathf.IsEqualApprox(player.VolumeDb, Mathf.LinearToDb(0.5f)), "story volume");
+                    audio.SetStoryAudio(new() { MusicEnabled = false });
+                    Check(player.StreamPaused && Find<AudioStreamPlayer>("BgmPlayer").StreamPaused, "story music only mute");
+                    audio.SetStoryAudio(new() { MusicVolume = 0.5f, AmbienceEnabled = false });
+                    Check(!player.StreamPaused && Mathf.IsEqualApprox(player.VolumeDb, Mathf.LinearToDb(0.25f)) &&
+                        !Find<AudioStreamPlayer>("StoryAmbiencePlayer").Playing, "relative gain and ambience off");
+                    audio.SetBgmVolume(0);
+                    Check(player.StreamPaused, "zero master gain");
+                    audio.SetStoryAudio(new());
                     audio.SetBgmVolume(1);
                 }
                 Check(Find<Label>("StoryLine").Text == "第一幕" && Find<TextureRect>("StoryBackground").Texture.ResourcePath == pictures[3],
@@ -3437,7 +3948,7 @@ public partial class CustomRulerFlow : Node
                 if (target == 16)
                 {
                     var hud = _main.GetNode<HudController>("HUD");
-                    Check(Find<Button>("QuestButton").Text.Contains("4"), "four new quests");
+                    Check(Find<Button>("QuestButton").TooltipText.Contains("4") && Find<Control>("QuestAlertDot").IsVisibleInTree(), "four new quests");
                     await Press("QuestButton");
                     Check(!Find<Button>("Quest_farm").Text.Contains("quest."), "localized quest journal");
                     await Press("Filter_realm");
@@ -3552,6 +4063,19 @@ public partial class CustomRulerFlow : Node
                             "return to scenery after CG");
                         var right = Find<PanelContainer>("StoryAdviser");
                         var left = Find<PanelContainer>("StoryRuler");
+                        var rulerName = Find<Label>("StoryRulerName");
+                        var adviserName = Find<Label>("StoryAdviserName");
+                        Check(rulerName.Text == hud.MainHudLocalization!.GetOfficerName(leader) &&
+                            adviserName.Text == Find<Label>("StorySpeaker").Text, "both portrait names");
+                        foreach (var (label, frame) in new[] { (rulerName, left), (adviserName, right) })
+                        {
+                            var rect = label.GetGlobalRect();
+                            Check(label.IsVisibleInTree() && backdrop.GetGlobalRect().Encloses(rect) &&
+                                rect.End.Y <= frame.GlobalPosition.Y &&
+                                Mathf.IsEqualApprox(rect.GetCenter().X, frame.GetGlobalRect().GetCenter().X),
+                                $"name above portrait {label.Text} {rect} {frame.GetGlobalRect()}");
+                        }
+                        GD.Print("STORY PORTRAIT NAMES OK");
                         if (previewDialogue)
                         {
                             GD.Print("STORY PREVIEW");
@@ -3583,6 +4107,18 @@ public partial class CustomRulerFlow : Node
                     await Press("StoryReplay");
                     await Press("StorySkip");
                     await Press("StoryLater");
+                    if (faction == 2)
+                    {
+                        Check(state.Month == 3 && Find<Control>("AnnualCouncil") == null, "March story decision postponed");
+                        await Press("CouncilButton");
+                        Check(Find<Control>("AnnualCouncil")?.IsVisibleInTree() == true,
+                            "March council opens after postponing a story decision");
+                        await Press("CouncilLater");
+                        Check(Find<Control>("AnnualCouncil") == null && Find<Button>("CouncilButton").IsVisibleInTree() &&
+                            Find<Button>("StoryLater") == null && pending.Status == StoryEventStatus.Pending,
+                            "council preserves the postponed decision");
+                        GD.Print("MARCH COUNCIL AFTER STORY OK");
+                    }
                     Check(pending.Status == StoryEventStatus.Pending && repo.SaveGame(path, state), "defer and save");
                     var resumed = repo.LoadSavedGame(path)!;
                     Check(repo.SaveGame(path, resumed, isCampaignBattleSave: true, battleCampaignId: 42) &&
@@ -3680,7 +4216,9 @@ public partial class CustomRulerFlow : Node
                         Check(Find<PanelContainer>("StoryRuler").GetChild<TextureRect>(0).Texture ==
                             hud.ViewBuildOfficerPortraitTexture(500), "recorded portrait after change");
                         await Press("StoryPrevious");
-                        Check(Find<TextureRect>("StoryBackground").Texture.ResourcePath == pictures[1], "restore opening CG");
+                        Check(Find<TextureRect>("StoryBackground").Texture.ResourcePath == pictures[1] &&
+                            !Find<Label>("StoryRulerName").IsVisibleInTree() && !Find<Label>("StoryAdviserName").IsVisibleInTree(),
+                            "restore opening CG without portrait names");
                         await Press("StorySkip");
                         await Press("GalleryCG");
                         Check(Find<Button>("CG_3").Disabled, "locked illustration");
@@ -3745,6 +4283,13 @@ public partial class CustomRulerFlow : Node
             await Press("StorySkip");
             await Press("ArchiveClose");
             GD.Print("GLOBAL STORY GALLERY OK");
+            if (OS.GetCmdlineUserArgs().Contains("--test-story-audio"))
+            {
+                // Give the dummy mixer time to release the menu track resumed by the last replay.
+                foreach (var player in GameAudioController.Instance!.GetChildren().OfType<AudioStreamPlayer>())
+                    player.Stop();
+                await ToSignal(GetTree().CreateTimer(0.25), SceneTreeTimer.SignalName.Timeout);
+            }
             GD.Print("CUSTOM PASS");
             GetTree().Quit();
         }

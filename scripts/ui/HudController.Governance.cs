@@ -30,7 +30,8 @@ public partial class HudController
             var p = goal.Plan;
             string progress = goal.Lost ? L("重點城失守", "Focus city lost") :
                 $"{p.Baseline} → {goal.Value} / {p.Target}　·　{Governance.Percent(goal)}%";
-            heading = $"#{p.Version}　{City(p.CityId)}　{t.T("policy." + p.Domestic)}　{CouncilMetric(p.Domestic, zh)}　{progress}";
+            bool national = p.CityId == AnnualCouncil.Nationwide;
+            heading = $"#{p.Version}　{(national ? CouncilScope(zh) : City(p.CityId))}　{t.T("policy." + p.Domestic)}　{CouncilMetric(p.Domestic, zh, national)}　{progress}";
         }
         QuestLabel(page, heading, 20, "abdac4").Name = "GovernanceGoal";
         var scroll = new ScrollContainer { SizeFlagsVertical = Control.SizeFlags.ExpandFill,
@@ -39,6 +40,14 @@ public partial class HudController
         var body = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         body.AddThemeConstantOverride("separation", 10);
         scroll.AddChild(body);
+        if (goal?.Plan.Military is { } orders)
+        {
+            string warning = previous ? "" : MilitaryWarning(w, f.Id, orders, zh);
+            QuestLabel(body, L("軍事戰略　", "Military strategy   ") + MilitaryText(w, t, orders) +
+                (warning == "" ? "" : " · " + warning), 18, "ffda86").Name = "GovernanceMilitary";
+            if (!previous && SiegeReport(w, t, f.Id, orders, FactionPolicyRules.Resolve(w, f.Id)) is { Length: > 0 } siegeReport)
+                QuestLabel(body, siegeReport, 16, "abdac4").Name = "GovernanceSiege";
+        }
         if (goal is { Lost: false })
         {
             int gap = Math.Max(0, goal.Plan.Target - goal.Value);
@@ -103,6 +112,17 @@ public partial class HudController
                 Add(L("衝車", "Rams"), d.Rams);
                 QuestLabel(body, L($"{d.Month} 月送達", $"Month {d.Month} delivered") +
                     $" → {City(d.TargetCityId)}　" + string.Join("　", items), 16, "abdac4");
+            }
+        }
+        if (goal?.Plan is { Seats.Length: > 0 } ratified)
+        {
+            QuestLabel(body, L("定案時出席與奏議", "Attendance and memorials at ratification"), 18, "ffda86").Name = "CouncilSeatHistory";
+            foreach (var seat in ratified.Seats)
+            {
+                var vote = ratified.Opinions.FirstOrDefault(v => v.OfficerId == seat.OfficerId);
+                QuestLabel(body, $"{NameOf(seat.OfficerId)}　·　{SeatTitle(seat, t)}　·　{City(seat.OriginCityId)}　·　{AttendanceText(seat, zh)}" +
+                    (vote == null ? "" : L("　·　施政 ", " · Policy ") + CouncilPositionName(vote.Position, zh)) +
+                    (vote?.MilitaryPosition is { } stance ? L("　·　軍議 ", " · Military ") + CouncilPositionName(stance, zh) : ""), 16);
             }
         }
         QuestButton(page, "CouncilBack", L("返回會議", "Back to council"), () =>

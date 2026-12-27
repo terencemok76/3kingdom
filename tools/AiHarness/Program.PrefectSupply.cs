@@ -37,6 +37,21 @@ internal static partial class Program
         Assert(aid is { Need.Item: Goods.Food, Quantity: 1500, Legs: 2, Risk: false } &&
             aid.Describe(locale).Contains("1500") && w.PendingCommands.Count == 0 && source.Food == 4000,
             "Supply forecast prioritizes hunger without changing stocks", "");
+        relay.PrefectAuthorizationType = PrefectAuthorizationType.Full;
+        relay.Food = 2750;
+        target.InfantryTroops = 8800;
+        Assert(Send() is { Source.Id: 2, Legs: 1, Quantity: 250 }, "Emergency food arrives before upkeep", "");
+        relay.Gold = 60;
+        Assert(Forecast().Any(a => a.Source == relay && a.Need.Item == Goods.Food &&
+            a.Order().GoldToSend == 0 && relay.Food - a.Quantity >= 2500), "Surplus grain can rescue a neighbor without gold", "");
+        Assert(Forecast().Any(a => a.Source == source && a.Need.City == relay && a.Need.Item == Goods.Gold) &&
+            Forecast().Count(a => a.Source != null) == 2, "Emergency donor receives working capital from a third city", "");
+        relay.Gold = 2000;
+        relay.Food = 2550;
+        Assert(Send() is { Source.Id: 1, Legs: 2 }, "Insufficient local shipment has no emergency bonus", "");
+        target.InfantryTroops = 0;
+        relay.Food = 4000;
+        relay.PrefectAuthorizationType = PrefectAuthorizationType.None;
         source.PrefectAuthorizationType = PrefectAuthorizationType.Half;
         Assert(Send() == null, "Supply respects partial donor", "");
         source.PrefectAuthorizationType = PrefectAuthorizationType.Full;

@@ -43,8 +43,8 @@ public partial class HudController
 
     public void ReapplyOptionSettings()
     {
+        LoadAudioSettings(OptionSettingsStore.LoadOrDefault());
         ApplyAudioSettings();
-        _systemUiController?.RefreshText();
     }
 
     private static void SetBusMute(bool enabled, params string[] busNames)
@@ -59,14 +59,19 @@ public partial class HudController
         }
     }
 
-    private void LoadOptionSettings()
+    private void LoadAudioSettings(OptionSettingsData settings)
     {
-        var settings = OptionSettingsStore.LoadOrDefault();
-
+        GameAudioController.Instance?.SetStoryAudio(settings.StoryAudio);
         _bgmEnabled = settings.BgmEnabled;
         _sfxEnabled = settings.SfxEnabled;
         _bgmVolume = Mathf.Clamp(settings.BgmVolume, 0.0f, 1.0f);
         _sfxVolume = Mathf.Clamp(settings.SfxVolume, 0.0f, 1.0f);
+    }
+
+    private void LoadOptionSettings()
+    {
+        var settings = OptionSettingsStore.LoadOrDefault();
+        LoadAudioSettings(settings);
         _aiDecisionDebugEnabled = settings.AiDecisionDebugEnabled;
         _monthlyEconomyReportEnabled = settings.MonthlyEconomyReportEnabled;
         _mapPresentationSpeed = Enum.IsDefined(typeof(MapPresentationSpeed), settings.MapPresentationSpeed)
@@ -93,9 +98,10 @@ public partial class HudController
     {
         // The hidden map HUD can finish a deferred layout pass while still in
         // the main menu. Only a bound campaign HUD owns the current settings.
-        if (_localization == null) return;
+        if (_localization == null || !Visible) return;
         var settings = new OptionSettingsData
         {
+            StoryAudio = OptionSettingsStore.LoadOrDefault().StoryAudio,
             Language = _localization.CurrentLanguage,
             BgmEnabled = _bgmEnabled,
             SfxEnabled = _sfxEnabled,

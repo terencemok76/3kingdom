@@ -31,7 +31,9 @@ internal static partial class AnnualPrefectRules
         if (decision.Infantry > 0) return t.IsTraditionalChinese ? $"徵步兵 {decision.Infantry}" : $"Recruit {decision.Infantry} infantry";
         if (decision.ReliefGold > 0) return t.IsTraditionalChinese ? $"賑濟金 {decision.ReliefGold}" : $"Relief · {decision.ReliefGold} gold";
         if (decision.ReliefFood > 0) return t.IsTraditionalChinese ? $"賑濟糧 {decision.ReliefFood}" : $"Relief · {decision.ReliefFood} grain";
-        string work = decision.Project != ConstructionProjectType.None
+        string work = decision.Job == InternalAffairsJobType.WaterControl
+            ? t.T("command.internal_affairs.disaster_prevention")
+            : decision.Project != ConstructionProjectType.None
             ? t.T(CommandResolver.ProjectNameKey(decision.Project))
             : t.T("command.internal_affairs." + decision.Job.ToString()!.ToLowerInvariant());
         if (decision.Job == InternalAffairsJobType.Extraction && ResourceRules.GetPreferredDeposit(c) is { } deposit)
@@ -62,9 +64,12 @@ internal static partial class AnnualPrefectRules
         if (c.Defense < 25) return Defend();
         if (c.Gold < CityDevelopmentDirectionRules.DevelopmentReserve) return Trade();
         if (c.Food < 1800) return Farm();
-        var focus = c.Id == plan.CityId;
-        int gap = plan.Target - AnnualCouncil.Value(c, plan.Domestic);
-        if (focus && gap <= 0) return null;
+        bool national = plan.CityId == AnnualCouncil.Nationwide;
+        int local = AnnualCouncil.Value(c, plan.Domestic);
+        int gap = plan.Target - (national ? AnnualCouncil.NationalValue(
+            w.Cities.Where(x => x.OwnerFactionId == c.OwnerFactionId), plan.Domestic) : local);
+        bool focus = c.Id == plan.CityId;
+        if ((focus || national) && gap <= 0) return null;
         var policy = FactionPolicyRules.Resolve(w, c.OwnerFactionId, plan.Domestic, plan.Foreign);
         var budget = CityBudget.Calculate(w, c, policy);
         int cash = Math.Max(0, Math.Min(budget.DiscretionaryGold,
@@ -102,10 +107,16 @@ internal static partial class AnnualPrefectRules
                         RecruitRules.GetMaxRecruitableCount(c, TroopType.Infantry)));
                     count = Math.Min(count, (c.Loyalty - StabilityForecast.LoyaltyGoal) * 100);
                     if (count > 0) return new(CityDevelopmentDirection.Fortress, Infantry: count);
+                    // Further farming cannot remove the loyalty constraint. Water works also raise loyalty.
+                    if (c.Loyalty <= StabilityForecast.LoyaltyGoal && c.DisasterPrevention < 100 &&
+                        c.Wood >= 1 && c.Stone >= 2 && Free(InternalAffairsJobType.WaterControl))
+                        return new(CityDevelopmentDirection.Balanced, InternalAffairsJobType.WaterControl);
                     return cash < RecruitRules.GetRecruitGoldCost(TroopType.Infantry, 100) ? Trade() : Farm();
                 default: return null;
             }
         }
-        return Coordinate(w, c, governor, plan, focus ? Priority() : null, Farm(), Trade(), Defend(), Free);
+        // National candidates compete with local industries rather than receiving the focus-city bonus.
+        bool contribute = national && (plan.Domestic == DomesticPolicy.Expansion || local < plan.Target);
+        return Coordinate(w, c, governor, plan, focus || contribute ? Priority() : null, Farm(), Trade(), Defend(), Free);
     }
 }

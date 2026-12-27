@@ -104,7 +104,9 @@ public partial class HudController : CanvasLayer
         if (_storyDialog != null && _storyDialog.Name == "AnnualCouncil" && @event is InputEventKey { Keycode: Key.Escape, Pressed: true, Echo: false } &&
             !GetViewport().GetEmbeddedSubwindows().Any(w => w.Visible))
         {
-            var back = _storyDialog.FindChild("CouncilBack", true, false) ?? _storyDialog.FindChild("CouncilLater", true, false);
+            var back = _storyDialog.FindChild("CouncilBack", true, false) ??
+                (_storyDialog.FindChild("CouncilRulerDraft", true, false) is Button { ButtonPressed: false } draft && draft.IsVisibleInTree()
+                    ? draft : _storyDialog.FindChild("CouncilLater", true, false));
             back?.EmitSignal(Button.SignalName.Pressed);
             GetViewport().SetInputAsHandled();
             return;

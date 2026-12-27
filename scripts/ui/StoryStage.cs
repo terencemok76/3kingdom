@@ -14,6 +14,7 @@ internal partial class StoryStage : ColorRect
     private LocalizationService _text = null!;
     private Action _finish = null!;
     private PanelContainer _left = null!, _right = null!;
+    private Label _leftName = null!, _rightName = null!;
     private Label _speaker = null!, _words = null!, _count = null!, _history = null!;
     private Button _auto = null!, _next = null!, _log = null!;
     private int _index;
@@ -65,13 +66,21 @@ internal partial class StoryStage : ColorRect
         return label;
     }
 
-    private static PanelContainer Portrait(Control parent, string name, Texture2D? image)
+    private static PanelContainer Portrait(Control parent, string name, out Label plate)
     {
-        var frame = new PanelContainer { Name = name, CustomMinimumSize = new(316, 316),
-            SizeFlagsVertical = SizeFlags.ShrinkEnd };
+        var column = new VBoxContainer { SizeFlagsVertical = SizeFlags.ShrinkEnd, MouseFilter = MouseFilterEnum.Ignore };
+        parent.AddChild(column);
+        column.AddThemeConstantOverride("separation", 6);
+        plate = Caption(column, "", 23, "ffda87");
+        plate.Name = name + "Name";
+        plate.HorizontalAlignment = HorizontalAlignment.Center;
+        plate.MouseFilter = MouseFilterEnum.Ignore;
+        plate.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+        plate.AddThemeStyleboxOverride("normal", Frame("151313ed", 5));
+        var frame = new PanelContainer { Name = name, CustomMinimumSize = new(316, 316) };
         frame.AddThemeStyleboxOverride("panel", Frame("151313ed", 6, 2));
-        parent.AddChild(frame);
-        frame.AddChild(new TextureRect { Texture = image, MouseFilter = MouseFilterEnum.Ignore,
+        column.AddChild(frame);
+        frame.AddChild(new TextureRect { MouseFilter = MouseFilterEnum.Ignore,
             ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
             StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered });
         return frame;
@@ -127,6 +136,8 @@ internal partial class StoryStage : ColorRect
         _music = scene.Lines[_index].Direction?.Bgm ?? scene.Bgm;
         if (GameAudioController.Instance?.BeginStoryMusic(this, _music) == false)
             Caption(heading, text.IsTraditionalChinese ? "配樂無法載入，沿用目前音樂　" : "Track unavailable · keeping current music    ", 16, "ffcc94");
+        GameAudioController.Instance?.SetStoryBackdrop(this, scene.Lines[_index].Direction?.Backdrop is int b
+            ? (StoryDialogue.Background)b : scene.Picture);
         _count = Caption(heading, "", 20, "cdb991");
 
         var art = new Control { SizeFlagsVertical = SizeFlags.ExpandFill, ClipContents = true };
@@ -143,9 +154,17 @@ internal partial class StoryStage : ColorRect
         var speakers = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
         art.AddChild(speakers);
         speakers.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect, margin: 24);
-        _left = Portrait(speakers, "StoryRuler", portrait(scene.Ruler));
+        _left = Portrait(speakers, "StoryRuler", out _leftName);
         speakers.AddChild(new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill, MouseFilter = MouseFilterEnum.Ignore });
-        _right = Portrait(speakers, "StoryAdviser", scene.Adviser > 0 ? portrait(scene.Adviser) : null);
+        _right = Portrait(speakers, "StoryAdviser", out _rightName);
+        // Leave room for both nameplates when choices increase the dialogue box height.
+        void FitPortraits()
+        {
+            float side = Mathf.Clamp(art.Size.Y - 48 - _leftName.GetCombinedMinimumSize().Y - 6, 48, 316);
+            _left.CustomMinimumSize = _right.CustomMinimumSize = new Vector2(316, side);
+        }
+        art.Resized += FitPortraits;
+        FitPortraits();
         var transcript = new PanelContainer { Name = "StoryTranscript" };
         art.AddChild(transcript);
         transcript.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
@@ -217,14 +236,11 @@ internal partial class StoryStage : ColorRect
         _words.VisibleCharacters = 0;
         _elapsed = 0;
         _count.Text = $"{_index + 1}   /   {_scene.Lines.Length}";
-        _left.Visible = !narration && _left.GetChild<TextureRect>(0).Texture != null;
-        _right.Visible = !narration && _right.GetChild<TextureRect>(0).Texture != null;
-        _left.Modulate = line.OfficerId == _scene.Ruler ? Colors.White : new Color("858182");
-        _right.Modulate = line.OfficerId == _scene.Adviser ? Colors.White : new Color("858182");
         foreach (Node old in _paths.GetChildren()) { _paths.RemoveChild(old); old.QueueFree(); }
         _paths.Hide();
         _next.Disabled = _auto.Disabled = false;
         if (line.Direction != null) Direct(line);
+        else ShowCast(narration ? 0 : _scene.Ruler, narration ? 0 : _scene.Adviser, line.OfficerId);
         int next = line.Direction?.Next ?? _index + 2;
         _next.Text = _text.T(HasChoices || next > 0 && next <= _scene.Lines.Length ? "dialogue.next" :
             _decision ? "dialogue.decide" : "dialogue.finish");
@@ -250,10 +266,10 @@ internal partial class StoryStage : ColorRect
                 else left = cue.OfficerId;
             }
         }
+        GameAudioController.Instance?.SetStoryBackdrop(this, background);
         if (_music != music)
         {
-            if (music == "") GameAudioController.Instance?.EndStoryMusic(this);
-            else if (GameAudioController.Instance?.BeginStoryMusic(this, music) == false)
+            if (GameAudioController.Instance?.BeginStoryMusic(this, music) == false)
                 GD.PushWarning("Unavailable story music: " + music);
             _music = music;
         }
@@ -261,16 +277,29 @@ internal partial class StoryStage : ColorRect
             line.Direction.Backdrop == null ? _scene.Illustration : 0);
         _picture.Texture = cg > 0 ? GD.Load<Texture2D>(StoryDialogue.Illustrations[cg - 1]) :
             GD.Load<Texture2D>(StoryDialogue.BackgroundPath(background));
-        void ShowActor(PanelContainer frame, int actor, ref int prior)
+        ShowCast(left, right, line.OfficerId);
+    }
+
+    private void ShowCast(int left, int right, int speaker)
+    {
+        void ShowActor(PanelContainer frame, Label plate, int actor, ref int prior)
         {
             var image = frame.GetChild<TextureRect>(0);
-            if (actor > 0 && actor != prior) image.Texture = _portrait(actor);
+            if (actor > 0 && actor != prior)
+            {
+                image.Texture = _portrait(actor);
+                // Replays use the recorded speaker name, including custom rulers.
+                plate.Text = _scene.Lines.FirstOrDefault(l => l.OfficerId == actor)?.Speaker ?? "";
+            }
             prior = actor;
             frame.Visible = actor > 0 && image.Texture != null;
-            frame.Modulate = actor == line.OfficerId ? Colors.White : new Color("858182");
+            frame.GetParent<Control>().Visible = frame.Visible;
+            plate.Visible = frame.Visible && plate.Text.Length > 0;
+            plate.AddThemeColorOverride("font_color", new Color(actor == speaker ? "ffda87" : "d6c9b3"));
+            frame.Modulate = actor == speaker ? Colors.White : new Color("858182");
         }
-        ShowActor(_left, left, ref _leftId);
-        ShowActor(_right, right, ref _rightId);
+        ShowActor(_left, _leftName, left, ref _leftId);
+        ShowActor(_right, _rightName, right, ref _rightId);
     }
 
     private void RevealChoices()
@@ -336,14 +365,14 @@ internal partial class StoryStage : ColorRect
         else Go(_scene.Lines[_index].Direction?.Next ?? _index + 2);
     }
 
-    public override void _ExitTree() => GameAudioController.Instance?.EndStoryMusic(this);
+    public override void _ExitTree() => GameAudioController.Instance?.EndStoryAudio(this);
 
     private void Finish()
     {
         if (!Visible) return;
         Hide();
         SetProcess(false);
-        GameAudioController.Instance?.EndStoryMusic(this);
+        GameAudioController.Instance?.EndStoryAudio(this);
         _finish();
         QueueFree();
     }

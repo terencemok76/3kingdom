@@ -236,6 +236,11 @@ mouse_filter = 2
 texture = ExtResource("2_topbar")
 expand_mode = 1
 
+[node name="RulerActions" type="HBoxContainer" parent="Root/TopBarBg"]
+layout_mode = 0
+mouse_filter = 2
+theme_override_constants/separation = 8
+
 [node name="TopBar" type="HBoxContainer" parent="Root" unique_id=371947128]
 layout_mode = 0
 offset_left = 612.0

@@ -49,7 +49,7 @@ theme_override_colors/font_color = Color(0.93, 0.89, 0.8, 1)
 [node name="MainMenuPanel" type="VBoxContainer" parent="Root/CenterContainer/MenuPanel/MenuRoot"]
 layout_mode = 2
 size_flags_vertical = 3
-theme_override_constants/separation = 16
+theme_override_constants/separation = 10
 
 [node name="MainMenuSpacerTop" type="Control" parent="Root/CenterContainer/MenuPanel/MenuRoot/MainMenuPanel"]
 custom_minimum_size = Vector2(0, 20)
@@ -99,6 +99,13 @@ layout_mode = 2
 size_flags_horizontal = 3
 focus_mode = 0
 text = "Option"
+
+[node name="ExitGameButton" type="Button" parent="Root/CenterContainer/MenuPanel/MenuRoot/MainMenuPanel"]
+custom_minimum_size = Vector2(0, 54)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+text = "Exit Game"
 
 [node name="MainMenuSpacerBottom" type="Control" parent="Root/CenterContainer/MenuPanel/MenuRoot/MainMenuPanel"]
 custom_minimum_size = Vector2(0, 20)

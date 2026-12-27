@@ -1,4 +1,5 @@
 using Godot;
+using ThreeKingdom.Core;
 
 namespace ThreeKingdom.UI;
 
@@ -14,12 +15,14 @@ internal sealed class OptionDialogController : FloatingOverlayController
     private Button? _mapPresentationSpeedButton;
     private Button? _bgmToggleButton;
     private Button? _sfxToggleButton;
+    private StoryAudioOptions? _storyAudio;
     private HSlider? _bgmVolumeSlider;
     private Label? _bgmVolumeValueLabel;
     private HSlider? _sfxVolumeSlider;
     private Label? _sfxVolumeValueLabel;
     private Button? _saveSettingsButton;
     private Button? _restoreLayoutButton;
+    private Button? _returnMainMenuButton;
     private bool _signalsConnected;
     protected override Vector2 MinimumOverlaySize => new(540.0f, 430.0f);
 
@@ -51,6 +54,8 @@ internal sealed class OptionDialogController : FloatingOverlayController
         }
 
         SetOverlayTitleText(_context.GetOptionDialogTitle());
+        if (_context.Localization is { } t)
+            _storyAudio?.Refresh(t, OptionSettingsStore.LoadOrDefault().StoryAudio, _context.BgmEnabled, _context.SfxEnabled);
 
         if (_saveLoadButton != null)
         {
@@ -122,6 +127,8 @@ internal sealed class OptionDialogController : FloatingOverlayController
         {
             _restoreLayoutButton.Text = _context.GetRestoreLayoutButtonText();
         }
+        if (_returnMainMenuButton != null && _context.Localization is { } text)
+            _returnMainMenuButton.Text = text.T("ui.return_main_menu");
     }
 
     protected override void OnOverlayContentReady(VBoxContainer root)
@@ -140,6 +147,8 @@ internal sealed class OptionDialogController : FloatingOverlayController
         _sfxVolumeValueLabel = root.GetNodeOrNull<Label>("SfxAudioRow/SfxVolumeValueLabel");
         _saveSettingsButton = root.GetNodeOrNull<Button>("SaveSettingsButton");
         _restoreLayoutButton = root.GetNodeOrNull<Button>("RestoreLayoutButton");
+        _returnMainMenuButton = root.GetNode<Button>("ReturnMainMenuButton");
+        _storyAudio = new(root.GetNode("SfxAudioRow"), _context.ApplyButtonTheme, RefreshText);
 
         ApplyButtonThemes();
         ConnectSignals();
@@ -158,7 +167,8 @@ internal sealed class OptionDialogController : FloatingOverlayController
                      _bgmToggleButton,
                      _sfxToggleButton,
                      _saveSettingsButton,
-                     _restoreLayoutButton
+                     _restoreLayoutButton,
+                     _returnMainMenuButton
                  })
         {
             if (button != null)
@@ -223,7 +233,19 @@ internal sealed class OptionDialogController : FloatingOverlayController
         {
             _restoreLayoutButton.Pressed += OnRestoreLayoutPressed;
         }
+        if (_returnMainMenuButton != null)
+            _returnMainMenuButton.Pressed += OnReturnMainMenuPressed;
         _signalsConnected = true;
+    }
+
+    private void OnReturnMainMenuPressed()
+    {
+        if (OverlayRoot == null || _context.Localization == null) return;
+        MenuConfirmation.Open(OverlayRoot, _context.Localization, "ui.return_main_menu", _context.ApplyButtonTheme, () =>
+        {
+            Hide();
+            _context.ReturnToMainMenu();
+        });
     }
 
     private void OnSaveLoadPressed() => _showSaveLoadDialog();
@@ -263,28 +285,31 @@ internal sealed class OptionDialogController : FloatingOverlayController
     private void OnBgmTogglePressed()
     {
         _context.BgmEnabled = !_context.BgmEnabled;
-        _context.ApplyAudioSettings();
-        RefreshText();
+        ApplyAudio();
     }
 
     private void OnSfxTogglePressed()
     {
         _context.SfxEnabled = !_context.SfxEnabled;
-        _context.ApplyAudioSettings();
-        RefreshText();
+        ApplyAudio();
     }
 
     private void OnBgmVolumeChanged(double value)
     {
         _context.BgmVolume = (float)(value / 100.0);
-        _context.ApplyAudioSettings();
-        RefreshText();
+        ApplyAudio();
     }
 
     private void OnSfxVolumeChanged(double value)
     {
         _context.SfxVolume = (float)(value / 100.0);
+        ApplyAudio();
+    }
+
+    private void ApplyAudio()
+    {
         _context.ApplyAudioSettings();
+        _context.SaveOptionSettings();
         RefreshText();
     }
 

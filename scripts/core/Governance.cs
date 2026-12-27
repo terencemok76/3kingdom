@@ -20,6 +20,16 @@ internal static class Governance
     internal static GoalReview? Goal(WorldState w, FactionData f)
     {
         if (f.LastAnnualPlan is not { } p || p.Year != w.Year) return null;
+        if (p.CityId == AnnualCouncil.Nationwide)
+        {
+            var cities = w.Cities.Where(c => c.OwnerFactionId == f.Id).ToArray();
+            return new(p, AnnualCouncil.NationalValue(cities, p.Domestic), cities.Length == 0,
+                f.DomesticPolicy != p.Domestic, cities.All(c => c.PrefectAuthorizationType == PrefectAuthorizationType.Full),
+                cities.All(c => Governor(w, c) != null), cities.Any(c => c.Food < 1800),
+                cities.Any(c => c.Gold < CityDevelopmentDirectionRules.DevelopmentReserve),
+                p.Domestic == DomesticPolicy.Defense && cities.Any(c => c.Stone < 2),
+                p.Domestic == DomesticPolicy.Expansion && cities.Any(c => c.Loyalty <= StabilityForecast.LoyaltyGoal));
+        }
         var city = w.GetCity(p.CityId);
         bool lost = city == null || city.OwnerFactionId != f.Id;
         if (lost || city == null) return new(p, 0, true, false, false, false, false, false, false, false);

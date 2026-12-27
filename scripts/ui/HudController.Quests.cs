@@ -12,6 +12,94 @@ public partial class HudController
     private Control? _questDialog;
     internal void OpenEdicts() => OpenQuests(null, "court");
     private VBoxContainer? _questHud;
+    private ScrollContainer? _trackerArea;
+    private HBoxContainer? _rulerActions;
+    private Texture2D? _missionIcon, _meetingIcon;
+
+    private void LayoutTrackers()
+    {
+        if (_trackerArea == null || _questHud == null) return;
+        _trackerArea.Visible = _questHud.Visible && _questHud.GetChildCount() > 0;
+        if (!_trackerArea.Visible) return;
+        var viewport = GetViewport().GetVisibleRect().Size;
+        const float top = 106, width = 308, margin = 44, gap = 8;
+        float x = viewport.X - margin - width, y = top, bottom = viewport.Y - margin;
+        var log = _logPanelBg?.IsVisibleInTree() == true ? (Control)_logPanelBg : _logPanelHeader;
+        if (log?.IsVisibleInTree() == true)
+        {
+            var area = log.GetRect();
+            if (area.End.X > x && area.Position.X < x + width && area.End.Y > top)
+            {
+                float above = area.Position.Y - top - gap;
+                float below = bottom - area.End.Y - gap;
+                if (above >= 90) bottom = area.Position.Y - gap;
+                else if (below >= 90) y = area.End.Y + gap;
+                else if (area.Position.X >= width + margin + gap) x = area.Position.X - width - gap;
+            }
+        }
+        _trackerArea.Position = new(x, y);
+        _trackerArea.Size = new(width, Mathf.Min(bottom - y, _questHud.GetCombinedMinimumSize().Y));
+    }
+
+    private static Texture2D? RulerIcon(bool council)
+    {
+        const string hall = """
+            <path fill="#efc570" d="M1 10L12 2l11 8-3 1H4zM3 19h18v2H3zM1 22h22v1H1z"/>
+            <path stroke="#f7d68c" stroke-width="2.5" d="M6 12v6m6-6v6m6-6v6"/>
+            """;
+        const string slips = """
+            <path stroke="#f1cf84" stroke-width="3" d="M4 4v16M8 3v18M12 3v18M16 3v18M20 4v16"/>
+            <path stroke="#805324" stroke-width="1.4" d="M2 7h20M2 17h20"/>
+            <path stroke="#93632b" d="M8 9v5m4-5v3m4-3v6"/>
+            """;
+        using var image = new Image();
+        return image.LoadSvgFromString("<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24'>" +
+            (council ? hall : slips) + "</svg>") == Error.Ok ? ImageTexture.CreateFromImage(image) : null;
+    }
+
+    private Button RulerAction(Control parent, bool council, string caption, bool alert, Action click)
+    {
+        var button = QuestButton(parent, council ? "CouncilButton" : "QuestButton", "", click);
+        button.TooltipText = caption;
+        button.Icon = council ? (_meetingIcon ??= RulerIcon(true)) : (_missionIcon ??= RulerIcon(false));
+        button.CustomMinimumSize = new(44, 42);
+        button.IconAlignment = HorizontalAlignment.Center;
+        button.ExpandIcon = true;
+        button.AddThemeConstantOverride("icon_max_width", 24);
+        var style = CreateMonthlyReportCardStyle();
+        style.BgColor = new Color(council && alert ? "583716" : "161514");
+        style.BorderColor = new Color(alert ? "ecc16a" : "976e32");
+        style.SetContentMarginAll(6);
+        var hover = (StyleBoxFlat)style.Duplicate();
+        hover.BgColor = new Color("493d2c");
+        button.AddThemeStyleboxOverride("hover", hover);
+        button.AddThemeStyleboxOverride("pressed", hover);
+        button.AddThemeStyleboxOverride("normal", style);
+        button.AddThemeColorOverride("font_color", new Color("f4d086"));
+        if (alert && !council)
+        {
+            var dot = new Panel { Name = "QuestAlertDot", MouseFilter = Control.MouseFilterEnum.Ignore,
+                AnchorLeft = 1, AnchorRight = 1, OffsetLeft = -13, OffsetRight = -4, OffsetTop = 4, OffsetBottom = 13 };
+            var badge = new StyleBoxFlat { BgColor = new Color("ed5341") };
+            badge.SetCornerRadiusAll(5);
+            dot.AddThemeStyleboxOverride("panel", badge);
+            button.AddChild(dot);
+        }
+        return button;
+    }
+
+    private static VBoxContainer Tracker(Control parent, string name, string title, bool folded, Action toggle)
+    {
+        var frame = CouncilFrame(parent, "151312ed", 4);
+        frame.Name = name + "TrackerPanel";
+        var body = new VBoxContainer();
+        frame.AddChild(body);
+        var header = QuestButton(body, name + "Fold", title + (folded ? "     +" : "     −"), toggle);
+        header.Alignment = HorizontalAlignment.Left;
+        header.CustomMinimumSize = new(0, 34);
+        header.AddThemeFontSizeOverride("font_size", 15);
+        return body;
+    }
     private sealed record QuestRow(string Id, string Category, string Title, QuestStatus Status, int City,
         QuestProgress? Quest = null, StoryEventRecord? Story = null);
 
@@ -50,13 +138,17 @@ public partial class HudController
         int player = _turnManager.GetPlayerFactionId();
         if (_questHud == null)
         {
+            _trackerArea = new ScrollContainer { Name = "TrackerArea", FollowFocus = true,
+                HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
+            GetNode<Control>("Root").AddChild(_trackerArea);
             _questHud = new VBoxContainer { Name = "QuestHud", MouseFilter = Control.MouseFilterEnum.Ignore,
-                AnchorLeft = 1, AnchorRight = 1, OffsetLeft = -352, OffsetRight = -44, OffsetTop = 39,
-                GrowHorizontal = Control.GrowDirection.Begin };
-            GetNode<Control>("Root").AddChild(_questHud);
+                SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+            _trackerArea.AddChild(_questHud);
             _questHud.AddThemeConstantOverride("separation", 5);
         }
         foreach (var child in _questHud.GetChildren()) { _questHud.RemoveChild(child); child.QueueFree(); }
+        _rulerActions ??= GetNode<HBoxContainer>("Root/TopBarBg/RulerActions");
+        foreach (var child in _rulerActions.GetChildren()) { _rulerActions.RemoveChild(child); child.QueueFree(); }
         QuestRules.Update(world, settle: false);
         StoryArchive.Sync(world, t);
         QuestPersonalBest.Update(QuestAchievements.Score(world, player));
@@ -71,13 +163,10 @@ public partial class HudController
             count = world.StoryEvents.Count(e => e.FactionId == player && e.Status == StoryEventStatus.Pending);
             pendingEdict = 0;
         }
-        var launch = QuestButton(_questHud, "QuestButton", t.T("quest.title") + (count > 0 ? $"  ({count})" : "") +
-            (pendingEdict > 0 ? "  ·  " + t.T("edict.alert") + $" ({pendingEdict})" : ""),
-            () => OpenQuests(), true);
-        launch.TooltipText = t.T("quest.tip");
-        launch.CustomMinimumSize = new(130, 42);
-        launch.SizeFlagsHorizontal = Control.SizeFlags.ShrinkEnd;
-        AddCouncilHud(_questHud, world, player, t);
+        var launch = RulerAction(_rulerActions, false, t.T("quest.title") + (count > 0 ? $" ({count})" : ""),
+            count > 0 || pendingEdict > 0, () => OpenQuests());
+        launch.TooltipText += "\n" + t.T("quest.tip") + (pendingEdict > 0 ? "\n" + t.T("edict.alert") + $" ({pendingEdict})" : "");
+        AddCouncilHud(_rulerActions, _questHud, world, player, t);
         if (!alerts) return;
         if (StabilityForecast.For(world, player) is { AtRisk: true, TooLate: false } risk)
         {
@@ -88,8 +177,8 @@ public partial class HudController
         }
         var tracked = quests.Where(q => q.Tracked).ToList();
         if (tracked.Count == 0) return;
-        QuestButton(_questHud, "QuestFold", t.T("quest.tracker") + $"   {tracked.Count} / {QuestRules.TrackLimit}     " +
-            (world.QuestTrackerCollapsed ? "+" : "−"), () =>
+        var tracker = Tracker(_questHud, "Quest", t.T("quest.tracker") + $"   {tracked.Count} / {QuestRules.TrackLimit}",
+            world.QuestTrackerCollapsed, () =>
             {
                 world.QuestTrackerCollapsed = !world.QuestTrackerCollapsed;
                 RefreshQuestHud();
@@ -98,8 +187,9 @@ public partial class HudController
         foreach (var q in tracked)
         {
             string name = EdictRules.Find(world, player, q.Id) is { } pinned ? EdictWorkshop.Title(t, pinned) : t.T("quest." + DynamicEdicts.Key(q.Id));
-            var item = QuestButton(_questHud, "Pin_" + q.Id, name + $"   {q.Current}/{q.Goal}   " +
+            var item = QuestButton(tracker, "Pin_" + q.Id, name + $"   {q.Current}/{q.Goal}   " +
                 t.Format("quest.left", q.Deadline - QuestRules.Date(world)), () => OpenQuests(q.Id));
+            item.AddThemeFontSizeOverride("font_size", 15);
             item.ClipText = true;
             item.TooltipText = item.Text;
             if (QuestRules.Display(world, q) == QuestStatus.Urgent)

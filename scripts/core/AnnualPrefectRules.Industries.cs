@@ -49,11 +49,27 @@ internal static partial class AnnualPrefectRules
                 + Math.Clamp(facilities, 0, 100) * (focus ? 10 : 20)
                 + policy * (focus ? 50 : 20) + location * (focus ? 10 : 15)
                 + Math.Clamp(skill, 0, 100) * 10 + demand * 5;
+            if (plan.Division is { } pair && pair.PartnerId == c.Id && d == pair.Support &&
+                w.GetCity(pair.LeadId)?.OwnerFactionId == c.OwnerFactionId && c.ConnectedCityIds.Contains(pair.LeadId))
+                score += 1200;
             if (score <= best) return;
             best = score;
             choice = option;
         }
-        Consider(priority, 100, 50, 50, 100);
+        if (focus) Consider(priority, 100, 50, 50, 100);
+        else if (priority != null)
+        {
+            int assets = plan.Domestic switch
+            {
+                DomesticPolicy.Recovery => c.GranaryLevel * 30,
+                DomesticPolicy.Prosperity => c.MarketLevel * 40,
+                DomesticPolicy.Expansion => governor.Leadership,
+                DomesticPolicy.Defense => 100 - c.Defense,
+                _ => 100 - c.Loyalty
+            };
+            bool military = plan.Domestic is DomesticPolicy.Defense or DomesticPolicy.Expansion;
+            Consider(priority, 100, assets, front == military ? 95 : 40, 100);
+        }
         // A weak civil stat raises the value of improvement without suppressing productive industries.
         Consider(farm, Math.Max(c.Farm, 80 - c.Farm), c.GranaryLevel * 30, front ? 30 : 60, Demand(x => x.Food < 1800));
         Consider(trade, Math.Max(c.Commercial, 80 - c.Commercial) + (c.HasMerchant ? 10 : 0), c.MarketLevel * 40,

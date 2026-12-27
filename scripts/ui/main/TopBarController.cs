@@ -9,7 +9,8 @@ internal sealed class TopBarController
     // Keep the strategic top bar horizontally inside the map frame while aligning it to the top edge.
     private const float MapFrameContentInset = 44.0f;
     private const float TopBarTop = 20.0f;
-    private const float TopBarWidth = 804.0f;
+    private const float TopBarWidth = 912.0f;
+    private const float RulerActionsWidth = 96.0f;
     private const float TopBarHeight = 80.0f;
     private const float RightControlInset = 30.0f;
     private const float RightControlGap = 10.0f;
@@ -187,6 +188,12 @@ internal sealed class TopBarController
         _background.Size = _size;
         _content.Position = _position + _contentOffset;
         _content.Size = _contentSize;
+        if (_background.GetNodeOrNull<HBoxContainer>("RulerActions") is { } actions)
+        {
+            var report = GetMonthlyReportOffset();
+            actions.Position = new Vector2(report.X - RightControlGap - RulerActionsWidth, report.Y);
+            actions.Size = new Vector2(RulerActionsWidth, _endTurnSize.Y);
+        }
         if (_context.EndTurnButton != null)
         {
             _context.EndTurnButton.Position = _position + GetEndTurnOffset();
@@ -285,7 +292,7 @@ internal sealed class TopBarController
             Mathf.Max(MapFrameContentInset, (viewportSize.X - _size.X) * 0.5f),
             TopBarTop);
 
-        var availableContentWidth = Mathf.Max(120.0f, _size.X - _contentOffset.X - 28.0f);
+        var availableContentWidth = Mathf.Max(120.0f, GetTestButtonOffset().X - _contentOffset.X - RightControlGap);
         _contentSize = new Vector2(Mathf.Min(_designedContentSize.X, availableContentWidth), _designedContentSize.Y);
     }
 
@@ -344,7 +351,7 @@ internal sealed class TopBarController
     {
         var reportOffset = GetMonthlyReportOffset();
         return new Vector2(
-            Mathf.Max(0.0f, reportOffset.X - RightControlGap - _testButtonSize.X),
+            Mathf.Max(0.0f, reportOffset.X - RulerActionsWidth - RightControlGap * 2 - _testButtonSize.X),
             _testButtonOffset.Y);
     }
 

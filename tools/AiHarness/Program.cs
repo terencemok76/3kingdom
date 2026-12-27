@@ -15,6 +15,11 @@ internal static partial class Program
 
     private static void Main(string[] args)
     {
+        if (args.FirstOrDefault() == "--prefect-balance")
+        {
+            RunPrefectBalance(args.Length > 1 ? int.Parse(args[1]) : 5);
+            return;
+        }
         if (args.Length > 0 && args[0] is "--experience-balance" or "--experience-focus" or "--story-planning")
         {
             RunExperienceBalance(args.Length > 1 ? int.Parse(args[1]) : 5, args[0] == "--experience-focus",

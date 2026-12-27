@@ -41,6 +41,7 @@ public partial class GameStartMenuController : CanvasLayer
     }
 
     private LocalizationService? _localization;
+    private StoryAudioOptions? _storyAudio;
     private WorldRepository? _worldRepository;
     private IReadOnlyList<ScenarioEntry> _scenarioEntries = Array.Empty<ScenarioEntry>();
     private readonly Dictionary<string, WorldState> _scenarioPreviewCache = new(StringComparer.OrdinalIgnoreCase);
@@ -149,6 +150,9 @@ public partial class GameStartMenuController : CanvasLayer
         var editor = _mainMenuPanel!.GetNode<Button>("StoryEditorButton");
         editor.Pressed += OpenStoryEditor;
         ApplyButtonTheme(editor);
+        var exit = _mainMenuPanel.GetNode<Button>("ExitGameButton");
+        ApplyButtonTheme(exit);
+        exit.Pressed += () => MenuConfirmation.Open(_root!, _localization!, "ui.exit_game", ApplyButtonTheme, () => GetTree().Quit());
         _battlePrototypeDialogBackdrop = GetNodeOrNull<ColorRect>("Root/BattlePrototypeDialogBackdrop");
         _battlePrototypeDialogCenter = GetNodeOrNull<CenterContainer>("Root/BattlePrototypeDialogCenter");
         var battleMenu = GetNode<VBoxContainer>("Root/BattlePrototypeDialogCenter/BattlePrototypeDialogPanel/BattlePrototypeDialogRoot");
@@ -222,6 +226,7 @@ public partial class GameStartMenuController : CanvasLayer
         _sfxToggleButton = GetNodeOrNull<Button>("Root/OptionDialogCenter/OptionDialogPanel/OptionDialogRoot/SfxAudioRow/SfxToggleButton");
         _sfxVolumeSlider = GetNodeOrNull<HSlider>("Root/OptionDialogCenter/OptionDialogPanel/OptionDialogRoot/SfxAudioRow/SfxVolumeSlider");
         _sfxVolumeValueLabel = GetNodeOrNull<Label>("Root/OptionDialogCenter/OptionDialogPanel/OptionDialogRoot/SfxAudioRow/SfxVolumeValueLabel");
+        _storyAudio = new(_sfxToggleButton!.GetParent(), ApplyButtonTheme, RefreshText);
         _optionDialogCloseButton = GetNodeOrNull<Button>("Root/OptionDialogCenter/OptionDialogPanel/OptionDialogRoot/OptionDialogCloseButton");
 
         ConnectSignals();
@@ -612,6 +617,7 @@ public partial class GameStartMenuController : CanvasLayer
         }
 
         _galleryButton.Text = _localization.T("ui.gallery");
+        _mainMenuPanel!.GetNode<Button>("ExitGameButton").Text = _localization.T("ui.exit_game");
         _mainMenuPanel!.GetNode<Button>("StoryGalleryButton").Text = _localization.T("gallery.stories");
         _mainMenuPanel!.GetNode<Button>("StoryEditorButton").Text = _localization.IsTraditionalChinese ? "遊戲編輯器" : "Game Editor";
         if (_battlePrototypeButton != null)
@@ -707,6 +713,7 @@ public partial class GameStartMenuController : CanvasLayer
 
         var settings = OptionSettingsStore.LoadOrDefault();
 
+        _storyAudio?.Refresh(_localization, settings.StoryAudio, settings.BgmEnabled, settings.SfxEnabled);
         if (_bgmToggleButton != null)
         {
             _bgmToggleButton.Text = BuildAudioToggleButtonText(_localization.T("ui.bgm_volume"), settings.BgmEnabled);

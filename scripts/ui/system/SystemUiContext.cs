@@ -91,6 +91,7 @@ internal sealed class SystemUiContext : IFloatingOverlayContext
     public void BringOverlayToFront(CanvasItem? item) => item?.MoveToFront();
 
     public void PlayUiClickSfx() => _owner.SystemPlayUiClickSfx();
+    public void ReturnToMainMenu() => (_owner.GetParent() as GameBootstrap)?.ReturnToMainMenu();
     public void AddLog(string message, bool isPlayerRelated = false) => _owner.SystemAddLog(message, isPlayerRelated);
     public void ToggleLanguage() => _owner.SystemToggleLanguage();
     public void ToggleGodMode() => _owner.SystemToggleGodMode();

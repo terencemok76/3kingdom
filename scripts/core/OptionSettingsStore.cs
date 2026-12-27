@@ -5,8 +5,17 @@ using ThreeKingdom.Map;
 
 namespace ThreeKingdom.Core;
 
+public sealed class StoryAudioSettings
+{
+    public bool MusicEnabled { get; set; } = true;
+    public float MusicVolume { get; set; } = 1;
+    public bool AmbienceEnabled { get; set; } = true;
+    public float AmbienceVolume { get; set; } = 0.4f;
+}
+
 public sealed class OptionSettingsData
 {
+    public StoryAudioSettings StoryAudio { get; set; } = new();
     public GameLanguage Language { get; set; } = GameLanguage.TraditionalChinese;
     public bool BgmEnabled { get; set; } = true;
     public bool SfxEnabled { get; set; } = true;
@@ -42,8 +51,9 @@ public static class OptionSettingsStore
         }
 
         var json = File.ReadAllText(resolvedPath);
-        var settings = JsonSerializer.Deserialize<OptionSettingsData>(json);
-        return settings ?? new OptionSettingsData();
+        var settings = JsonSerializer.Deserialize<OptionSettingsData>(json) ?? new();
+        settings.StoryAudio ??= new();
+        return settings;
     }
 
     public static void Save(OptionSettingsData settings)

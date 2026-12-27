@@ -4,18 +4,33 @@ namespace ThreeKingdom.Data;
 
 public enum DomesticPolicy { Auto, Balanced, Expansion, Prosperity, Recovery, Defense }
 public enum ForeignPolicy { Auto, Neutral, Assertive, Peaceful }
+public enum MilitaryPosture { Rest, Defend, Limited, Offensive }
+public sealed record AnnualMilitaryPlan(MilitaryPosture Posture, int EnemyId = 0, int SourceId = 0,
+    int TargetId = 0, int SecondaryId = 0, int Month = 0, int AuthorId = 0);
 
 public enum CouncilPosition { Proposer, Support, Undecided, Oppose }
+public enum CouncilAttendance { Present, Travel, Memorial }
+public enum CouncilSeatKind { Appointed, Adviser, Representative, Summoned }
+public enum CouncilAbsence { None, GuardDuty, Distance, RoadRisk, NoRoute, FloorLimit }
+public sealed record CouncilSeat(int OfficerId, int OriginCityId, string Role, CouncilSeatKind Kind,
+    CouncilAttendance Attendance, CouncilAbsence Reason);
 public sealed record CouncilOpinion(int OfficerId, CouncilPosition Position, int Policy, int City, int Diplomacy,
     int RulerTrust, int SponsorTrust, int AlternativeCity, DomesticPolicy AlternativeDomestic, ForeignPolicy AlternativeForeign)
 {
-    public int Total => Policy + City + Diplomacy + RulerTrust + SponsorTrust;
+    public int Feasibility { get; init; }
+    public CouncilPosition? MilitaryPosition { get; init; }
+    public int Total => Policy + City + Diplomacy + RulerTrust + SponsorTrust + Feasibility;
 }
+
+public sealed record CouncilDivision(int LeadId, int PartnerId, CityDevelopmentDirection Support);
 
 public sealed record AnnualPlan(int Year, int Month, int RulerId, int CityId, DomesticPolicy Domestic,
     ForeignPolicy Foreign, int Baseline, int Target, int[] Participants, int SponsorId)
 {
     public CouncilOpinion[] Opinions { get; init; } = [];
+    public CouncilSeat[] Seats { get; init; } = [];
+    public CouncilDivision? Division { get; init; }
+    public AnnualMilitaryPlan? Military { get; init; }
     public bool Extraordinary { get; init; }
     public int Version { get; init; } = 1;
 }

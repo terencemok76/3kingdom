@@ -73,10 +73,13 @@ internal static class PrefectSupply
         var moves = w.PendingCommands.Where(p => p.ActorFactionId == f.Id && p.Type == CommandType.Move).ToArray();
         var needs = new List<Need>();
         var surplus = new Dictionary<(int, Goods), int>();
+        bool national = plan.CityId == AnnualCouncil.Nationwide &&
+            AnnualCouncil.NationalValue(w.Cities.Where(c => c.OwnerFactionId == f.Id), plan.Domestic) < plan.Target;
         foreach (var c in cities)
         {
             bool front = AiConstructionRules.IsFrontlineCity(w, c);
-            bool priority = plan.CityId == c.Id;
+            bool priority = plan.CityId == c.Id || national && (plan.Domestic == DomesticPolicy.Expansion
+                ? front : AnnualCouncil.Value(c, plan.Domestic) < plan.Target);
             bool staging = front || priority && plan.Domestic == DomesticPolicy.Expansion;
             var inbound = moves.Where(p => p.TargetCityId == c.Id).ToArray();
             var budget = CityBudget.Calculate(w, c, policy);
@@ -121,10 +124,11 @@ internal static class PrefectSupply
             Balance(Goods.Stone, c.Stone, stone, Math.Min(100, c.Stone - stone - 35), c.Defense < 25 ? 80 : 60);
         }
 
-        // One new connection per city per pass. Keep player orders and prior repair shipments first.
+        // Only a cash-starved emergency grain donor may also receive gold from a third city.
         var busy = w.PendingCommands.Where(p => p.ActorFactionId == f.Id &&
             (p.Type == CommandType.Attack || p.Type == CommandType.Move && !p.IsTraveling))
             .Select(p => p.SourceCityId).ToHashSet();
+        var rescueDonors = new HashSet<int>();
         var routes = new Dictionary<(int, int), (int Legs, int Low)>();
         (int Legs, int Low) Route(CityData donor, CityData target)
         {
@@ -143,24 +147,33 @@ internal static class PrefectSupply
         foreach (var need in needs.OrderByDescending(n => n.Priority).ThenBy(n => n.City.Id).ThenBy(n => n.Item))
         {
             var target = need.City;
+            bool canReceive = !busy.Contains(target.Id) || need.Item == Goods.Gold && rescueDonors.Remove(target.Id);
+            int shortfall = need.Item == Goods.Food ? TurnManager.MonthlyTroopUpkeep(target.Troops) - target.Food : 0;
             Allocation? best = null;
             int bestScore = int.MinValue;
             foreach (var donor in cities)
             {
-                if (busy.Contains(target.Id) || busy.Contains(donor.Id) || donor.Id == target.Id ||
+                if (!canReceive || busy.Contains(donor.Id) || donor.Id == target.Id ||
                     !surplus.TryGetValue((donor.Id, need.Item), out int available) ||
-                    donor.Food < 1800 || donor.Gold < 700 || donor.Defense < 25 ||
+                    donor.Food < 1800 || donor.Defense < 25 ||
                     StorageConditionRules.Facilities.Any(p => StorageConditionRules.Health(donor, p) < 100)) continue;
                 var (legs, low) = Route(donor, target);
                 if (legs <= 0) continue;
                 int amount = Math.Min(available, need.Gap);
+                // Grain-only transport costs no treasury funds. Keep all food and project reserves.
+                bool immediate = legs == 1 && shortfall > 0 && amount >= shortfall;
+                if (donor.Gold < CityDevelopmentDirectionRules.DevelopmentReserve && !immediate) continue;
                 int score = amount * 100 / need.Gap + Specialty(donor, need.Item) - legs * 8 - low * 40;
+                // A large, distant convoy cannot prevent this month's troop losses.
+                if (immediate) score += 160;
                 if (score <= bestScore) continue;
                 bestScore = score;
                 best = new(need, donor, amount, legs, low > 0);
             }
             result.Add(best ?? new(need, null, 0, 0, false));
             if (best == null) continue;
+            if (shortfall > 0 && best.Legs == 1 && best.Quantity >= shortfall && best.Source!.Gold < 100)
+                rescueDonors.Add(best.Source.Id);
             busy.Add(best.Source!.Id);
             busy.Add(target.Id);
         }

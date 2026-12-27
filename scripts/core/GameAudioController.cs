@@ -44,6 +44,11 @@ public partial class GameAudioController : Node
     private AudioStreamPlayer? _bgmPlayer;
     private AudioStreamPlayer? _storyPlayer;
     private Node? _storyOwner;
+    private bool _inheritMusic;
+    private StoryAudioSettings _storyAudio = new();
+    private AudioStreamPlayer? _wind;
+    private AudioStreamPlayer? _cue;
+    private StoryDialogue.Background? _backdrop;
     private AudioStreamPlayer? _sfxPlayer;
     private AudioStreamPlayer? _citySfxPlayer;
     private AudioStreamPlayer? _eventSfxPlayer;
@@ -77,12 +82,13 @@ public partial class GameAudioController : Node
         AddChild(_storyPlayer);
         _storyPlayer.Finished += () =>
         {
-            if (_storyOwner != null && _storyPlayer.Stream != null)
-            {
-                _storyPlayer.Play();
-                ApplyBgmState();
-            }
+            if (_storyOwner != null) ApplyBgmState();
         };
+        _wind = new AudioStreamPlayer { Name = "StoryAmbiencePlayer", ProcessMode = ProcessModeEnum.Always };
+        _cue = new AudioStreamPlayer { Name = "StoryCuePlayer", ProcessMode = ProcessModeEnum.Always };
+        AddChild(_wind);
+        AddChild(_cue);
+        _wind.Finished += () => ApplyAmbience();
 
         _sfxPlayer = new AudioStreamPlayer
         {
@@ -294,26 +300,37 @@ public partial class GameAudioController : Node
         }
 
         _bgmPlayer.Stream = stream;
+        ApplyBgmState();
         _bgmPlayer.Play();
+    }
+
+    internal void SetStoryAudio(StoryAudioSettings settings)
+    {
+        _storyAudio = settings;
+        ApplyBgmState();
+        ApplyAmbience();
     }
 
     internal bool BeginStoryMusic(Node owner, string track)
     {
-        if (_storyPlayer == null || track == "") return true;
+        if (_storyPlayer == null) return true;
         var stream = StoryMusic.Load(track);
-        if (stream == null && track != "silent") return false;
+        bool missing = stream == null && track != "silent" && track != "";
+        if (missing && ReferenceEquals(owner, _storyOwner)) return false;
+        if (!ReferenceEquals(owner, _storyOwner)) ClearAmbience();
         _storyOwner = owner;
+        _inheritMusic = track == "" || missing;
         _storyPlayer.Stop();
         _storyPlayer.Stream = stream;
-        if (stream != null) _storyPlayer.Play();
         ApplyBgmState();
-        return true;
+        return !missing;
     }
 
-    internal void EndStoryMusic(Node owner)
+    internal void EndStoryAudio(Node owner)
     {
         if (!ReferenceEquals(_storyOwner, owner) || _storyPlayer == null) return;
         _storyOwner = null;
+        ClearAmbience();
         _storyPlayer.Stop();
         _storyPlayer.Stream = null;
         ApplyBgmState();
@@ -326,13 +343,66 @@ public partial class GameAudioController : Node
             return;
         }
 
-        _bgmPlayer.StreamPaused = !_bgmEnabled || _storyOwner != null;
-        _bgmPlayer.VolumeDb = _bgmEnabled ? Mathf.LinearToDb(Mathf.Max(_bgmVolume, 0.0001f)) : -80.0f;
+        float master = _bgmEnabled ? _bgmVolume : 0;
+        float music = _storyAudio.MusicEnabled ? master * Mathf.Clamp(_storyAudio.MusicVolume, 0, 1) : 0;
+        float normal = _storyOwner == null ? master : _inheritMusic ? music : 0;
+        _bgmPlayer.VolumeDb = GainDb(normal);
+        _bgmPlayer.StreamPaused = normal <= 0;
         if (_storyPlayer != null)
         {
-            _storyPlayer.StreamPaused = !_bgmEnabled;
-            _storyPlayer.VolumeDb = _bgmPlayer.VolumeDb;
+            _storyPlayer.VolumeDb = GainDb(music);
+            if (music > 0 && _storyPlayer.Stream != null && !_storyPlayer.Playing)
+                _storyPlayer.Play();
+            _storyPlayer.StreamPaused = music <= 0;
         }
+    }
+
+    private static float GainDb(float gain) => gain > 0 ? Mathf.LinearToDb(gain) : -80;
+
+    private void ClearAmbience()
+    {
+        _backdrop = null;
+        _wind?.Stop();
+        _cue?.Stop();
+    }
+
+    internal void SetStoryBackdrop(Node owner, StoryDialogue.Background backdrop)
+    {
+        if (!ReferenceEquals(owner, _storyOwner) || _backdrop == backdrop || _cue == null) return;
+        _backdrop = backdrop;
+        _cue.Stop();
+        ApplyAmbience();
+        if (AmbienceGain <= 0) return;
+        string? sound = backdrop switch
+        {
+            StoryDialogue.Background.Gate => "gate_open_1",
+            StoryDialogue.Background.Battlefield => "cavalry_movement_1",
+            StoryDialogue.Background.CommandTent or StoryDialogue.Background.Street => "infantry_movement_1",
+            _ => null
+        };
+        if (sound == null) return;
+        _cue.Stream = GD.Load<AudioStream>($"res://assets/sfx/battle/{sound}.ogg");
+        if (_cue.Stream != null) _cue.Play();
+    }
+
+    private float AmbienceGain => _sfxEnabled && _storyAudio.AmbienceEnabled
+        ? _sfxVolume * Mathf.Clamp(_storyAudio.AmbienceVolume, 0, 1) : 0;
+
+    private void ApplyAmbience()
+    {
+        if (_wind == null || _cue == null || _backdrop == null) return;
+        if (AmbienceGain <= 0)
+        {
+            _wind.Stop();
+            _cue.Stop();
+            return;
+        }
+        bool indoors = _backdrop is StoryDialogue.Background.Palace or StoryDialogue.Background.Council
+            or StoryDialogue.Background.Bedchamber or StoryDialogue.Background.Prison;
+        _cue.VolumeDb = GainDb(AmbienceGain);
+        _wind.VolumeDb = GainDb(AmbienceGain * (indoors ? 0.15f : 0.55f));
+        _wind.Stream ??= GD.Load<AudioStream>("res://assets/sfx/events/wind.ogg");
+        if (_wind.Stream != null && !_wind.Playing) _wind.Play();
     }
 
     private void LoadClickSfx()
@@ -371,6 +441,7 @@ public partial class GameAudioController : Node
 
     private void ApplySfxState()
     {
+        ApplyAmbience();
         ApplySfxPlayerState(_sfxPlayer);
         ApplySfxPlayerState(_citySfxPlayer);
         ApplySfxPlayerState(_eventSfxPlayer);

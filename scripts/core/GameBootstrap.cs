@@ -47,11 +47,12 @@ public partial class GameBootstrap : Node
         var optionSettings = OptionSettingsStore.LoadOrDefault();
         _localization.SetLanguage(optionSettings.Language);
         _audioController = new GameAudioController();
-        AddChild(_audioController);
         _audioController.SetBgmEnabled(optionSettings.BgmEnabled);
         _audioController.SetSfxEnabled(optionSettings.SfxEnabled);
         _audioController.SetBgmVolume(optionSettings.BgmVolume);
         _audioController.SetSfxVolume(optionSettings.SfxVolume);
+        _audioController.SetStoryAudio(optionSettings.StoryAudio);
+        AddChild(_audioController);
 
         var mapController = GetNodeOrNull<MapController>("MapScene");
         var hudController = GetNodeOrNull<HudController>("HUD");
@@ -157,7 +158,6 @@ public partial class GameBootstrap : Node
         _commandResolver.Initialize(_turnManager, _combatResolver, _localization);
         _aiController.Initialize(_commandResolver, _turnManager, _localization);
         hudController.Initialize(_turnManager, _commandResolver, _aiController, _localization, _worldRepository, mapController);
-        hudController.ReapplyOptionSettings();
 
         if (!_mapHudSignalsConnected)
         {

@@ -16,7 +16,7 @@ internal static class CouncilDeliberation
         (o.Temperament == OfficerTemperament.Auto ? OfficerTemperament.Balanced : o.Temperament);
 
     // Bonds are directional. Kinship is reciprocal and is counted once per distinct person.
-    private static int Trust(WorldState w, OfficerData o, int target)
+    internal static int Trust(WorldState w, OfficerData o, int target)
     {
         if (target <= 0 || target == o.Id) return 0;
         int bond = StoryContent.Current.Rules.OfficerDecisions is { } policy ?
@@ -97,8 +97,96 @@ internal static class CouncilDeliberation
 
     internal const int Threshold = 6;
 
-    internal static CouncilOpinion[] Poll(WorldState w, AnnualCouncil.Session session, CityData city,
-        DomesticPolicy domestic, ForeignPolicy foreign, int sponsor)
+    internal enum Constraint { Time, Staff, Funds, Stone, Provisions, Loyalty, Population, Relief }
+    internal sealed record Forecast(int Current, int Target, int Reach, int Months, Constraint Limit, int CityId)
+    {
+        internal int Difficulty => Target <= Current ? 0 : Target <= Reach
+            ? (Target - Current) * 5L <= (Reach - Current) * 4L ? 1 : 2
+            : (Target - Current) * 2L <= (Reach - Current) * 3L ? 3 : 4;
+
+        internal int Adjustment(OfficerData o)
+        {
+            int caution = o.ActionPersonality switch
+            {
+                OfficerActionPersonality.Conservative or OfficerActionPersonality.Cautious => 3,
+                OfficerActionPersonality.Bold or OfficerActionPersonality.Reckless => -3,
+                _ => 0
+            };
+            return Difficulty switch
+            {
+                0 => 0, 1 => 2, 2 => -2 - caution, 3 => -10 - caution,
+                _ => -22 - caution
+            };
+        }
+    }
+
+    // One planning action per city per remaining month. No future harvests, taxes or transfers.
+    internal static Forecast Assess(WorldState w, FactionData f, CityData? city, DomesticPolicy d,
+        ForeignPolicy foreign, int target)
+    {
+        var cities = city == null ? w.Cities.Where(c => c.OwnerFactionId == f.Id).ToArray() : new[] { city };
+        int months = Math.Clamp(13 - w.Month, 1, 12);
+        var policy = FactionPolicyRules.Resolve(w, f.Id, d, foreign);
+        long projected = 0;
+        int largest = -1, bottleneck = 0;
+        var limit = Constraint.Time;
+        foreach (var c in cities)
+        {
+            int start = AnnualCouncil.Value(c, d);
+            var budget = CityBudget.Calculate(w, c, policy);
+            int cash = budget.DiscretionaryGold;
+            int grain = budget.RecruitmentFood;
+            var staff = c.OfficerIds.Select(w.GetOfficer).OfType<OfficerData>()
+                .Where(o => o.CityId == c.Id && AnnualCouncil.Available(w, f, o)).ToArray();
+            int capacity = 0;
+            var reason = Constraint.Time;
+            void Cap(int available, Constraint cause)
+            {
+                if (available >= capacity) return;
+                capacity = Math.Max(0, available);
+                reason = cause;
+            }
+            if (staff.Length == 0) reason = Constraint.Staff;
+            else if (d == DomesticPolicy.Expansion)
+            {
+                capacity = months * 300;
+                Cap(RecruitRules.GetMaxRecruitableCount(c, TroopType.Infantry), Constraint.Population);
+                Cap((c.Loyalty - StabilityForecast.LoyaltyGoal) * 100, Constraint.Loyalty);
+                Cap(RecruitRules.AffordableInfantry(cash, grain), Constraint.Provisions);
+            }
+            else if (d == DomesticPolicy.Balanced)
+            {
+                capacity = Math.Min(100 - start, months * 10);
+                int units = cash / CommandResolver.CivilReliefGoldPerTenLoyalty +
+                    grain / CommandResolver.CivilReliefFoodPerTenLoyalty;
+                Cap(Math.Min(months, units) * 10, Constraint.Relief);
+            }
+            else
+            {
+                var job = d == DomesticPolicy.Recovery ? InternalAffairsJobType.Farm :
+                    d == DomesticPolicy.Defense ? InternalAffairsJobType.Defend : InternalAffairsJobType.Commercial;
+                int cost = InternalAffairsPlanningRules.GetRecommendedInternalAffairsGold(job, 1);
+                int gain = staff.Max(o => CommandResolver.MonthlyDomesticGains(w, o, job, cost).Primary);
+                capacity = Math.Min(100 - start, months * gain);
+                Cap(Math.Min(months, cash / cost) * gain, Constraint.Funds);
+                if (d == DomesticPolicy.Defense) Cap(c.Stone / ConstructionRules.GetDefenseStoneCost(1), Constraint.Stone);
+            }
+            projected += (long)start + capacity;
+            int pressure = d == DomesticPolicy.Expansion ? months * 300 - capacity : target - start - capacity;
+            if (pressure > largest || bottleneck == 0)
+            {
+                largest = pressure;
+                limit = reason;
+                bottleneck = c.Id;
+            }
+        }
+        if (d != DomesticPolicy.Expansion) projected /= Math.Max(1, cities.Length);
+        return new(AnnualCouncil.NationalValue(cities, d), target, (int)Math.Min(int.MaxValue, projected),
+            months, limit, bottleneck);
+    }
+
+    internal static CouncilOpinion[] Poll(WorldState w, AnnualCouncil.Session session, CityData? city,
+        DomesticPolicy domestic, ForeignPolicy foreign, int sponsor, Forecast? forecast = null)
     {
         var current = FactionPolicyRules.Resolve(w, session.FactionId);
         var effective = FactionPolicyRules.Resolve(w, session.FactionId, domestic, foreign).Foreign;
@@ -106,15 +194,16 @@ internal static class CouncilDeliberation
         {
             var o = w.GetOfficer(p.OfficerId)!;
             int trust = Trust(w, o, session.RulerId);
-            var draft = Evaluate(o, city, domestic, p.RoleFocus, current, trust);
+            var draft = Evaluate(o, city ?? w.GetCity(p.CityId)!, domestic, p.RoleFocus, current, trust);
             int policy = Math.Clamp(8 + draft.Total - p.Reasons.Total, -20, 16);
-            int place = p.CityId == city.Id ? 3 : p.Role == OfficerAppointmentRules.Governor ? -6 : -2;
+            int place = p.Scope == (city?.Id ?? AnnualCouncil.Nationwide) ? 3 :
+                city == null ? 0 : p.Role == OfficerAppointmentRules.Governor ? -6 : -2;
             int diplomacy = p.Foreign == effective ? 4 :
                 p.Foreign == ForeignPolicy.Neutral || effective == ForeignPolicy.Neutral ? -1 : -6;
             int ruler = trust / 2;
             int author = sponsor == session.RulerId ? 0 : Trust(w, o, sponsor);
             var opinion = new CouncilOpinion(o.Id, CouncilPosition.Undecided, policy, place, diplomacy, ruler, author,
-                p.CityId, p.Domestic, p.Foreign);
+                p.Scope, p.Domestic, p.Foreign) { Feasibility = forecast?.Adjustment(o) ?? 0 };
             return opinion with { Position = o.Id == sponsor ? CouncilPosition.Proposer :
                 opinion.Total >= Threshold ? CouncilPosition.Support :
                 opinion.Total <= -Threshold ? CouncilPosition.Oppose : CouncilPosition.Undecided };

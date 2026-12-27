@@ -25,6 +25,16 @@ internal static partial class Program
             f.LastAnnualPlan = new(w.Year, w.Month, f.RulerOfficerId, c.Id, d, f.ForeignPolicy, start, start + delta, [], 0);
         }
         AnnualPrefectRules.Decision? Next() => AnnualPrefectRules.Decide(w, c, governor, AnnualPrefectRules.Current(w, c));
+        int total = w.Cities.Where(x => x.OwnerFactionId == f.Id).Sum(x => x.Troops);
+        f.DomesticPolicy = DomesticPolicy.Expansion;
+        f.LastAnnualPlan = new(w.Year, w.Month, f.RulerOfficerId, AnnualCouncil.Nationwide,
+            f.DomesticPolicy, f.ForeignPolicy, total, total + 50, [], 0);
+        Assert(Next() is { Infantry: 50 }, "National recruitment capped by remaining total", "");
+        c.Food = 300;
+        Assert(Next()?.Job == InternalAffairsJobType.Farm, "National goal yields to local shortage", "");
+        c.Food = 10000;
+        f.LastAnnualPlan = f.LastAnnualPlan with { Target = total };
+        Assert(Next() == null, "National priority released after completion", "");
         Set(DomesticPolicy.Prosperity, 5);
         Assert(Next()?.Job == InternalAffairsJobType.Commercial, "Annual commerce above normal market threshold", "");
         c.Food = 300;
@@ -54,7 +64,13 @@ internal static partial class Program
         Assert(Next()?.IsOrder != true, "Mobilization protects outgoing shipment", "");
         w.PendingCommands.Remove(shipment);
         c.Loyalty = 70;
+        c.DisasterPrevention = 55;
+        c.Wood = 100;
         Assert(Next()?.IsOrder != true, "Respect civil stability", "");
+        Assert(Next()?.Job == InternalAffairsJobType.WaterControl, "Expansion rebuilds loyalty through water control", "");
+        c.Stone = 0;
+        Assert(Next()?.Job != InternalAffairsJobType.WaterControl, "Expansion respects water project materials", "");
+        c.Stone = 100;
         c.Loyalty = 90;
         int troops = c.Troops, gold = c.Gold;
         turn.ResolvePendingCommandsExceptAttack(resolver);
@@ -106,10 +122,334 @@ internal static partial class Program
             "Partial delegation retains chosen direction", $"{c.DevelopmentDirection}/{c.PrefectPlanJobType}/{c.Farm}");
     }
 
+    private static void TestNationalCouncil(WorldState w)
+    {
+        var (_, resolver, _) = CreateServices(w);
+        var f = w.GetFaction(2)!;
+        int home = w.GetOfficer(f.RulerOfficerId)!.CityId;
+        var cities = w.Cities.Where(c => c.OwnerFactionId == f.Id).OrderByDescending(c => c.Id == home).ToArray();
+        var session = AnnualCouncil.Prepare(w, f.Id)!;
+        var guests = session.Proposals.Where(p => p.Invited).ToArray();
+        Assert(guests.Length == 3 && guests.Select(g => g.OfficerId).Distinct().Count() == 3 &&
+            guests.All(g => g.OfficerId != f.RulerOfficerId && !OfficerAppointmentRules.HasAppointment(w.GetOfficer(g.OfficerId)!, g.Role)),
+            "National council invites without appointment", string.Join(",", guests.Select(g => g.OfficerId)));
+        var speaker = guests.First(g => g.Scope == AnnualCouncil.Nationwide);
+        Assert(speaker.Strategy is { View: CouncilStrategy.Horizon.National, Considered: 2, Division: not null },
+            "Strategy national lead and partner", string.Join(" / ", guests.Select(g => $"{g.OfficerId}:{g.CityId}:{g.Strategy?.View}:{g.Strategy?.Division}")));
+        Assert(AnnualCouncil.Adopt(w, session, AnnualCouncil.Nationwide, speaker.Domestic, speaker.Foreign,
+            speaker.OfficerId, resolver) && f.LastAnnualPlan!.Opinions.Single(o => o.OfficerId == speaker.OfficerId).Position == CouncilPosition.Proposer,
+            "National council sponsored plan", "");
+        Assert(f.LastAnnualPlan!.Division == speaker.Strategy!.Division, "Strategy adoption retains coordination", "");
+        bool Set(DomesticPolicy d, int scope = AnnualCouncil.Nationwide) =>
+            AnnualCouncil.Adopt(w, AnnualCouncil.Prepare(w, f.Id, true)!, scope, d, ForeignPolicy.Auto, 0, resolver);
+        int total = cities.Sum(c => c.Troops);
+        Assert(Set(DomesticPolicy.Expansion) && f.LastAnnualPlan!.Baseline == total &&
+            f.LastAnnualPlan.Target == total + 500 * cities.Length, "National council total troops", "");
+        foreach (var c in cities) c.AddTroops(TroopType.Infantry, 250);
+        Assert(Governance.Percent(Governance.Goal(w, f)!) == 50 && !Set(DomesticPolicy.Expansion),
+            "National progress counts all cities without resetting", "");
+        cities[0].Farm = 30;
+        cities[1].Farm = 70;
+        Assert(Set(DomesticPolicy.Recovery) && f.LastAnnualPlan!.Baseline == 50 && f.LastAnnualPlan.Target == 55,
+            "National council average development", "");
+        cities[0].Farm += 10;
+        Assert(Governance.Percent(Governance.Goal(w, f)!) == 100, "National council pooled contributions", "");
+        Governance.CloseYear(w, f);
+        var stale = AnnualCouncil.Prepare(w, f.Id, true)!;
+        cities[1].OwnerFactionId = 4;
+        Assert(!AnnualCouncil.Adopt(w, stale, AnnualCouncil.Nationwide, DomesticPolicy.Defense, ForeignPolicy.Auto, 0, resolver),
+            "National draft detects changed territory", "");
+        Assert(Governance.Goal(w, f) is { Lost: false, Value: 40 } && f.LastYearReview!.ClosingGoal!.Value == 55,
+            "National live territory and frozen review", "");
+        Assert(!Set(DomesticPolicy.Defense, cities[1].Id) && Set(DomesticPolicy.Defense, cities[0].Id),
+            "National council returns to owned focus city", "");
+    }
+
+    private static void TestCouncilStrategy(WorldState w)
+    {
+        var f = w.GetFaction(2)!;
+        var policy = FactionPolicyRules.Resolve(w, f.Id);
+        var home = w.GetCity(w.GetOfficer(f.RulerOfficerId)!.CityId)!;
+        var second = w.Cities.First(c => c.OwnerFactionId == f.Id && c.Id != home.Id);
+        var third = w.Cities.First(c => c.OwnerFactionId == 4);
+        var enemy = w.Cities.Last(c => c.OwnerFactionId == 4);
+        third.OwnerFactionId = f.Id;
+        home.ConnectedCityIds = [second.Id];
+        second.ConnectedCityIds = [home.Id, third.Id, enemy.Id];
+        third.ConnectedCityIds = [second.Id];
+        var cities = new[] { home, second, third };
+        foreach (var c in cities) { c.Food = c.Gold = 3000; c.Defense = 65; c.Loyalty = 80; }
+        third.Food = 0;
+        w.DiplomacyRelations.Clear();
+        var member = w.GetOfficer(f.OfficerIds.First(i => i != f.RulerOfficerId))!;
+        member.CityId = home.Id;
+        member.Intelligence = member.Leadership = member.Ambition = 90;
+        AnnualCouncil.Proposal Advice(string role) => CouncilStrategy.Recommend(w, f, member, role,
+            CouncilStrategy.Survey(w, cities, policy), policy);
+        var local = Advice(OfficerAppointmentRules.Governor);
+        var civil = Advice(OfficerAppointmentRules.Chancellor);
+        Assert(local.CityId == home.Id && local.Strategy is { Considered: 1, Division: null } &&
+            civil.CityId == third.Id && civil.Strategy?.Division?.PartnerId == second.Id,
+            "Strategy local governor and distant grain shortage", "");
+        member.Intelligence = member.Leadership = member.Ambition = 55;
+        var regional = Advice(OfficerAppointmentRules.VanguardGeneral);
+        Assert(regional.Strategy is { View: CouncilStrategy.Horizon.Regional, Considered: 2, Unscouted: 1, KnownTroops: 0 }
+            && regional.CityId == second.Id, "Strategy regional frontier without hidden troop counts", "");
+        enemy.AddTroops(TroopType.Infantry, 8000);
+        Assert(regional == Advice(OfficerAppointmentRules.VanguardGeneral), "Strategy hidden enemy changes stay hidden", "");
+        w.UpsertCityIntel(f.Id, enemy.Id, 3);
+        var known = Advice(OfficerAppointmentRules.VanguardGeneral);
+        Assert(known.Strategy!.KnownTroops == enemy.Troops && known.Strategy.GarrisonGap > 0,
+            "Strategy scouted threat and garrison gap", "");
+        w.DiplomacyRelations.Add(new() { FactionAId = 2, FactionBId = 4, Status = DiplomacyStatusType.Alliance });
+        Assert(CouncilStrategy.Survey(w, cities, policy).All(x => x.Borders == 0 && x.KnownTroops == 0),
+            "Strategy allied frontier excluded", "");
+        member.Intelligence = member.Leadership = member.Ambition = 20;
+        Assert(Advice(OfficerAppointmentRules.VanguardGeneral).Strategy?.View == CouncilStrategy.Horizon.Local,
+            "Strategy limited field perspective", "");
+        second.Gold = second.Food = 20000;
+        second.Defense = 95;
+        second.PrefectAuthorizationType = PrefectAuthorizationType.Full;
+        member.CityId = second.Id;
+        var plan = new AnnualPlan(w.Year, w.Month, f.RulerOfficerId, home.Id, DomesticPolicy.Balanced,
+            ForeignPolicy.Neutral, 80, 90, [], 0);
+        AnnualPrefectRules.Decision? Support(CityDevelopmentDirection direction) =>
+            AnnualPrefectRules.Decide(w, second, member, plan with { Division = new(home.Id, second.Id, direction) });
+        bool split = false;
+        for (int farm = 40; farm < 100 && !split; farm += 5)
+        {
+            second.Farm = farm;
+            second.Commercial = 80;
+            split = Support(CityDevelopmentDirection.Agriculture)?.Direction == CityDevelopmentDirection.Agriculture &&
+                Support(CityDevelopmentDirection.Commerce)?.Direction == CityDevelopmentDirection.Commerce;
+        }
+        Assert(split, "Strategy partner can change local job preference", "");
+        second.Food = 100;
+        Assert(Support(CityDevelopmentDirection.Commerce)?.Job == InternalAffairsJobType.Farm,
+            "Strategy partner feeds its own people first", "");
+        second.Food = 20000;
+        home.OwnerFactionId = 4;
+        Assert(Support(CityDevelopmentDirection.Commerce) == Support(CityDevelopmentDirection.Agriculture),
+            "Strategy loss of lead ends support bonus", "");
+    }
+
+    private static void TestCouncilAttendance(WorldState w)
+    {
+        var (_, resolver, _) = CreateServices(w);
+        var f = w.GetFaction(2)!;
+        var court = w.GetCity(w.GetOfficer(f.RulerOfficerId)!.CityId)!;
+        var remote = w.Cities.First(c => c.OwnerFactionId == f.Id && c.Id != court.Id);
+        court.ConnectedCityIds = [remote.Id];
+        remote.ConnectedCityIds = [court.Id];
+        remote.RoadTerrains.Clear();
+        court.Defense = remote.Defense = court.Loyalty = remote.Loyalty = 90;
+        var opening = AnnualCouncil.Prepare(w, f.Id)!;
+        Assert(opening.Seats.Any(s => s.Attendance == CouncilAttendance.Present) &&
+            opening.Seats.Any(s => s.OriginCityId == remote.Id && s.Attendance == CouncilAttendance.Travel),
+            "Attendance in person and from other cities", "");
+        var guests = f.OfficerIds.Select(w.GetOfficer).OfType<OfficerData>().Where(o => o.Id != f.RulerOfficerId &&
+            AnnualCouncil.Available(w, f, o) && !opening.Seats.Any(s => s.OfficerId == o.Id)).ToArray();
+        var guest = guests.First(o => o.CityId == remote.Id);
+        AnnualCouncil.Session? Invite(params int[] ids) => AnnualCouncil.Prepare(w, f.Id, summoned: ids);
+        Assert(Invite(f.RulerOfficerId) == null && Invite(guest.Id, guest.Id) == null &&
+            Invite(opening.Proposals[0].OfficerId) == null && Invite(w.GetFaction(4)!.RulerOfficerId) == null,
+            "Attendance rejects duplicate, ruler and foreign invitations", "");
+        var full = Invite(guests.Select(o => o.Id).ToArray())!;
+        Assert(full.Seats.Count(s => s.Attendance != CouncilAttendance.Memorial) == 5 &&
+            full.Seats.Any(s => s.Reason == CouncilAbsence.FloorLimit) &&
+            full.Seats.Select(s => s.OfficerId).Distinct().Count() == full.Proposals.Length &&
+            new[] { 2, 3, 6, 11 }.Select(CouncilDelegation.FloorLimit).SequenceEqual(new[] { 5, 7, 9, 12 }),
+            "Attendance floor limits preserve written voices", "");
+        remote.RoadTerrains[court.Id] = RoadTerrain.Sea;
+        var risky = Invite(guest.Id)!;
+        Assert(risky.Seats.Any(s => s.OfficerId == guest.Id && s.Reason == CouncilAbsence.RoadRisk),
+            "Attendance hazardous road switches to memorial", "");
+        guest.JailedCityId = remote.Id;
+        bool Adopt(AnnualCouncil.Session s) => AnnualCouncil.Adopt(w, s, court.Id,
+            DomesticPolicy.Defense, ForeignPolicy.Auto, 0, resolver);
+        Assert(Invite(guest.Id) == null && !Adopt(risky) && f.LastAnnualPlan == null,
+            "Attendance unavailable invite invalidates stale ratification", "");
+        guest.JailedCityId = 0;
+        remote.RoadTerrains.Clear();
+        OfficerAppointmentRules.AddAppointment(guest, OfficerAppointmentRules.Governor);
+        remote.Food = 0;
+        var guard = Invite()!;
+        Assert(guard.Seats.Any(s => s.OfficerId == guest.Id && s.Reason == CouncilAbsence.GuardDuty),
+            "Attendance governor stays at troubled post", "");
+        var outside = w.Cities.First(c => c.OwnerFactionId == 4);
+        outside.OwnerFactionId = f.Id;
+        outside.ConnectedCityIds = [];
+        var delegateOfficer = guests.Last(o => o != guest);
+        w.GetCity(delegateOfficer.CityId)!.OfficerIds.Remove(delegateOfficer.Id);
+        outside.OfficerIds.Add(delegateOfficer.Id);
+        delegateOfficer.CityId = outside.Id;
+        var regional = Invite()!;
+        Assert(regional.Seats.Any(s => s.OfficerId == delegateOfficer.Id && s.Kind == CouncilSeatKind.Representative &&
+            s.Attendance == CouncilAttendance.Memorial && s.Reason == CouncilAbsence.NoRoute) &&
+            regional.Proposals.Single(p => p.OfficerId == delegateOfficer.Id).Scope == outside.Id,
+            "Attendance isolated local representative", "");
+        var extra = guests.First(o => !regional.Seats.Any(s => s.OfficerId == o.Id));
+        var final = Invite(extra.Id)!;
+        var posts = final.Seats.Select(s => w.GetOfficer(s.OfficerId)!.CityId).ToArray();
+        Assert(Adopt(final) && f.LastAnnualPlan is { } plan && plan.Seats.SequenceEqual(final.Seats) &&
+            plan.Opinions.Length == plan.Seats.Length && plan.Participants.Distinct().Count() == plan.Seats.Length + 1 &&
+            plan.Opinions.Any(v => v.OfficerId == delegateOfficer.Id) &&
+            posts.SequenceEqual(plan.Seats.Select(s => w.GetOfficer(s.OfficerId)!.CityId)) &&
+            AnnualCouncil.Prepare(w, f.Id, true)!.Summoned.Length == 0,
+            "Attendance saved votes, no transfers or permanent invitation", "");
+    }
+
+    private static void TestMilitaryCouncil(WorldState w)
+    {
+        var (_, resolver, _) = CreateServices(w);
+        var f = w.GetFaction(2)!;
+        var city = w.GetCity(w.GetOfficer(f.RulerOfficerId)!.CityId)!;
+        var targets = w.Cities.Where(c => c.OwnerFactionId == 4).Take(2).ToArray();
+        var enemy = targets[0];
+        var other = targets[1];
+        foreach (var c in w.Cities.Where(c => c.OwnerFactionId == f.Id)) c.ConnectedCityIds = [];
+        city.ConnectedCityIds = [enemy.Id, other.Id];
+        city.Food = 3000;
+        w.DiplomacyRelations.Clear();
+        var before = (city.Troops, city.Gold, city.Food, w.PendingCommands.Count);
+        var session = AnnualCouncil.Prepare(w, f.Id)!;
+        var military = session.Proposals.First(p => p.Role == OfficerAppointmentRules.GrandGeneral);
+        var general = w.GetOfficer(military.OfficerId)!;
+        general.ActionPersonality = OfficerActionPersonality.Bold;
+        session = AnnualCouncil.Prepare(w, f.Id)!;
+        military = session.Proposals.First(p => p.OfficerId == general.Id);
+        var routes = CouncilMilitary.Routes(w, f.Id);
+        var suggestion = CouncilMilitary.Suggest(w, military, routes);
+        var policy = FactionPolicyRules.Resolve(w, f.Id, DomesticPolicy.Expansion, ForeignPolicy.Neutral);
+        var blind = CouncilSiege.Assess(w, f.Id, suggestion, policy);
+        enemy.AddTroops(TroopType.Infantry, 20000);
+        Assert(blind is { Required: null, Defenders: null, Walls: null, Odds: CouncilSiege.Outlook.Unknown } &&
+            blind == CouncilSiege.Assess(w, f.Id, suggestion, policy), "Siege masks target and flank strength", "");
+        Assert(routes.Length == 2 && routes.All(r => !r.Scouted) &&
+            suggestion == CouncilMilitary.Suggest(w, military, routes) &&
+            suggestion.Posture == MilitaryPosture.Limited && suggestion.Month == 0,
+            "Military council uses no hidden strength", "");
+        var custom = suggestion with { AuthorId = 0 };
+        Assert(CouncilMilitary.Position(w, f.Id, suggestion, suggestion) == CouncilPosition.Proposer &&
+            CouncilMilitary.Position(w, f.Id, suggestion, custom) == CouncilPosition.Support &&
+            CouncilMilitary.Position(w, f.Id, suggestion, custom with { Posture = MilitaryPosture.Offensive }) == CouncilPosition.Oppose,
+            "Military council separates authors, support and opposition", "");
+        w.UpsertCityIntel(f.Id, enemy.Id, 2);
+        Assert(CouncilMilitary.Suggest(w, military, CouncilMilitary.Routes(w, f.Id)).TargetId == other.Id,
+            "Military council reconsiders scouted stronghold", "");
+        var plan = new AnnualMilitaryPlan(MilitaryPosture.Offensive, 4, city.Id, enemy.Id, other.Id, 7);
+        var fromMap = CouncilMilitary.MapOrder(w, f.Id, null, city.Id, enemy.Id, false);
+        Assert(fromMap == new AnnualMilitaryPlan(MilitaryPosture.Limited, 4, city.Id, enemy.Id) &&
+            CouncilMilitary.MapOrder(w, f.Id, fromMap, city.Id, other.Id, true) == (fromMap! with { SecondaryId = other.Id }),
+            "Atlas selects linked primary and secondary routes", "");
+        Assert(CouncilMilitary.MapOrder(w, f.Id, null, city.Id, other.Id, true) == null &&
+            CouncilMilitary.MapOrder(w, f.Id, fromMap, city.Id, enemy.Id, true) == null &&
+            CouncilMilitary.MapOrder(w, f.Id, fromMap, enemy.Id, city.Id, false) == null,
+            "Atlas rejects duplicate orders and invalid bases", "");
+        var sponsored = plan with { AuthorId = general.Id };
+        Assert(CouncilMilitary.MapOrder(w, f.Id, sponsored, city.Id, enemy.Id, false) == sponsored &&
+            CouncilMilitary.MapOrder(w, f.Id, sponsored, city.Id, other.Id, false) ==
+                (plan with { TargetId = other.Id, SecondaryId = 0 }),
+            "Atlas retains posture and month, clears changed authorship", "");
+        bool Adopt(AnnualCouncil.Session s, AnnualMilitaryPlan? p) => AnnualCouncil.Adopt(w, s, 0,
+            DomesticPolicy.Recovery, ForeignPolicy.Neutral, 0, resolver, military: p);
+        Assert(!Adopt(session, plan with { EnemyId = f.Id }) && !Adopt(session, plan with { SourceId = enemy.Id }) &&
+            !Adopt(session, plan with { SecondaryId = enemy.Id }) && !Adopt(session, plan with { Month = 13 }) &&
+            !Adopt(session, plan with { AuthorId = f.RulerOfficerId }) &&
+            !Adopt(session, plan with { Posture = MilitaryPosture.Defend }) && f.LastAnnualPlan == null,
+            "Military council rejects invalid orders", "");
+        var pact = CommandDiplomacyRules.GetOrCreateDiplomacyRelation(w, f.Id, 4);
+        pact.RemainingMonths = 2;
+        foreach (var status in new[] { DiplomacyStatusType.Alliance, DiplomacyStatusType.Truce })
+        {
+            pact.Status = status;
+            Assert(CouncilMilitary.Routes(w, f.Id).Length == 0 && !Adopt(session, plan) &&
+                CouncilMilitary.MapOrder(w, f.Id, null, city.Id, enemy.Id, false) == null &&
+                CouncilSiege.Assess(w, f.Id, plan, policy) == null &&
+                CouncilMilitary.Check(w, f.Id, plan) == CouncilMilitary.Status.Treaty,
+                "Military council respects treaties", status.ToString());
+        }
+        pact.RemainingMonths = 0;
+        session = AnnualCouncil.Prepare(w, f.Id)!;
+        Assert(Adopt(session, plan) && f.LastAnnualPlan!.Military == plan &&
+            before == (city.Troops, city.Gold, city.Food, w.PendingCommands.Count),
+            "Military council records orders without deployment", "");
+        var special = AnnualCouncil.Prepare(w, f.Id, true)!;
+        Assert(!Adopt(special, plan) && Adopt(special, plan with { Month = 8 }) && f.PreviousAnnualPlans.Single().Military == plan,
+            "Military council revises month only", "");
+        city.ConnectedCityIds.Remove(other.Id);
+        Assert(CouncilMilitary.Check(w, f.Id, plan) == CouncilMilitary.Status.NoRoad, "Military council lost secondary route", "");
+        other.OwnerFactionId = 3;
+        Assert(CouncilMilitary.Check(w, f.Id, plan) == CouncilMilitary.Status.ChangedOwner, "Military council target changed hands", "");
+        enemy.OwnerFactionId = f.Id;
+        Assert(CouncilMilitary.Check(w, f.Id, plan) == CouncilMilitary.Status.Captured &&
+            Adopt(AnnualCouncil.Prepare(w, f.Id, true)!, new(MilitaryPosture.Rest)),
+            "Military council captured objective and stand down", "");
+        Assert(CouncilSiege.Assess(w, f.Id, plan, policy) == null, "Siege suppresses captured objective", "");
+        enemy.OwnerFactionId = other.OwnerFactionId = plan.EnemyId;
+        city.ConnectedCityIds = [enemy.Id, other.Id];
+        enemy.ConnectedCityIds = [city.Id, other.Id];
+        city.RamCount = city.LadderCount = city.CatapultCount = 0;
+        enemy.Defense = 100;
+        CouncilSiege.Estimate Forecast() => CouncilSiege.Assess(w, f.Id, plan, policy)!;
+        var fortified = Forecast();
+        other.AddTroops(TroopType.Infantry, 6000);
+        Assert(fortified == Forecast() && fortified.UnseenSupport == 1 && fortified.UnseenFlanks == 1 &&
+            fortified.Odds == CouncilSiege.Outlook.Poor, "Siege ignores hidden reinforcements", "");
+        city.RamCount = 1;
+        var equipped = Forecast();
+        Assert(equipped.Required < fortified.Required && equipped.FoodNeeded < fortified.FoodNeeded,
+            "Siege gear reduces wall penalty and grain requirement", "");
+        w.UpsertCityIntel(f.Id, other.Id, 2);
+        var exposed = Forecast();
+        Assert(exposed.KnownSupport == other.Troops / 4 && exposed.FlankCity == other.Id &&
+            exposed.Reserve == other.Troops / 2 && exposed.Required > equipped.Required &&
+            exposed.UnseenSupport == 0, "Siege visible support and flank reserve", "");
+        city.AddTroops(TroopType.Infantry, exposed.Required!.Value * 2 + exposed.Reserve);
+        city.Food = policy.FoodReserve;
+        var hungry = Forecast();
+        Assert(hungry.State == CouncilSiege.Readiness.Hold && hungry.FoodGap == hungry.FoodNeeded &&
+            CouncilMilitary.Position(w, f.Id, custom with { AuthorId = general.Id }, plan, hungry) == CouncilPosition.Oppose,
+            "Siege shortage changes military vote", "");
+        city.Food += hungry.FoodGap - 1;
+        Assert(Forecast() is { FoodGap: 1, State: CouncilSiege.Readiness.Prepare }, "Siege grain boundary", "");
+        city.Food++;
+        Assert(Forecast() is { FoodGap: 0, TroopGap: 0, State: CouncilSiege.Readiness.Ready, Odds: CouncilSiege.Outlook.Strong },
+            "Siege sufficient mobile troops and grain", "");
+        var aligned = policy with { Domestic = DomesticPolicy.Expansion, Foreign = ForeignPolicy.Assertive };
+        var recovery = aligned with { Domestic = DomesticPolicy.Recovery };
+        var conflicting = recovery with { Foreign = ForeignPolicy.Peaceful };
+        var support = plan with { AuthorId = general.Id };
+        var original = new CouncilOpinion(general.Id, CouncilPosition.Support, 0, 0, 0, 0, 0,
+            city.Id, DomesticPolicy.Recovery, ForeignPolicy.Peaceful);
+        CouncilOpinion VoteFor(FactionPolicy p, AnnualMilitaryPlan? order) =>
+            CouncilMilitary.Poll(w, p, order, [original], [support], f.Id).Single();
+        Assert(VoteFor(aligned, plan).MilitaryPosition == CouncilPosition.Support &&
+            VoteFor(recovery, plan).MilitaryPosition == CouncilPosition.Undecided &&
+            VoteFor(conflicting, plan) == (original with { MilitaryPosition = CouncilPosition.Oppose }),
+            "Unified council opposing policies change only military stance", "");
+        Assert(VoteFor(conflicting, support).MilitaryPosition == CouncilPosition.Proposer &&
+            VoteFor(conflicting, null) == original &&
+            CouncilMilitary.Conflicts(conflicting, support) == (CouncilMilitary.Conflict.Recovery | CouncilMilitary.Conflict.Peace),
+            "Unified council author and conflict warning coexist", "");
+        Assert(CouncilMilitary.Conflicts(aligned with { Domestic = DomesticPolicy.Defense }, plan) == CouncilMilitary.Conflict.Defense &&
+            CouncilMilitary.Conflicts(recovery, plan with { Posture = MilitaryPosture.Limited }) == CouncilMilitary.Conflict.None &&
+            CouncilMilitary.Conflicts(conflicting, new(MilitaryPosture.Rest)) == CouncilMilitary.Conflict.None,
+            "Unified council deescalation and defense", "");
+        general.ActionPersonality = OfficerActionPersonality.Cautious;
+        Assert(VoteFor(recovery, plan).MilitaryPosition == CouncilPosition.Oppose,
+            "Unified council cautious response to conflict", "");
+    }
+
     private static void TestAnnualCouncilRules(LocalizationService locale)
     {
         var data = Directory.GetParent(GetLocalizationDirectoryPath())!.FullName;
         TestAnnualPrefects(BalanceWorld(data, locale, "2", 16101));
+        TestNationalCouncil(BalanceWorld(data, locale, "2", 16101));
+        TestCouncilStrategy(BalanceWorld(data, locale, "2", 16101));
+        TestCouncilAttendance(BalanceWorld(data, locale, "2", 16101));
+        TestMilitaryCouncil(BalanceWorld(data, locale, "2", 16101));
+        TestCouncilForecast(BalanceWorld(data, locale, "2", 16101));
         TestCityIndustries(locale);
         TestPrefectSupply(locale);
         TestGovernance();
@@ -152,6 +492,11 @@ internal static partial class Program
         city.PrefectPlanIsPlayerDirected = true;
         city.PrefectPlanRemainingMonths = 3;
         city.Farm = 99;
+        // Changing the partner's farming potential can change a minister's proposed division of work.
+        var refreshed = AnnualCouncil.Prepare(w, f.Id)!;
+        Assert(next.Proposals.SequenceEqual(refreshed.Proposals) || !Adopt(next, city.Id),
+            "Strategy changed division invalidates the earlier meeting", "");
+        next = refreshed;
         int gold = city.Gold, food = city.Food;
         Assert(Adopt(next, city.Id) && f.LastAnnualPlan is { Baseline: 99, Target: 100, SponsorId: 0 } &&
             FactionPolicyRules.Resolve(w, f.Id) is { Domestic: DomesticPolicy.Recovery, Foreign: ForeignPolicy.Peaceful } &&
@@ -164,6 +509,9 @@ internal static partial class Program
             !AnnualCouncil.Adopt(w, special, city.Id, DomesticPolicy.Recovery, ForeignPolicy.Peaceful, 0, resolver, 101) &&
             f.PreviousAnnualPlans.Count == 0, "Special council rejects duplicate or invalid changes", "");
         city.Farm = 100;
+        Assert(!AnnualCouncil.Adopt(w, special, city.Id, DomesticPolicy.Recovery, ForeignPolicy.Neutral, 0, resolver) &&
+            f.LastAnnualPlan == original, "Strategy completed farm invalidates obsolete support recommendation", "");
+        special = AnnualCouncil.Prepare(w, f.Id, true)!;
         Assert(AnnualCouncil.Adopt(w, special, city.Id, DomesticPolicy.Recovery, ForeignPolicy.Neutral, 0, resolver) &&
             f.LastAnnualPlan is { Baseline: 99, Target: 100, Version: 2, Extraordinary: true } &&
             f.PreviousAnnualPlans.Single() == original && city.PrefectPlanRemainingMonths == 3 &&
@@ -190,6 +538,40 @@ internal static partial class Program
         Assert(late.Prior == null && Adopt(late, other.Id) && f.LastAnnualPlan!.Version == 1 &&
             f.PreviousAnnualPlans.Count == 0 && !AnnualCouncil.Due(w, f),
             "Special council after skipped year starts a new plan", "");
+    }
+
+    private static void TestCouncilForecast(WorldState w)
+    {
+        var f = w.GetFaction(2)!;
+        var city = w.GetCity(w.GetOfficer(f.RulerOfficerId)!.CityId)!;
+        city.Gold = city.Food = 20000;
+        city.Farm = 40;
+        city.Defense = 40;
+        city.Loyalty = 70;
+        city.Stone = 0;
+        CouncilDeliberation.Forecast Estimate(DomesticPolicy d, int goal) =>
+            CouncilDeliberation.Assess(w, f, city, d, ForeignPolicy.Neutral, goal);
+        var january = Estimate(DomesticPolicy.Recovery, 65);
+        Assert(january.Months == 12 && january.Reach >= 65 && Estimate(DomesticPolicy.Recovery, 40).Difficulty == 0,
+            "Forecast January and maintenance", "");
+        Assert(Estimate(DomesticPolicy.Defense, 50) is { Reach: 40, Limit: CouncilDeliberation.Constraint.Stone },
+            "Forecast stone shortage", "");
+        city.Stone = 100;
+        Assert(Estimate(DomesticPolicy.Defense, 50).Reach >= 50, "Forecast available stone", "");
+        w.Month = 12;
+        var late = Estimate(DomesticPolicy.Recovery, 65);
+        Assert(late.Months == 1 && late.Reach < 65 && late.Difficulty == 4 &&
+            Estimate(DomesticPolicy.Balanced, 95).Reach == 80, "Forecast remaining time and relief", "");
+        var adviser = w.GetOfficer(f.RulerOfficerId)!;
+        adviser.ActionPersonality = OfficerActionPersonality.Cautious;
+        int cautious = late.Adjustment(adviser);
+        adviser.ActionPersonality = OfficerActionPersonality.Bold;
+        Assert(cautious < late.Adjustment(adviser) && late.Adjustment(adviser) < 0, "Forecast risk tolerance", "");
+        city.Food = city.Gold = 0;
+        Assert(Estimate(DomesticPolicy.Recovery, 60).Reach == 40 &&
+            Estimate(DomesticPolicy.Balanced, 80).Reach == 70 &&
+            Estimate(DomesticPolicy.Expansion, int.MaxValue).Reach == city.Troops &&
+            f.LastAnnualPlan == null && city.Farm == 40, "Forecast budget constraints without side effects", "");
     }
 
     private static void TestCouncilOpinions(WorldState w)

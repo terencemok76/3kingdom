@@ -242,6 +242,7 @@ public class WorldState
     public Dictionary<string, int> TaskRewards { get; set; } = new();
     public Dictionary<string, int> EdictReplyMonths { get; set; } = new();
     public bool QuestTrackerCollapsed { get; set; }
+    public bool CouncilTrackerCollapsed { get; set; }
     public StoryPreferences StoryOptions { get; set; } = StoryPreferences.Full;
     public List<PausedQuest> PausedQuests { get; set; } = new();
     public List<PausedEdict> PausedEdicts { get; set; } = new();

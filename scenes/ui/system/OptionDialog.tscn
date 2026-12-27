@@ -250,3 +250,10 @@ layout_mode = 2
 size_flags_horizontal = 3
 focus_mode = 0
 text = "Restore Layout"
+
+[node name="ReturnMainMenuButton" type="Button" parent="CenterContainer/AdvisorDialogPanel/AdvisorDialogRoot"]
+custom_minimum_size = Vector2(0, 34)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+text = "Return to Main Menu"

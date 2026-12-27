@@ -419,8 +419,12 @@ public partial class HudController : CanvasLayer
         ProcessEventPresentation();
         if (!TryShowStoryEvent()) TryOpenCouncil();
         if (_questHud != null)
+        {
             _questHud.Visible = !_isEndTurnTransitionUiActive && !_eventPresentationUiSuppressed && !_gameEnded &&
                 _questDialog == null && _storyDialog == null && MainHudEndTurnButton?.Visible == true;
+            if (_rulerActions != null) _rulerActions.Visible = _questHud.Visible;
+            LayoutTrackers();
+        }
     }
 
     private void AttachClickSfxToButtons(Node node)
@@ -462,6 +466,7 @@ public partial class HudController : CanvasLayer
         MapController? mapController = null)
     {
         _turnManager = turnManager;
+        ReapplyOptionSettings();
         _commandResolver = commandResolver;
         _localization = localization;
         _aiController = aiController;
