@@ -90,7 +90,7 @@ internal static class OfficerDecisions
         var settings = world.OfficerDecisionSettings;
         long Weight(string field, int fallback) => settings.GetValueOrDefault($"type/{p.Type}/{field}", fallback);
         long memory = bond.Memories.Distinct().Sum(key => (long)settings.GetValueOrDefault("memory/" + key + "/Weight",
-            policy.Memories.GetValueOrDefault(key)));
+            policy.Memories.GetValueOrDefault(key, OfficerRequests.MemoryWeight(key))));
         long weighted = bond.Affection * Weight("Affection", p.Affection) + bond.Gratitude * Weight("Gratitude", p.Gratitude) -
             bond.Grudge * Weight("Grudge", p.Grudge) + memory * Weight("Memory", p.Memory);
         int limit = Math.Clamp(settings.GetValueOrDefault("score/Limit", policy.Limit), 0, 50);

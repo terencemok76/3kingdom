@@ -12,7 +12,7 @@ public partial class CommandResolver
     private const int MerchantGoldPerTrade = 10;
     private const int MerchantHorsePerTrade = 10;
     private const int MerchantGoldPerHorseTrade = 20;
-    private const int PersonnelBonusGoldPerLoyalty = 100;
+    internal const int PersonnelBonusGoldPerLoyalty = 100;
     private const int PersonnelBonusFoodPerLoyalty = 500;
     internal const int HireOfficerGoldCost = 200;
     private const int HireOfficerMaxLoyalty = 70;

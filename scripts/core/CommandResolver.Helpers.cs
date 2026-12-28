@@ -353,6 +353,7 @@ public partial class CommandResolver
     private (string ZhHant, string En)? TryResolveBattleRulerDeath(
         WorldState world,
         int officerId,
+        int opponentFactionId,
         float casualtyRatio,
         IDictionary<int, int>? deferredRulerSuccessions = null,
         ICollection<BattleRulerDeathData>? deferredBattleRulerDeaths = null,
@@ -381,6 +382,7 @@ public partial class CommandResolver
         var rulerNameZh = GetOfficerDisplayName(officer, GameLanguage.TraditionalChinese);
         var rulerNameEn = GetOfficerDisplayName(officer, GameLanguage.English);
 
+        officer.DeathOpponentFactionId = opponentFactionId;
         _ = EliminateOfficer(world, officer);
         battleDeathOfficerIds?.Add(officer.Id);
         if (deferredRulerSuccessions != null && deferredBattleRulerDeaths != null)

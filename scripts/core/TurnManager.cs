@@ -447,6 +447,7 @@ public class TurnManager
         foreach (var campaign in World.ActiveBattleCampaigns.Where(campaign => campaign.Stage == CampaignStage.SiegePreparation))
             BattleCampaignService.AdvanceInvitationResponses(World, campaign, BattleCampaignService.MaximumBattleDaysPerMonth);
 
+        OfficerRequests.ClosePromiseMonth(World, GetPlayerFactionId());
         if (World.Month == 12 && World.GetFaction(GetPlayerFactionId()) is { IsPlayer: true } closing)
             Governance.CloseYear(World, closing);
         World.Month += 1;
@@ -501,6 +502,7 @@ public class TurnManager
         CourtFinance.Settle(World);
         EdictRules.Issue(World, GetPlayerFactionId());
         EdictWorkshop.Collect(World, GetPlayerFactionId());
+        OfficerRequests.Advance(World, GetPlayerFactionId());
         foreach (var entry in World.StoryEvents.Where(e => e.Status == StoryEventStatus.Pending &&
                      (e.Year != World.Year || e.Month != World.Month)))
             entry.Status = StoryEventStatus.Expired;

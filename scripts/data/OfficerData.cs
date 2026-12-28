@@ -24,6 +24,8 @@ public class OfficerData
     public int DeathYear { get; set; }
     public bool IsDead { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public int DeathOpponentFactionId { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool IsCustomRuler { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool IsRenamedRuler { get; set; }

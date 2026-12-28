@@ -19,6 +19,7 @@ internal sealed partial class AttackDialogController : FloatingOverlayController
 
     private readonly MilitaryUiContext _context;
     private readonly DeploymentDraft _draft = new();
+    private OfficerRequest? _sortieRequest;
     private readonly DeploymentEditorController _deploymentEditor;
     private OptionButton? _targetCityOption;
     private Button? _targetCityMapButton;
@@ -175,7 +176,7 @@ internal sealed partial class AttackDialogController : FloatingOverlayController
         UpdateDeploymentSummary();
     }
 
-    public void ShowAttack(List<int> candidateIds)
+    public void ShowAttack(List<int> candidateIds, OfficerRequest? request = null)
     {
         if (_context.SelectedCity == null || _context.TurnManager?.World == null || !EnsureOverlayReady() || _targetCityOption == null)
         {
@@ -222,6 +223,7 @@ internal sealed partial class AttackDialogController : FloatingOverlayController
         ResetState();
         _dialogMode = DialogMode.Attack;
         _dialogContextCity = _context.SelectedCity;
+        _sortieRequest = request;
         PopulateOfficerList(_context.SelectedCity, _context.GetAvailableOfficerIdsForOrder());
         RefreshText();
         RefreshDeploymentEditor();
@@ -286,6 +288,7 @@ internal sealed partial class AttackDialogController : FloatingOverlayController
 
     public void ResetState()
     {
+        _sortieRequest = null;
         if (_foodDecision != null) SetFoodDecision(false);
         _pendingDefenseCommand = null;
         _warningAcknowledgedTargetCityId = -1;
@@ -469,7 +472,7 @@ internal sealed partial class AttackDialogController : FloatingOverlayController
 
             var row = _officerList.CreateItem(tableRoot);
             _context.PopulateCompactOfficerTableRow(row, officer, rowIndex, includeCheck: true, includeAppointments: true);
-            if (_draft.ContainsOfficer(officer.Id))
+            if (_draft.ContainsOfficer(officer.Id) || _sortieRequest?.OfficerId == officer.Id)
             {
                 row.SetMetadata(0, true);
             }
@@ -790,6 +793,16 @@ internal sealed partial class AttackDialogController : FloatingOverlayController
         }
 
         var targetCityId = targetMetadata.AsInt32();
+        if (_sortieRequest is { } petition && (_context.TurnManager?.World is not { } world ||
+            _context.SelectedCity?.Id != petition.CityId || targetCityId != petition.DestinationId ||
+            !OfficerRequests.CanPrepare(world, petition) ||
+            !attackDeployments.Any(d => d.OfficerId == petition.OfficerId && d.TroopCount > 0)))
+        {
+            SetWarning(_context.Localization?.IsTraditionalChinese == true
+                ? "請確認請戰武將已配兵，且請求與路線仍有效。"
+                : "Assign troops to the volunteer and check that the request and route are still valid.");
+            return;
+        }
         if (ShouldWarnBreakPact(targetCityId) && _warningAcknowledgedTargetCityId != targetCityId)
         {
             _warningAcknowledgedTargetCityId = targetCityId;

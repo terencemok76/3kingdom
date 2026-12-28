@@ -516,6 +516,12 @@ public static class BattleCampaignService
         }
 
         campaign.Reinforcements.Add(order);
+        if (side == CampaignBattleSide.Defender)
+            foreach (var deployment in normalizedDeployments)
+                OfficerRequests.ObservePromise(world, sourceCity.OwnerFactionId, deployment.OfficerId, sourceCityId,
+                    r => r.Kind == OfficerRequestKind.Reinforce && r.CampaignId == campaign.Id &&
+                        deployment.TroopType == TroopType.Infantry && deployment.TroopCount >= OfficerRequests.ReliefInfantry &&
+                        order.Food >= OfficerRequests.ReliefGrain);
         UpsertParticipant(campaign, sourceCity.OwnerFactionId, side, playerFactionId, order);
         if (allocation.Total > 0 && sourceCity.OwnerFactionId != expectedFactionId)
         {

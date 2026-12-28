@@ -59,6 +59,6 @@ internal sealed record StoryPair(int From, int To)
             $"　好感 {b.Affection}　恩情 {b.Gratitude}　怨恨 {b.Grudge}" :
             $"    Affection {b.Affection}    Gratitude {b.Gratitude}    Grudge {b.Grudge}");
         return b.Memories.Length == 0 ? text : text + (t.IsTraditionalChinese ? "　記憶 " : "    Memories ") +
-            string.Join(" / ", b.Memories);
+            string.Join(" / ", b.Memories.Select(key => OfficerRequests.MemoryName(key, t.IsTraditionalChinese)));
     }
 }

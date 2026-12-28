@@ -78,6 +78,8 @@ public partial class CommandResolver
         city.Gold -= goldAmount;
         city.Food -= foodAmount;
         officer.Loyalty = ClampStat(officer.Loyalty + loyaltyGain + itemLoyaltyGain);
+        OfficerRequests.ObservePromise(world, actorFactionId, officerId, cityId, r =>
+            r.Kind == OfficerRequestKind.Reward && goldAmount >= OfficerRequests.Cost(r.Kind));
         if (giftedItem != null)
         {
             AssignItemToOfficer(world, giftedItem, actorFactionId, officer.Id);
@@ -236,6 +238,8 @@ public partial class CommandResolver
         }
 
         AssignOfficerAppointment(officer, appointment);
+        OfficerRequests.ObservePromise(world, actorFactionId, officerId, cityId, r =>
+            r.Kind == OfficerRequestKind.Appointment && OfficerAppointmentRules.HasAppointment(officer, r.Post));
         return LocalizedResult(
             true,
             "cmd.assign_role.resolved",
@@ -807,6 +811,8 @@ public partial class CommandResolver
             ItemId = itemId,
             OfficerIds = new List<int> { envoy.Id }
         });
+        OfficerRequests.ObservePromise(world, actorFactionId, envoy.Id, cityId, r =>
+            r.Kind == OfficerRequestKind.Recommend && r.NomineeId == officerId);
         return LocalizedResult(true, "cmd.hire_officer.scheduled", GetCityArgs(city, GameLanguage.TraditionalChinese), GetCityArgs(city, GameLanguage.English));
     }
 

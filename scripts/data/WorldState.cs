@@ -238,6 +238,7 @@ public class WorldState
     public ImperialCourtData? ImperialCourt { get; set; }
     public List<StoryRecording> StoryRecordings { get; set; } = new();
     public List<QuestProgress> Quests { get; set; } = new();
+    public OfficerRequestBoard OfficerRequests { get; set; } = new();
     public Dictionary<string, int> TaskMonths { get; set; } = new();
     public Dictionary<string, int> TaskRewards { get; set; } = new();
     public Dictionary<string, int> EdictReplyMonths { get; set; } = new();

@@ -1584,6 +1584,198 @@ public partial class CustomRulerFlow : Node
         await Press("CouncilBack");
         await Press("CouncilLater");
         GD.Print("COUNCIL READINESS RELOAD OK");
+        await TestOfficerRequests(repo, path, hud, restoredCouncil, id);
+    }
+
+    private async Task TestOfficerRequests(WorldRepository repo, string path, HudController hud, WorldState w, int id)
+    {
+        var f = w.GetFaction(id)!;
+        var officer = f.OfficerIds.Select(w.GetOfficer).OfType<OfficerData>().First(o => o.Id != f.RulerOfficerId &&
+            AnnualCouncil.Available(w, f, o) && w.GetCity(o.CityId)!.OfficerIds.Contains(o.Id));
+        foreach (var member in f.OfficerIds.Select(w.GetOfficer).OfType<OfficerData>()) member.Loyalty = 90;
+        officer.Loyalty = 45;
+        w.OfficerRequests = new();
+        OfficerRequests.Advance(w, id);
+        var entry = w.OfficerRequests.Entries.Single();
+        Check(entry.OfficerId == officer.Id && entry.Kind == OfficerRequestKind.Audience, "AZ1 applicant");
+        hud.RefreshMonth();
+        await WaitFrames();
+        string key = $"Quest_request_{entry.Issued}_{entry.OfficerId}";
+        await Press("QuestButton");
+        Check(Find<Button>(key) != null, "AZ1 ruler inbox");
+        await Press("Filter_requests");
+        await Press("RequestRate_Off");
+        await Press("RequestDefer");
+        Check(entry.Status == RequestStatus.Deferred && Find<Button>("RequestDefer") == null &&
+            repo.SaveGame(path, w), "AZ1 defer and save");
+        await Press("QuestClose");
+        var loaded = repo.LoadSavedGame(path)!;
+        var board = loaded.OfficerRequests;
+        Check(board.Frequency == RequestFrequency.Off && board.Entries.Single().Status == RequestStatus.Deferred,
+            "AZ1 persisted frequency and deferral");
+        hud.ApplyLoadedWorld(loaded);
+        await WaitFrames();
+        await Press("QuestButton");
+        Check(Find<Button>(key) == null, "AZ1 deferred request hidden in ruler inbox");
+        await Press("Filter_requests");
+        await Press("RequestApprove");
+        await Press("RequestBack");
+        Check(board.Entries.Single().Status == RequestStatus.Deferred, "AZ1 preview has no effect");
+        await Press("RequestApprove");
+        await Press("RequestConfirm");
+        Check(board.Entries.Single() is { Status: RequestStatus.Approved, AffectionChange: 2 } &&
+            Find<Button>("RequestApprove") == null && Find<Button>(key).Text.Contains("已准許"), "AZ1 archive");
+        await Press("RequestHistory");
+        Check(Find<Button>(key) == null, "AZ1 closed request removed");
+        await Press("QuestClose");
+        GD.Print("AZ1 REQUESTS OK");
+        await TestPersonnelRequests(repo, path, hud, loaded, id, officer.Id);
+    }
+
+    private async Task TestPersonnelRequests(WorldRepository repo, string path, HudController hud, WorldState w, int id, int actor)
+    {
+        var f = w.GetFaction(id)!;
+        var o = w.GetOfficer(actor)!;
+        var c = w.GetCity(o.CityId)!;
+        int now = QuestRules.Date(w);
+        o.Loyalty = 75;
+        c.Gold = 5000;
+        w.OfficerRequests = new();
+        var reward = new OfficerRequest(id, f.RulerOfficerId, actor, c.Id, OfficerRequestKind.Reward, now, now + 1);
+        w.OfficerRequests.Entries.Add(reward);
+        await Press("QuestButton");
+        await Press("Filter_requests");
+        Check(Find<Label>("RequestEffect").Text.Contains("200") && Find<Label>("RequestEffect").Text.Contains("75 → 77"),
+            "AZ2 shows payment and loyalty");
+        await Press("RequestApprove");
+        await Press("RequestBack");
+        Check(c.Gold == 5000 && o.Loyalty == 75, "AZ2 preview is free");
+        await Press("RequestApprove");
+        await Press("RequestConfirm");
+        Check(reward.Status == RequestStatus.Approved && c.Gold == 4800 && o.Loyalty == 77, "AZ2 payment once");
+        await Press("QuestClose");
+        var nominee = w.Officers.First(x => FreeOfficerMovement.IsFreeOfficer(w, x) && x.DisplacedRulerFactionId == 0);
+        nominee.CityId = c.Id;
+        w.OfficerRequests = new();
+        w.OfficerRequests.Entries.Add(new(id, f.RulerOfficerId, actor, c.Id, OfficerRequestKind.Recommend, now, now + 1)
+            { NomineeId = nominee.Id });
+        Check(repo.SaveGame(path, w), "AZ2 save recommendation");
+        var restored = repo.LoadSavedGame(path)!;
+        Check(restored.OfficerRequests.Entries.Single().NomineeId == nominee.Id, "AZ2 fixed nominee after reload");
+        hud.ApplyLoadedWorld(restored);
+        await WaitFrames();
+        await Press("QuestButton");
+        await Press("Filter_requests");
+        Check(Find<Label>("RequestEffect").Text.Contains("登用成功") &&
+            Find<Button>($"Quest_request_{now}_{actor}").Text.Contains("舉薦"), "AZ2 pending hire and risk");
+        await Press("RequestApprove");
+        await Press("RequestConfirm");
+        Check(restored.PendingCommands.Any(p => p.Type == CommandType.HireOfficer && p.TargetOfficerId == nominee.Id &&
+            p.OfficerIds.SequenceEqual([actor])) && restored.GetCity(c.Id)!.Gold == 4800, "AZ2 envoy scheduled without advance payment");
+        await Press("QuestClose");
+        GD.Print("AZ2 PERSONNEL OK");
+        await TestFieldRequest(repo, path, hud, restored, id);
+    }
+
+    private async Task TestFieldRequest(WorldRepository repo, string path, HudController hud, WorldState w, int id)
+    {
+        var f = w.GetFaction(id)!;
+        var pair = (from city in w.Cities where city.OwnerFactionId == id
+                    from next in city.ConnectedCityIds
+                    let target = w.GetCity(next)
+                    where target != null && target.OwnerFactionId > 0 && target.OwnerFactionId != id
+                    from officer in city.OfficerIds.Select(w.GetOfficer).OfType<OfficerData>()
+                    where officer.Id != f.RulerOfficerId && officer.CityId == city.Id && AnnualCouncil.Available(w, f, officer)
+                        && CommandOfficerAssignmentRules.CanReceiveOrder(w, officer)
+                    select (city, target, officer)).First();
+        var (source, destination, volunteer) = pair;
+        CommandDiplomacyRules.GetOrCreateDiplomacyRelation(w, id, destination.OwnerFactionId).RemainingMonths = 0;
+        source.InfantryTroops = 4000;
+        f.ForeignPolicy = ForeignPolicy.Assertive;
+        f.LastAnnualPlan = null;
+        volunteer.ActionPersonality = OfficerActionPersonality.Bold;
+        volunteer.Leadership = 90;
+        w.OfficerRequests = new();
+        int now = QuestRules.Date(w);
+        w.OfficerRequests.Entries.Add(new(id, f.RulerOfficerId, volunteer.Id, source.Id, OfficerRequestKind.Sortie, now, now + 1)
+            { DestinationId = destination.Id, EnemyId = destination.OwnerFactionId });
+        Check(repo.SaveGame(path, w), "AZ3 save sortie");
+        var loaded = repo.LoadSavedGame(path)!;
+        var request = loaded.OfficerRequests.Entries.Single();
+        hud.ApplyLoadedWorld(loaded);
+        await WaitFrames();
+        int before = loaded.PendingCommands.Count;
+        await Press("QuestButton");
+        await Press("Filter_requests");
+        Check(Find<Label>("RequestEffect").Text.Contains("編成") && Find<Button>("RequestApprove") == null,
+            "AZ3 deployment replaces direct approval");
+        await Press("RequestDeploy");
+        var overlay = Find<Control>("AttackDialogOverlay");
+        Check(overlay?.IsVisibleInTree() == true, "AZ3 attack editor visible");
+        var options = (OptionButton)overlay!.FindChild("TargetCityOption", true, false);
+        var tree = (Tree)overlay.FindChild("OfficerTable", true, false);
+        Check(options.ItemCount == 1 && options.GetItemMetadata(0).AsInt32() == destination.Id &&
+            hud.MilitaryGetCheckedTreeMetadataIds(tree).SequenceEqual([volunteer.Id]), "AZ3 fixed target and volunteer");
+        await Press((Button)overlay.FindChild("CloseButton", true, false));
+        Check(!overlay.IsVisibleInTree() && OfficerRequests.Open(request) && loaded.PendingCommands.Count == before &&
+            loaded.GetCity(source.Id)!.InfantryTroops == 4000, "AZ3 cancel preserves request and resources");
+        GD.Print("AZ3 FIELD OK");
+        await TestRulerPromises(repo, path, hud, loaded, id, volunteer.Id);
+    }
+
+    private async Task TestRulerPromises(WorldRepository repo, string path, HudController hud, WorldState w, int id, int actor)
+    {
+        var f = w.GetFaction(id)!;
+        var o = w.GetOfficer(actor)!;
+        var c = w.GetCity(o.CityId)!;
+        o.Loyalty = 75;
+        c.Gold = 5000;
+        int now = QuestRules.Date(w);
+        var reward = new OfficerRequest(id, f.RulerOfficerId, actor, c.Id, OfficerRequestKind.Reward, now, now + 1);
+        w.OfficerRequests = new() { Frequency = RequestFrequency.Off, Entries = [reward] };
+        await Press("QuestButton");
+        await Press("Filter_requests");
+        await Press("RequestPromise");
+        Check(Find<Label>("PromiseTerms").Text.Contains("200"), "AZ4 promise terms");
+        await Press("PromiseBack");
+        Check(reward.Status == RequestStatus.Pending, "AZ4 cancel preview");
+        await Press("RequestPromise");
+        await Press("PromiseConfirm");
+        Check(reward.Status == RequestStatus.Promised && reward.PromiseDue == now + 5 && c.Gold == 5000 &&
+            Find<Button>("RequestDecline") == null && repo.SaveGame(path, w), "AZ4 binding promise saved");
+        await Press("QuestClose");
+        var restored = repo.LoadSavedGame(path)!;
+        hud.ApplyLoadedWorld(restored);
+        await WaitFrames();
+        Check(restored.OfficerRequests.Entries.Single().PromiseDue == now + 5, "AZ4 deadline restored");
+        var missed = repo.LoadSavedGame(path)!;
+        missed.Year = (now + 5) / 12;
+        missed.Month = (now + 5) % 12 + 1;
+        OfficerRequests.ClosePromiseMonth(missed, id);
+        Check(missed.OfficerRequests.Entries.Single().Status == RequestStatus.Broken &&
+            missed.GetOfficer(actor)!.Loyalty == 70 && repo.SaveGame(path, missed), "AZ4 save broken promise");
+        var missedReload = repo.LoadSavedGame(path)!;
+        OfficerRequests.ClosePromiseMonth(missedReload, id);
+        OfficerRequests.Reconcile(missedReload, id);
+        Check(missedReload.GetOfficer(actor)!.Loyalty == 70 &&
+            missedReload.OfficerBonds.Any(b => b.From == actor && b.To == f.RulerOfficerId &&
+                b.Memories.Contains("ruler_broke_word")), "AZ4 reload cannot repeat penalty");
+        await Press("QuestButton");
+        await Press("Filter_promises");
+        Check(Find<Button>("RequestApprove").Text.Contains("履行"), "AZ4 promises tab");
+        await Press("RequestApprove");
+        await Press("RequestConfirm");
+        Check(Find<Label>("PromiseResult").Text.Contains("已履約") &&
+            restored.GetCity(c.Id)!.Gold == 4800 && restored.GetOfficer(actor)!.Loyalty == 77 &&
+            restored.OfficerRequests.Entries.Single().AffectionChange == 2 &&
+            repo.SaveGame(path, restored), "AZ4 journal settles once");
+        await Press("QuestClose");
+        var settled = repo.LoadSavedGame(path)!;
+        OfficerRequests.Reconcile(settled, id);
+        Check(settled.OfficerRequests.Entries.Single().Status == RequestStatus.Kept &&
+            settled.OfficerBonds.Any(b => b.From == actor && b.To == f.RulerOfficerId && b.Memories.Contains("ruler_kept_word")) &&
+            settled.GetOfficer(actor)!.Loyalty == 77, "AZ4 reload preserves memory without replay");
+        GD.Print("AZ4 PROMISE OK");
     }
 
     private static void TestFreeStory(WorldRepository repo, string path)
@@ -4130,6 +4322,9 @@ public partial class CustomRulerFlow : Node
                     Check(Find<Button>("Quest_defense").Text.Contains("Fortify") &&
                         Find<Button>("QuestLocate").GetGlobalRect().End.X <= GetViewport().GetVisibleRect().End.X,
                         "English journal and Q shortcut");
+                    await Press("Filter_requests");
+                    Check(Find<Button>("RequestRate_Frequent").GetGlobalRect().End.X <= GetViewport().GetVisibleRect().End.X &&
+                        Find<Button>("RequestHistory").Text == "History", "English requests layout");
                     await Press("Filter_achievements");
                     Check(Find<Label>("HonorsRank").Text.Contains("Newcomer") &&
                         Find<Button>("Filter_achievements").GetGlobalRect().End.X <= GetViewport().GetVisibleRect().End.X &&

@@ -568,6 +568,9 @@ public partial class CommandResolver
                     before != (city.Farm, city.Commercial, city.Defense, city.DisasterPrevention, city.Loyalty))
                     Governance.Produced(row, world.Month);
             }
+            if (schedule.JobType is InternalAffairsJobType.Farm or InternalAffairsJobType.Commercial)
+                OfficerRequests.ObservePromise(world, city.OwnerFactionId, officer.Id, city.Id,
+                    r => OfficerRequests.Job(r.Kind) == schedule.JobType);
             var finishedBatch = false;
             if (project == ConstructionProjectType.Parts && schedule.RemainingPartsToProduce > 0)
             {

@@ -509,6 +509,10 @@ internal static partial class Program
     {
         var data = Directory.GetParent(GetLocalizationDirectoryPath())!.FullName;
         TestAnnualPrefects(BalanceWorld(data, locale, "2", 16101));
+        TestOfficerRequests(BalanceWorld(data, locale, "2", 16101));
+        TestPersonnelRequests();
+        TestFieldRequests();
+        TestRulerPromises();
         TestNationalCouncil(BalanceWorld(data, locale, "2", 16101));
         TestCouncilStrategy(BalanceWorld(data, locale, "2", 16101));
         TestCouncilAttendance(BalanceWorld(data, locale, "2", 16101));

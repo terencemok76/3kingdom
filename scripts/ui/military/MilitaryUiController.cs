@@ -78,6 +78,14 @@ public sealed class MilitaryUiController
         return true;
     }
 
+    internal bool OpenRequestedAttack(OfficerRequest request)
+    {
+        if (_context.SelectedCity?.Id != request.CityId || _context.TurnManager?.World is not { } w ||
+            !OfficerRequests.CanPrepare(w, request)) return false;
+        _attackDialogController.ShowAttack([request.DestinationId], request);
+        return _attackDialogController.IsOverlayVisible;
+    }
+
     public bool OpenAttackFlow()
     {
         var city = _context.SelectedCity;

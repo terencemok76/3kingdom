@@ -295,6 +295,7 @@ public partial class CommandResolver
 
     private CommandResult ResolveCapturedOfficerKill(WorldState world, CityData city, OfficerData officer)
     {
+        officer.DeathOpponentFactionId = city.OwnerFactionId;
         var rulerFactionId = world.Factions
             .FirstOrDefault(faction => faction.RulerOfficerId == officer.Id)?.Id ?? 0;
         officer.CaptiveFactionId = 0;

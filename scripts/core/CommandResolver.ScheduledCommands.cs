@@ -717,6 +717,10 @@ public partial class CommandResolver
             }
         }
 
+        var petition = world.OfficerRequests.Entries.FirstOrDefault(r => OfficerRequests.Open(r) &&
+            OfficerRequests.IsSortie(r) && r.FactionId == request.ActorFactionId && r.CityId == sourceCity.Id &&
+            r.DestinationId == targetCity.Id && validDeployments.Any(d => d.OfficerId == r.OfficerId));
+        if (petition != null && !OfficerRequests.CanPrepare(world, petition)) petition = null;
         var autoBrokePact = TryBreakDiplomacyBlockForAttack(world, sourceCity.OwnerFactionId, targetCity.OwnerFactionId);
         MarkOfficersAssigned(world, selectedOfficerIds, CommandType.Attack);
         // Reserve attack resources immediately so same-month orders see the reduced stock.
@@ -745,6 +749,7 @@ public partial class CommandResolver
             DefenderBattlePlanOverride = request.DefenderBattlePlanOverride,
             OfficerIds = selectedOfficerIds
         });
+        if (petition != null) OfficerRequests.RecordSortie(world, petition);
 
         return LocalizedResult(
             true,
@@ -905,6 +910,10 @@ public partial class CommandResolver
             };
         }
         var movedOfficerCount = TransferOfficers(world, sourceCity, targetCity, pendingCommand.OfficerIds, out var sourcePrefectOutcome);
+        foreach (var id in pendingCommand.OfficerIds)
+            if (world.GetOfficer(id)?.CityId == targetCity.Id && targetCity.OfficerIds.Contains(id))
+                OfficerRequests.ObservePromise(world, pendingCommand.ActorFactionId, id, sourceCity.Id,
+                    r => r.Kind is OfficerRequestKind.Transfer or OfficerRequestKind.Reunion && r.DestinationId == targetCity.Id);
         var movedCaptiveCount = TransferCaptiveOfficers(world, sourceCity, targetCity, pendingCommand.CaptiveOfficerIds);
 
         if (dispatchedTroopAllocation.Total <= 0 && dispatchedGold <= 0 && dispatchedFood <= 0 && dispatchedHorses <= 0 && dispatchedWood <= 0 && dispatchedMetal <= 0 && dispatchedStone <= 0 && dispatchedParts <= 0 && dispatchedSiegeEngines.Total <= 0 && movedOfficerCount == 0 && movedCaptiveCount == 0)
@@ -1402,6 +1411,7 @@ public partial class CommandResolver
             .Select(officerId => TryResolveBattleRulerDeath(
                 world,
                 officerId,
+                targetCity.OwnerFactionId,
                 attackingTroops > 0 ? effectiveAttackerLoss / (float)attackingTroops : 0.0f,
                 deferredRulerSuccessions,
                 deferredBattleRulerDeaths,
@@ -1419,6 +1429,7 @@ public partial class CommandResolver
             .Select(officerId => TryResolveBattleRulerDeath(
                 world,
                 officerId,
+                pendingCommand.ActorFactionId,
                 defendingTroopsBeforeBattle > 0 ? defenderLoss / (float)defendingTroopsBeforeBattle : 0.0f,
                 deferredRulerSuccessions,
                 deferredBattleRulerDeaths,
