@@ -43,6 +43,7 @@ public partial class BattleSceneController
 
     private void ClearCastleDepthVisuals()
     {
+        _luoWall = null;
         foreach (var sprite in _castleDepthSpritesByGrid.Values)
         {
             _battleDepthEntries.Remove(sprite);
@@ -165,6 +166,7 @@ public partial class BattleSceneController
         }
 
         _objectLayer.UpdateInternals();
+        RefreshLuoyangLandscape();
     }
 
     private void ClearBuildingDepthVisuals()
@@ -258,6 +260,11 @@ public partial class BattleSceneController
             sprite.Position = GetCastleDepthSpritePosition(grid);
         }
 
+        if (_luoWall != null)
+        {
+            sprite.Hide();
+            _luoWall.QueueRedraw();
+        }
         RegisterBattleDepthEntry(sprite, ToGroundGridKey(grid), BattleDepthRenderKind.CastleVisual);
         RefreshBattleDepthLayerOrder();
     }
@@ -401,6 +408,27 @@ public partial class BattleSceneController
 
             silhouette.Name = $"Occluded_{occupant.ShortLabel}_{grid.X}_{grid.Y}_L{grid.Level}";
             silhouette.Position = GetOccludedUnitSilhouettePosition(grid);
+            // A ground unit on the inner stairs can project onto a wall defender.
+            // Move only its clickable silhouette, leaving both logical cells intact.
+            if (_luoWall != null)
+            {
+                var anchor = silhouette.Position;
+                bool Clear(Vector2 point) => !_occupantsByGrid.Any(pair => pair.Key != grid &&
+                    pair.Value.Any(u => u.Marker is { Visible: true } marker && marker.Position.DistanceTo(point) < 52)) &&
+                    !_occludedUnitSilhouettesByGrid.Values.Any(s => s.Position.DistanceTo(point) < 52);
+                if (!Clear(anchor))
+                {
+                    foreach (int side in new[] { _luoWall.West ? -1 : 1, _luoWall.West ? 1 : -1 })
+                    {
+                        var offset = new Vector2(62*side,-24);
+                        if (!Clear(anchor+offset)) continue;
+                        silhouette.Position += offset;
+                        silhouette.AddChild(new Line2D { Points = [Vector2.Zero,-offset], Width = 1.5f,
+                            DefaultColor = new Color("ffe1a5be"), ShowBehindParent = true });
+                        break;
+                    }
+                }
+            }
             _occludedUnitSilhouetteLayer.AddChild(silhouette);
             _occludedUnitSilhouettesByGrid[grid] = silhouette;
         }

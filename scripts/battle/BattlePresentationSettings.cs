@@ -4,6 +4,9 @@ namespace ThreeKingdom.Battle;
 
 internal static class BattlePresentationSettings
 {
+    // BF1 world pixels at 1x. All layers share the same projected ground diamond.
+    internal const int CellWidth = 128;
+    internal const int CellHeight = 64;
     internal const float MapPaddingLeft = 220.0f;
     internal const float MapPaddingTop = 220.0f;
     internal const float MapPaddingRight = 220.0f;

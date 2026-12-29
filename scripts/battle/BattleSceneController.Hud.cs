@@ -335,7 +335,22 @@ public partial class BattleSceneController
         // Keep these legacy labels hidden even if an older scene override enables them.
         summaryLabel?.Hide();
         teamBLabel?.Hide();
-        if (battlePlaceLabel != null) battlePlaceLabel.Text = GetBattleHudPlace();
+        if (battlePlaceLabel != null)
+        {
+            battlePlaceLabel.Text = GetBattleHudPlace();
+            if (_luoWall != null)
+            {
+                battlePlaceLabel.Text = BattleText("ui.battle.luo_city", "Luoyang");
+                battlePlaceLabel.MouseFilter = Control.MouseFilterEnum.Stop;
+                battlePlaceLabel.TooltipText = BattleText(_luoWall.West ? "ui.battle.luo_west" : "ui.battle.luo_east", "Luoyang");
+            }
+            else if (_luoLandscape != null)
+            {
+                battlePlaceLabel.Text = BattleText("ui.battle.luo_south", "S. Luoyang");
+                battlePlaceLabel.MouseFilter = Control.MouseFilterEnum.Stop;
+                battlePlaceLabel.TooltipText = BattleText("ui.battle.luo_ford", "Luo River crossing");
+            }
+        }
         if (battleDateLabel != null && battleDayLabel != null)
         {
             // Reserve room for the drill prompt even alongside long English place names.

@@ -327,6 +327,7 @@ public partial class BattleSceneController
         {
             BattleTileMapBuilder.ConfigureLayer(_objectLayer, _mapData, BattleTileLayerKind.Object);
             _objectLayer.Visible = true;
+            RefreshLuoyangLandscape();
         }
         RefreshWorkerFenceLayer();
     }

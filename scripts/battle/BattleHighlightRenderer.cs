@@ -20,8 +20,8 @@ internal enum BattleHighlightVisualKind
 public partial class BattleHighlightRenderer : Node2D
 {
     private const string OverlayAtlasPath = "res://assets/battle/overlay/overlay.png";
-    private const int OverlayTileWidth = 128;
-    private const int OverlayTileHeight = 64;
+    private const int OverlayTileWidth = BattlePresentationSettings.CellWidth;
+    private const int OverlayTileHeight = BattlePresentationSettings.CellHeight;
     private const int WallTopWaypointTileIndex = 2;
 
     private static readonly Texture2D? OverlayAtlasTexture = GD.Load<Texture2D>(OverlayAtlasPath);

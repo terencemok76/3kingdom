@@ -176,6 +176,10 @@ public partial class GameStartMenuController : CanvasLayer
         _battlePrototypeNorthWestSiegeButton = battleMenu.GetNode<Button>("Sieges/BattlePrototypeNorthWestSiegeButton");
         _battlePrototypeNorthWestMoatButton = battleMenu.GetNode<Button>("Sieges/BattlePrototypeNorthWestMoatButton");
         _battlePrototypeDialogCloseButton = battleMenu.GetNode<Button>("BattlePrototypeDialogCloseButton");
+        battleMenu.AddChild(_surfaceButton);
+        battleMenu.MoveChild(_surfaceButton, _battlePrototypeDialogCloseButton.GetIndex());
+        ApplyButtonTheme(_surfaceButton);
+        _surfaceButton.Pressed += OpenSurfaces;
         _storySectionLabel = GetNodeOrNull<Label>("Root/CenterContainer/MenuPanel/MenuRoot/StoryPanel/StoryLabel");
         _storyList = GetNodeOrNull<ItemList>("Root/CenterContainer/MenuPanel/MenuRoot/StoryPanel/StoryList");
         var modes = GetNode<HBoxContainer>("Root/CenterContainer/MenuPanel/MenuRoot/StoryPanel/ModeRow");
@@ -644,6 +648,7 @@ public partial class GameStartMenuController : CanvasLayer
         SetBattleButtonText(_battlePrototypeNorthEastMoatButton, "ui.prototype_northeast_moat");
         SetBattleButtonText(_battlePrototypeNorthWestSiegeButton, "ui.prototype_northwest_siege");
         SetBattleButtonText(_battlePrototypeNorthWestMoatButton, "ui.prototype_northwest_moat");
+        _surfaceButton.Text = _localization.T("ui.surface.title");
 
         if (_battlePrototypeDialogCloseButton != null)
         {

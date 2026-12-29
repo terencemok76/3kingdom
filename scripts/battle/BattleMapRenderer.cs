@@ -12,8 +12,8 @@ public enum BattleRenderLayer
 
 public partial class BattleMapRenderer : Node2D
 {
-    private const float TileWidth = 128.0f;
-    private const float TileHeight = 64.0f;
+    private const float TileWidth = BattlePresentationSettings.CellWidth;
+    private const float TileHeight = BattlePresentationSettings.CellHeight;
 
     private BattleMapData? _mapData;
     private BattleRenderLayer _renderLayer;

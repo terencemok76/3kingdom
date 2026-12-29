@@ -64,8 +64,8 @@ internal enum BattleOverlayTileVisual
 
 public static class BattleTileMapBuilder
 {
-    private const int TileWidth = 128;
-    private const int BaseTileHeight = 64;
+    private const int TileWidth = BattlePresentationSettings.CellWidth;
+    private const int BaseTileHeight = BattlePresentationSettings.CellHeight;
     private const int AtlasSourceId = 0;
     private const int CastleOpenGateAtlasSourceId = 1;
     private const int ObjectBuildingAtlasSourceId = 1;
