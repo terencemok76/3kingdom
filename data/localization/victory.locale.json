@@ -79,6 +79,15 @@
     "zhHant": "{0}，{1}一統天下。次日清晨，江上第一艘開往對岸的船，載的是趕集的鄉民。",
     "en": "In {0}, {1} united the realm. At dawn the first boat across the river carried villagers bound for market."
   },
+  "victory.start": {"zhHant":"開局年月","en":"Started"},
+  "victory.end": {"zhHant":"結局年月","en":"Ended"},
+  "victory.elapsed": {"zhHant":"遊戲歷時","en":"Elapsed"},
+  "victory.duration": {"zhHant":"{0} 年 {1} 個月（共 {2} 個月）","en":"{0} yr {1} mo ({2} mo total)"},
+  "victory.founder": {"zhHant":"開局君主","en":"Opening ruler"},
+  "victory.final": {"zhHant":"最終君主","en":"Final ruler"},
+  "victory.rate": {"zhHant":"主戰勝率（勝負已定）","en":"Win rate (decided battles)"},
+  "victory.rulers": {"zhHant":"歷任君主人數","en":"Rulers recorded"},
+  "victory.undecided": {"zhHant":"未分勝負","en":"Inconclusive battles"},
   "victory.record": {
     "zhHant": "統一功績",
     "en": "Record of Unification"

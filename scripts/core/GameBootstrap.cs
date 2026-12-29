@@ -1,4 +1,5 @@
 using Godot;
+using System.Linq;
 using ThreeKingdom.Battle;
 using ThreeKingdom.Data;
 using ThreeKingdom.Map;
@@ -110,7 +111,11 @@ public partial class GameBootstrap : Node
         var menu = GetNode<GameStartMenuController>("GameStartMenu");
         world.StoryOptions = world.Mode == CampaignMode.Historical ? menu.StoryOptions : StoryPreferences.Full;
         OpeningDeployment.ResolveAi(world);
-        menu.ChooseOpeningDeployment(world, () => EnterGameplay(world));
+        menu.ChooseOpeningDeployment(world, () =>
+        {
+            CampaignHistory.Begin(world);
+            EnterGameplay(world);
+        });
     }
 
     private void OnLoadGameConfirmed(int slotNumber)
@@ -162,6 +167,7 @@ public partial class GameBootstrap : Node
         }
 
         _turnManager.Initialize(world);
+        MarkCampaignSource(world);
         _commandResolver.Initialize(_turnManager, _combatResolver, _localization);
         _aiController.Initialize(_commandResolver, _turnManager, _localization);
         hudController.Initialize(_turnManager, _commandResolver, _aiController, _localization, _worldRepository, mapController);
@@ -183,6 +189,13 @@ public partial class GameBootstrap : Node
             return;
         }
         GD.Print("Game flow bootstrap complete.");
+    }
+
+    internal static void MarkCampaignSource(WorldState world)
+    {
+        if (world.History is not { } history) return;
+        history.DebugRun |= OS.IsDebugBuild() || world.ViewAllInformationEnabled;
+        history.Automated |= OS.GetCmdlineUserArgs().Contains("--branch-audit");
     }
 
     public void ReturnToMainMenu()

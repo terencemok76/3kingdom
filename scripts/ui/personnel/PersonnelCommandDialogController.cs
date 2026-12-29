@@ -229,8 +229,12 @@ internal sealed class PersonnelCommandDialogController : FloatingOverlayControll
             case PolicyCommand:
                 if (_context.TurnManager is not { } turn || _context.CommandResolver is not { } resolver ||
                     _context.SelectedCity is not { } city || _context.Localization is not { } loc) return;
+                var faction = turn.World?.GetFaction(turn.GetPlayerFactionId());
+                var prior = (faction?.DomesticPolicy, faction?.ForeignPolicy);
                 var result = resolver.ExecuteSetFactionPolicy(turn.GetPlayerFactionId(), city.Id,
                     (DomesticPolicy)_domestic.GetSelectedId(), (ForeignPolicy)_foreign.GetSelectedId());
+                if (result.Success && faction != null && prior != (faction.DomesticPolicy, faction.ForeignPolicy))
+                    PlayerChoices.Record(turn.World, faction.Id, PlayerChoices.Policy(faction.DomesticPolicy, faction.ForeignPolicy));
                 _context.AddLog(loc.IsTraditionalChinese ? result.MessageZhHant : result.MessageEn, isPlayerRelated: true);
                 if (result.Success) Hide();
                 return;

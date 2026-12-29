@@ -336,6 +336,7 @@ internal sealed class PrisonerManagementDialogController : FloatingOverlayContro
             : null;
         var officer = world.GetOfficer(_selectedOfficerId);
         var result = commandResolver.ResolveCapturedOfficerDisposition(city.OwnerFactionId, _selectedOfficerId, disposition, recruitOffer);
+        if (result.Success) PlayerChoices.Record(world, city.OwnerFactionId, PlayerChoices.Captive(disposition));
         if (!result.Success)
         {
             if (_warningLabel != null)

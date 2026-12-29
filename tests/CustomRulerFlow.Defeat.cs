@@ -35,12 +35,16 @@ public partial class CustomRulerFlow
                     70, 70, 70, 70, 70, 70, followers, 17, []);
                 Check(founder.Apply(w) == null, "founder");
                 id = w.Factions.Single(f => f.IsPlayer).Id;
+                CampaignHistory.Begin(w);
             }
             var side = w.GetFaction(id)!;
             var ruler = w.GetOfficer(side.RulerOfficerId)!;
             if (n == 1) side.ChiefStrategistOfficerId = 0;
             if (n == 7)
             {
+                side.RulerOfficerId = 21;
+                CampaignHistory.Begin(w);
+                side.RulerOfficerId = ruler.Id;
                 side.FormerRulers.Add(21);
                 side.ChiefStrategistOfficerId = side.OfficerIds.First(i => i != ruler.Id &&
                     w.GetOfficer(i)!.IsAliveIn(w.Year));
@@ -60,6 +64,7 @@ public partial class CustomRulerFlow
                 if (n == 10) ruler.CaptiveFactionId = 1;
                 if (n == 11) { ruler.IsDead = true; side.RulerOfficerId = 0; }
             }
+            if (n == 7) w.History!.Decisions = new(false, 2, 6, 4, 3, 12, 2, 3, 1);
             w.BattleReports.Clear();
             w.BattleReports.Add(new() { Id = 1, AttackerFactionId = id, WinnerFactionId = id });
             w.BattleReports.Add(new() { Id = 2, DefenderFactionId = id, WinnerFactionId = 99 });
@@ -75,10 +80,11 @@ public partial class CustomRulerFlow
             }
             hud.ApplyLoadedWorld(w);
             await WaitFrames();
-            var ending = UnificationEnding.Build(w, side, t, true);
+            var outcomeData = UnificationEnding.Build(w, side, t, true);
+            var ending = outcomeData.For(t);
             Check(hud.MainHudEndTurnButton!.Disabled && ending.Battles == 3 && ending.Wins == 1 &&
                 ending.Losses == 1 && ending.Ruler == t.GetOfficerName(ruler), "record " + n);
-            var lines = ending.Scene.Lines;
+            var lines = outcomeData.Scene.Lines;
             string key = n switch { 8 => "custom", 9 or 11 => "dead", 10 => "captive", _ => ruler.Id.ToString() };
             Check(lines[^2].Text == t.Format("defeat." + key, ending.Ruler) &&
                 lines[^2].OfficerId == (n >= 9 ? 0 : ruler.Id), "voice " + n);
@@ -98,10 +104,20 @@ public partial class CustomRulerFlow
                 await Press("StoryNext");
             }
             Check(Find<Label>("Defeat_peak").Text == (original + 1).ToString() &&
+                Find<Label>("Defeat_start").Text == ending.Date && Find<Label>("Defeat_end").Text == ending.Date &&
+                Find<Label>("Defeat_rate").Text == "50%" && Find<Label>("Defeat_undecided").Text == "1" &&
+                Find<Label>("Defeat_final").Text == t.GetOfficerName(ruler) &&
+                Find<Label>("Defeat_rulers").Text == (n == 7 ? "2" : "1") &&
                 Find<Label>("Defeat_months").Text == "1" && Find<Label>("Defeat_losses").Text == "1" &&
                 Find<Label>("DefeatLineage").Text == ending.Lineage &&
                 GetViewport().GetVisibleRect().Encloses(Find<Button>("DefeatMenu").GetGlobalRect()), "stats " + n);
             await Shot($"case{n}-record");
+            if (n == 7)
+            {
+                await Press("StyleTab");
+                Check(Find<Label>("StylePrimary").Text.Contains(t.T("style.Benevolence")), "defeat profile");
+                await Shot("defeat-style");
+            }
             await Press("DefeatReplay");
             Check(Find<Label>("StoryLine").Text == lines[0].Text, "replay");
             await Press("StorySkip");

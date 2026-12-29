@@ -62,7 +62,7 @@ internal sealed class SpyUiContext : IFloatingOverlayContext
             return new CommandResult { Success = false, Message = "ui.command_unavailable" };
         }
 
-        return commandResolver.Execute(new CommandRequest
+        return commandResolver.ExecutePlayerOrder(new CommandRequest
         {
             Type = CommandType.Spy,
             ActorFactionId = turnManager.GetPlayerFactionId(),

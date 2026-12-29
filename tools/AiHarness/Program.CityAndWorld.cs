@@ -10,6 +10,150 @@ namespace AiHarness;
 
 internal static partial class Program
 {
+    private static void RunCampaignHistoryTests()
+    {
+        var world = CreateBattleCampaignWorld();
+        var locale = new LocalizationService();
+        locale.LoadFromFileSystem(GetLocalizationDirectoryPath());
+        var player = world.GetFaction(1)!;
+        var unknown = UnificationEnding.Build(world, player, locale).Zh;
+        Assert(unknown.WinRate == null && unknown.ElapsedMonths == null && unknown.StartDate == "—",
+            "record unknown opening and no decisions", unknown.StartDate);
+        world.Month = 12;
+        world.CampaignStartMonth = world.Year * 12 + 12;
+        CampaignHistory.Begin(world);
+        var history = world.History!;
+        var turn = CreateServices(world).Turn;
+        turn.Initialize(world);
+        Assert(history.Months.Count == 1 && history.Opening is { Cities: 2, RulerId: 101 } &&
+            history.Opening.Month == world.CampaignStartMonth, "history opening and repeat binding", $"months={history.Months.Count}");
+        world.GetCity(2)!.OwnerFactionId = 1;
+        turn.AdvanceMonth();
+        player.QuickWins = 2;
+        player.QuickLosses = 1;
+        var record = UnificationEnding.Build(world, player, locale).Zh;
+        Assert(record.ElapsedMonths == 1 && record.MonthsInPower == 2 && record.Battles == 3 &&
+            record.WinRate is > 66 and < 67 && record.StartDate == locale.FormatYearMonth(world.Year - 1, 12),
+            "record December to January and quick battles", record.StartDate);
+        var archive = Path.Combine(Path.GetTempPath(), $"hall-{Guid.NewGuid():N}");
+        var data = UnificationEnding.Build(world, player, locale);
+        var entry = HallOfFame.Create(world, data, false);
+        RunMeritTests(world, entry);
+        try
+        {
+            var old = entry with { Merit = null, Finished = entry.Finished.AddDays(-1) };
+            Assert(HallOfFame.Save(archive, old, history) && HallOfFame.Save(archive, entry, history) &&
+                HallOfFame.Load(archive, FameGroup.Standard, out _).Single() == (entry with { Finished = old.Finished }),
+                "hall upgrades unscored entry without changing date", old.Finished.ToString());
+            entry = entry with { Finished = old.Finished };
+            Assert(entry.Group == FameGroup.Standard && HallOfFame.Save(archive, entry, history) &&
+                HallOfFame.Save(archive, entry with { Defeat = true }, history) &&
+                HallOfFame.Load(archive, FameGroup.Standard, out _).Single() == entry,
+                "hall keeps first ending across reloads", entry.Id.ToString());
+            history.DebugRun = true;
+            var debug = HallOfFame.Create(world, data, true);
+            history.ModId = "test-mod";
+            var mod = HallOfFame.Create(world, data, true);
+            history.Automated = true;
+            var test = HallOfFame.Create(world, data, true);
+            Assert(debug.Group == FameGroup.Debug && mod.Group == FameGroup.Mod && test.Group == FameGroup.Test &&
+                new[] { debug, mod, test }.All(e => HallOfFame.Save(archive, e, history) &&
+                    HallOfFame.Load(archive, e.Group, out _).Single() == e) &&
+                HallOfFame.Load(archive, FameGroup.Standard, out _).Single() == entry,
+                "hall isolated categories", "standard, debug, mod, test");
+            File.WriteAllText(Path.Combine(archive, "Standard", "corrupt.json"), "{");
+            Assert(HallOfFame.Load(archive, FameGroup.Standard, out int skipped).Single() == entry && skipped == 1,
+                "hall skips corrupt sibling", $"skipped={skipped}");
+        }
+        finally
+        {
+            if (Directory.Exists(archive)) Directory.Delete(archive, true);
+        }
+        Assert(history.Months.Count == 2 && history.Months[1].Month == history.Months[0].Month + 1 &&
+            history.Months[0].Cities == 3 && history.Opening!.CityOwners[2] == 2,
+            "history December close and January rollover", $"months={history.Months.Count}");
+        world.Cities.Reverse();
+        foreach (var city in world.Cities) city.OwnerFactionId = 0;
+        CampaignHistory.Record(world);
+        CampaignHistory.Record(world);
+        Assert(history.Months.Count == 2 && history.Months[0].CityOwners[2] == 1 &&
+            history.Months[1] is { Cities: 0, Food: 0, Gold: 0 } && history.Months[1].CityOwners[2] == 0,
+            "history ending and replay", $"cities={history.Months[^1].Cities}");
+        var repo = new WorldRepository(false);
+        var path = Path.Combine(Path.GetTempPath(), $"history-{Guid.NewGuid():N}.json");
+        try
+        {
+            world.GetCity(2)!.OwnerFactionId = 1;
+            repo.SaveGame(path, world);
+            var loaded = repo.LoadSavedGame(path)!;
+            Assert(loaded.History!.Months[^1].CityOwners[2] == 1 && loaded.History.Months[^1].Cities == 1,
+                "history mid-month save", $"cities={loaded.History.Months[^1].Cities}");
+            turn.Initialize(loaded);
+            Assert(loaded.History!.CampaignId == history.CampaignId && loaded.History.Months.Count == 2 &&
+                loaded.History.Opening!.CityOwners[2] == 2 && loaded.History.Months[0].Cities == 3,
+                "history save round trip", $"months={loaded.History.Months.Count}");
+            world.History = null;
+            repo.SaveGame(path, world);
+            var legacy = repo.LoadSavedGame(path)!;
+            turn.Initialize(legacy);
+            Assert(legacy.History is { Opening: null, Months.Count: 1 } &&
+                legacy.History.CampaignId == repo.LoadSavedGame(path)!.History!.CampaignId &&
+                legacy.History.Months[0].Month == world.CampaignStartMonth + 1,
+                "history legacy resume", $"months={legacy.History?.Months.Count}");
+            CampaignHistory.Begin(world);
+            Assert(world.History!.CampaignId != history.CampaignId, "history fresh campaign", $"distinct={world.History.CampaignId != history.CampaignId}");
+        }
+        finally { File.Delete(path); }
+    }
+
+    private static void RunMeritTests(WorldState world, FameEntry entry)
+    {
+        int[] thresholds = [0, 3000, 5000, 6000, 7000, 8000, 9000, 9500];
+        string[] grades = ["E", "D", "C", "B", "A", "S", "SS", "SSS"];
+        for (int i = 0; i < thresholds.Length; i++)
+        {
+            int last = i == 7 ? 10000 : thresholds[i+1] - 1;
+            Assert(CampaignMerit.GradeFor(thresholds[i]) == grades[i] && CampaignMerit.GradeFor(last) == grades[i],
+                "merit threshold " + grades[i], $"{thresholds[i]}–{last}");
+        }
+        var perfect = new CampaignMerit(1, 2000, 1500, 1000, 1000, 1000, 1000, 1000, 1500, true, false);
+        Assert(perfect.Valid && perfect.Total == 10000 && perfect.TitleKey(false) == "merit.SSS" &&
+            perfect.TitleKey(true) != "merit.SSS" && !(perfect with { Military = 2001 }).Valid,
+            "merit caps and victory title", perfect.Grade);
+        var original = entry.Merit!;
+        var history = world.History!;
+        var before = System.Text.Json.JsonSerializer.Serialize(history);
+        var loss = CampaignMerit.Calculate(world, entry.Zh, true);
+        Assert(original.Valid && original.Total == entry.Score && original.Achievement > loss.Achievement &&
+            CampaignMerit.Calculate(world, entry.En, false) == original &&
+            System.Text.Json.JsonSerializer.Serialize(history) == before, "merit language and replay stable", original.Total.ToString());
+        var aged = CampaignMerit.Calculate(world, entry.Zh with { ElapsedMonths = 60 }, true);
+        Assert(aged == CampaignMerit.Calculate(world, entry.Zh with { ElapsedMonths = 600 }, true),
+            "merit survival capped", aged.Achievement.ToString());
+        var reports = world.BattleReports;
+        reports.Add(new() { AttackerFactionId = 1, AttackerCommittedTroops = 100, AttackerLostTroops = 100 });
+        var costly = CampaignMerit.Calculate(world, entry.Zh, false);
+        reports[^1].AttackerLostTroops = 0;
+        Assert(costly.Military < CampaignMerit.Calculate(world, entry.Zh, false).Military,
+            "merit casualty cost", costly.Military.ToString());
+        reports.RemoveAt(reports.Count - 1);
+        var mode = world.Mode;
+        var options = world.StoryOptions;
+        world.Mode = CampaignMode.Historical;
+        world.StoryOptions = StoryPreferences.Full;
+        world.Quests.Add(new() { FactionId = 1, Status = QuestStatus.Failed });
+        var failed = CampaignMerit.Calculate(world, entry.Zh, false);
+        world.Quests[^1].Status = QuestStatus.Completed;
+        var done = CampaignMerit.Calculate(world, entry.Zh, false);
+        world.StoryOptions = StoryPreferences.Strategy;
+        var strategy = CampaignMerit.Calculate(world, entry.Zh, false);
+        Assert(failed.Objectives && done.History > failed.History && !strategy.Objectives &&
+            strategy.History == original.History, "merit no disabled mission penalty", strategy.History.ToString());
+        world.Quests.RemoveAt(world.Quests.Count - 1);
+        world.Mode = mode;
+        world.StoryOptions = options;
+    }
+
     private static void RunPrewarDispatchValidationTest()
     {
         foreach (var change in new[] { "ownership", "route", "capture", "automatic source", "lost posting" })

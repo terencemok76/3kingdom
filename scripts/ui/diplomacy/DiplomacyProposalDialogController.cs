@@ -192,6 +192,8 @@ internal sealed class DiplomacyProposalDialogController : FloatingOverlayControl
 
         var pendingCommand = PendingProposalCommand;
         var result = _context.CommandResolver.ResolvePendingCommand(pendingCommand);
+        if (result.Success && !IsNotificationOnly()) PlayerChoices.Record(_context.TurnManager.World,
+            _context.TurnManager.GetPlayerFactionId(), RulingStyle.Diplomacy);
         _context.TurnManager.World.PendingCommands.Remove(pendingCommand);
         PendingProposalCommand = null;
         HideOverlay();

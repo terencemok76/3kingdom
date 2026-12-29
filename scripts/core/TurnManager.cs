@@ -149,6 +149,8 @@ public class TurnManager
         World = world;
         ActiveFactionId = GetPlayerFactionId();
         world.TrackTerritory(ActiveFactionId);
+        CampaignHistory.Record(world);
+        if (world.History is { ModId.Length: 0 } history) history.ModId = StoryMods.Active;
         foreach (var city in world.Cities)
         {
             city.OwnershipChanged = world.TrackTerritory;
@@ -389,6 +391,11 @@ public class TurnManager
                 continue;
             }
 
+            if (World.History is { } history)
+            {
+                history.CitySettlements++;
+                if (foodShortages.GetValueOrDefault(city.Id) > 0) history.Shortages++;
+            }
             result.PlayerCityEconomyReports.Add(new MonthlyCityEconomyReport
             {
                 CityId = city.Id,
@@ -454,6 +461,7 @@ public class TurnManager
         OfficerRequests.ClosePromiseMonth(World, GetPlayerFactionId());
         if (World.Month == 12 && World.GetFaction(GetPlayerFactionId()) is { IsPlayer: true } closing)
             Governance.CloseYear(World, closing);
+        CampaignHistory.Record(World);
         World.Month += 1;
         if (World.Month > 12)
         {
@@ -513,6 +521,7 @@ public class TurnManager
         foreach (var entry in World.StoryEvents.Where(e => e.Status == StoryEventStatus.Pending &&
                      (e.Year != World.Year || e.Month != World.Month)))
             entry.Status = StoryEventStatus.Expired;
+        CampaignHistory.Record(World);
     }
 
     public List<OfficerEscapeEvent> ConsumeOfficerEscapeEvents()

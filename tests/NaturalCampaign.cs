@@ -12,6 +12,7 @@ internal static class NaturalCampaign
         AiController ai, string folder, int limit, bool campaign, bool supply)
     {
         var w = turn.World!;
+        if (w.History != null) w.History.Automated = true;
         int player = turn.GetPlayerFactionId();
         var side = w.GetFaction(player)!;
         using var log = new StreamWriter(Path.Combine(folder,"months.csv")) { AutoFlush = true };

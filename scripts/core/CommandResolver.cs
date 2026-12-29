@@ -44,6 +44,14 @@ public partial class CommandResolver
         ConfigureRandom(turnManager.World?.RandomSeed ?? 0);
     }
 
+    internal CommandResult ExecutePlayerOrder(CommandRequest request)
+    {
+        var result = Execute(request);
+        if (result.Success && request.GovernorId == 0 && !request.ForceCaravanAmbushForDebug)
+            PlayerChoices.Record(_turnManager?.World, request.ActorFactionId, PlayerChoices.Order(request));
+        return result;
+    }
+
     public CommandResult Execute(CommandRequest request)
     {
         if (_turnManager?.World == null)

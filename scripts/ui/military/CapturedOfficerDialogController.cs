@@ -213,6 +213,7 @@ internal sealed class CapturedOfficerDialogController : FloatingOverlayControlle
         var officer = pendingRecord != null ? world.GetOfficer(pendingRecord.OfficerId) : null;
         var city = pendingRecord != null ? world.GetCity(pendingRecord.WinnerCityId) : null;
         var result = commandResolver.ResolveCapturedOfficerDisposition(playerFactionId, _pendingOfficerId, disposition);
+        if (result.Success && !isTestOnly) PlayerChoices.Record(world, playerFactionId, PlayerChoices.Captive(disposition));
         if (!result.Success)
         {
             if (officer != null && city != null && disposition == CapturedOfficerDisposition.Recruit)

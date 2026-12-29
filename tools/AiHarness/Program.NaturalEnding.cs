@@ -29,6 +29,8 @@ internal static partial class Program
         OpeningDeployment.ResolveAi(w);
         if (OpeningDeployment.Choices(w, player).FirstOrDefault() is { } opening)
             OpeningDeployment.TryApply(w, opening);
+        CampaignHistory.Begin(w);
+        w.History!.Automated = true;
         var (turn, resolver, ai) = CreateServices(w);
         var repo = new WorldRepository(false);
         void Save(string name)

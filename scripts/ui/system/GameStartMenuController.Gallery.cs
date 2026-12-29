@@ -68,6 +68,7 @@ public partial class GameStartMenuController
         else if (_familyOverlay != null) CloseOverlay(ref _familyOverlay);
         else if (_battlePrototypeDialogCenter?.Visible == true) HideBattlePrototypeDialog();
         else if (_optionDialogCenter?.Visible == true) HideOptionDialog();
+        else if (_fame != null) BackFromFame();
         else if (_gallery != null) CloseGallery();
         else if (_lordPanel?.Visible == true) SetVisibleScreen(MenuScreen.Story);
         else if (_storyPanel?.Visible == true || _loadPanel?.Visible == true) SetVisibleScreen(MenuScreen.Main);

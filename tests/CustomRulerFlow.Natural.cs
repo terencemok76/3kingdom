@@ -29,11 +29,12 @@ public partial class CustomRulerFlow
             var side = w.Factions.Single(f=>f.IsPlayer);
             string prefix = outcome == "win" ? "Victory" : "Defeat";
             var t = hud.MainHudLocalization!;
-            var ending = UnificationEnding.Build(w,side,t,outcome=="loss");
+            var outcomeData = UnificationEnding.Build(w,side,t,outcome=="loss");
+            var ending = outcomeData.For(t);
             Check(hud.MainHudEndTurnButton!.Disabled, "turn active");
-            for (int i=0;i<ending.Scene.Lines.Length;i++)
+            for (int i=0;i<outcomeData.Scene.Lines.Length;i++)
             {
-                var line = ending.Scene.Lines[i];
+                var line = outcomeData.Scene.Lines[i];
                 var stage = Find<StoryStage>("StoryStage");
                 Check(stage != null && stage.IsVisibleInTree(), $"missing {key} {i}");
                 stage!._Process(30);
@@ -51,11 +52,64 @@ public partial class CustomRulerFlow
                 Find<Label>("Defeat_peak").Text==row[5], "duration " + key);
             Check(Find<Label>(prefix+"_battles").Text == (side.QuickWins + side.QuickLosses).ToString() &&
                 Find<Label>(prefix+"_wins").Text == side.QuickWins.ToString(), "battle totals " + key);
+            var merit = CampaignMerit.Calculate(w, ending, outcome == "loss");
+            void CheckMerit(Control record, CampaignMerit expected)
+            {
+                var bars = record.FindChildren("Merit_*", "ProgressBar", true, false).Cast<ProgressBar>().ToArray();
+                Check(bars.Length == 8 && bars.Sum(b => b.MaxValue) == 10000 && bars.Sum(b => b.Value) == expected.Total &&
+                    ((Label)record.FindChild("MeritGrade", true, false)).Text.StartsWith(expected.Grade + " ") &&
+                    ((Label)record.FindChild("MeritTotal", true, false)).Text == $"{expected.Total:N0} / 10,000" &&
+                    GetViewport().GetVisibleRect().Encloses(record.FindChild("MeritPanel", true, false) is Control panel
+                        ? panel.GetGlobalRect() : throw new System.InvalidOperationException("merit panel")), "merit " + key);
+            }
+            CheckMerit(Find<Control>(prefix+"Record"), merit);
             await Frame(key+"-record");
             await Press(prefix+"Replay");
             await Press("StorySkip");
             await Press(prefix+"Menu");
             Check(!hud.Visible, "return " + key);
+            if (args.Contains("--fame"))
+            {
+                Check(!IO.File.Exists(slot), "original save still in slot");
+                var entries = HallOfFame.Load(HallOfFame.Root, FameGroup.Test, out int skipped);
+                var archived = entries.Single(e => e.Id == w.History!.CampaignId);
+                Check(skipped == 0 && archived.For(t) == ending && archived.Merit == merit, "persistent record " + key);
+                t.SetLanguage(args.Contains("--english") ? GameLanguage.English : GameLanguage.TraditionalChinese);
+                await Frame("fame-menu");
+                await Press("HallOfFameButton");
+                var table = Find<Tree>("FameTable");
+                Check(table.GetRoot().GetChildCount() == entries.Count, "hall list");
+                var category = Find<OptionButton>("FameGroup");
+                category.Select((int)FameGroup.Standard);
+                category.EmitSignal(OptionButton.SignalName.ItemSelected, category.Selected);
+                Check(table.GetRoot().GetChildCount() == 0 && Find<Button>("FameView").Disabled, "isolated official list");
+                category.Select((int)FameGroup.Test);
+                category.EmitSignal(OptionButton.SignalName.ItemSelected, category.Selected);
+                var scenario = Find<OptionButton>("FameStory");
+                scenario.Select(1);
+                scenario.EmitSignal(OptionButton.SignalName.ItemSelected, scenario.Selected);
+                Check(table.GetRoot().GetChildCount() == entries.Count, "scenario filter");
+                Check(table.GetRoot().GetFirstChild().GetText(5) == entries.Max(e => e.Score).ToString(), "highest score first");
+                await Frame("fame-list");
+                var query = Find<LineEdit>("FameSearch");
+                query.Text = archived.For(t).OpeningRuler;
+                query.EmitSignal(LineEdit.SignalName.TextChanged, query.Text);
+                var filter = Find<OptionButton>("FameOutcome");
+                filter.Select(archived.Defeat ? 2 : 1);
+                filter.EmitSignal(OptionButton.SignalName.ItemSelected, filter.Selected);
+                await WaitFrames();
+                Check(table.GetRoot().GetChildCount() == 1 && table.GetSelected().GetText(1) == query.Text, "filter");
+                Check(table.GetSelected().GetText(5) == merit.Total.ToString() &&
+                    table.GetSelected().GetText(6) == merit.Grade, "ranking score");
+                await Press("FameView");
+                var detail = Find<Control>("FameRecord");
+                CheckMerit(detail, merit);
+                Check(((Label)detail.FindChild(prefix+"Lineage", true, false)).Text == archived.For(t).Lineage &&
+                    ((Label)detail.FindChild(prefix+"_cities", true, false)).Text == row[4], "archive detail");
+                await Frame(key+"-fame");
+                await Press("FameReturn");
+                await Press("FameBack");
+            }
             GD.Print($"NATURAL {key} {outcome} {ending.Date} {ending.Lineage} {ending.Cities} PASS");
         }
         var cases = args.Where(a => System.Text.RegularExpressions.Regex.IsMatch(a, @"^s[1-7]-p[0-9]+-[0-9]+$")).ToArray();

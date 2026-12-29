@@ -772,6 +772,8 @@ internal sealed partial class AttackDialogController : FloatingOverlayController
         _pendingDefenseCommand.DefenderOfficerDeployments = deployments;
         _pendingDefenseCommand.DefenderBattleSupport = support;
         _pendingDefenseCommand.DefenderBattlePlan = GetSelectedDefenderBattlePlan();
+        if (_context.TurnManager is { } turn)
+            PlayerChoices.Record(turn.World, turn.GetPlayerFactionId(), RulingStyle.Defense);
         SetWarning(string.Empty);
         HideOverlay();
         _context.ContinuePendingAttackResolution();

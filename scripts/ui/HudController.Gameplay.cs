@@ -79,7 +79,7 @@ public partial class HudController : CanvasLayer
             CaptiveOfficerIds = type == CommandType.Move ? (captiveOfficerIds ?? new List<int>()) : new List<int>()
         };
 
-        var result = _commandResolver.Execute(request);
+        var result = _commandResolver.ExecutePlayerOrder(request);
         if (result.Success) _commandDrafts.Clear();
         AddLog(GetLocalizedResultMessage(result), isPlayerRelated: true);
 

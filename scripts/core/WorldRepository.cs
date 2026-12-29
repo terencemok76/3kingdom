@@ -115,6 +115,7 @@ public class WorldRepository
             Directory.CreateDirectory(directory);
         }
 
+        if (world.History != null) CampaignHistory.Record(world);
         var document = new SaveGameData
         {
             FormatVersion = SaveGameData.CurrentVersion,
@@ -150,7 +151,8 @@ public class WorldRepository
         SaveGameData? document;
         try
         {
-            using var json = JsonDocument.Parse(File.ReadAllBytes(resolvedPath));
+            var bytes = File.ReadAllBytes(resolvedPath);
+            using var json = JsonDocument.Parse(bytes);
             var root = json.RootElement;
             if (root.ValueKind != JsonValueKind.Object ||
                 !root.TryGetProperty(nameof(SaveGameData.FormatVersion), out var version) ||
@@ -161,6 +163,12 @@ public class WorldRepository
                 mode.GetString() is not (nameof(CampaignMode.Historical) or nameof(CampaignMode.NonHistorical)))
                 return null;
             document = root.Deserialize<SaveGameData>(JsonOptions);
+            // Reopening the same pre-history save must not create a new campaign each time.
+            if (document?.World is { History: null } legacy)
+                legacy.History = new CampaignHistory
+                {
+                    CampaignId = new Guid(System.Security.Cryptography.SHA256.HashData(bytes).AsSpan(0, 16))
+                };
             if (document?.World?.ImperialCourt is { } court &&
                 world.TryGetProperty(nameof(WorldState.ImperialCourt), out var savedCourt) &&
                 !savedCourt.TryGetProperty(nameof(ImperialCourtData.OfficeScale), out _))

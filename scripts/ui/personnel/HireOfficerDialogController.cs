@@ -486,6 +486,7 @@ internal sealed class HireOfficerDialogController : FloatingOverlayController
         var resolver = _context.CommandResolver;
         if (city == null || manager == null || resolver == null) return;
         var result = resolver.ScheduleOfficerContact(manager.GetPlayerFactionId(), city.Id, _selectedOfficerId, _selectedEnvoyOfficerId, gift);
+        if (result.Success) PlayerChoices.Record(manager.World, city.OwnerFactionId, RulingStyle.Talent);
         var message = _context.GetLocalizedResultMessage(result);
         _context.AddLog(message, isPlayerRelated: true);
         if (result.Success)
@@ -564,6 +565,7 @@ internal sealed class HireOfficerDialogController : FloatingOverlayController
             GetEnteredWholeNumber(_goldSpinBox),
             GetEnteredWholeNumber(_foodSpinBox),
             _context.GetSelectedItemFromOption(_itemOption)?.Id ?? 0);
+        if (result.Success) PlayerChoices.Record(turnManager.World, city.OwnerFactionId, RulingStyle.Talent);
         _context.AddLog(_context.GetLocalizedResultMessage(result), isPlayerRelated: true);
         HideOverlay();
         if (result.Success)

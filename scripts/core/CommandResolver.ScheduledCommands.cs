@@ -1487,6 +1487,19 @@ public partial class CommandResolver
         }
 
         // Quick resolution produces no BattleReport. Count the battle once, even for joint attacks.
+        if (world.History is { } history)
+        {
+            if (world.GetFaction(attackingFactionId)?.IsPlayer == true)
+            {
+                history.QuickCommitted += attackingTroops;
+                history.QuickLost += effectiveAttackerLoss;
+            }
+            else if (world.GetFaction(defendingFactionId)?.IsPlayer == true)
+            {
+                history.QuickCommitted += defendingTroopsBeforeBattle;
+                history.QuickLost += defenderLoss;
+            }
+        }
         if (world.GetFaction(attackingFactionId) is { } attackingSide)
         {
             if (combat.AttackerWon) attackingSide.QuickWins++;

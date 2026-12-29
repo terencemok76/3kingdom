@@ -139,6 +139,9 @@ public partial class GameStartMenuController : CanvasLayer
         _galleryButton = GetNode<Button>("Root/CenterContainer/MenuPanel/MenuRoot/MainMenuPanel/GalleryButton");
         _galleryButton.Pressed += OpenGallery;
         ApplyButtonTheme(_galleryButton);
+        var fame = _mainMenuPanel!.GetNode<Button>("HallOfFameButton");
+        ApplyButtonTheme(fame);
+        fame.Pressed += OpenHallOfFame;
         var archive = _mainMenuPanel!.GetNode<Button>("StoryGalleryButton");
         ApplyButtonTheme(archive);
         archive.Pressed += () =>
@@ -619,6 +622,7 @@ public partial class GameStartMenuController : CanvasLayer
         _galleryButton.Text = _localization.T("ui.gallery");
         _mainMenuPanel!.GetNode<Button>("ExitGameButton").Text = _localization.T("ui.exit_game");
         _mainMenuPanel!.GetNode<Button>("StoryGalleryButton").Text = _localization.T("gallery.stories");
+        _mainMenuPanel.GetNode<Button>("HallOfFameButton").Text = _localization.T("fame.title");
         _mainMenuPanel!.GetNode<Button>("StoryEditorButton").Text = _localization.IsTraditionalChinese ? "遊戲編輯器" : "Game Editor";
         if (_battlePrototypeButton != null)
             _battlePrototypeButton.Text = _localization.T("ui.prototype_battle");

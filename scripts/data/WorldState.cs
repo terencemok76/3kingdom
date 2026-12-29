@@ -260,6 +260,7 @@ public class WorldState
     public CampaignMode Mode { get; internal set; } = CampaignMode.NonHistorical;
     public string StoryNameEn { get; set; } = string.Empty;
     public int? CampaignStartMonth { get; set; }
+    public CampaignHistory? History { get; set; }
     internal void TrackTerritory(int factionId)
     {
         if (factionId > 0 && GetFaction(factionId) is { IsPlayer: true } side)

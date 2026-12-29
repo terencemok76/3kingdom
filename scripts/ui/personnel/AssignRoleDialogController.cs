@@ -415,6 +415,7 @@ internal sealed class AssignRoleDialogController : FloatingOverlayController
             "Chancellor" or "ChiefStrategist" => commandResolver.ExecuteAssignFactionAdvisor(turnManager.GetPlayerFactionId(), sourceCityId, _selectedOfficerId, role),
             _ => commandResolver.ExecuteAssignOfficerAppointment(turnManager.GetPlayerFactionId(), sourceCityId, _selectedOfficerId, role)
         };
+        if (result.Success) PlayerChoices.Record(turnManager.World, turnManager.GetPlayerFactionId(), RulingStyle.Talent);
         _lastResultMessage = _context.GetLocalizedResultMessage(result);
         _context.AddLog(_lastResultMessage, isPlayerRelated: true);
         if (result.Success)

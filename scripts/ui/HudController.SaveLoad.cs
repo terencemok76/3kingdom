@@ -91,6 +91,7 @@ public partial class HudController
         _storyDialog = null;
         _deferredStory = null;
         _turnManager?.Initialize(loadedWorld);
+        GameBootstrap.MarkCampaignSource(loadedWorld);
         if (_turnManager != null) StoryArchive.Restore(loadedWorld, _turnManager.GetPlayerFactionId());
         _gameEnded = false;
         _endingPending = EndingKind.None;

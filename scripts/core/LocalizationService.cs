@@ -625,9 +625,11 @@ public class LocalizationService
             ? name[..^suffix.Length] : name;
     }
 
-    public string GetOfficerName(OfficerData officer)
+    public string GetOfficerName(OfficerData officer) => GetOfficerName(officer, CurrentLanguage);
+
+    internal string GetOfficerName(OfficerData officer, GameLanguage language)
     {
-        if (IsTraditionalChinese)
+        if (language == GameLanguage.TraditionalChinese)
         {
             if (!string.IsNullOrWhiteSpace(officer.NameZhHant))
             {

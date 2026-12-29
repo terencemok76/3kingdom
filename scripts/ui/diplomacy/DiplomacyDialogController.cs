@@ -543,6 +543,7 @@ internal sealed partial class DiplomacyDialogController : FloatingOverlayControl
                 SetWarning(loc.T("ui.campaign.invite_invalid"));
                 return;
             }
+            PlayerChoices.Record(world, city.OwnerFactionId, RulingStyle.Diplomacy);
             var message = loc.T("ui.campaign.invite_pending");
             var faction = world.GetFaction(allyId);
             var factionName = loc.GetFactionName(world, allyId);
@@ -925,7 +926,7 @@ internal sealed partial class DiplomacyDialogController : FloatingOverlayControl
             return;
         }
 
-        var result = commandResolver.Execute(new CommandRequest
+        var result = commandResolver.ExecutePlayerOrder(new CommandRequest
         {
             Type = CommandType.Diplomacy,
             ActorFactionId = turnManager.GetPlayerFactionId(),

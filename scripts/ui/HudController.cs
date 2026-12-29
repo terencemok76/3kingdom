@@ -538,6 +538,7 @@ public partial class HudController : CanvasLayer
         }
 
         _turnManager.World.ViewAllInformationEnabled = !_turnManager.World.ViewAllInformationEnabled;
+        if (_turnManager.World.History is { } history) history.DebugRun = true;
         RefreshAllText();
         AddLog(_turnManager.World.ViewAllInformationEnabled
             ? "God Mode enabled."

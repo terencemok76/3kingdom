@@ -1132,8 +1132,11 @@ public partial class HudController
             if (_storyDialog != root || _turnManager.World != w) return;
             if (AnnualCouncil.Adopt(w, session, place.GetSelectedId(), (DomesticPolicy)domestic.GetSelectedId(),
                 (ForeignPolicy)foreign.GetSelectedId(), sponsor, _commandResolver, approvedTarget, military))
+            {
+                PlayerChoices.Record(w, id, PlayerChoices.Policy(f.DomesticPolicy, f.ForeignPolicy));
                 AddLog(goal.Text + " · " + t.T("policy." + f.DomesticPolicy) + " · " + t.T("policy." + f.ForeignPolicy) +
                     (military == null ? "" : " · " + MilitaryText(w, t, military)), isPlayerRelated: true);
+            }
             else AddLog(L("局勢有變，請重新召開會議。", "Conditions changed. Convene again."), isPlayerRelated: true);
             Close();
         }

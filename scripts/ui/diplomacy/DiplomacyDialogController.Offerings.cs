@@ -128,7 +128,7 @@ internal sealed partial class DiplomacyDialogController
     private void SendOffering()
     {
         if (PreviewOffering() is not { } request || _context.CommandResolver is not { } resolver) return;
-        var result = resolver.Execute(request);
+        var result = resolver.ExecutePlayerOrder(request);
         _estimate.Text = _context.GetLocalizedResultMessage(result);
         _context.AddLog(_estimate.Text, isPlayerRelated: true);
         if (!result.Success) return;

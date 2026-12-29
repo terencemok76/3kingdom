@@ -210,6 +210,7 @@ internal sealed class CivilReliefDialogController : FloatingOverlayController
             _selectedOfficerId,
             (int)(_goldSpinBox?.Value ?? 0),
             (int)(_foodSpinBox?.Value ?? 0));
+        if (result.Success) PlayerChoices.Record(turnManager.World, city.OwnerFactionId, RulingStyle.Benevolence);
         _context.AddLog(_context.GetLocalizedResultMessage(result), isPlayerRelated: true);
         if (result.Success)
         {

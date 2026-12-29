@@ -336,8 +336,17 @@ internal sealed class PrefectAuthorizationDialogController : FloatingOverlayCont
         var logMessages = new System.Collections.Generic.List<string> { _context.GetLocalizedResultMessage(result) };
         if (result.Success && authorizationType == PrefectAuthorizationType.Half && _directionOption != null)
         {
+            var previous = city.DevelopmentDirection;
             result = commandResolver.ExecuteSetCityDevelopmentDirection(turnManager.GetPlayerFactionId(), city.Id,
                 (CityDevelopmentDirection)_directionOption.GetSelectedMetadata().AsInt32());
+            if (result.Success && previous != city.DevelopmentDirection)
+                PlayerChoices.Record(turnManager.World, city.OwnerFactionId, city.DevelopmentDirection switch
+                {
+                    CityDevelopmentDirection.Fortress => RulingStyle.Defense,
+                    CityDevelopmentDirection.Agriculture => RulingStyle.Governance,
+                    CityDevelopmentDirection.Balanced => null,
+                    _ => RulingStyle.Wealth
+                });
             logMessages.Add(_context.GetLocalizedResultMessage(result));
         }
 

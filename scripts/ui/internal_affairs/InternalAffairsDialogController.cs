@@ -671,6 +671,7 @@ internal sealed class InternalAffairsDialogController : FloatingOverlayControlle
         if (result.Success)
         {
             _latestScheduleId = world.InternalAffairsSchedules.Last(s => s.CityId == city.Id && s.OfficerId == officerId).Id;
+            PlayerChoices.Record(world, city.OwnerFactionId, PlayerChoices.Affairs(GetSelectedJobType(), GetSelectedConstructionProjectType()));
             _context.UiEventHub.PublishCityStateChanged(city.Id, city.OwnerFactionId);
             _context.UiEventHub.PublishOfficerStateChanged(officerId, city.Id, city.OwnerFactionId);
             _selectedOfficerId = -1;

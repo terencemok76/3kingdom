@@ -1,0 +1,98 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace ThreeKingdom.Data;
+
+// Month uses the same one-based calendar as WorldState.CampaignStartMonth.
+public sealed record CampaignSnapshot(int Month, int PlayerId, int RulerId,
+    Dictionary<int, int> CityOwners, int Cities, long Population, long Garrison,
+    long Gold, long Food, long Farm, long Commerce, long Defense, long Loyalty,
+    int QuickWins, int QuickLosses, CampaignIndicators? Indicators = null);
+
+public sealed record CampaignIndicators(int Credit, int[] Partners, int Officers, int Loyalty,
+    int Ranked, int Buildings, int Relief, long Materials);
+
+// A missing field in older saves means that only subsequent orders can be observed.
+public sealed record RulingDecisions(bool Partial, int Conquest = 0, int Governance = 0, int Defense = 0,
+    int Diplomacy = 0, int Benevolence = 0, int Wealth = 0, int Talent = 0, int Strategy = 0, int Force = 0);
+
+public sealed class CampaignHistory
+{
+    public Guid CampaignId { get; init; } = Guid.NewGuid();
+    public string ModId { get; set; } = "";
+    public bool Automated { get; set; }
+    public bool DebugRun { get; set; }
+    public RulingDecisions Decisions { get; set; } = new(true);
+    public long QuickCommitted { get; set; }
+    public long QuickLost { get; set; }
+    public int CitySettlements { get; set; }
+    public int Shortages { get; set; }
+    // A legacy save has no known opening, even if its start date is available.
+    public CampaignSnapshot? Opening { get; init; }
+    public List<CampaignSnapshot> Months { get; init; } = new();
+
+    internal static void Begin(WorldState world)
+    {
+        if (world.Factions.FirstOrDefault(f => f.IsPlayer) is not { } player) return;
+        var opening = Snapshot(world, player);
+        world.History = new CampaignHistory { Opening = opening, Months = { opening }, Decisions = new(false) };
+    }
+
+    internal static void Record(WorldState world)
+    {
+        if (world.Factions.FirstOrDefault(f => f.IsPlayer) is not { } player) return;
+        var months = (world.History ??= new CampaignHistory()).Months;
+        var current = Snapshot(world, player);
+        // The current month is provisional until rollover or the final outcome.
+        if (months.Count > 0 && months[^1].Month == current.Month)
+            months[^1] = current;
+        else
+            months.Add(current);
+    }
+
+    private static CampaignSnapshot Snapshot(WorldState world, FactionData player)
+    {
+        var owners = new Dictionary<int, int>();
+        int cities = 0, buildings = 0, relief = 0;
+        long materials = 0;
+        long population = 0, garrison = 0, gold = 0, food = 0, farm = 0, commerce = 0, defense = 0, loyalty = 0;
+        foreach (var city in world.Cities)
+        {
+            owners[city.Id] = city.OwnerFactionId;
+            if (city.OwnerFactionId != player.Id) continue;
+            cities++;
+            population += city.Population;
+            garrison += city.Troops;
+            gold += city.Gold;
+            food += city.Food;
+            farm += city.Farm;
+            commerce += city.Commercial;
+            defense += city.Defense;
+            loyalty += city.Loyalty;
+            buildings += city.MarketLevel + city.GranaryLevel + city.ResourceDepotLevel + city.HorseStableLevel +
+                city.HorsePastureLevel + city.BowWorkshopLevel + city.SiegeWorkshopLevel;
+            materials += (long)city.Wood + city.Metal + city.Stone + city.Parts;
+            if (city.LastCivilReliefYear == world.Year && city.LastCivilReliefMonth == world.Month) relief++;
+        }
+        var partners = world.DiplomacyRelations.Where(r => r.Status is DiplomacyStatusType.Alliance or DiplomacyStatusType.Truce &&
+            (r.FactionAId == player.Id || r.FactionBId == player.Id))
+            .Select(r => r.FactionAId == player.Id ? r.FactionBId : r.FactionAId).ToArray();
+        var roster = player.OfficerIds.ToHashSet();
+        roster.Add(player.RulerOfficerId);
+        string allegiance = player.Id.ToString();
+        int members = 0, morale = 0, ranked = 0;
+        foreach (var o in world.Officers)
+        {
+            if ((!roster.Contains(o.Id) && o.Belongs != allegiance) || !o.IsAliveIn(world.Year)) continue;
+            members++;
+            morale += o.Loyalty;
+            if (o.FarmRank + o.CommercialRank + o.DefendRank + o.DisasterPreventionRank + o.ConstructionRank +
+                o.MilitaryRank + o.StrategistRank + o.SpyRank + o.DiplomacyRank > 0) ranked++;
+        }
+        return new(world.Year * 12 + world.Month, player.Id, player.RulerOfficerId, owners,
+            cities, population, garrison, gold, food, farm, commerce, defense, loyalty,
+            player.QuickWins, player.QuickLosses,
+            new(player.DiplomaticCredit, partners, members, morale, ranked, buildings, relief, materials));
+    }
+}

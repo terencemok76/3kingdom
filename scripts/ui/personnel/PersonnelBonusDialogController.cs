@@ -327,6 +327,7 @@ internal sealed class PersonnelBonusDialogController : FloatingOverlayController
             (int)(_goldSpinBox?.Value ?? 0),
             (int)(_foodSpinBox?.Value ?? 0),
             _context.GetSelectedItemFromOption(_itemOption)?.Id ?? 0);
+        if (result.Success) PlayerChoices.Record(turnManager.World, city.OwnerFactionId, RulingStyle.Talent);
         _context.AddLog(_context.GetLocalizedResultMessage(result), isPlayerRelated: true);
         if (result.Success)
         {
