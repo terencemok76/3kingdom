@@ -22,7 +22,7 @@ public partial class HudController
         ThreeKingdom.Data.CampaignHistory.Record(world);
         var ending = UnificationEnding.Build(world, side, text, defeat);
         var entry = HallOfFame.Create(world, ending, defeat);
-        var book = CampaignBook.Build(entry, world.History, text, world);
+        var book = CampaignBook.Build(entry, world.History, text, world, ending);
         bool archived = HallOfFame.Save(HallOfFame.Root, entry, world.History!, book);
         string prefix = defeat ? "Defeat" : "Victory";
         string D(string key) => text.T("defeat." + key);
@@ -49,7 +49,7 @@ public partial class HudController
                 Modulate = new Color(.66f, .61f, .53f) };
             screen.AddChild(art);
             art.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
-            var body = BuildRecord(screen, text, entry, book);
+            var body = BuildRecord(screen, text, entry, id => _officerPortraitTextures.TryGetValue(id, out var p) ? p : null, book);
             if (!archived) QuestLabel(body, text.T("fame.failed"), 17, "ffad91");
             var actions = new HBoxContainer();
             actions.AddThemeConstantOverride("separation", 14);
@@ -77,7 +77,8 @@ public partial class HudController
         Play();
     }
 
-    internal static VBoxContainer BuildRecord(Control screen, LocalizationService text, FameEntry entry, CampaignBook? book = null)
+    internal static VBoxContainer BuildRecord(Control screen, LocalizationService text, FameEntry entry,
+        System.Func<int, Texture2D?> portrait, CampaignBook? book = null)
     {
         bool defeat = entry.Defeat;
         var ending = entry.For(text);
@@ -146,7 +147,7 @@ public partial class HudController
         QuestButton(navigation, "OpenBook", text.T("book.open"), () =>
         {
             book ??= HallOfFame.ReadBook(HallOfFame.Root, entry, text);
-            ShowBook(center, columns, text, entry, book);
+            ShowBook(center, columns, text, entry, book, portrait);
         }).CustomMinimumSize = new(275, 40);
         var scroll = new ScrollContainer { CustomMinimumSize = new(0, 52),
             HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };

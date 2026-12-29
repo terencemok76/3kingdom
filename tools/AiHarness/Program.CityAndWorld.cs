@@ -64,6 +64,11 @@ internal static partial class Program
             File.WriteAllText(Path.Combine(archive, "Standard", "corrupt.json"), "{");
             Assert(HallOfFame.Load(archive, FameGroup.Standard, out int skipped).Single() == entry && skipped == 1,
                 "hall skips corrupt sibling", $"skipped={skipped}");
+            Assert(!HallOfFame.Delete(archive, debug with { Finished = debug.Finished.AddMinutes(1) }) &&
+                HallOfFame.Delete(archive, debug) && !HallOfFame.Delete(archive, debug) &&
+                HallOfFame.Load(archive, FameGroup.Debug, out _).Count == 0 &&
+                new[] { entry, mod, test }.All(e => HallOfFame.Load(archive, e.Group, out _).Single() == e),
+                "hall delete rejects stale and missing records and isolates same ID across groups", debug.Id.ToString());
         }
         finally
         {

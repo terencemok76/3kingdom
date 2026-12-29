@@ -110,6 +110,20 @@ internal static class HallOfFame
             Path.GetFileNameWithoutExtension(path) == entry.Id.ToString("N") ? entry : null;
     }
 
+    internal static bool Delete(string root, FameEntry entry)
+    {
+        if (entry.Id == Guid.Empty || !Enum.IsDefined(entry.Group)) return false;
+        string path = Path.Combine(root, entry.Group.ToString(), $"{entry.Id:N}.json");
+        try
+        {
+            // The record may have changed since the player opened the list.
+            if (Read(path, entry.Group) != entry) return false;
+            File.Delete(path);
+            return true;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException) { return false; }
+    }
+
     internal static List<FameEntry> Load(string root, FameGroup group, out int skipped)
     {
         skipped = 0;

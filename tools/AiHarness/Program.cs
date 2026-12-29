@@ -516,6 +516,7 @@ internal static partial class Program
         RunRulingStyleTests();
         RunHistorianTests();
         RunBookTests();
+        RunFameStatisticsTests();
         RunMultiMonthSoakTest();
 
         PrintSummary();

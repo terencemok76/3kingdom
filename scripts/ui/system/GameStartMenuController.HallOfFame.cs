@@ -15,6 +15,16 @@ public partial class GameStartMenuController
     {
         if (_fameDetail != null)
         {
+            if (_fameDetail.FindChild("StoryStage", true, false) is StoryStage { Visible: true } stage)
+            {
+                stage.ExitReplay();
+                return;
+            }
+            if (_fameDetail.FindChild("CloseBook", true, false) is Button close && close.IsVisibleInTree())
+            {
+                close.EmitSignal(Button.SignalName.Pressed);
+                return;
+            }
             _fameDetail.QueueFree();
             _fameDetail = null;
             _fame!.Show();
@@ -86,30 +96,33 @@ public partial class GameStartMenuController
         table.AddThemeFontSizeOverride("font_size", 20);
         table.AddThemeFontSizeOverride("title_button_font_size", 19);
         table.AddThemeConstantOverride("v_separation", 14);
+        var stats = new VBoxContainer { Name = "FameStatistics", Visible = false,
+            SizeFlagsVertical = Control.SizeFlags.ExpandFill };
+        body.AddChild(stats);
         var footer = new HBoxContainer();
-        footer.AddThemeConstantOverride("separation", 15);
+        footer.AddThemeConstantOverride("separation", 12);
         body.AddChild(footer);
-        var info = new Label { Name = "FameStatus", SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        var info = new Label { Name = "FameStatus", ClipText = true, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         footer.AddChild(info);
-        Button ActionButton(Control parent, string name, string label, Action action)
+        Button ActionButton(Control parent, string name, string label, Action? action = null)
         {
-            var button = new Button { Name = name, Text = label, CustomMinimumSize = new(205, 48) };
+            var button = new Button { Name = name, Text = label, CustomMinimumSize = new(parent == footer ? 170 : 205, 48) };
             ApplyButtonTheme(button);
             parent.AddChild(button);
-            button.Pressed += action;
+            if (action != null) button.Pressed += action;
             return button;
         }
         List<FameEntry> entries = new(), shown = new();
         int skipped = 0;
-        void View()
+        FameEntry? Selected() => table.GetSelected() is { } row ? shown[row.GetMetadata(0).AsInt32()] : null;
+        void ViewEntry(FameEntry entry)
         {
-            if (_fameDetail != null || table.GetSelected() is not { } row) return;
-            var entry = shown[row.GetMetadata(0).AsInt32()];
+            if (_fameDetail != null) return;
             panel.Hide();
             var detail = _fameDetail = new ColorRect { Name = "FameRecord", Color = new Color("101115") };
             _root.AddChild(detail);
             detail.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
-            var card = HudController.BuildRecord(detail, text, entry);
+            var card = HudController.BuildRecord(detail, text, entry, BuildOfficerPortraitTexture);
             var context = new Label { Text = entry.Story(text) + "    ·    " + Date(entry),
                 HorizontalAlignment = HorizontalAlignment.Center };
             context.AddThemeColorOverride("font_color", new Color("d8c499"));
@@ -117,7 +130,106 @@ public partial class GameStartMenuController
             card.MoveChild(context, 1);
             ActionButton(card, "FameReturn", T("list"), BackFromFame);
         }
+        var updateStats = BuildStatistics(stats, text, ViewEntry);
+        var toggle = ActionButton(footer, "FameStats", T("stats"));
+        void Export(bool csv)
+        {
+            if (shown.Count == 0) return;
+            var root = HallOfFame.Root;
+            string message;
+            bool saved = false;
+            try
+            {
+                var entry = Selected();
+                if (!csv && entry == null) return;
+                string content = csv ? FameExport.Csv(shown, text) :
+                    FameExport.Markdown(entry!, HallOfFame.ReadBook(root, entry!, text), text);
+                string path = FameExport.Write(root, csv, content);
+                message = text.Format("fame.saved", System.IO.Path.GetFileName(path)) +
+                    "\n\n" + FameExport.Folder(root);
+                saved = true;
+            }
+            catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException)
+            {
+                message = T("error");
+            }
+            var dialog = new AcceptDialog { Name = "FameExportResult", Title = T(csv ? "csv" : "md"),
+                DialogText = message, DialogAutowrap = true, Exclusive = true };
+            panel.AddChild(dialog);
+            if (saved)
+            {
+                dialog.AddButton(T("folder"), true, "folder");
+                dialog.CustomAction += _ =>
+                {
+                    if (OS.ShellOpen(FameExport.Folder(root)) != Error.Ok) dialog.DialogText = FameExport.Folder(root);
+                };
+            }
+            dialog.Confirmed += dialog.QueueFree;
+            dialog.Canceled += dialog.QueueFree;
+            dialog.PopupCentered(new Vector2I(770, 260));
+        }
+        var csv = ActionButton(footer, "FameCsv", T("csv"), () => Export(true));
+        csv.TooltipText = T("csvHint");
+        var md = ActionButton(footer, "FameMarkdown", T("md"), () => Export(false));
+        md.TooltipText = T("mdHint");
+        void View() { if (Selected() is { } e) ViewEntry(e); }
         var view = ActionButton(footer, "FameView", T("view"), View);
+        static void MarkDestructive(Button button)
+        {
+            foreach (string state in new[] { "normal", "hover", "pressed" })
+            {
+                var box = (StyleBoxFlat)button.GetThemeStylebox(state).Duplicate();
+                box.BgColor = new Color(state switch { "hover" => "ad4039", "pressed" => "682321", _ => "8b302b" });
+                box.BorderColor = new Color("d67b66");
+                button.AddThemeStyleboxOverride(state, box);
+            }
+            foreach (string key in new[] { "font_color", "font_hover_color", "font_pressed_color", "font_focus_color" })
+                button.AddThemeColorOverride(key, Colors.White);
+        }
+        var delete = ActionButton(footer, "FameDelete", T("delete"));
+        MarkDestructive(delete);
+        delete.Pressed += () =>
+        {
+            if (Selected() is not { } entry || stats.Visible) return;
+            var dialog = new ConfirmationDialog
+            {
+                Name = "FameDeleteConfirm", Title = T("delete"), Exclusive = true, DialogAutowrap = true,
+                OkButtonText = T("permanent"), CancelButtonText = text.T("ui.cancel"),
+                DialogText = $"{T(entry.Group.ToString())}    ·    {entry.Story(text)}    ·    {T(entry.Defeat ? "loss" : "win")}\n" +
+                    $"{text.T("victory.founder")}    {entry.For(text).OpeningRuler}    ·    {T("score")}    {entry.Score?.ToString() ?? "—"}    {entry.Grade}\n" +
+                    $"{T("date")}    {entry.Finished.ToLocalTime():yyyy-MM-dd HH:mm:ss}\n\n{T("warning")}"
+            };
+            panel.AddChild(dialog);
+            foreach (var button in new[] { dialog.GetOkButton(), dialog.GetCancelButton() })
+            {
+                ApplyButtonTheme(button);
+                foreach (string state in new[] { "normal", "pressed", "hover" })
+                {
+                    var box = button.GetThemeStylebox(state);
+                    box.ContentMarginLeft = box.ContentMarginRight = 32;
+                    box.ContentMarginTop = box.ContentMarginBottom = 10;
+                }
+            }
+            MarkDestructive(dialog.GetOkButton());
+            dialog.Canceled += dialog.QueueFree;
+            dialog.Confirmed += () =>
+            {
+                dialog.QueueFree();
+                bool removed = HallOfFame.Delete(HallOfFame.Root, entry);
+                LoadGroup(scenario.Selected > 0 ? scenario.Text : null);
+                if (!removed) info.TooltipText = info.Text = T("deleteError");
+            };
+            dialog.PopupCentered(new Vector2I(670, 300));
+            dialog.GetCancelButton().GrabFocus();
+        };
+        toggle.Pressed += () =>
+        {
+            stats.Visible = !stats.Visible;
+            table.Visible = sort.Visible = view.Visible = delete.Visible = md.Visible = !stats.Visible;
+            toggle.Text = T(stats.Visible ? "ranking" : "stats");
+            title.Text = stats.Visible ? T("title") + "    ·    " + T("stats") : T("title");
+            if (stats.Visible) updateStats(shown);
+        };
         ActionButton(footer, "FameBack", text.T("ui.back"), BackFromFame);
         table.ItemActivated += View;
         string Date(FameEntry e) => e.Finished.ToLocalTime().ToString("yyyy-MM-dd");
@@ -156,16 +268,22 @@ public partial class GameStartMenuController
                 if (e.Merit != null) row.SetTooltipText(6, text.T(e.Merit.TitleKey(e.Defeat)));
                 if (index == 0) row.Select(0);
             }
-            view.Disabled = shown.Count == 0;
+            delete.Disabled = view.Disabled = csv.Disabled = md.Disabled = shown.Count == 0;
+            if (stats.Visible) updateStats(shown);
             info.Text = entries.Count == 0 ? T("empty") : shown.Count == 0 ? T("none") : text.Format("fame.count", shown.Count);
             if (skipped > 0) info.Text += "    " + text.Format("fame.skipped", skipped);
+            info.TooltipText = info.Text;
         }
-        void LoadGroup()
+        void LoadGroup(string? keepStory = null)
         {
             entries = HallOfFame.Load(HallOfFame.Root, (FameGroup)group.Selected, out skipped);
             scenario.Clear();
             scenario.AddItem(T("all"));
-            foreach (string story in entries.Select(e => e.Story(text)).Distinct().Order()) scenario.AddItem(story);
+            foreach (string story in entries.Select(e => e.Story(text)).Distinct().Order())
+            {
+                scenario.AddItem(story);
+                if (story == keepStory) scenario.Select(scenario.ItemCount - 1);
+            }
             Refresh();
         }
         group.ItemSelected += _ => LoadGroup();

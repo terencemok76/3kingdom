@@ -392,6 +392,11 @@ internal partial class StoryStage : ColorRect
 
     public override void _ExitTree() => GameAudioController.Instance?.EndStoryAudio(this);
 
+    internal void ExitReplay()
+    {
+        if (_previous != null) Finish();
+    }
+
     private void Finish()
     {
         if (!Visible) return;

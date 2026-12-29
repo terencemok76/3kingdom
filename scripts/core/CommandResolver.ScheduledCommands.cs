@@ -1492,9 +1492,16 @@ public partial class CommandResolver
             var attacker = world.GetFaction(attackingFactionId);
             var defender = world.GetFaction(defendingFactionId);
             if (attacker?.IsPlayer == true || defender?.IsPlayer == true)
+            {
                 history.QuickBattles.Add(new(world.Year * 12 + world.Month, sourceCity.Id, targetCity.Id,
                     attackingFactionId, defendingFactionId, attacker?.LastRulerId ?? 0, defender?.LastRulerId ?? 0,
                     combat.AttackerWon, effectiveAttackerLoss, defenderLoss));
+                bool attacking = attacker?.IsPlayer == true;
+                var participants = attacking ? pendingCommand.OfficerIds : defendingBattleOfficerIds;
+                foreach (int officerId in participants.Distinct())
+                    CampaignHistory.Credit(world, attacking ? attackingFactionId : defendingFactionId, officerId,
+                        s => s with { Quick = s.Quick + 1, QuickWon = s.QuickWon + (combat.AttackerWon == attacking ? 1 : 0) });
+            }
             if (world.GetFaction(attackingFactionId)?.IsPlayer == true)
             {
                 history.QuickCommitted += attackingTroops;

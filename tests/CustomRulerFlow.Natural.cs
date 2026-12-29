@@ -79,6 +79,11 @@ public partial class CustomRulerFlow
                 await Press("HallOfFameButton");
                 var table = Find<Tree>("FameTable");
                 Check(table.GetRoot().GetChildCount() == entries.Count, "hall list");
+                await Press("FameStats");
+                Check(Find<Label>("Stat_total").Text == entries.Count.ToString() &&
+                    Find<Label>("Stat_lost").Text == entries.Count(e => e.Defeat).ToString(), "natural statistics");
+                await Frame(key+"-statistics");
+                await Press("FameStats");
                 var category = Find<OptionButton>("FameGroup");
                 category.Select((int)FameGroup.Standard);
                 category.EmitSignal(OptionButton.SignalName.ItemSelected, category.Selected);

@@ -91,6 +91,15 @@ public partial class CustomRulerFlow
             w.BattleReports.Add(new() { Id = 4 });
             if (n == 7)
             {
+                int j = 0;
+                foreach (int officer in side.OfficerIds.Distinct().Take(12))
+                {
+                    w.History!.Service[officer] = new(j % 6, j % 3 * 8, j % 4 * 12, j % 5 * 6);
+                    if (j % 2 == 0)
+                        w.BattleReports[0].OfficerRecords.Add(new(officer, id, CampaignBattleSide.Attacker,
+                            50 + j * 10, j / 5, j / 3, j / 6, j * 8));
+                    j++;
+                }
                 Check(repo.SaveGame(save, w), "save victory");
                 w = repo.LoadSavedGame(save)!;
                 side = w.GetFaction(id)!;
@@ -218,10 +227,43 @@ public partial class CustomRulerFlow
             {
                 await Press("HallOfFameButton");
                 await Shot("style-ranking");
+                await Press("FameStats");
+                Check(Find<Label>("Stat_total").Text == "7" && Find<Label>("Stat_rate").Text == "100%" &&
+                    Find<Label>("Best_longest").Text == text.Format("fame.months", 26), "career summary");
+                await Shot("career-stats");
+                await Export("FameCsv", ".csv", 7);
+                await Press("View_longest");
+                Check(((Label)Find<Control>("FameRecord").FindChild("Victory_months", true, false)).Text == "26",
+                    "open record holder");
+                await Press("FameReturn");
+                Check(Find<Label>("Stat_total").IsVisibleInTree(), "return to statistics");
                 var search = Find<LineEdit>("FameSearch");
+                search.Text = "nonexistent-campaign-987";
+                search.EmitSignal(LineEdit.SignalName.TextChanged, search.Text);
+                Check(Find<Label>("Stat_rate").Text == "—" && Find<Button>("FameCsv").Disabled &&
+                    Find<Button>("View_best").Disabled, "empty statistics");
                 search.Text = text.GetOfficerName(w.GetOfficer(22)!);
                 search.EmitSignal(LineEdit.SignalName.TextChanged, search.Text);
                 await WaitFrames();
+                Check(Find<Label>("Stat_total").Text == "1", "filtered stats");
+                await Press("FameStats");
+                async Task Export(string button, string extension, int count = 1)
+                {
+                    await Press(button);
+                    var dialog = Find<AcceptDialog>("FameExportResult");
+                    Check(dialog.Visible && dialog.DialogText.Contains(extension), "export result " + extension);
+                    var path = System.IO.Directory.GetFiles(FameExport.Folder(HallOfFame.Root), "*" + extension)
+                        .Single(file => dialog.DialogText.Contains(System.IO.Path.GetFileName(file)));
+                    var content = System.IO.File.ReadAllText(path);
+                    Check(extension == ".csv" ? content.Contains(w.History!.CampaignId.ToString()) &&
+                        System.IO.File.ReadAllLines(path).Length == count + 1 && content.Contains(text.T("fame.id")) :
+                        content.Contains(text.T("book.heroes")) && content.Contains(text.T("book.wars")) &&
+                        content.Contains(outcomeData.Scene.Lines[^1].Text), "export contents " + extension);
+                    dialog.GetOkButton().EmitSignal(Button.SignalName.Pressed);
+                    await WaitFrames();
+                }
+                await Export("FameCsv", ".csv");
+                await Export("FameMarkdown", ".md");
                 Check(Find<Tree>("FameTable").GetSelected().GetText(7) == text.T("style.Conquest"), "style column");
                 await Press("FameView");
                 var detail = Find<Control>("FameRecord");
@@ -263,9 +305,62 @@ public partial class CustomRulerFlow
                 await ClickBook("AtlasNext");
                 Check(((Label)detail.FindChild("AtlasCount", true, false)).Text == held.ToString(), "archived map totals");
                 await Shot("archived-atlas");
+                await ClickBook("BookHeroes");
+                var honor = (Tree)detail.FindChild("HonorTable", true, false);
+                Check(honor.GetRoot().GetChildCount() == 10 &&
+                    ((TextureRect)detail.FindChild("HonorPortrait", true, false)).Texture != null &&
+                    GetViewport().GetVisibleRect().Encloses(honor.GetGlobalRect()), "archived top ten");
+                await Shot("honors");
+                var hero = honor.GetRoot().GetChild(1);
+                hero.Select(0);
+                await WaitFrames();
+                Check(((Label)detail.FindChild("HonorName", true, false)).Text == hero.GetText(1), "honor select");
+                var archive = System.IO.Directory.EnumerateFiles(HallOfFame.Root, $"{w.History!.CampaignId:N}.json",
+                    System.IO.SearchOption.AllDirectories).Single();
+                var before = System.IO.File.ReadAllBytes(archive);
+                await ClickBook("BookReplay");
+                var movie = (StoryStage)detail.FindChild("StoryStage", true, false);
+                foreach (var cue in outcomeData.Scene.Lines)
+                {
+                    movie._Process(30);
+                    await WaitFrames();
+                    Check(((Label)movie.FindChild("StoryLine", true, false)).Text == cue.Text &&
+                        ((Label)movie.FindChild("StorySpeaker", true, false)).Text == cue.Speaker &&
+                        ((TextureRect)movie.FindChild("StoryBackground", true, false)).Texture.ResourcePath == cue.Artwork,
+                        "original ending cue");
+                    if (cue.OfficerId == side.RulerOfficerId) await Shot("honors-replay");
+                    await ClickBook("StoryNext");
+                }
+                Check(honor.IsVisibleInTree() && honor.GetSelected() == hero &&
+                    before.SequenceEqual(System.IO.File.ReadAllBytes(archive)), "replay returns without writing");
                 await ClickBook("BookTimeline");
                 await ClickBook("CloseBook");
                 await Press("FameReturn");
+                var exports = System.IO.Directory.GetFiles(FameExport.Folder(HallOfFame.Root))
+                    .ToDictionary(path => path, System.IO.File.ReadAllBytes);
+                await Press("FameDelete");
+                var confirm = Find<ConfirmationDialog>("FameDeleteConfirm");
+                Check(confirm.Visible && confirm.GetCancelButton().HasFocus() && confirm.DialogText.Contains(ending.OpeningRuler) &&
+                    confirm.DialogText.Contains(text.T("fame.warning")), "identify permanent deletion");
+                await Shot("delete-confirm");
+                Check(confirm.GetOkButton().Size.Y >= 40 && confirm.GetCancelButton().Size.Y >= 40,
+                    "deletion button sizes");
+                confirm.GetCancelButton().EmitSignal(Button.SignalName.Pressed);
+                await WaitFrames();
+                Check(before.SequenceEqual(System.IO.File.ReadAllBytes(archive)) &&
+                    Find<Tree>("FameTable").GetRoot().GetChildCount() == 1, "cancel deletion");
+                await Press("FameDelete");
+                Find<ConfirmationDialog>("FameDeleteConfirm").GetOkButton().EmitSignal(Button.SignalName.Pressed);
+                await WaitFrames();
+                Check(!System.IO.File.Exists(archive) && Find<Button>("FameDelete").Disabled &&
+                    Find<Button>("FameView").Disabled && Find<Tree>("FameTable").GetRoot().GetChildCount() == 0 &&
+                    exports.All(pair => pair.Value.SequenceEqual(System.IO.File.ReadAllBytes(pair.Key))) &&
+                    repo.LoadSavedGame(save)?.History?.CampaignId == w.History.CampaignId, "delete only filtered record");
+                search.Text = "";
+                search.EmitSignal(LineEdit.SignalName.TextChanged, search.Text);
+                await Press("FameStats");
+                Check(Find<Label>("Stat_total").Text == "6" && !Find<Button>("FameDelete").Visible,
+                    "statistics after deletion");
                 await Press("FameBack");
             }
             GD.Print($"ENDING {n} {ending.Ruler} {held} PASS");

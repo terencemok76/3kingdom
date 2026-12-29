@@ -20,6 +20,8 @@ internal static partial class Program
         command.OfficerIds = [102];
         var manual = resolver.ExecutePlayerOrder(command);
         turn.ResolvePendingCommands(resolver);
+        Assert(h.Service.TryGetValue(102, out var service) && service.Searches > 0,
+            "honors resolved search credited", "");
         Assert(!rejected.Success && manual.Success && h.Decisions == new RulingDecisions(false, Talent: 1),
             "style counts accepted player order once", h.Decisions.ToString());
         foreach (var style in Enum.GetValues<RulingStyle>().Where(s => s != RulingStyle.Balanced))

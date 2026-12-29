@@ -12,13 +12,14 @@ internal sealed record BookRow(int Date, string Kind, string Zh, string En)
 }
 
 // Freeze names and story titles in both languages before the scenario or MOD is unloaded.
-internal sealed record CampaignBook(BookRow[] Rows, bool Partial, BookAtlas? Atlas = null)
+internal sealed record CampaignBook(BookRow[] Rows, bool Partial, BookAtlas? Atlas = null,
+    CampaignHonors? Honors = null, EndingReplay? Replay = null)
 {
     // The archive already stores these snapshots under History.
     [System.Text.Json.Serialization.JsonIgnore]
     public CampaignHistory? Timeline { get; init; }
     internal static CampaignBook Build(FameEntry entry, CampaignHistory? history, LocalizationService text,
-        WorldState? world = null)
+        WorldState? world = null, UnificationEnding? ending = null)
     {
         var rows = new List<BookRow>();
         var h = history ?? new CampaignHistory();
@@ -174,6 +175,9 @@ internal sealed record CampaignBook(BookRow[] Rows, bool Partial, BookAtlas? Atl
         Reign(end, outcome, world != null && side != null ? ReignTotals.Capture(world, side) : null, true);
         Add(end, "realm", l => T(l, outcome) + "  ·  " + Result(l).Ruler);
         return new(rows.OrderBy(r => r.Date == 0 ? int.MaxValue : r.Date).ToArray(), partial,
-            world == null ? null : BookAtlas.Capture(world, h)) { Timeline = history };
+            world == null ? null : BookAtlas.Capture(world, h),
+            world == null ? null : CampaignHonors.Capture(world, id, h),
+            world == null || side == null || ending == null ? null :
+                EndingReplay.Capture(world, side, entry.Defeat, text, ending.Scene)) { Timeline = history };
     }
 }

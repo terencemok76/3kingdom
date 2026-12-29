@@ -129,6 +129,18 @@ public partial class CustomRulerFlow
                 await Press("AtlasNext");
                 Check(Find<Label>("AtlasCount").Text == "0", "defeat atlas");
                 await Shot("defeat-atlas");
+                await Press("BookHeroes");
+                Check(Find<Label>("HonorsEmpty").IsVisibleInTree(), "empty honors");
+                await Press("BookReplay");
+                var movie = Find<StoryStage>("StoryStage");
+                movie._Process(30);
+                Check(Find<Label>("StoryLine").Text == lines[0].Text &&
+                    Find<TextureRect>("StoryBackground").Texture.ResourcePath == lines[0].Artwork, "defeat CG");
+                await Press("StoryNext");
+                await Press("StoryPrevious");
+                Check(Find<Label>("StoryLine").Text == lines[0].Text, "replay rewind");
+                await Press("StorySkip");
+                Check(Find<Label>("HonorsEmpty").IsVisibleInTree(), "return to empty honors");
                 await Press("CloseBook");
             }
             await Press("DefeatReplay");

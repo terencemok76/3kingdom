@@ -113,7 +113,12 @@ public partial class CommandResolver
             return LocalizedResult(false, "cmd.pending_source_city_not_found");
         }
 
-        return pendingCommand.Type switch
+        // Award only the experience earned by this assignment, never a recruit's earlier career.
+        var actor = pendingCommand.Type is CommandType.Search or CommandType.Diplomacy or CommandType.Spy
+            ? world.GetOfficer(pendingCommand.OfficerIds.FirstOrDefault()) : null;
+        int search = actor?.StrategistExperience ?? 0, diplomacy = actor?.DiplomacyExperience ?? 0,
+            spy = actor?.SpyExperience ?? 0;
+        var result = pendingCommand.Type switch
         {
             CommandType.Develop => ResolveDevelop(world, sourceCity, pendingCommand),
             CommandType.Recruit => ResolveRecruit(world, sourceCity, pendingCommand),
@@ -127,6 +132,15 @@ public partial class CommandResolver
             CommandType.ContactOfficer => ResolveOfficerContact(world, sourceCity, pendingCommand),
             _ => LocalizedResult(false, "cmd.unsupported_pending_command")
         };
+        if (actor != null && (actor.StrategistExperience > search || actor.DiplomacyExperience > diplomacy ||
+            actor.SpyExperience > spy))
+            CampaignHistory.Credit(world, pendingCommand.ActorFactionId, actor.Id, s => s with
+            {
+                Searches = s.Searches + Math.Max(0, actor.StrategistExperience - search),
+                Diplomacy = s.Diplomacy + Math.Max(0, actor.DiplomacyExperience - diplomacy),
+                Spy = s.Spy + Math.Max(0, actor.SpyExperience - spy)
+            });
+        return result;
     }
 
     public CommandResult ResolvePlayerSuccession(int factionId, int successorOfficerId)

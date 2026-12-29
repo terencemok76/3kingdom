@@ -941,6 +941,7 @@ public partial class CommandResolver
 
         OfficerProgressionRules.AwardInternalAffairsExperience(officer, jobType, 40);
         OfficerProgressionRules.AwardCivilExperience(officer, 12);
+        CampaignHistory.Credit(world, city.OwnerFactionId, officer.Id, s => s with { Affairs = s.Affairs + 1 });
         return gains;
     }
 

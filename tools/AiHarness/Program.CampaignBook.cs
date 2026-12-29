@@ -72,5 +72,30 @@ internal static partial class Program
         var legacy = CampaignBook.Build(entry, new CampaignHistory { Opening = h.Opening, Months = h.Months }, t);
         Assert(legacy.Partial && legacy.Rows.Any(r => r.Kind == "war" && r.Date == 0) &&
             legacy.Rows.All(r => r.Kind != "crown"), "book legacy avoids invented dates", "");
+        Assert(CampaignHonors.Capture(w, 1, h).Top.Length == 0, "honors no invented credit", "");
+        w.BattleReports[0].OfficerRecords.AddRange([
+            new(101, 1, CampaignBattleSide.Attacker, 500, 2, 3, 1, 40),
+            new(101, 2, CampaignBattleSide.Defender, 100000),
+            new(201, 2, CampaignBattleSide.Defender, 80000)]);
+        w.BattleReports[1].OfficerRecords.Add(new(102, 1, CampaignBattleSide.Attacker, 999999));
+        CampaignHistory.Credit(w, 2, 201, s => s with { Affairs = 900 });
+        CampaignHistory.Credit(w, 1, 102, s => new(4, 8, 10, 11, 2, 1));
+        w.GetOfficer(102)!.IsDead = true;
+        var top = CampaignHonors.Capture(w, 1, h).Top;
+        Assert(top.Length == 2 && top[0] is { Officer: 102, BattleScore: 25, CivilScore: 40, StrategyScore: 29 } &&
+            top[1] is { Officer: 101, BattleScore: 68 } && top[1].Field.Losses == 500,
+            "honors exclude enemy and unsettled, retain deceased", string.Join(",", top.Select(r => r.Total)));
+        foreach (int i in Enumerable.Range(300, 12).Reverse()) h.Service[i] = new(10);
+        var ten = CampaignHonors.Capture(w, 1, h).Top;
+        Assert(ten.Select(o => o.Officer).SequenceEqual(Enumerable.Range(300, 10)), "honors stable top ten", "");
+        foreach (bool defeat in new[] { true, false })
+        {
+            var live = UnificationEnding.Build(w, p, t, defeat);
+            var film = EndingReplay.Capture(w, p, defeat, t, live.Scene);
+            var en = UnificationEnding.Build(w, p, t, defeat, GameLanguage.English);
+            Assert(film.Valid && film.Scene(defeat, true).Lines.SequenceEqual(live.Scene.Lines) &&
+                film.Scene(defeat, false).Lines.SequenceEqual(en.Scene.Lines) && t.IsTraditionalChinese,
+                "honors ending languages and CG " + defeat, "");
+        }
     }
 }

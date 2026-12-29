@@ -39,9 +39,19 @@ public sealed record QuickBattle(int Date, int Source, int Target, int Attacker,
     int AttackerRuler, int DefenderRuler, bool AttackerWon, int AttackerLoss, int DefenderLoss);
 public sealed record RealmFall(int Date, int Side, int Ruler, int SurrenderTo);
 public sealed record MissionEnd(int Date, string Id, int Ruler);
+public sealed record OfficerService(int Affairs = 0, int Searches = 0, int Diplomacy = 0, int Spy = 0,
+    int Quick = 0, int QuickWon = 0);
 
 public sealed class CampaignHistory
 {
+    public bool ServiceFromStart { get; init; }
+    public Dictionary<int, OfficerService> Service { get; init; } = new();
+
+    internal static void Credit(WorldState world, int faction, int officer, Func<OfficerService, OfficerService> add)
+    {
+        if (officer <= 0 || world.History is not { } h || world.GetFaction(faction)?.IsPlayer != true) return;
+        h.Service[officer] = add(h.Service.GetValueOrDefault(officer) ?? new());
+    }
     public ReignTotals? InitialTotals { get; init; }
     public List<CrownChange> Changes { get; init; } = new();
     public List<QuickBattle> QuickBattles { get; init; } = new();
@@ -65,7 +75,7 @@ public sealed class CampaignHistory
         if (world.Factions.FirstOrDefault(f => f.IsPlayer) is not { } player) return;
         var opening = Snapshot(world, player);
         world.History = new CampaignHistory { Opening = opening, Months = { opening }, Decisions = new(false),
-            InitialTotals = ReignTotals.Capture(world, player) };
+            InitialTotals = ReignTotals.Capture(world, player), ServiceFromStart = true };
     }
 
     internal static void Record(WorldState world)

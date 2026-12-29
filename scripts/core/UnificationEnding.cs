@@ -17,8 +17,10 @@ internal sealed record UnificationEnding(StoryDialogue.Scene Scene, CampaignResu
     internal static string Art(int number) => $"res://assets/story/ending/ending{number}.png";
 
     internal static UnificationEnding Build(WorldState world, FactionData side, LocalizationService text,
-        bool defeat = false)
+        bool defeat = false, GameLanguage? language = null)
     {
+        var lang = language ?? text.CurrentLanguage;
+        string PersonName(OfficerData actor) => text.GetOfficerName(actor, lang);
         int id = side.Id;
         var ruler = world.GetOfficer(side.RulerOfficerId);
         if (defeat) ruler ??= world.GetOfficer(side.LastRulerId) ?? world.GetOfficer(side.MissionFounderId);
@@ -36,13 +38,14 @@ internal sealed record UnificationEnding(StoryDialogue.Scene Scene, CampaignResu
         if (founder != null && founder.Id != lineage.FirstOrDefault()?.Id &&
             (lineage.Count > 0 || founder.Id != ruler?.Id)) lineage.Insert(0, founder);
         if (lineage.LastOrDefault()?.Id == ruler?.Id && lineage.Count > 0) lineage.RemoveAt(lineage.Count - 1);
-        var names = lineage.Select(text.GetOfficerName).ToList();
+        var names = lineage.Select(PersonName).ToList();
         int end = world.Year * 12 + world.Month;
         int? start = world.CampaignStartMonth ?? opening?.Month;
         if (start is <= 0 || start > end) start = null;
         var lastRuler = ruler;
-        string name = ruler == null ? text.GetFactionName(world, id) : text.GetOfficerName(ruler);
-        string date = text.FormatYearMonth(world.Year, world.Month);
+        string name = ruler != null ? PersonName(ruler) : lang == text.CurrentLanguage ? text.GetFactionName(world, id) :
+            lang == GameLanguage.English ? side.NameEn : side.NameZhHant;
+        string date = text.FormatForLanguage(lang, "fmt.year_month", world.Year, world.Month);
         string speech = ruler?.IsCustomRuler == true ? "custom" : ruler?.Id switch
         {
             1 or 19 or 21 or 22 or 41 or 42 or 43 or 61 or 62 or 63 or 66 => ruler.Id.ToString(),
@@ -50,10 +53,10 @@ internal sealed record UnificationEnding(StoryDialogue.Scene Scene, CampaignResu
         };
         string prefix = defeat ? "defeat." : "victory.";
         StoryDialogue.Line Line(int art, OfficerData? actor, string key, params object[] args) =>
-            new(actor?.Id ?? 0, actor == null ? text.T("victory.narrator") : text.GetOfficerName(actor),
-                text.Format(prefix + key, args),
+            new(actor?.Id ?? 0, actor == null ? text.TForLanguage(lang, "victory.narrator") : PersonName(actor),
+                text.FormatForLanguage(lang, prefix + key, args),
                 new StoryDirection(actor == adviser && actor != null, true, true, null, null, null, null, null),
-                Artwork: defeat ? $"res://assets/story/ending/defeat{art}.png" : Art(art));
+                Artwork: EndingReplay.Artwork(defeat, art));
         var lines = new System.Collections.Generic.List<StoryDialogue.Line>();
         if (defeat)
         {

@@ -6,7 +6,8 @@ namespace ThreeKingdom.UI;
 
 public partial class HudController
 {
-    private static void ShowBook(Control parent, Control record, LocalizationService text, FameEntry entry, CampaignBook book)
+    private static void ShowBook(Control parent, Control record, LocalizationService text, FameEntry entry,
+        CampaignBook book, System.Func<int, Texture2D?> portrait)
     {
         string T(string key) => text.T("book." + key);
         record.Hide();
@@ -25,6 +26,20 @@ public partial class HudController
         var heading = QuestLabel(header, entry.Story(text) + "   ·   " + entry.For(text).Lineage, 24, "ffda86");
         heading.MaxLinesVisible = 2;
         heading.TooltipText = heading.Text;
+        var replay = QuestButton(header, "BookReplay", T("replay"), () =>
+        {
+            if (book.Replay is not { Valid: true } movie || !panel.Visible) return;
+            panel.Hide();
+            var stage = new StoryStage();
+            parent.GetParent<Control>().AddChild(stage);
+            stage.Present(movie.Scene(entry.Defeat, text.IsTraditionalChinese), text,
+                text.T(entry.Defeat ? "defeat.title" : "victory.title"),
+                id => portrait(movie.Cues.FirstOrDefault(c => c.Actor == id)?.Portrait ?? 0),
+                panel.Show, decision: false, replay: true);
+        }, true);
+        replay.CustomMinimumSize = new(200, 44);
+        replay.Disabled = book.Replay is not { Valid: true };
+        if (replay.Disabled) replay.TooltipText = T("noReplay");
         QuestButton(header, "CloseBook", T("back"), () =>
         {
             panel.Hide();
@@ -63,13 +78,22 @@ public partial class HudController
         var atlas = new AtlasView { Name = "BookAtlas", Visible = false,
             SizeFlagsVertical = Control.SizeFlags.ExpandFill };
         body.AddChild(atlas);
+        var honors = new HBoxContainer { Name = "BookHonors", Visible = false,
+            SizeFlagsVertical = Control.SizeFlags.ExpandFill };
+        body.AddChild(honors);
         table.ItemSelected += () => selection.Text = table.GetSelected()?.GetText(2) ?? "";
         void Refresh()
         {
             year.Visible = page < 2;
             category.Visible = page == 0;
-            note.Visible = table.Visible = selection.Visible = page != 3;
+            note.Visible = table.Visible = selection.Visible = page < 3;
             atlas.Visible = page == 3;
+            honors.Visible = page == 4;
+            if (page == 4)
+            {
+                if (honors.GetChildCount() == 0) BuildHonors(honors, book.Honors, text, portrait);
+                return;
+            }
             if (page == 3)
             {
                 atlas.Open(book, text);
@@ -111,6 +135,7 @@ public partial class HudController
         Tab(1, "BookWars", "wars");
         Tab(2, "BookRulers", "rulers");
         Tab(3, "BookMap", "atlas");
+        Tab(4, "BookHeroes", "heroes");
         bar.AddChild(year);
         bar.AddChild(category);
         year.ItemSelected += _ => Refresh();

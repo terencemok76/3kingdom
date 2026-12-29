@@ -32,8 +32,9 @@ public static class BattleReportPlayerRules
 
     public sealed record Career(int OfficerId, int Battles, int Losses, int Routs, int Joint, int Duels, int Gate);
 
-    public static List<Career> Careers(IEnumerable<WorldState.BattleReportData> history) =>
-        history.SelectMany(report => report.OfficerRecords.Where(row => row.OfficerId > 0)
+    public static List<Career> Careers(IEnumerable<WorldState.BattleReportData> history, int? faction = null) =>
+        history.SelectMany(report => report.OfficerRecords.Where(row => row.OfficerId > 0 &&
+                (faction == null || row.FactionId == faction))
                 .Select(row => (report, row)))
             .GroupBy(x => x.row.OfficerId)
             .Select(g => new Career(g.Key, g.Select(x => x.report).Distinct().Count(),
