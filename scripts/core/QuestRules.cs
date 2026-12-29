@@ -210,6 +210,7 @@ internal static class QuestRules
                         q.ScoreEarned = order?.ScoreReward ?? bonus.Score;
                         q.PrestigeEarned = order?.PrestigeReward ?? bonus.Prestige;
                         q.RewardedRulerId = faction.RulerOfficerId;
+                        world.History?.Missions.Add(new(world.Year * 12 + world.Month, q.Id, q.RewardedRulerId));
                     }
                 }
                 else if (Date(world) >= q.Deadline) q.Status = QuestStatus.Failed;

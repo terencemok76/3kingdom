@@ -164,7 +164,9 @@ public partial class CommandResolver
 
         world.PendingSuccessionRecords.RemoveAll(record => record.FactionId == factionId);
         if (world.Mode == CampaignMode.Historical) StoryRules.Collect(world);
-        FactionMissions.OnSuccession(world, faction, pendingSuccession.PreviousRulerOfficerId);
+        FactionMissions.OnSuccession(world, faction, pendingSuccession.PreviousRulerOfficerId,
+            pendingSuccession.TriggeredByCapture ? "capture" :
+            world.GetOfficer(pendingSuccession.PreviousRulerOfficerId)?.IsAliveIn(world.Year) == false ? "death" : "succession");
         if (world.Mode == CampaignMode.Historical) StoryEventRules.ResumeSuccession(world, factionId);
         return LocalizedResult(
             true,
@@ -220,7 +222,7 @@ public partial class CommandResolver
         var previousNameZh = previousRuler == null ? string.Empty : GetOfficerDisplayName(previousRuler, GameLanguage.TraditionalChinese);
         var previousNameEn = previousRuler == null ? string.Empty : GetOfficerDisplayName(previousRuler, GameLanguage.English);
         ApplyFactionSuccessor(world, faction, successor);
-        FactionMissions.OnSuccession(world, faction, previousRuler?.Id ?? 0);
+        FactionMissions.OnSuccession(world, faction, previousRuler?.Id ?? 0, "abdication");
         return LocalizedResult(
             true,
             "cmd.ruler_change.resolved",

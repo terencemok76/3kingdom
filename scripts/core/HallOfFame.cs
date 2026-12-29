@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text.Json;
 using ThreeKingdom.Data;
 
@@ -10,7 +11,7 @@ internal enum FameGroup { Standard, Mod, Debug, Test }
 
 internal sealed record FameEntry(int Version, Guid Id, DateTimeOffset Finished, string StoryId,
     string StoryZh, string StoryEn, bool Defeat, FameGroup Group, CampaignResult Zh, CampaignResult En,
-    CampaignMerit? Merit = null, StyleReport? Style = null)
+    CampaignMerit? Merit = null, StyleReport? Style = null, Historian? Verdict = null)
 {
     public int? Score => Merit?.Total;
     public string? Grade => Merit?.Grade;
@@ -27,13 +28,16 @@ internal static class HallOfFame
         var h = world.History!;
         var group = h.Automated ? FameGroup.Test : h.ModId.Length > 0 ? FameGroup.Mod :
             h.DebugRun ? FameGroup.Debug : FameGroup.Standard;
-        return new(1, h.CampaignId, DateTimeOffset.UtcNow, world.StoryId, world.StoryNameZhHant,
+        var entry = new FameEntry(1, h.CampaignId, DateTimeOffset.UtcNow, world.StoryId, world.StoryNameZhHant,
             world.StoryNameEn, defeat, group, ending.Zh, ending.En,
             CampaignMerit.Calculate(world, ending.Zh, defeat), StyleReport.Analyze(h.Decisions));
+        bool unresolved = h.Opening is { } start && world.BattleReports.Any(b => b.IncompleteSettlement &&
+            (b.AttackerFactionId == start.PlayerId || b.DefenderFactionId == start.PlayerId));
+        return entry with { Verdict = Historian.Assess(entry, h, unresolved) };
     }
 
     // Rename only after the entire entry and timeline have been written. First ending wins.
-    internal static bool Save(string root, FameEntry entry, CampaignHistory history)
+    internal static bool Save(string root, FameEntry entry, CampaignHistory history, CampaignBook? book = null)
     {
         string folder = Path.Combine(root, entry.Group.ToString());
         string path = Path.Combine(folder, $"{entry.Id:N}.json");
@@ -61,7 +65,7 @@ internal static class HallOfFame
                         if (!original.RootElement.TryGetProperty("History", out var timeline)) return false;
                         JsonSerializer.Serialize(stream, new { Entry = entry, History = timeline });
                     }
-                    else JsonSerializer.Serialize(stream, new { Entry = entry, History = history });
+                    else JsonSerializer.Serialize(stream, new { Entry = entry, History = history, Book = book });
                     stream.Flush(true);
                 }
                 File.Move(temp, path, overwrite: upgrade);
@@ -74,6 +78,29 @@ internal static class HallOfFame
 
     // Skip the potentially large monthly timeline while browsing.
     private sealed record Header(FameEntry? Entry);
+    private sealed record Archive(FameEntry? Entry, CampaignHistory? History, CampaignBook? Book);
+
+    internal static CampaignBook ReadBook(string root, FameEntry entry, LocalizationService text)
+    {
+        try
+        {
+            using var file = File.OpenRead(Path.Combine(root, entry.Group.ToString(), $"{entry.Id:N}.json"));
+            var data = JsonSerializer.Deserialize<Archive>(file);
+            if (data?.Entry?.Id == entry.Id && data.Entry.Group == entry.Group)
+            {
+                if (data.Book is { Rows: not null } book && book.Rows.All(r => r != null && r.Kind != null &&
+                    r.Zh != null && r.En != null))
+                    return book with { Timeline = data.History?.CampaignId == entry.Id ? data.History : null };
+                if (data.History is { Months: not null } history && history.CampaignId == entry.Id &&
+                    history.Months.All(m => m?.CityOwners != null) && history.Opening is not { CityOwners: null } &&
+                    history.Changes?.All(c => c?.Totals != null) == true && history.QuickBattles?.All(q => q != null) == true &&
+                    history.Falls?.All(f => f != null) == true && history.Missions?.All(m => m != null) == true)
+                    return CampaignBook.Build(entry, history, text);
+            }
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException) { }
+        return CampaignBook.Build(entry, null, text);
+    }
     private static FameEntry? Read(string path, FameGroup group)
     {
         using var stream = File.OpenRead(path);

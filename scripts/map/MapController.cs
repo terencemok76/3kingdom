@@ -762,9 +762,11 @@ public partial class MapController : Node2D
             return new Color(faction.MapColorHex);
         }
 
-        var paletteIndex = Mathf.PosMod(factionId - 1, FallbackFactionColorPalette.Length);
-        return new Color(FallbackFactionColorPalette[paletteIndex]);
+        return new Color(DefaultFactionColor(factionId));
     }
+
+    internal static string DefaultFactionColor(int id) =>
+        FallbackFactionColorPalette[Mathf.PosMod(id - 1, FallbackFactionColorPalette.Length)];
 
     private Vector2 CalculateCenterOffset()
     {

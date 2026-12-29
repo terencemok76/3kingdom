@@ -241,6 +241,16 @@ public class WorldRepository
         };
     }
 
+    internal static AtlasCity[] HistoricalLocations()
+    {
+        if (!FileAccess.FileExists(MapLocationsPath)) return [];
+        var map = JsonSerializer.Deserialize<MapLocationDocument>(FileAccess.GetFileAsString(MapLocationsPath), JsonOptions);
+        if (map == null) return [];
+        return (map.Locations.Count > 0 ? map.Locations : map.Cities).Select((c, i) =>
+            new AtlasCity(c.Id > 0 ? c.Id : i + 1, c.X + (map.MapMetadata?.MapBorderX ?? 0),
+                c.Y + (map.MapMetadata?.MapBorderY ?? 0), c.NameChi, c.NameEn)).ToArray();
+    }
+
     private static void ApplyMapLocations(WorldState world, string json, string? roads, Action<string> warn, LocalizationService? locale)
     {
         var mapDoc = JsonSerializer.Deserialize<MapLocationDocument>(json, JsonOptions);

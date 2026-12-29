@@ -22,7 +22,8 @@ public partial class HudController
         ThreeKingdom.Data.CampaignHistory.Record(world);
         var ending = UnificationEnding.Build(world, side, text, defeat);
         var entry = HallOfFame.Create(world, ending, defeat);
-        bool archived = HallOfFame.Save(HallOfFame.Root, entry, world.History!);
+        var book = CampaignBook.Build(entry, world.History, text, world);
+        bool archived = HallOfFame.Save(HallOfFame.Root, entry, world.History!, book);
         string prefix = defeat ? "Defeat" : "Victory";
         string D(string key) => text.T("defeat." + key);
         var root = GetNode<Control>("Root");
@@ -48,7 +49,7 @@ public partial class HudController
                 Modulate = new Color(.66f, .61f, .53f) };
             screen.AddChild(art);
             art.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
-            var body = BuildRecord(screen, text, entry);
+            var body = BuildRecord(screen, text, entry, book);
             if (!archived) QuestLabel(body, text.T("fame.failed"), 17, "ffad91");
             var actions = new HBoxContainer();
             actions.AddThemeConstantOverride("separation", 14);
@@ -76,7 +77,7 @@ public partial class HudController
         Play();
     }
 
-    internal static VBoxContainer BuildRecord(Control screen, LocalizationService text, FameEntry entry)
+    internal static VBoxContainer BuildRecord(Control screen, LocalizationService text, FameEntry entry, CampaignBook? book = null)
     {
         bool defeat = entry.Defeat;
         var ending = entry.For(text);
@@ -139,7 +140,14 @@ public partial class HudController
         Stat("undecided", ending.Battles - ending.Wins - ending.Losses);
         Stat("quests", ending.Quests);
         body.AddChild(new HSeparator());
-        QuestLabel(body, T("lineage"), 17, gold);
+        var navigation = new HBoxContainer();
+        body.AddChild(navigation);
+        QuestLabel(navigation, T("lineage"), 17, gold).VerticalAlignment = VerticalAlignment.Center;
+        QuestButton(navigation, "OpenBook", text.T("book.open"), () =>
+        {
+            book ??= HallOfFame.ReadBook(HallOfFame.Root, entry, text);
+            ShowBook(center, columns, text, entry, book);
+        }).CustomMinimumSize = new(275, 40);
         var scroll = new ScrollContainer { CustomMinimumSize = new(0, 52),
             HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
         body.AddChild(scroll);
@@ -163,24 +171,53 @@ public partial class HudController
         else QuestLabel(scores, text.T("style.unscored"));
         var profile = RulingRadar.Build(text, entry.Style);
         pages.AddChild(profile);
-        void Select(bool showStyle)
+        var review = new ScrollContainer { Name = "HistorianReview", SizeFlagsVertical = Control.SizeFlags.ExpandFill,
+            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
+        pages.AddChild(review);
+        BuildHistorian(review, text, entry);
+        void Select(Control active)
         {
-            scores.Visible = !showStyle;
-            profile.Visible = showStyle;
+            scores.Visible = active == scores;
+            profile.Visible = active == profile;
+            review.Visible = active == review;
         }
         var group = new ButtonGroup();
-        Button Tab(string name, string key, bool showStyle)
+        Button Tab(string name, string key, Control target)
         {
-            var tab = QuestButton(tabs, name, text.T("style." + key), () => Select(showStyle));
+            var tab = QuestButton(tabs, name, text.T(key), () => Select(target));
             tab.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
             tab.ToggleMode = true;
             tab.ButtonGroup = group;
             tab.AddThemeColorOverride("font_pressed_color", new Color("ffda86"));
             return tab;
         }
-        Tab("MeritTab", "score", false).ButtonPressed = true;
-        Tab("StyleTab", "title", true);
-        Select(false);
+        Tab("MeritTab", "style.score", scores).ButtonPressed = true;
+        Tab("StyleTab", "style.title", profile);
+        Tab("HistorianTab", "historian.tab", review);
+        Select(scores);
+    }
+
+    private static void BuildHistorian(Control parent, LocalizationService text, FameEntry entry)
+    {
+        var body = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        body.AddThemeConstantOverride("separation", 16);
+        parent.AddChild(body);
+        string T(string key) => text.T("historian." + key);
+        string title = (entry.Verdict ?? Historian.Assess(entry)).Title;
+        void Heading(string name, string key, int size, string color)
+        {
+            var label = QuestLabel(body, T(key), size, color);
+            label.Name = name;
+            label.HorizontalAlignment = HorizontalAlignment.Center;
+        }
+        Heading("Distinction", "heading", 16, "c4b393");
+        Heading("SpecialTitle", "title." + title, 29, "ffda86");
+        Heading("TitleReason", "reason." + title, 17, "a3ded7");
+        body.AddChild(new HSeparator());
+        Heading("HistorianHeading", "says", 22, "ffda86");
+        var prose = QuestLabel(body, Historian.Commentary(entry, text), text.IsTraditionalChinese ? 23 : 19);
+        prose.Name = "HistorianText";
+        prose.AddThemeConstantOverride("line_spacing", 8);
     }
 
     private static void BuildMerit(VBoxContainer body, LocalizationService text, CampaignMerit merit, bool defeat)

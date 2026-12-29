@@ -35,10 +35,14 @@ internal static class FactionMissions
             decision.CityId == q.CityId) &&
         (route.FollowRuler || world.GetFaction(q.FactionId)?.RulerOfficerId == q.AssignedRulerId);
 
-    internal static void OnSuccession(WorldState world, FactionData player, int previous)
+    internal static void OnSuccession(WorldState world, FactionData player, int previous, string cause = "death")
     {
         if (player.IsPlayer && previous > 0 && previous != player.RulerOfficerId)
+        {
             player.FormerRulers.Add(previous);
+            world.History?.Changes.Add(new(world.Year * 12 + world.Month, previous, player.RulerOfficerId,
+                cause, ReignTotals.Capture(world, player), world.BattleReports.Count, world.History.QuickBattles.Count));
+        }
         if (!player.IsPlayer || world.Mode != CampaignMode.Historical) return;
         if (player.MissionFounderId == 0) player.MissionFounderId = previous;
         Collect(world);

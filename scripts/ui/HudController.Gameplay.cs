@@ -460,6 +460,8 @@ public partial class HudController : CanvasLayer
                 QueueFactionOutcome(_localization.T("ui.exile.title"), _localization.Format("ui.exile.lost_cities", _localization.GetOfficerName(exiled)));
                 continue;
             }
+            world.History?.Falls.Add(new(world.Year * 12 + world.Month, factionId,
+                faction?.LastRulerId ?? 0, faction?.SurrenderedToFactionId ?? 0));
             if (faction?.SurrenderedToFactionId > 0)
             {
                 var receivingFactionName = _localization.GetFactionName(world, faction.SurrenderedToFactionId);

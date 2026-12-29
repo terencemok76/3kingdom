@@ -514,6 +514,8 @@ internal static partial class Program
         RunFreeOfficerMovementTest();
         RunCampaignHistoryTests();
         RunRulingStyleTests();
+        RunHistorianTests();
+        RunBookTests();
         RunMultiMonthSoakTest();
 
         PrintSummary();

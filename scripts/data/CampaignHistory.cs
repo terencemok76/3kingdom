@@ -8,7 +8,8 @@ namespace ThreeKingdom.Data;
 public sealed record CampaignSnapshot(int Month, int PlayerId, int RulerId,
     Dictionary<int, int> CityOwners, int Cities, long Population, long Garrison,
     long Gold, long Food, long Farm, long Commerce, long Defense, long Loyalty,
-    int QuickWins, int QuickLosses, CampaignIndicators? Indicators = null);
+    int QuickWins, int QuickLosses, CampaignIndicators? Indicators = null,
+    Dictionary<int, int>? Rulers = null);
 
 public sealed record CampaignIndicators(int Credit, int[] Partners, int Officers, int Loyalty,
     int Ranked, int Buildings, int Relief, long Materials);
@@ -17,8 +18,35 @@ public sealed record CampaignIndicators(int Credit, int[] Partners, int Officers
 public sealed record RulingDecisions(bool Partial, int Conquest = 0, int Governance = 0, int Defense = 0,
     int Diplomacy = 0, int Benevolence = 0, int Wealth = 0, int Talent = 0, int Strategy = 0, int Force = 0);
 
+public sealed record ReignTotals(int Cities, int Wins, int Losses, int Undecided, int Tasks, int Prestige)
+{
+    internal static ReignTotals Capture(WorldState w, FactionData side)
+    {
+        int id = side.Id;
+        var reports = w.BattleReports.Where(b => !b.IncompleteSettlement &&
+            (b.AttackerFactionId == id || b.DefenderFactionId == id)).ToArray();
+        var tasks = w.Quests.Where(q => q.FactionId == id && q.Status == QuestStatus.Completed).ToArray();
+        return new(w.Cities.Count(c => c.OwnerFactionId == id),
+            side.QuickWins + reports.Count(b => b.WinnerFactionId == id),
+            side.QuickLosses + reports.Count(b => b.WinnerFactionId > 0 && b.WinnerFactionId != id),
+            reports.Count(b => b.WinnerFactionId <= 0), tasks.Length, tasks.Sum(q => q.PrestigeEarned));
+    }
+}
+
+public sealed record CrownChange(int Date, int From, int To, string Cause, ReignTotals Totals,
+    int ReportCount = 0, int QuickCount = 0);
+public sealed record QuickBattle(int Date, int Source, int Target, int Attacker, int Defender,
+    int AttackerRuler, int DefenderRuler, bool AttackerWon, int AttackerLoss, int DefenderLoss);
+public sealed record RealmFall(int Date, int Side, int Ruler, int SurrenderTo);
+public sealed record MissionEnd(int Date, string Id, int Ruler);
+
 public sealed class CampaignHistory
 {
+    public ReignTotals? InitialTotals { get; init; }
+    public List<CrownChange> Changes { get; init; } = new();
+    public List<QuickBattle> QuickBattles { get; init; } = new();
+    public List<RealmFall> Falls { get; init; } = new();
+    public List<MissionEnd> Missions { get; init; } = new();
     public Guid CampaignId { get; init; } = Guid.NewGuid();
     public string ModId { get; set; } = "";
     public bool Automated { get; set; }
@@ -36,7 +64,8 @@ public sealed class CampaignHistory
     {
         if (world.Factions.FirstOrDefault(f => f.IsPlayer) is not { } player) return;
         var opening = Snapshot(world, player);
-        world.History = new CampaignHistory { Opening = opening, Months = { opening }, Decisions = new(false) };
+        world.History = new CampaignHistory { Opening = opening, Months = { opening }, Decisions = new(false),
+            InitialTotals = ReignTotals.Capture(world, player) };
     }
 
     internal static void Record(WorldState world)
@@ -93,6 +122,8 @@ public sealed class CampaignHistory
         return new(world.Year * 12 + world.Month, player.Id, player.RulerOfficerId, owners,
             cities, population, garrison, gold, food, farm, commerce, defense, loyalty,
             player.QuickWins, player.QuickLosses,
-            new(player.DiplomaticCredit, partners, members, morale, ranked, buildings, relief, materials));
+                new(player.DiplomaticCredit, partners, members, morale, ranked, buildings, relief, materials),
+            world.Factions.Where(f => f.Id > 0).ToDictionary(f => f.Id,
+                f => f.RulerOfficerId > 0 ? f.RulerOfficerId : f.LastRulerId));
     }
 }

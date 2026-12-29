@@ -39,7 +39,7 @@ internal static class GuanduChronicle
                 return;
             OfficerAppointmentRules.RemoveAppointment(next, OfficerAppointmentRules.Chancellor);
             TurnManager.ApplyFactionSuccessor(w, owner, next);
-            FactionMissions.OnSuccession(w, owner, previous);
+            FactionMissions.OnSuccession(w, owner, previous, "story");
             StoryEventRules.ResumeSuccession(w, side);
         }
     }

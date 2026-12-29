@@ -45,7 +45,7 @@ public partial class CustomRulerFlow
                 side.RulerOfficerId = 21;
                 CampaignHistory.Begin(w);
                 side.RulerOfficerId = ruler.Id;
-                side.FormerRulers.Add(21);
+                FactionMissions.OnSuccession(w, side, 21, "story");
                 side.ChiefStrategistOfficerId = side.OfficerIds.First(i => i != ruler.Id &&
                     w.GetOfficer(i)!.IsAliveIn(w.Year));
             }
@@ -117,6 +117,19 @@ public partial class CustomRulerFlow
                 await Press("StyleTab");
                 Check(Find<Label>("StylePrimary").Text.Contains(t.T("style.Benevolence")), "defeat profile");
                 await Shot("defeat-style");
+                await Press("HistorianTab");
+                Check(Find<Label>("HistorianText").Text.Contains(t.T("historian.way.Benevolence")) &&
+                    Find<Label>("SpecialTitle").IsVisibleInTree(), "defeat historian");
+                await Shot("defeat-historian");
+                await Press("OpenBook");
+                await Press("BookRulers");
+                Check(Find<Tree>("BookTable").GetRoot().GetChildCount() >= 2, "defeat reigns");
+                await Shot("defeat-rulers");
+                await Press("BookMap");
+                await Press("AtlasNext");
+                Check(Find<Label>("AtlasCount").Text == "0", "defeat atlas");
+                await Shot("defeat-atlas");
+                await Press("CloseBook");
             }
             await Press("DefeatReplay");
             Check(Find<Label>("StoryLine").Text == lines[0].Text, "replay");
