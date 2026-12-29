@@ -771,8 +771,19 @@ public partial class GameStartMenuController : CanvasLayer
 
     private void OnLanguageChanged()
     {
+        // A hidden menu must not activate its cached preview over the live campaign.
+        if (!Visible) return;
+        string selected = _selectedScenarioPath;
         RefreshText();
         PopulateStoryList();
+        if (_storyList != null && !string.IsNullOrEmpty(selected))
+            for (int i = 0; i < _storyList.ItemCount; i++)
+                if (_storyList.GetItemMetadata(i).AsString() == selected)
+                {
+                    _storyList.Select(i);
+                    OnStorySelected(i);
+                    break;
+                }
         if (_lordPanel?.Visible == true && !string.IsNullOrWhiteSpace(_selectedScenarioPath))
         {
             PopulateLordList(_selectedScenarioPath);
@@ -1395,6 +1406,7 @@ public partial class GameStartMenuController : CanvasLayer
 
         if (_scenarioPreviewCache.TryGetValue(path, out var cached) && cached.Mode == SelectedMode)
         {
+            StoryContent.Select(cached.StoryId, _localization);
             return cached;
         }
 

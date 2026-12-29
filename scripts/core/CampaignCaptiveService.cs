@@ -126,18 +126,12 @@ internal static class CampaignCaptiveService
 
     private static void ResolveCapturedRulerSuccession(WorldState world, FactionData faction, OfficerData previousRuler)
     {
-        var candidates = faction.OfficerIds
-            .Select(world.GetOfficer)
-            .Where(candidate => candidate != null &&
-                                candidate.CaptiveFactionId <= 0 &&
-                                candidate.IsAliveIn(world.Year) &&
-                                !IsOfficerCommitted(world, candidate.Id))
-            // Succession follows the ruling house whenever a qualified blood
-            // relative remains; ability breaks ties within that group.
-            .OrderByDescending(candidate => OfficerRelationshipRules.GetSuccessionRelationshipPriority(previousRuler, candidate))
-            .ThenByDescending(candidate => candidate!.Leadership + candidate.Intelligence + candidate.Politics + candidate.Charm)
-            .ThenByDescending(candidate => candidate!.Loyalty)
-            .ToList();
+        var candidates = OfficerSuccessionAndPrefectRules.ReplacementCandidates(world, faction, previousRuler);
+        if (candidates.Count == 0)
+        {
+            OfficerSuccessionAndPrefectRules.TryDeferSuccession(world, faction, previousRuler);
+            return;
+        }
         if (faction.IsPlayer)
         {
             world.PendingSuccessionRecords.RemoveAll(record => record.FactionId == faction.Id);
@@ -146,26 +140,13 @@ internal static class CampaignCaptiveService
                 FactionId = faction.Id,
                 PreviousRulerOfficerId = previousRuler.Id,
                 TriggeredByCapture = true,
-                CandidateOfficerIds = candidates.Select(candidate => candidate!.Id).ToList()
+                CandidateOfficerIds = candidates
             });
             return;
         }
 
-        var successor = candidates.FirstOrDefault();
-        if (successor == null)
-        {
-            return;
-        }
-
-        faction.RulerOfficerId = successor.Id;
-        faction.ChancellorOfficerId = faction.ChancellorOfficerId == successor.Id ? 0 : faction.ChancellorOfficerId;
-        faction.ChiefStrategistOfficerId = faction.ChiefStrategistOfficerId == successor.Id ? 0 : faction.ChiefStrategistOfficerId;
-        OfficerAppointmentRules.ClearMilitaryAppointments(successor);
-        OfficerAppointmentRules.RemoveAppointment(successor, OfficerAppointmentRules.Strategist);
-        OfficerAppointmentRules.RemoveAppointment(successor, OfficerAppointmentRules.ChiefStrategist);
-        OfficerAppointmentRules.AddAppointment(successor, OfficerAppointmentRules.Lord);
-        successor.Belongs = faction.Id.ToString();
-        OfficerSuccessionAndPrefectRules.UpdateFactionName(faction, successor);
+        var successor = world.GetOfficer(candidates[0])!;
+        TurnManager.ApplyFactionSuccessor(world, faction, successor);
     }
 
 }

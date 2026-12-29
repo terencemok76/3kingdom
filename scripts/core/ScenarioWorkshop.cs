@@ -43,7 +43,7 @@ internal sealed class ScenarioWorkshop
 
     internal static void Apply(WorldState world)
     {
-        if (world.StoryId != "yellow_turban_rebellion" || Read() is not { } profile || profile.Values.Count == 0) return;
+        if (world.StoryId != StoryContent.Current.Scenario || Read() is not { } profile || profile.Values.Count == 0) return;
         foreach (var entry in Entries(world, null))
         foreach (var field in entry.Fields)
             if (profile.Values.TryGetValue(entry.Id + "/" + field.Key, out int n) && n >= field.Min && n <= field.Max)

@@ -267,7 +267,8 @@ internal static partial class Program
                 Assert(!early && correct, "Exclusive story branch", task + " " + route);
             }
         }
-        Assert(staged.Count == 8, "All current events staged", staged.Count.ToString());
+        foreach (var d in StoryEventRules.Originals.Where(d => d.Key.Year > 184)) CheckDialogue(d.Key);
+        Assert(staged.Count == StoryEventRules.Originals.Length, "All current events staged", staged.Count.ToString());
         var sample = world.StoryEvents.First(e => e.EventId == "luoyang_guard");
         var advisers = world.GetCity(sample.CityId)!.OfficerIds.Where(id => id != sample.RulerId).ToArray();
         foreach (int id in advisers) world.GetOfficer(id)!.IsDead = true;

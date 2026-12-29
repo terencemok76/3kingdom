@@ -18,7 +18,7 @@
 
 ## MOD
 
-[story.json](../data/story/story.json) 中的 rules.loyalty 需要搭配 rules.officerDecisions。未配置 loyalty 的舊內容包不啟動每月結算。warning、defect、newLoyalty、memory 分別指定預警線、叛變線、轉投忠誠和原君主記憶鍵。months、pointsPerStep、maxChange、minimumPull、reactionThreshold、chain 另可在規則分頁編輯。
+[story.json](../data/story/story1/story.json) 中的 rules.loyalty 需要搭配 rules.officerDecisions。未配置 loyalty 的舊內容包不啟動每月結算。warning、defect、newLoyalty、memory 分別指定預警線、叛變線、轉投忠誠和原君主記憶鍵。months、pointsPerStep、maxChange、minimumPull、reactionThreshold、chain 另可在規則分頁編輯。
 
 以下為事件選項的 state 範例。武將 67 是重恩型、忠誠不超過 35，且已離心至少一個月才可選擇。選定後忠誠增加 15。請依劇本改成任職中的非君主武將 ID。
 

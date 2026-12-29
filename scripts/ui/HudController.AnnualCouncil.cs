@@ -544,6 +544,7 @@ public partial class HudController
                 target.Value = suggested.Target;
                 updating = false;
             }
+            dais.HighlightProposal(considering?.OfficerId ?? ruler.Id);
             if (reviewing) buttons[authorId].ButtonPressed = true;
             else
             {
@@ -782,7 +783,6 @@ public partial class HudController
         void Hear(AnnualCouncil.Proposal p)
         {
             selected = p;
-            dais.Speak(p.OfficerId);
             int proposalId = (considering ?? p).OfficerId;
             foreach (var item in voices) item.Value.ButtonPressed = item.Key == p.OfficerId;
             var city = w.GetCity(p.CityId)!;

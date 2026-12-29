@@ -31,7 +31,8 @@ public class CombatResolver
         TroopAllocationData? attackingAllocation = null,
         List<int>? defendingOfficerIds = null,
         List<AttackOfficerDeploymentData>? defenderOfficerDeployments = null,
-        TroopAllocationData? defendingAllocation = null)
+        TroopAllocationData? defendingAllocation = null,
+        IReadOnlyList<BattleSupportDeploymentData>? support = null, int grain = 0)
     {
         var clampedAttackTroops = attackingTroops < 0 ? 0 : attackingTroops;
         var attackerStrength = GetAverageOfficerStat(world, attacker, officer => officer.Strength, item => item.StrengthBonus, OfficerProgressionStat.Strength, attackingOfficerIds);
@@ -42,6 +43,21 @@ public class CombatResolver
         var effectiveAttackAllocation = GetDeploymentAllocation(attackingAllocation, attackOfficerDeployments);
         var effectiveDefenseAllocation = GetEffectiveDefenseAllocation(defender, defendingAllocation, defenderOfficerDeployments);
         var siegeEngineAllocation = GetSiegeEngineAllocation(attackOfficerDeployments);
+        float sustain = 0;
+        if (support != null)
+        {
+            // Explicit command allocations already include all crews. Forecasts
+            // reconstruct the allocation from field deployments and support.
+            if (attackingAllocation == null || attackingAllocation.Total == 0)
+                effectiveAttackAllocation.Siege += support.Sum(s => s.TotalEngineerCount);
+            siegeEngineAllocation.Ram += support.Count(s => s.Ram);
+            siegeEngineAllocation.Catapult += support.Count(s => s.Catapult);
+            siegeEngineAllocation.Ladder += support.Count(s => s.Ladder);
+            bool engines = siegeEngineAllocation.Ram + siegeEngineAllocation.Catapult + siegeEngineAllocation.Ladder > 0;
+            if (support.Any(s => s.EngineerTeamCount >= 50)) sustain += engines ? 0.02f : 0.01f;
+            if (support.Any(s => s.SupplyCart) && grain >= (clampedAttackTroops + 19) / 20 * 3)
+                sustain += siegeEngineAllocation.Catapult > 0 ? 0.03f : 0.015f;
+        }
 
         var attackerCommandMultiplier = GetOfficerCommandMultiplier(attackerStrength, attackerLeadership, attackerCombat);
         var defenderCommandMultiplier = GetOfficerCommandMultiplier(
@@ -52,10 +68,14 @@ public class CombatResolver
         var siegePressure = GetSiegePressureModifier(effectiveAttackAllocation) + GetSiegeEnginePressureBonus(siegeEngineAllocation);
         var troopCounterAttackModifier = GetAttackCounterModifier(effectiveAttackAllocation, effectiveDefenseAllocation);
         var troopCounterDefenseModifier = GetDefenseCounterModifier(effectiveAttackAllocation, effectiveDefenseAllocation);
-        var attackMultiplier = attackerCommandMultiplier * (1.0f + deploymentModifier + troopCounterAttackModifier);
+        var attackMultiplier = attackerCommandMultiplier * (1.0f + deploymentModifier + troopCounterAttackModifier + sustain);
         var defenseMultiplier = defenderCommandMultiplier *
             (1.0f + (defender.Defense / 250.0f) + GetDefenderTroopModifier(effectiveDefenseAllocation) + troopCounterDefenseModifier - siegePressure);
-        defenseMultiplier = Math.Max(0.75f, defenseMultiplier);
+        // Undeployed reserves still fight, but do not receive the full benefit of field command.
+        // An omitted deployment is automatic full defense, not an empty formation.
+        if (defenderOfficerDeployments is { Count: > 0 } && defender.Troops > 0)
+            defenseMultiplier *= 0.60f + 0.40f * Math.Min(1f, effectiveDefenseAllocation.Total / (float)defender.Troops);
+        defenseMultiplier = Math.Max(0.60f, defenseMultiplier);
 
         var attackOfficeBonus = GetAverageMilitaryBonus(world, attacker, attackingOfficerIds, attackOfficerDeployments, true);
         var defenseOfficeBonus = GetAverageMilitaryBonus(world, defender, defendingOfficerIds, defenderOfficerDeployments, false);
@@ -64,11 +84,17 @@ public class CombatResolver
 
         var remainingAttackers = clampedAttackTroops;
         var remainingDefenders = Math.Max(0, defender.Troops);
-        for (var round = 0; round < AutomaticCombatRounds && remainingAttackers > 0 && remainingDefenders > 0; round++)
+        var defenderBreakThreshold = Math.Max(1, (int)Math.Ceiling(defender.Troops * 0.40f));
+        bool counter = troopCounterAttackModifier - troopCounterDefenseModifier >= 0.05f;
+        for (var round = 0; round < AutomaticCombatRounds + 2 && remainingAttackers > 0 && remainingDefenders > 0; round++)
         {
             var effectiveAttack = remainingAttackers * attackMultiplier;
             var effectiveDefense = remainingDefenders * defenseMultiplier;
             var powerRatio = effectiveAttack / Math.Max(1.0f, effectiveDefense);
+            // Only press a developing rout. A dominant formation gets one pursuit round,
+            // a sustained counter can exploit its advantage for up to two.
+            if (round >= AutomaticCombatRounds && (remainingDefenders <= defenderBreakThreshold ||
+                powerRatio <= 1f || !counter && (round > AutomaticCombatRounds || powerRatio < 1.5f))) break;
             var defenderLoss = CalculateAutomaticLoss(remainingDefenders, powerRatio);
             var attackerLoss = CalculateAutomaticLoss(remainingAttackers, 1.0f / Math.Max(0.01f, powerRatio));
             defenderLoss = Math.Clamp((int)Math.Round(defenderLoss * (1.0f + attackOfficeBonus) * (1.0f - defenseOfficeBonus)), 1, remainingDefenders);
@@ -80,7 +106,6 @@ public class CombatResolver
         // A strategic attack captures a city only after the defender has been
         // broken below a meaningful fieldable force.  This keeps a modest
         // numerical edge from converting directly into an implausible capture.
-        var defenderBreakThreshold = Math.Max(1, (int)Math.Ceiling(defender.Troops * 0.40f));
         var attackerWon = remainingAttackers > 0 && remainingDefenders <= defenderBreakThreshold;
         return new CombatResult
         {

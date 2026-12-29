@@ -536,7 +536,45 @@ public partial class HudController
         var activeQuests = world.Quests.Where(q => q.FactionId == playerFactionId && q.Status == QuestStatus.Active).ToList();
         var previousEdicts = world.ImperialCourt?.Edicts.Where(e => e.FactionId == playerFactionId)
             .ToDictionary(e => e.Id, e => e.Status);
+        int previousRosterSize = world.Officers.Count;
+        int previousLord = world.GetFaction(playerFactionId)?.RulerOfficerId ?? 0;
         _turnManager.AdvanceMonth();
+        foreach (var recruit in world.Officers.Skip(previousRosterSize).Where(o => o.IsLocalGraduate &&
+                     world.GetFaction(playerFactionId)?.OfficerIds.Contains(o.Id) == true))
+        {
+            if (world.GetCity(recruit.CityId) is not { } townCity) continue;
+            string graduateName = _localization.GetOfficerName(recruit);
+            string town = _localization.GetCityName(townCity);
+            AddLog(_localization.IsTraditionalChinese ? $"地方舉薦　{graduateName} 在{town}入仕。" :
+                $"Local appointment · {graduateName} enters service in {town}.", isPlayerRelated: true);
+        }
+        if (LocalOfficerIntake.Enabled(world) && world.GetFaction(playerFactionId) is { } realm &&
+            world.GetOfficer(realm.RulerOfficerId) is { } currentLord)
+        {
+            bool chinese = _localization.IsTraditionalChinese;
+            if (previousLord > 0 && previousLord != currentLord.Id && world.GetOfficer(previousLord)?.IsDead == true)
+            {
+                string successorName = _localization.GetOfficerName(currentLord);
+                AddLog(chinese ? $"先主病逝，唯一合資格人選{successorName}繼位。" :
+                    $"The ruler has died. {successorName}, the sole eligible successor, takes office.", isPlayerRelated: true);
+            }
+            if (world.Month == 1)
+            {
+                int eligible = OfficerSuccessionAndPrefectRules.GetSuccessionCandidates(world, realm, currentLord).Count;
+                var exposed = world.Cities.Where(c => c.OwnerFactionId == playerFactionId &&
+                    c.OfficerIds.Select(world.GetOfficer).OfType<OfficerData>().Count(o =>
+                        o.CityId == c.Id && OfficerSuccessionAndPrefectRules.CanInherit(world, realm, o)) < 2)
+                    .Select(c => _localization.GetCityName(c)).ToArray();
+                string advice = eligible < 2
+                    ? chinese ? "　宜招攬人才，避免全員出征。" : " Recruit officers and keep a deputy at home."
+                    : "";
+                if (exposed.Length > 0)
+                    advice += chinese ? $"　可留守武將不足兩人：{string.Join("、", exposed)}。" :
+                        $" Fewer than two available officers in {string.Join(", ", exposed)}.";
+                AddLog((chinese ? $"歲首點名　可繼位武將 {eligible} 人。" :
+                    $"Annual muster · Eligible successors {eligible}.") + advice, isPlayerRelated: true);
+            }
+        }
         if (CourtOfficeRules.ThisMonth(world, playerFactionId) is { } decree)
             AddLog(CourtOfficeRules.Outcome(world, _localization, decree), isPlayerRelated: true);
         foreach (var quest in activeQuests.Where(q => q.Status != QuestStatus.Active))
@@ -662,7 +700,11 @@ public partial class HudController
         EvaluateWinLose();
         _mapController?.RefreshVisuals();
 
-        if (_militaryUiController?.HasPendingPlayerCapturedOfficer() == true)
+        if (_personnelUiController?.HasPendingPlayerSuccession() == true)
+        {
+            _personnelUiController.ShowSuccessionDialog();
+        }
+        else if (_militaryUiController?.HasPendingPlayerCapturedOfficer() == true)
         {
             _militaryUiController.ShowCapturedOfficerDialog();
         }

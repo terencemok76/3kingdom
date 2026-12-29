@@ -7,7 +7,7 @@ namespace ThreeKingdom.Core;
 // Completed tasks are the ledger. Reopening the journal or loading a save never grants a reward.
 internal static class QuestAchievements
 {
-    internal static readonly (int Minimum, string Grade)[] Ranks =
+    internal static (int Minimum, string Grade)[] Ranks =>
         StoryContent.Current.Ranks.Select(r => (r.Minimum, r.Grade)).ToArray();
 
     internal static int RankIndex(int score) => Array.FindLastIndex(Ranks, rank => score >= rank.Minimum);

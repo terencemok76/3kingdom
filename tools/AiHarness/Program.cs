@@ -15,6 +15,18 @@ internal static partial class Program
 
     private static void Main(string[] args)
     {
+        if (args.FirstOrDefault() == "--long-balance")
+        {
+            RunStrategyBalance(args.Length > 1 ? int.Parse(args[1]) : 8, args.Length > 2 ? int.Parse(args[2]) : 600,
+                siege: true, longRun: true, firstSeed: args.Length > 3 ? int.Parse(args[3]) : 1);
+            return;
+        }
+        if (args.FirstOrDefault() is "--strategy-balance" or "--siege-balance")
+        {
+            RunStrategyBalance(args.Length > 1 ? int.Parse(args[1]) : 3, args.Length > 2 ? int.Parse(args[2]) : 120,
+                args[0] == "--siege-balance");
+            return;
+        }
         if (args.FirstOrDefault() == "--request-balance")
         {
             RunRequestBalance(args.Length > 1 ? int.Parse(args[1]) : 1);
@@ -33,7 +45,11 @@ internal static partial class Program
         if (args.Length > 0 && args[0] is "--experience-balance" or "--experience-focus" or "--story-planning")
         {
             RunExperienceBalance(args.Length > 1 ? int.Parse(args[1]) : 5, args[0] == "--experience-focus",
-                args[0] == "--story-planning");
+                args[0] == "--story-planning", args.Contains("--story7") ? 7 : args.Contains("--story6") ? 6 : args.Contains("--story5") ? 5 : args.Contains("--story4") ? 4 :
+                    args.Contains("--story3") ? 3 : args.Contains("--story2") ? 2 : 1,
+                args.Contains("--sixty-one-years") ? 732 : args.Contains("--twelve-years") ? 144 : args.Contains("--seven-years") ? 84 :
+                    args.Contains("--six-years") ? 72 : args.Contains("--five-years") ? 60 : 12,
+                args.FirstOrDefault(a => a.StartsWith("--side="))?[7..], args.Contains("--continuity"));
             return;
         }
         if (args.Length > 0 && args[0] is "--mission-balance" or "--mission-relief")

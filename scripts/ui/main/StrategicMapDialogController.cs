@@ -34,6 +34,7 @@ internal sealed class StrategicMapDialogController : FloatingOverlayController
     private Label? _selectedDetailLabel;
     private Button? _cancelSelectionButton;
     private Button? _confirmSelectionButton;
+    private Button? _strategyButton;
     private StrategicMapSelectionRequest? _selectionRequest;
     private int _pendingSelectedCityId;
     private bool _signalsConnected;
@@ -98,6 +99,15 @@ internal sealed class StrategicMapDialogController : FloatingOverlayController
     {
         _layerOption = root.GetNodeOrNull<OptionButton>("FiltersRow/LayerOption");
         _factionFilterOption = root.GetNodeOrNull<OptionButton>("FiltersRow/FactionFilterOption");
+        _strategyButton = new Button { Name = "FactionStrategyButton", Visible = false };
+        root.GetNode<HBoxContainer>("FiltersRow").AddChild(_strategyButton);
+        _context.ApplyCommandButtonTheme(_strategyButton);
+        _strategyButton.Pressed += () =>
+        {
+            if (_selectionRequest == null && _context.World is { } w && _context.Localization is { } text &&
+                GetActiveSelectedCity() is { OwnerFactionId: > 0 } city && w.GetFaction(city.OwnerFactionId) is { } f)
+                FactionStrategyPanel.Show(_strategyButton, w, f, _context.PlayerFactionId, text, city);
+        };
         _summaryLabel = root.GetNodeOrNull<Label>("SummaryLabel");
         _mapViewport = root.GetNodeOrNull<Control>("SimpleMapFrame/MapViewport");
         _selectedDetailLabel = root.GetNodeOrNull<Label>("BottomRow/SelectedDetailLabel");
@@ -156,6 +166,12 @@ internal sealed class StrategicMapDialogController : FloatingOverlayController
         SetOverlayTitleText(T(_selectionRequest?.TitleKey ?? "ui.strategic_map.title"));
         ConfigureOptions();
         ConfigureSelectionActions();
+        if (_strategyButton != null)
+        {
+            _strategyButton.Text = _context.Localization?.IsTraditionalChinese == true ? "勢力分析" : "Faction analysis";
+            _strategyButton.Visible = world != null && _selectionRequest == null;
+            _strategyButton.Disabled = GetActiveSelectedCity() is not { OwnerFactionId: > 0 };
+        }
 
         if (world == null)
         {

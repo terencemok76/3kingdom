@@ -58,6 +58,7 @@ public class WorldRepository
             return null;
         }
 
+        ActivateStory(world.StoryId);
         world.Mode = mode;
         world.StorySeed ??= System.Random.Shared.Next();
         LoadOfficerData(world, path);
@@ -70,12 +71,25 @@ public class WorldRepository
         return world;
     }
 
+    private void ActivateStory(string id)
+    {
+        if (StoryContent.Current.Scenario == id) return;
+        var text = _localization;
+        if (text == null && _refreshOfficerReferenceDataOnLoad)
+        {
+            text = new LocalizationService();
+            text.Load();
+        }
+        StoryContent.Select(id, text);
+    }
+
     // Plain .NET simulations share the game's parsers and initialization without native Godot file APIs.
     internal static WorldState LoadScenarioFiles(string scenario, string officers, string locations, string roads, LocalizationService locale,
         CampaignMode mode = CampaignMode.NonHistorical)
     {
         var world = JsonSerializer.Deserialize<WorldState>(File.ReadAllText(scenario), JsonOptions)
             ?? throw new System.IO.InvalidDataException(scenario);
+        StoryContent.Select(world.StoryId, null);
         world.Mode = mode;
         ApplyOfficerData(world, File.ReadAllText(officers), officers, Fail);
         ApplyMapLocations(world, File.ReadAllText(locations), File.ReadAllText(roads), Fail, locale);
@@ -121,7 +135,7 @@ public class WorldRepository
 
     public SaveGameData? LoadSaveDocument(string path) => LoadSaveDocument(path, out _);
 
-    public SaveGameData? LoadSaveDocument(string path, out bool incompatible)
+    public SaveGameData? LoadSaveDocument(string path, out bool incompatible, bool activate = true)
     {
         incompatible = false;
         var resolvedPath = ResolveWritablePath(path);
@@ -152,6 +166,7 @@ public class WorldRepository
         }
         catch (JsonException) { return null; }
         if (document?.World == null || !Enum.IsDefined(document.World.Mode)) return null;
+        if (activate) ActivateStory(document.World.StoryId);
         NormalizeLoadedWorld(document.World);
         foreach (var f in document.World.Factions)
             if (f.LastAnnualPlan is { Objectives.Length: 0 } p && p.Year == document.World.Year)
@@ -164,7 +179,7 @@ public class WorldRepository
 
     public SaveSlotSummary LoadSaveSlotSummary(string path, int slotIndex)
     {
-        var document = LoadSaveDocument(path, out var incompatible);
+        var document = LoadSaveDocument(path, out var incompatible, activate: false);
         return incompatible
             ? new SaveSlotSummary { SlotIndex = slotIndex, Exists = true, Incompatible = true }
             : BuildSaveSlotSummary(document, slotIndex, _localization);
@@ -537,11 +552,13 @@ public class WorldRepository
         world.Officers = document.Characters;
         foreach (var officer in world.Officers)
         {
+            if (world.InitialDeadOfficerIds?.Contains(officer.Id) == true) officer.IsDead = true;
             if (world.InitialOfficerLoyalty?.TryGetValue(officer.Id, out int loyalty) == true)
                 officer.Loyalty = Math.Clamp(loyalty, 0, 100);
             OfficerAppointmentRules.NormalizeOfficer(officer);
         }
         world.InitialOfficerLoyalty = null;
+        world.InitialDeadOfficerIds = null;
     }
 
     // Officer relationships are development-authored reference data. Save
@@ -809,6 +826,7 @@ public class WorldRepository
     {
         foreach (var faction in world.Factions)
         {
+            if (faction.VacatedByOfficerId > 0 || world.GetPendingSuccession(faction.Id) != null) continue;
             if (world.GetOfficer(faction.RulerOfficerId) is { } ruler && !ruler.IsAliveIn(world.Year))
                 faction.RulerOfficerId = 0;
             if (faction.RulerOfficerId <= 0)

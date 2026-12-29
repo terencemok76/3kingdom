@@ -8,7 +8,7 @@ using ThreeKingdom.Data;
 
 namespace ThreeKingdom.Core;
 
-// One immutable selection per process. Workshop edits overlay this catalog.
+// One active campaign at a time. Each scenario retains its own immutable base pack.
 internal static class StoryContent
 {
     internal sealed record Rules(string OpeningChapter, string ExpeditionChapter, string ExpeditionDecision,
@@ -17,7 +17,7 @@ internal static class StoryContent
         OfficerLoyalty.Policy? Loyalty = null);
     internal sealed record Chapter(string Id, int Year, int Month, int Faction, int Speaker,
         StoryDialogue.Background Background, int Illustration, int RequireLandOf = 0, string Bgm = "", StoryPerformance? Performance = null,
-        bool FollowRuler = false);
+        bool FollowRuler = false, bool Chronicle = false, Dictionary<string, int>? VariantIllustrations = null);
     internal sealed record LimitedPlan(string Label, string En);
     internal sealed record Event(string Id, int Version, int Year, int Month, int Faction, int Ruler, int City,
         string Chapter, StoryEventRules.Terms Effect, StoryDialogue.Background Background, int Adviser,
@@ -38,7 +38,13 @@ internal static class StoryContent
     internal sealed record Translation(string ZhHant, string En);
     internal sealed record Pack(int Version, string Scenario, Rules Rules, Chapter[] Chapters, Event[] Events,
         QuestRules.Task[] Quests, FactionMissions.Route[] Missions, Edicts Edicts, Dictionary<string, Translation> Translations,
-        Reward[] Rewards, Rank[] Ranks, OpeningDeployment.Plan[] Openings);
+        Reward[] Rewards, Rank[] Ranks, OpeningDeployment.Plan[] Openings)
+    {
+        public Chapter[] HistoricalEvents { get; init; } = [];
+        internal Dictionary<string, Event> Dialogue => _dialogue ??= Events.ToDictionary(e => e.Id);
+        private Dictionary<string, Event>? _dialogue;
+        internal IEnumerable<Chapter> Calendar => Chapters.Concat(HistoricalEvents).OrderBy(c => c.Year).ThenBy(c => c.Month);
+    }
     internal static readonly JsonSerializerOptions Options = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
@@ -49,37 +55,72 @@ internal static class StoryContent
     private static Pack? _current;
     internal static string Source { get; private set; } = "StoryPack.json";
     internal static Pack Current => _current ??= Bundled();
-    private static Pack Bundled()
+    internal const string Second = "dong_zhuo_tyranny";
+    internal const string SecondPath = "res://data/scenarios/story2_scenario.json";
+    internal const string Third = "rival_warlords";
+    internal const string ThirdPath = "res://data/scenarios/story3_scenario.json";
+    internal const string Fourth = "battle_of_guandu";
+    internal const string FourthPath = "res://data/scenarios/story4_scenario.json";
+    internal const string Fifth = "longzhong_plan";
+    internal const string FifthPath = "res://data/scenarios/story5_scenario.json";
+    internal const string Sixth = "battle_of_red_cliffs";
+    internal const string SixthPath = "res://data/scenarios/story6_scenario.json";
+    internal const string Seventh = "three_kingdoms";
+    internal const string SeventhPath = "res://data/scenarios/story7_scenario.json";
+    private static readonly Dictionary<string, (Pack Pack, string Source)> Packs = new();
+    private static Pack Bundled(string resource = "StoryPack.json")
     {
-        using var stream = typeof(StoryContent).Assembly.GetManifestResourceStream("StoryPack.json")!;
+        using var stream = typeof(StoryContent).Assembly.GetManifestResourceStream(resource)!;
         using var reader = new StreamReader(stream);
         return Parse(reader.ReadToEnd());
     }
 
     internal static void Initialize()
     {
-        if (_current != null) return;
+        if (Packs.Count != 0) return;
         if (StoryMods.Start() is { } managed)
-        {
-            _current = managed;
-            Source = $"user://mods/library/{StoryMods.Active}/story.json";
-            return;
-        }
-        foreach (string file in new[] { "user://mods/story.json", "res://data/story/story.json" })
+            Packs[managed.Scenario] = (managed, $"user://mods/library/{StoryMods.Next}/story.json");
+        foreach (string file in new[] { "user://mods/story.json", "res://data/story/story1/story.json",
+                     "res://data/story/story2/story.json", "res://data/story/story3/story.json",
+                     "res://data/story/story4/story.json", "res://data/story/story5/story.json", "res://data/story/story6/story.json",
+                     "res://data/story/story7/story.json" })
         {
             if (!Godot.FileAccess.FileExists(file)) continue;
             try
             {
-                _current = Parse(Godot.FileAccess.GetFileAsString(file));
-                Source = file;
-                return;
+                var pack = Parse(Godot.FileAccess.GetFileAsString(file));
+                Packs.TryAdd(pack.Scenario, (pack, file));
             }
             catch (Exception e) when (e is InvalidDataException or JsonException or NullReferenceException)
             {
                 Godot.GD.PushWarning($"Skipping {file}: {e.Message}");
             }
         }
-        _current = Bundled();
+        Select("yellow_turban_rebellion", null);
+    }
+
+    internal static void Select(string scenario, LocalizationService? text)
+    {
+        if (scenario is not ("yellow_turban_rebellion" or Second or Third or Fourth or Fifth or Sixth or Seventh)) return;
+        if (!Packs.TryGetValue(scenario, out var selected))
+        {
+            string resource = scenario switch
+            {
+                Seventh => "StoryPack7.json",
+                Sixth => "StoryPack6.json",
+                Fifth => "StoryPack5.json",
+                Fourth => "StoryPack4.json", Third => "StoryPack3.json",
+                Second => "StoryPack2.json", _ => "StoryPack.json"
+            };
+            Packs[scenario] = selected = (Bundled(resource), resource);
+        }
+        if (ReferenceEquals(_current, selected.Pack)) return;
+        (_current, Source) = selected;
+        StoryRules.ResetCalendar();
+        StoryEventRules.ResetDefinitions();
+        QuestRules.ResetTasks();
+        StoryLinks.ResetLinks();
+        if (text != null) StoryWorkshop.Load(text);
     }
 
     internal static Pack Parse(string json)
@@ -110,7 +151,7 @@ internal static class StoryContent
         Require(p.Rewards.Length == 5 && p.Rewards.All(r => r is { Score: >= 0 and <= 1000000, Prestige: >= 0 and <= 10000 }) &&
             p.Ranks.Length > 0 && p.Ranks.All(r => r != null && Id(r.Grade)) && p.Ranks[0].Minimum == 0 &&
             p.Ranks.Zip(p.Ranks.Skip(1)).All(r => r.First.Minimum < r.Second.Minimum), "reward table");
-        Require(!p.Chapters.Contains(null!) && !p.Events.Contains(null!) && !p.Quests.Contains(null!) &&
+        Require(!p.Chapters.Contains(null!) && !p.HistoricalEvents.Contains(null!) && !p.Events.Contains(null!) && !p.Quests.Contains(null!) &&
             !p.Missions.Contains(null!) && !edicts.Orders.Contains(null!) && !edicts.Emergencies.Contains(null!) &&
             p.Translations.Values.All(v => v != null), "null entry");
         Require(p.Openings.All(o => o != null && Id(o.Id) && Date(o.Year, o.Month) && o.Version > 0 &&
@@ -119,9 +160,17 @@ internal static class StoryContent
             p.Openings.DistinctBy(o => o.Faction).Count() == p.Openings.Length &&
             p.Openings.DistinctBy(o => o.Id).Count() == p.Openings.Length, "opening plans");
         var chapters = new HashSet<string>();
-        foreach (var c in p.Chapters)
+        foreach (var c in p.Calendar)
             Require(Id(c.Id) && chapters.Add(c.Id) && Date(c.Year, c.Month) && c.Faction > 0 && c.Speaker > 0 &&
-                c.Illustration is >= 0 and <= 10 && StoryMusic.Valid(c.Bgm) && c.Performance?.Valid(true, null, earlier:
+                (!c.Chronicle || YellowTurbanChronicle.Supports(p.Scenario, c.Id) ||
+                    DongZhuoChronicle.Supports(p.Scenario, c.Id) || RivalChronicle.Supports(p.Scenario, c.Id) ||
+                    GuanduChronicle.Supports(p.Scenario, c.Id) || LongzhongChronicle.Supports(p.Scenario, c.Id) ||
+                    ThreeKingdomsChronicle.Supports(p.Scenario, c.Id) ||
+                    RedCliffsChronicle.Supports(p.Scenario, c.Id)) &&
+                (c.VariantIllustrations == null || c.Chronicle && c.VariantIllustrations.All(pair =>
+                    Id(pair.Key) && p.Translations.ContainsKey($"chapter.{c.Id}.{pair.Key}.intro") &&
+                    pair.Value >= 0 && pair.Value <= StoryDialogue.Illustrations.Length)) &&
+                c.Illustration >= 0 && c.Illustration <= StoryDialogue.Illustrations.Length && StoryMusic.Valid(c.Bgm) && c.Performance?.Valid(true, null, earlier:
                     id => p.Events.Any(a => a.Id == id && a.Year * 12 + a.Month < c.Year * 12 + c.Month)) != false, c.Id);
         Require(chapters.Contains(rules.OpeningChapter) && chapters.Contains(rules.ExpeditionChapter) &&
             p.Events.Any(e => e.Id == rules.ExpeditionDecision), "chapter links");
@@ -160,7 +209,7 @@ internal static class StoryContent
         {
             Require(Id(e.Id) && events.Add(e.Id) && !chapters.Contains(e.Id) && e.Version > 0 &&
                 Date(e.Year, e.Month) && chapters.Contains(e.Chapter) && e.City > 0 && e.Ruler > 0 && e.Faction > 0 &&
-                e.Illustration is >= 0 and <= 10 && StoryMusic.Valid(e.Bgm) &&
+                e.Illustration >= 0 && e.Illustration <= StoryDialogue.Illustrations.Length && StoryMusic.Valid(e.Bgm) &&
                 e.MainAi?.Valid(null) != false &&
                 (e.Limited == null || new[] { e.Limited.Label, e.Limited.En }.All(s =>
                     !string.IsNullOrWhiteSpace(s) && s.Length <= 32 && !s.Any(char.IsControl))) &&

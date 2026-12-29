@@ -1289,12 +1289,15 @@ internal static partial class Program
         world.Factions.Add(TestHelpers.Faction(2, "AI", false, 201, new[] { 201 }));
         var services = CreateServices(world);
 
-        services.Turn.ApplyMonthlyEconomy();
+        // Monthly disasters are applied after upkeep. Check the exact shortage penalty independently.
+        var settlement = services.Turn.ApplyMonthlyEconomy();
         var city = world.GetCity(2)!;
-
+        var incident = settlement.AllCityEvents.SingleOrDefault(e => e.CityId == city.Id);
         Assert(city.Food == 0, "AI upkeep shortage food clamp", $"food={city.Food}");
-        Assert(city.Troops == 1920, "AI upkeep shortage desertion", $"troops={city.Troops}");
-        Assert(city.Loyalty == 78, "AI upkeep shortage loyalty penalty", $"loyalty={city.Loyalty}");
+        Assert(city.Troops - (incident?.TroopDelta ?? 0) == 1920, "AI upkeep shortage desertion",
+            $"troops={city.Troops}, event={incident?.TroopDelta}");
+        Assert(city.Loyalty - (incident?.LoyaltyDelta ?? 0) == 78, "AI upkeep shortage loyalty penalty",
+            $"loyalty={city.Loyalty}, event={incident?.LoyaltyDelta}");
     }
 
     private static void RunInternalAffairsScheduleTest()

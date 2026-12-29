@@ -72,7 +72,7 @@ internal sealed class StorySimulation
         foreach (var key in World.StoryFlags.Except(flags)) Log(key + L("　旗標開啟", "    Flag on"));
         foreach (var key in flags.Except(World.StoryFlags)) Log(key + L("　旗標關閉", "    Flag off"));
         foreach (var c in World.Stories.Skip(scenes).Where(c => c.ViewerFactionId == Player))
-            Log(L("章節　", "Chapter    ") + _text.T("chapter." + c.SceneId));
+            Log(L("章節　", "Chapter    ") + _text.T(StoryRules.ReportKey(World, c.SceneId)));
         foreach (var e in World.StoryEvents.Skip(events).Where(e => e.FactionId == Player))
             Log(L("事件　", "Event    ") + _text.T("story." + e.EventId) +
                 (e.Occurrence > 1 ? $"    #{e.Occurrence}" : ""));

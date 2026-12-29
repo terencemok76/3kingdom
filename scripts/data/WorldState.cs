@@ -5,6 +5,10 @@ namespace ThreeKingdom.Data;
 
 public enum CampaignMode { NonHistorical, Historical }
 
+// Auto-resolved battles have no interactive report. Keep only the recent attacker's experience.
+public sealed record AiDefeat(int Date, int Actor, int Source, int Target, int Defender, bool Heavy,
+    int[]? OtherSources = null);
+
 public sealed record StoryPreferences(bool Scenes = true, bool Decisions = true, bool Missions = true,
     bool Requests = true, bool Alerts = true, bool Edicts = true, bool DelegateObjectives = false)
 {
@@ -31,6 +35,8 @@ public sealed record StoryReply(int Line, int Option, string Label);
 
 public sealed record StoryProgress(string ScenarioId, string SceneId, int ViewerFactionId, int Year, int Month)
 {
+    public string? ResolvedVariant { get; set; }
+    public int? UnifierFactionId { get; set; }
     public bool Seen { get; set; }
     public StoryReply[]? Replies { get; set; }
 }
@@ -225,6 +231,8 @@ public class WorldState
     // Consumed when building a new campaign. Saves keep each officer's current loyalty.
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public Dictionary<int, int>? InitialOfficerLoyalty { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public int[]? InitialDeadOfficerIds { get; set; }
     public List<OpeningDecision> OpeningDecisions { get; set; } = new();
     public List<StoryEventRecord> StoryEvents { get; set; } = new();
     public Dictionary<string, StoryTimer> StoryTimers { get; set; } = new();
@@ -286,6 +294,7 @@ public class WorldState
     public List<PendingCapturedOfficerData> PendingCapturedOfficerRecords { get; set; } = new();
     public List<MonthlyReportSnapshot> MonthlyReports { get; set; } = new();
     public List<BattleReportData> BattleReports { get; set; } = new();
+    public List<AiDefeat> RecentAutoDefeats { get; set; } = new();
     public List<ActiveBattleCampaignData> ActiveBattleCampaigns { get; set; } = new();
     public List<PrewarAllianceRequestData> PrewarAllianceRequests { get; set; } = new();
     public bool ViewAllInformationEnabled { get; set; }

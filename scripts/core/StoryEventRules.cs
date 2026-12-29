@@ -46,7 +46,9 @@ internal static class StoryEventRules
         string? RequiredQuest = null, StoryEventPolicy.Conditions? Conditions = null,
         StoryEventRules.Choice[]? Choices = null, string? ParentChoice = null, StoryOdds? Odds = null, string? ParentResult = null,
         StoryStateRules? State = null, StorySchedule? Schedule = null, StoryGroup? Group = null, StoryTargets? Targets = null);
-    internal static readonly Definition[] Originals = StoryContent.Current.Events.Select(e =>
+    internal static Definition[] Originals { get; private set; } = Definitions();
+    internal static void ResetDefinitions() => Events = Originals = Definitions();
+    private static Definition[] Definitions() => StoryContent.Current.Events.Select(e =>
         new Definition(new(StoryContent.Current.Scenario, e.Id, e.Version, e.Year, e.Month, e.Faction, e.Ruler, e.City),
             e.Effect, e.Parent, e.Path, e.RequiredQuest, e.Conditions, e.Choices, e.ParentChoice, e.Odds, e.ParentResult, e.State, e.Schedule, e.Group, e.Targets)).ToArray();
 

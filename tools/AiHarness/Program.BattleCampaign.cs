@@ -2751,6 +2751,7 @@ internal static partial class Program
 
         Assert(
             attack?.TargetCityId == target.Id && ramDeployment?.TroopType == TroopType.Siege && ramDeployment.TroopCount > 0 &&
+            attack.SiegeEngineAllocation.Ram == 1 && source.RamCount == 0 &&
             attack.BattleSupport.SupplyCart && attack.BattleSupport.EngineerTeamCount == 50 && source.SupplyCartCount == 0 && services.Ai.LastAttackDecisionDetail.Contains("攻城器"),
             "AI carries one ready ram, one supply cart, and a river-field engineer team",
             $"target={attack?.TargetCityId}, ram={ramDeployment?.TroopCount}, cart={attack?.BattleSupport.SupplyCart}, engineers={attack?.BattleSupport.EngineerTeamCount}, detail={services.Ai.LastAttackDecisionDetail}");

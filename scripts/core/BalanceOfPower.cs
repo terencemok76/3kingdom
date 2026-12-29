@@ -33,6 +33,25 @@ internal sealed class BalanceOfPower
     }
 
     internal int Size(int id) => _sizes.GetValueOrDefault(id);
+    // Pause new AI offensives while recently acquired towns need garrisons.
+    // Relief, existing campaigns and manual orders remain available.
+    internal bool RegroupBeforeExpansion(CityData source)
+    {
+        if (!LocalOfficerIntake.Enabled(_world)) return false;
+        if (LocalOfficerIntake.NeedsGarrison(_world, source)) return true;
+        int actor = source.OwnerFactionId, towns = Size(actor);
+        if (towns < 7) return false;
+        foreach (var c in _world.Cities)
+        {
+            if (c.OwnerFactionId != actor || c.LastConquerorFactionId != actor || c.LastConquestMonth < 0) continue;
+            int elapsed = QuestRules.Date(_world) + 1 - c.LastConquestMonth;
+            int months = Math.Min(18, towns / 2 + 2);
+            if (c.OfficerIds.Count < 3 || c.Loyalty < 60 || c.Food < StabilityForecast.FoodGoal)
+                months += 6;
+            if (elapsed >= 0 && elapsed < months) return true;
+        }
+        return false;
+    }
     internal int Gains(int id) => _gains.GetValueOrDefault(id);
     internal IEnumerable<int> Neighbors(int id) => _neighbors.TryGetValue(id, out var ids) ? ids : Array.Empty<int>();
     internal bool Borders(int a, int b) => _neighbors.TryGetValue(a, out var ids) && ids.Contains(b);
@@ -42,7 +61,57 @@ internal sealed class BalanceOfPower
 
     internal bool Threatens(int threat, int observer) =>
         Borders(observer, threat) && Size(threat) >= 3 && !AtPeace(observer, threat) &&
-        (Size(threat) >= Size(observer) * 2 || Size(threat) > Size(observer) && Gains(threat) >= 2);
+        (Size(threat) >= Size(observer) * 2 || Size(threat) >= Size(observer) && Gains(threat) >= 2);
+
+    internal static int CreditBonus(WorldState w, int actor) =>
+        Math.Clamp(((w.GetFaction(actor)?.DiplomaticCredit ?? 50) - 50) / 4, -12, 6);
+
+    internal static bool PactAvailable(WorldState w, int actor, int target, bool alliance)
+    {
+        var r = w.GetDiplomacyRelation(actor, target);
+        if (r != null && QuestRules.Date(w) < (r.FactionAId == actor ? r.NextPactFromAToB : r.NextPactFromBToA))
+            return false;
+        if (alliance && (w.GetFaction(target)?.DiplomaticCredit < 25 || RemembersBreach(w, actor, target))) return false;
+        if (w.PendingCommands.Any(c => c.ActorFactionId == actor &&
+            (c.Type == CommandType.Diplomacy && (c.TargetFactionId == target ||
+                c.DiplomacyActionType is DiplomacyActionType.Truce or DiplomacyActionType.Alliance) ||
+             c.Type == CommandType.Attack && w.GetCity(c.TargetCityId)?.OwnerFactionId == target))) return false;
+        if (w.ActiveBattleCampaigns.Any(c => c.Stage != CampaignStage.Resolved && !c.IsCaravanEscortBattle &&
+            (c.AttackerFactionId == actor && c.DefenderFactionId == target ||
+             c.DefenderFactionId == actor && c.AttackerFactionId == target))) return false;
+        var plan = w.GetFaction(actor) is { } f ? AiNationalPlanning.Current(w, f) : null;
+        return plan?.Objective != AiObjective.Capture || plan.TargetOwner != target ||
+            !alliance && (plan.Emergency || AiFronts.UnderPressure(w, actor));
+    }
+
+    internal static bool RemembersBreach(WorldState w, int observer, int other) =>
+        w.GetDiplomacyRelation(observer, other) is { } r &&
+        QuestRules.Date(w) < (other == r.FactionAId ? r.DistrustAUntil : r.DistrustBUntil);
+
+    internal (int Threat, int Partner) SeekPact(int actor)
+    {
+        var plan = _world.GetFaction(actor) is { } f ? AiNationalPlanning.Current(_world, f) : null;
+        bool crisis = plan?.Emergency == true || AiFronts.UnderPressure(_world, actor);
+        int fallback = 0;
+        foreach (int threat in Threats(actor).Where(id => !HasPartner(actor, id)))
+        {
+            int partner = Neighbors(threat)
+                .Where(id => Size(id) < Size(threat) && CanCooperate(actor, id) && !AtPeace(threat, id)
+                    && PactAvailable(_world, actor, id, true))
+                .OrderByDescending(id => Threatens(threat, id))
+                .ThenByDescending(id => (_world.GetFaction(id)?.DiplomaticCredit ?? 50) +
+                    (Borders(actor, id) ? 15 : 0) + (_world.GetDiplomacyRelation(actor, id)?.RelationScore ?? 0) / 6)
+                .ThenByDescending(Size).ThenBy(id => id).FirstOrDefault();
+            if (partner > 0) return (threat, partner);
+            if (fallback == 0 && PactAvailable(_world, actor, threat, false)) fallback = threat;
+            if (crisis && fallback != 0) break;
+        }
+        // Close an exposed secondary front while the main army is defending.
+        if (fallback == 0 && crisis && Neighbors(actor).Count(id => !AtPeace(actor, id)) >= 2)
+            fallback = Neighbors(actor).Where(id => !AtPeace(actor, id) && PactAvailable(_world, actor, id, false))
+                .OrderByDescending(Size).ThenBy(id => id).FirstOrDefault();
+        return (fallback, 0);
+    }
 
     internal IEnumerable<int> Threats(int observer) =>
         Neighbors(observer).Where(id => Threatens(id, observer))

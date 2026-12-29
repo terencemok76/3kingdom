@@ -150,7 +150,7 @@ public partial class CustomRulerFlow : Node
         Find<SpinBox>("GraphGoal").Value = 7;
         Find<SpinBox>("GraphMonth").Value = 2;
         await Press("GraphEditSave");
-        Check(Find<Label>("GraphEditStatus").Text.StartsWith("未儲存") && StoryEventRules.Events.Length == 8, "reject equal month");
+        Check(Find<Label>("GraphEditStatus").Text.StartsWith("未儲存") && StoryEventRules.Events.Length == StoryEventRules.Originals.Length, "reject equal month");
         Find<SpinBox>("GraphMonth").Value = 3;
         await Press("GraphEditSave");
         var created = StoryEventRules.Events.Single(e => e.Key.EventId.StartsWith("custom_"));
@@ -169,7 +169,7 @@ public partial class CustomRulerFlow : Node
         await Press("GraphEditCancel");
         await Press("GraphUndo");
         await Press("GraphUndo");
-        Check(StoryEventRules.Events.Length == 8, "restore events");
+        Check(StoryEventRules.Events.Length == StoryEventRules.Originals.Length, "restore events");
         await Locate("quest/farm");
         await Press("GraphPin");
         await Locate("quest/officers");
@@ -891,6 +891,11 @@ public partial class CustomRulerFlow : Node
         await WaitFrames();
         Check(Find<Button>("StoryNext").Disabled && Find<Button>("StoryAuto").Disabled &&
             Find<Button>("StoryPath1").Text == "查問", "wait for player choice");
+        await Press("StoryRestart");
+        stage._Process(20);
+        await WaitFrames();
+        Check(Find<Button>("StoryPath1").IsVisibleInTree() && Find<Button>("StoryNext").Disabled,
+            "restart restores opening choices");
         await Press("StoryPath1");
         Check(Find<Label>("StoryLine").Text.StartsWith("第四幕") && !Find<Label>("StoryLine").Text.Contains("{1}") &&
             Find<TextureRect>("StoryBackground").Texture.ResourcePath.EndsWith("bg11_prison.png") &&
@@ -900,6 +905,12 @@ public partial class CustomRulerFlow : Node
             !Find<AudioStreamPlayer>("StoryBgmPlayer").Playing, "jump, stage, speaker and silence");
         await Press("StoryPrevious");
         Check(Find<Label>("StoryLine").Text == "第一幕", "return along selected path");
+        stage._Process(20);
+        await WaitFrames();
+        await Press("StoryPath1");
+        await Press("StoryRestart");
+        Check(Find<Label>("StoryLine").Text == "第一幕" && Find<Button>("StoryPrevious").Disabled &&
+            stage.Conversation?.Replies.Any() != true, "restart resets branch history");
         stage._Process(20);
         await WaitFrames();
         await Press("StoryPath0");
@@ -992,6 +1003,9 @@ public partial class CustomRulerFlow : Node
             opening.Proposals.All(p => !new[] { "列席", "書面", "出席", "赴會" }.Any(term =>
                 Find<Button>("CouncilOfficer_" + p.OfficerId).Text.Contains(term))), "proposal list omits attendance");
         var rulerDraft = Find<Button>("CouncilRulerDraft");
+        bool OnlyHighlighted(int owner) => opening.Proposals.Select(p => p.OfficerId).Prepend(ruler)
+            .All(id => (Find<TextureRect>("CouncilSeat_" + id).SelfModulate == Colors.White) == (id == owner));
+        Check(OnlyHighlighted(ruler), "initial ruler draft highlights only the ruler");
         Check(rulerDraft.ButtonPressed && rulerDraft.Icon != null && rulerDraft.Text.Contains("君主草案") &&
             rulerDraft.GetGlobalRect().End.Y <= Find<Button>("CouncilOfficer_" + guest.OfficerId).GetGlobalRect().Position.Y &&
             Find<Button>("CouncilReturnDraft") == null, "pinned ruler draft leads proposals");
@@ -999,7 +1013,7 @@ public partial class CustomRulerFlow : Node
         Check(Find<Label>("CouncilComparison").IsVisibleInTree() && Find<Button>("CouncilConfirm").Disabled &&
             Find<Label>("CouncilResponse").Text.StartsWith(hud.MainHudLocalization!.GetOfficerName(world.GetOfficer(guest.OfficerId)!) + "草案") &&
             Find<Label>("CouncilTally").Text.Contains("預評"), "proposal preview has independent votes");
-        Check(!rulerDraft.ButtonPressed, "proposal selection follows preview");
+        Check(!rulerDraft.ButtonPressed && OnlyHighlighted(guest.OfficerId), "proposal selection follows preview");
         var summaryText = Find<Label>("CouncilPolicySummary");
         Check(summaryText.Text.Split('\n').Length == 2 && !summaryText.Text.Contains("治下") &&
             summaryText.TooltipText.Contains("結盟"), "compact policy summary with diplomacy details on hover");
@@ -1024,7 +1038,8 @@ public partial class CustomRulerFlow : Node
         await Press("CouncilOfficer_" + guest.OfficerId);
         Check(rulerDraft.Text.Contains(editedGoal.ToString()), "pinned ruler target remains during preview");
         await Press("CouncilRulerDraft");
-        Check(rulerDraft.ButtonPressed, "ruler proposal selected after preview");
+        Check(rulerDraft.ButtonPressed && OnlyHighlighted(ruler), "ruler proposal selected after preview");
+        GD.Print("COUNCIL PORTRAIT SELECTION OK");
         Check((int)numeric.Value == editedGoal && !Find<Button>("CouncilConfirm").Disabled &&
             Find<Label>("CouncilResponse").Text.StartsWith("君主草案") &&
             !Find<Label>("CouncilComparison").Visible, "preview restores edited target");
@@ -1089,12 +1104,59 @@ public partial class CustomRulerFlow : Node
         Check((faction.DomesticPolicy, faction.ForeignPolicy) == old && faction.LastAnnualPlan == null,
             "proposal is only a draft");
         await Press("CouncilLater");
+        var rival = world.Factions.First(x => !x.IsPlayer && x.RulerOfficerId > 0 && x.DomesticPolicy == DomesticPolicy.Auto &&
+            world.Cities.Any(c => c.OwnerFactionId == x.Id));
+        AiNationalPlanning.Review(world, rival);
+        var savedPlan = System.Text.Json.JsonSerializer.Serialize(rival.NationalPlan);
+        int priorCredit = rival.DiplomaticCredit;
+        rival.DiplomaticCredit = 37;
+        var paused = new AiSetback(world.Cities.First(c => c.OwnerFactionId == id).Id, id, QuestRules.Date(world) + 3);
+        rival.AvoidedTargets.Add(paused);
+        var autoLoss = new AiDefeat(QuestRules.Date(world), rival.Id, rival.NationalPlan!.CityId, paused.CityId, id, false, [42, 43]);
+        world.RecentAutoDefeats.Add(autoLoss);
         Check(faction.CouncilDeferredYear == world.Year && repo.SaveGame(path, world), "save council deferral");
         hud.ApplyLoadedWorld(repo.LoadSavedGame(path)!);
         await WaitFrames();
         world = turn.World!;
         faction = world.GetFaction(id)!;
         Check(Find<Control>("AnnualCouncil") == null, "postponed meeting stays closed");
+        var restoredRival = world.GetFaction(rival.Id)!;
+        Check(restoredRival.DiplomaticCredit == 37, "BA5 diplomatic credit reload");
+        Check(restoredRival.AvoidedTargets.Remove(paused), "BA6 strategic memory reload");
+        Check(world.RecentAutoDefeats.RemoveAll(d => d.Actor == rival.Id && d.Source == autoLoss.Source &&
+            d.Target == paused.CityId && d.Date == autoLoss.Date && d.Defender == id && !d.Heavy &&
+            d.OtherSources is [42, 43]) == 1, "BA9 joint auto defeat reload");
+        GD.Print("BA9 JOINT MEMORY RELOAD OK");
+        GD.Print("BA7 AUTO DEFEAT RELOAD OK");
+        AiNationalPlanning.Review(world, restoredRival);
+        Check(restoredRival.NationalPlan != null && savedPlan == System.Text.Json.JsonSerializer.Serialize(restoredRival.NationalPlan)
+            && faction.NationalPlan == null, "BA2 save, reload and repeat review leave AI goal intact");
+        GD.Print("BA2 NATIONAL PLAN RELOAD OK");
+        var anchor = Find<Button>("CouncilButton");
+        bool originalReveal = world.ViewAllInformationEnabled;
+        foreach (bool reveal in new[] { false, true })
+        {
+            world.ViewAllInformationEnabled = reveal;
+            FactionStrategyPanel.Show(anchor, world, restoredRival, id, hud.MainHudLocalization!,
+                world.GetCity(restoredRival.NationalPlan!.CityId));
+            await WaitFrames();
+            var intel = anchor.GetNode<PopupPanel>("FactionStrategy");
+            Check(intel.Visible && (intel.FindChild("StrategyPlan", true, false) != null) == reveal &&
+                intel.FindChild("StrategyCoverage", true, false) is Label credit && credit.Text.Contains("37") &&
+                (intel.FindChild("StrategyCityRole", true, false) != null) == reveal &&
+                (intel.FindChild("StrategyFront", true, false) != null) == reveal &&
+                (intel.FindChild("StrategyReview", true, false) != null) == reveal &&
+                intel.Size.Y <= GetViewport().GetVisibleRect().Size.Y, "BA2 AI plan visibility");
+            intel.Hide();
+            await WaitFrames();
+        }
+        world.ViewAllInformationEnabled = originalReveal;
+        GD.Print("BA2 PLAN PRIVACY OK");
+        GD.Print("BA3 CITY ROLE PRIVACY OK");
+        GD.Print("BA4 FRONT PRIVACY OK");
+        restoredRival.DiplomaticCredit = priorCredit;
+        GD.Print("BA6 REVIEW RELOAD AND PRIVACY OK");
+        GD.Print("BA5 CREDIT RELOAD AND VISIBILITY OK");
         await Press("CouncilButton");
         await Press("CouncilOfficer_" + ministers[0]);
         await Press("CouncilUse");
@@ -1333,6 +1395,9 @@ public partial class CustomRulerFlow : Node
         otherVoice.GetParent().GetParent().GetParent<ScrollContainer>().EnsureControlVisible(otherVoice);
         await WaitFrames();
         await Press(otherVoice);
+        Check(Find<TextureRect>("CouncilSeat_" + suggestion.AuthorId).SelfModulate == Colors.White &&
+            Find<TextureRect>("CouncilSeat_" + policyAuthor.OfficerId).SelfModulate != Colors.White,
+            "listening keeps the proposal owner's portrait highlighted");
         Check(otherVoice.ButtonPressed && Find<Button>("CouncilOfficer_" + suggestion.AuthorId).ButtonPressed &&
             Find<Label>("CouncilResponse").Text.StartsWith(hud.MainHudLocalization!.GetOfficerName(world.GetOfficer(suggestion.AuthorId)!) + "草案") &&
             Find<Label>("CouncilResponse").Text.Contains(hud.MainHudLocalization.GetOfficerName(world.GetOfficer(policyAuthor.OfficerId)!)) &&
@@ -2033,11 +2098,13 @@ public partial class CustomRulerFlow : Node
             var ai = source.MainAi!;
             Check(ai is { Slot: 0, Action: not null } && ai.Valid(null), source.Id + " ruler preference");
             var world = repo.LoadScenario("res://data/scenarios/story1_scenario.json", CampaignMode.Historical)!;
+            world.Year = source.Year;
             world.Month = source.Month;
             StoryEventRecord Copy(string id) => StoryEventRules.Originals.Single(d => d.Key.EventId == id).Key with { };
             if (source.Parent != null)
             {
                 var parent = Copy(source.Parent);
+                parent.ChoiceId = source.ParentChoice;
                 parent.Status = source.Path == StoryEventRules.Branch.Declined ? StoryEventStatus.Declined : StoryEventStatus.Accepted;
                 world.StoryEvents.Add(parent);
                 if (source.RequiredQuest != null)
@@ -2049,9 +2116,11 @@ public partial class CustomRulerFlow : Node
                 }
             }
             var entry = Copy(source.Id);
+            if (source.Targets != null)
+                entry = source.Targets.Bind(world, entry, source.Conditions) ?? throw new InvalidOperationException(source.Id);
             world.StoryEvents.Add(entry);
             var ruler = world.GetOfficer(source.Ruler)!;
-            var city = world.GetCity(source.City)!;
+            var city = world.GetCity(entry.CityId)!;
             bool relief = source.Effect.Loyalty > 0;
             int baseline = relief ? rules.AiLoyaltyBelow : rules.AiDefenseBelow;
             void SetNeed(int value)
@@ -2077,8 +2146,20 @@ public partial class CustomRulerFlow : Node
                 Check(Accept(), source.Id + " accepts at reserve");
                 if (source.Effect.Food > 0) city.Food--;
                 else city.Gold--;
-                Check(StoryEventRules.Plan(world, entry, out _) is { Accept: true, Choice: StoryEventRules.Limited },
-                    source.Id + " reduced cost at reserve");
+                if (source.Limited != null)
+                    Check(StoryEventRules.Plan(world, entry, out _) is { Accept: true, Choice: StoryEventRules.Limited },
+                        source.Id + " reduced cost at reserve");
+                else
+                {
+                    Check(!Accept(), source.Id + " both options below reserve");
+                    var alternative = source.Choices!.Single();
+                    city.Food = rules.AiFoodReserve + alternative.Effect.Food;
+                    city.Gold = rules.AiGoldReserve + alternative.Effect.Gold;
+                    if (relief) city.Defense = 50;
+                    else city.Loyalty = 50;
+                    var plan = StoryEventRules.Plan(world, entry, out _);
+                    Check(plan.Accept && plan.Choice == alternative.Id, source.Id + " affordable alternative");
+                }
                 city.Food = rules.AiFoodReserve + (source.Effect.Food + 1) / 2 - 1;
                 city.Gold = rules.AiGoldReserve + (source.Effect.Gold + 1) / 2 - 1;
                 Check(!Accept() && entry.Status == StoryEventStatus.Pending, source.Id + " protects reserve");
@@ -2369,6 +2450,13 @@ public partial class CustomRulerFlow : Node
         }
         Select("City", (int)StoryCity.OfficerHome);
         Check(Find<Button>("TargetApply").Disabled, "officer home requires officer");
+        Select("Officer", (int)StoryOfficer.Named);
+        var named = Find<OptionButton>("TargetNamedOfficer");
+        Check(named.Visible && Find<Button>("TargetApply").Disabled, "named officer needs an ID");
+        Select("NamedOfficer", named.GetItemIndex(67));
+        Check(!Find<Button>("TargetApply").Disabled && Find<Label>("TargetPreview").Text.Contains(
+            locale.GetOfficerName(repo.LoadScenario("res://data/scenarios/story1_scenario.json", CampaignMode.Historical)!.GetOfficer(67)!)),
+            "preview Zhang Bao by ID");
         Select("Officer", (int)StoryOfficer.LeastLoyal);
         Select("Faction", (int)StoryFaction.StrongestRival);
         Find<SpinBox>("TargetMaxLoyalty").Value = 60;
@@ -3125,7 +3213,7 @@ public partial class CustomRulerFlow : Node
         await Press("EventStandalone");
         Check(Find<OptionButton>("BranchPath").Disabled && Find<OptionButton>("BranchParent").Selected == 0, "standalone start");
         await Press("BranchCancel");
-        Check(tabs.CurrentTab == 2 && StoryEventRules.Events.Length == 8, "cancel new event");
+        Check(tabs.CurrentTab == 2 && StoryEventRules.Events.Length == StoryEventRules.Originals.Length, "cancel new event");
         await Press("EventNew");
         Check(Find<OptionButton>("BranchPath").GetSelectedId() == (int)StoryEventRules.Branch.Accepted &&
             Find<OptionButton>("BranchPath").ItemCount == 4, "follow-up choices");
@@ -3288,6 +3376,28 @@ public partial class CustomRulerFlow : Node
             await Press(menu.GetNode<Button>("Root/CenterContainer/MenuPanel/MenuRoot/MainMenuPanel/OptionButton"));
             var panel = menu.GetNode("Root/OptionDialogCenter/OptionDialogPanel/OptionDialogRoot");
             var toggle = panel.GetNode<Button>("StoryBgmAudioRow/StoryBgmToggleButton");
+            var narration = panel.GetNode<Button>("StoryVoiceAudioRow/StoryVoiceToggleButton");
+            foreach (var mode in new[] { StoryVoiceMode.Cantonese, StoryVoiceMode.Mandarin, StoryVoiceMode.English, StoryVoiceMode.Off })
+            {
+                await Press(narration);
+                Check(OptionSettingsStore.LoadOrDefault().StoryAudio.Voice == mode, "voice mode " + mode);
+            }
+            var legacy = OptionSettingsStore.LoadOrDefault();
+            var savedLanguage = legacy.Language;
+            foreach (int oldMode in new[] { 1, 4 })
+            foreach (var language in new[] { GameLanguage.TraditionalChinese, GameLanguage.English })
+            {
+                legacy.Language = language;
+                legacy.StoryAudio.Voice = (StoryVoiceMode)oldMode;
+                OptionSettingsStore.Save(legacy);
+                Check(OptionSettingsStore.LoadOrDefault().StoryAudio.Voice ==
+                    (language == GameLanguage.English ? StoryVoiceMode.English : StoryVoiceMode.Cantonese),
+                    "legacy voice mode " + oldMode + " " + language);
+            }
+            legacy.Language = savedLanguage;
+            legacy.StoryAudio.Voice = StoryVoiceMode.Off;
+            OptionSettingsStore.Save(legacy);
+            GD.Print("BB1 VOICE OPTIONS OK");
             Check(toggle.Disabled && Find<AudioStreamPlayer>("BgmPlayer").StreamPaused, "master starts off");
             await Press(panel.GetNode<Button>("BgmAudioRow/BgmToggleButton"));
             Check(!toggle.Disabled, "master enables story controls");
@@ -3310,6 +3420,10 @@ public partial class CustomRulerFlow : Node
         if (audioTest)
         {
             Check(hud.SystemBgmEnabled, "menu BGM survives map initialization");
+            var bilingual = StoryDialogue.BuildChapter(world!, StoryRules.Originals.First(), hud.MainHudLocalization!);
+            Check(bilingual.Lines.All(l => !string.IsNullOrEmpty(l.Alternate) && l.Alternate != l.Text),
+                "BB1 bilingual original chapter");
+            GD.Print("BB1 BILINGUAL CHAPTER OK");
             if (Find<StoryStage>("StoryStage") == null)
             {
                 var stage = new StoryStage();
@@ -3382,6 +3496,99 @@ public partial class CustomRulerFlow : Node
         throw new InvalidOperationException("exit did not quit");
     }
 
+    private async Task ReleaseTestAudio()
+    {
+        // Give the dummy mixer time to release the menu track resumed by the last replay.
+        foreach (var player in GameAudioController.Instance!.GetChildren().OfType<AudioStreamPlayer>())
+            player.Stop();
+        await ToSignal(GetTree().CreateTimer(0.25), SceneTreeTimer.SignalName.Timeout);
+    }
+
+    private async Task TestLegacyChapterAudio()
+    {
+        Check(OS.GetCmdlineUserArgs().Contains("--test-story-audio"), "also pass --test-story-audio to enable the dummy mixer");
+        StoryArchive.UseTestProfile("user://test-legacy-gallery");
+        var locale = new LocalizationService();
+        locale.Load();
+        locale.SetLanguage(OptionSettingsStore.LoadOrDefault().Language);
+        var records = StoryArchive.Load();
+        Check(records.Count > 0, "expected pre-BB1 chapter fixtures in test-legacy-gallery");
+        foreach (var r in records)
+        {
+            var resolved = StoryGallery.ForDisplay(r, locale);
+            string key = r.Event == null ? "chapter." + r.Scene : "event." + r.Event;
+            Check(string.IsNullOrEmpty(r.AudioKey) && resolved.AudioKey == key &&
+                resolved.Lines[0].AudioLine == 1 && resolved.Lines[1].AudioLine == 2, "legacy audio " + r.Scene);
+            Check(resolved.Title == locale.T(r.Event == null ? key : "story." + r.Event) &&
+                resolved.Lines[0].Name == locale.T("dialogue.narrator") &&
+                resolved.Lines.Select((l, i) => l.Text == locale.T(GameAudioController.StoryVoiceCaption(key, i + 1)!)).All(x => x),
+                "localized gallery " + r.Scene);
+            var reverse = new LocalizationService();
+            reverse.Load();
+            reverse.SetLanguage(locale.IsTraditionalChinese ? GameLanguage.English : GameLanguage.TraditionalChinese);
+            var translated = StoryGallery.ForDisplay(resolved, reverse);
+            var english = locale.IsTraditionalChinese ? translated : resolved;
+            Check(!english.Effect.Any(c => c is >= '\u3400' and <= '\u9fff'), "English archive effect " + english.Effect);
+            if (r.Effect == "徵才調度京畿  ·  詔書待覆，請開啟「任務 → 朝廷」。")
+                Check(english.Effect == "Recruit for the capital  ·  Edict awaiting reply. Open Quests → Court.",
+                    "English gallery pending edict");
+            Check((locale.IsTraditionalChinese ? resolved : translated).Effect == r.Effect, "retain Chinese result " + r.Scene);
+            Check(translated.Lines[0].Text == resolved.Lines[0].Alternate &&
+                translated.Lines[0].Alternate == resolved.Lines[0].Text, "reverse translation " + r.Scene);
+            var edited = r with { Lines = new[] { r.Lines[0] with { Text = "edited" }, r.Lines[1] } };
+            Check(StoryGallery.ForDisplay(edited, locale) == edited, "skip edited replay");
+        }
+        await Press("StoryGalleryButton");
+        if (!locale.IsTraditionalChinese)
+        {
+            var gallery = Find<Control>("StoryGallery");
+            var buttons = gallery.FindChildren("Recording_*", "Button", true, false).OfType<Button>().ToArray();
+            Check(buttons.Length > 0, "English gallery entries");
+            foreach (var button in buttons)
+            {
+                button.EmitSignal(Button.SignalName.Pressed);
+                string result = Find<Label>("ArchiveResult").Text;
+                Check(!result.Any(c => c is >= '\u3400' and <= '\u9fff'), "English gallery result " + result);
+            }
+            GD.Print($"ENGLISH GALLERY RESULTS OK {buttons.Length}");
+        }
+        foreach (var (mode, lang) in new[] { (StoryVoiceMode.Cantonese, "can"), (StoryVoiceMode.Mandarin, "chi"), (StoryVoiceMode.English, "en") })
+        foreach (string id in records.Where(r => r.Event == null).Select(r => r.Scene).Distinct())
+        {
+            GameAudioController.Instance!.SetStoryAudio(new() { Voice = mode });
+            await Press("Recording_" + id);
+            await Press("ArchivePlay");
+            var voice = Find<AudioStreamPlayer>("StoryVoicePlayer");
+            for (int n = 1; n <= 2; n++)
+            {
+                string expected = $"res://assets/story/voice/{lang}/chapter.{id}.{(n == 1 ? "intro" : "speech")}.{lang}.ogg";
+                Check(Find<Label>("StoryHeading").Text == locale.T("chapter." + id) &&
+                    Find<Label>("StoryLine").Text == locale.T($"chapter.{id}." + (n == 1 ? "intro" : "speech")) &&
+                    (n == 1 ? Find<Label>("StorySpeaker").Text == locale.T("dialogue.narrator") :
+                        Find<Label>("StorySpeaker").Text.Any(c => c > 127) == locale.IsTraditionalChinese),
+                    "replay language " + locale.CurrentLanguage + " " + expected);
+                Check(voice.Playing && voice.Stream.ResourcePath == expected, "legacy replay " + expected);
+                await Press("StoryRestart");
+                Check(voice.Playing && voice.Stream.ResourcePath == $"res://assets/story/voice/{lang}/chapter.{id}.intro.{lang}.ogg" &&
+                    Find<Label>("StoryLine").Text == locale.T($"chapter.{id}.intro") &&
+                    Find<Label>("StorySpeaker").Text == locale.T("dialogue.narrator") &&
+                    Find<Button>("StoryPrevious").Disabled && !Find<Control>("StoryRuler").IsVisibleInTree() &&
+                    Find<Button>("StoryRestart").Text == locale.T("dialogue.restart"), "restart from opening " + expected);
+                GD.Print("REPLAY OK " + expected);
+                if (n == 1)
+                {
+                    var line = Find<Label>("StoryLine");
+                    if (line.VisibleCharacters < line.GetTotalCharacterCount()) await Press("StoryNext");
+                    await Press("StoryNext");
+                }
+            }
+            await Press("StorySkip");
+            Check(!voice.Playing, "stop legacy replay");
+        }
+        await Press("ArchiveClose");
+        GD.Print($"LEGACY GALLERY PASS {records.Count}");
+    }
+
     public override async void _Ready()
     {
         var path = ProjectSettings.GlobalizePath($"user://custom-{Guid.NewGuid():N}.json");
@@ -3398,23 +3605,56 @@ public partial class CustomRulerFlow : Node
             GetTree().Root.AddChild(_main);
             GetTree().CurrentScene = _main;
             await WaitFrames();
+            if (OS.GetCmdlineUserArgs().Contains("--test-legacy-chapter-audio"))
+            {
+                await TestLegacyChapterAudio();
+                await ReleaseTestAudio();
+                GetTree().Quit();
+                return;
+            }
             if (OS.GetCmdlineUserArgs().Contains("--test-menu-navigation"))
             {
                 await TestMenuNavigation();
                 return;
             }
             var repo = new WorldRepository();
+            var storyArgs = OS.GetCmdlineUserArgs();
+            if (storyArgs.Contains("--chapter-window"))
+            {
+                await PlayChapterWindows(repo, storyArgs.Contains("--english"));
+                await ReleaseTestAudio();
+                GetTree().Quit();
+                return;
+            }
+            if (storyArgs.Contains("--test-dz") || storyArgs.Contains("--test-rw") || storyArgs.Contains("--test-gd") ||
+                storyArgs.Contains("--test-lz") || storyArgs.Contains("--test-cb") || storyArgs.Contains("--test-tk"))
+            {
+                await TestLaterChronicle(repo, path, storyArgs.Contains("--test-tk") ? 7 : storyArgs.Contains("--test-cb") ? 6 : storyArgs.Contains("--test-lz") ? 5 :
+                    storyArgs.Contains("--test-gd") ? 4 : storyArgs.Contains("--test-rw") ? 3 : 2);
+                if (OS.GetCmdlineUserArgs().Contains("--test-story-audio")) await ReleaseTestAudio();
+                GetTree().Quit();
+                return;
+            }
+            if (OS.GetCmdlineUserArgs().Contains("--test-bb2"))
+            {
+                await TestYellowTurbanChronicle(repo, path);
+                if (OS.GetCmdlineUserArgs().Contains("--test-story-audio")) await ReleaseTestAudio();
+                GetTree().Quit();
+                return;
+            }
             var backgrounds = Enum.GetValues<StoryDialogue.Background>().Select(StoryDialogue.BackgroundPath).ToArray();
-            Check(backgrounds.Distinct().Count() == 12, "unique story backgrounds");
+            Check(backgrounds.Distinct().Count() == 24, "unique story backgrounds");
             foreach (string background in backgrounds)
             {
                 var picture = GD.Load<Texture2D>(background);
-                Check(picture != null && picture.GetWidth() >= 1500 && picture.GetHeight() >= 490 &&
-                    picture.GetWidth() >= 2 * picture.GetHeight(), "panoramic story texture " + background);
+                Check(picture != null && (Array.IndexOf(backgrounds, background) < 12
+                    ? picture.GetWidth() >= 1500 && picture.GetHeight() >= 490 && picture.GetWidth() >= 2 * picture.GetHeight()
+                    : picture.GetWidth() == 1920 && picture.GetHeight() == 1080), "story texture " + background);
             }
             GD.Print($"STORY BACKGROUNDS {backgrounds.Length} OK");
             var pictures = StoryDialogue.Illustrations;
-            Check(pictures.Distinct().Count() == 10 && pictures.All(p => GD.Load<Texture2D>(p) is { } img &&
+            Check(pictures.Distinct().Count() == 74 &&
+                StoryGallery.Titles(true).Length == pictures.Length && StoryGallery.Titles(false).Length == pictures.Length && pictures.All(p => GD.Load<Texture2D>(p) is { } img &&
                 img.GetWidth() >= 1500 && img.GetHeight() >= 490), "story CG");
             if (OS.GetCmdlineUserArgs().Contains("--test-workshop"))
             {
@@ -3493,6 +3733,20 @@ public partial class CustomRulerFlow : Node
                     await Press("ChapterBgmRefresh");
                     music.Select(Enumerable.Range(0, music.ItemCount).Single(i => music.GetItemMetadata(i).AsString() == track));
                     Check(!StoryMusic.Valid("../test.ogg") && !StoryMusic.Valid("C:\\test.mp3"), "music path validation");
+                    Check(GameAudioController.StoryClipName("chapter.../out", 1) == null &&
+                        GameAudioController.StoryClipName("event.a", 0) == null, "voice path validation");
+                    Check(!ProjectSettings.GetSetting("audio/general/text_to_speech", false).AsBool(), "TTS disabled");
+                    foreach (string folder in new[] { "voice/yue", "voice/en", "sfx" })
+                    {
+                        string dir = "user://mods/" + folder + "/";
+                        DirAccess.MakeDirRecursiveAbsolute(dir);
+                        string dest = dir + chapterKey + ".001.ogg";
+                        Check(!FileAccess.FileExists(dest) &&
+                            DirAccess.CopyAbsolute("res://assets/sfx/events/wind.ogg", dest) == Error.Ok, "BB1 test cue");
+                    }
+                    GameAudioController.Instance!.SetSfxEnabled(true);
+                    GameAudioController.Instance.SetSfxVolume(1);
+                    GameAudioController.Instance.SetStoryAudio(new() { Voice = StoryVoiceMode.Cantonese, VoiceVolume = 0.5f });
                     GameAudioController.Instance!.SetBgmEnabled(false);
                 }
                 await Press("ChapterPreview");
@@ -3500,6 +3754,49 @@ public partial class CustomRulerFlow : Node
                 {
                     var audio = GameAudioController.Instance!;
                     var player = Find<AudioStreamPlayer>("StoryBgmPlayer");
+                    var speech = Find<AudioStreamPlayer>("StoryVoicePlayer");
+                    var effect = Find<AudioStreamPlayer>("StoryEffectPlayer");
+                    var previewStage = Find<StoryStage>("StoryStage");
+                    Check(speech.Playing && effect.Playing && audio.Speaking(previewStage) &&
+                        Mathf.IsEqualApprox(speech.VolumeDb, Mathf.LinearToDb(0.5f)), "BB1 independent voice and cue");
+                    audio.SetSfxEnabled(false);
+                    Check(speech.Playing && !effect.Playing, "BB1 voice independent of effects");
+                    audio.SetSfxEnabled(true);
+                    audio.PlayStoryLine(previewStage, chapterKey, 2, "No recording");
+                    Check(!speech.Playing && !effect.Playing && !audio.Speaking(previewStage),
+                        "BB1 missing recording clears previous line without waiting for speech");
+                    var subtitles = Find<Label>("StoryLine");
+                    string displayed = subtitles.Text;
+                    audio.SetStoryAudio(new() { Voice = StoryVoiceMode.Off });
+                    audio.PlayStoryLine(previewStage, chapterKey, 1, displayed);
+                    Check(!speech.Playing && subtitles.IsVisibleInTree() && displayed.Length > 0, "BB1 subtitles without voice");
+                    audio.SetStoryAudio(new() { Voice = StoryVoiceMode.English });
+                    audio.PlayStoryLine(previewStage, chapterKey, 1, displayed);
+                    Check(speech.Playing && effect.Playing && subtitles.IsVisibleInTree() && subtitles.Text == displayed,
+                        "BB1 English recording leaves subtitles unchanged");
+                    Check(GameAudioController.StoryVoiceCaption("event.ye_relief", 1) == "dialogue.ye_relief.intro" &&
+                        GameAudioController.StoryVoiceCaption("event.ye_relief", 2) == "dialogue.ye_relief.report" &&
+                        GameAudioController.StoryVoiceCaption("event.ye_relief", 3) == "dialogue.ye_relief.reply" &&
+                        GameAudioController.StoryVoiceCaption("event.ye_relief", 4) == null, "BB1 event voice keys");
+                    foreach (var (mode, lang) in new[] { (StoryVoiceMode.Cantonese, "can"), (StoryVoiceMode.Mandarin, "chi"), (StoryVoiceMode.English, "en") })
+                    foreach (string id in new[] { "chapter.yellow_sky", "chapter.three_armies" })
+                    for (int n = 1; n <= 2; n++)
+                    {
+                        audio.SetStoryAudio(new() { Voice = mode, VoiceVolume = 0.5f });
+                        string scriptKey = id + (n == 1 ? ".intro" : ".speech");
+                        audio.PlayStoryLine(previewStage, id, n, chapterText.Original(GameLanguage.TraditionalChinese, scriptKey),
+                            chapterText.Original(GameLanguage.English, scriptKey), chapterText);
+                        string voicePath = $"res://assets/story/voice/{lang}/{scriptKey}.{lang}.ogg";
+                        var builtIn = ResourceLoader.Load<AudioStreamOggVorbis>(voicePath);
+                        Check(builtIn != null && !builtIn.Loop && builtIn.GetLength() > 0 && speech.Playing &&
+                            (id == chapterKey && n == 1 && lang != "chi" ? speech.Stream != builtIn : speech.Stream == builtIn),
+                            "BB1 bundled asset and MOD priority " + voicePath);
+                    }
+                    audio.SetStoryAudio(new() { Voice = StoryVoiceMode.Cantonese, VoiceVolume = 0.5f });
+                    audio.PlayStoryLine(previewStage, chapterKey, 2, "修改過的台詞", text: chapterText);
+                    Check(!speech.Playing, "BB1 no stale narration for edited dialogue");
+                    audio.PlayStoryLine(previewStage, chapterKey, 1, "English");
+                    GD.Print("BB1 VOICE AND CUE OK");
                     Check(!player.Playing && Find<AudioStreamPlayer>("BgmPlayer").StreamPaused, "no story music on muted entry");
                     audio.SetBgmEnabled(true);
                     Check(Find<AudioStreamPlayer>("BgmPlayer").StreamPaused && player.Playing && !player.StreamPaused,
@@ -3522,6 +3819,8 @@ public partial class CustomRulerFlow : Node
                 Check(Find<Label>("StoryLine").Text == "第一幕" && Find<TextureRect>("StoryBackground").Texture.ResourcePath == pictures[3],
                     "preview chapter art");
                 await Press("StorySkip");
+                if (testAudio) Check(!Find<AudioStreamPlayer>("StoryVoicePlayer").Playing &&
+                    !Find<AudioStreamPlayer>("StoryEffectPlayer").Playing, "BB1 skip stops line audio");
                 if (testAudio) Check(!Find<AudioStreamPlayer>("BgmPlayer").StreamPaused &&
                     !Find<AudioStreamPlayer>("StoryBgmPlayer").Playing, "resume menu BGM");
                 Check(chapterText.T(chapterKey) == originalTitle && !FileAccess.FileExists("user://chapter-workshop-v1.json"), "preview is isolated");
@@ -3545,6 +3844,9 @@ public partial class CustomRulerFlow : Node
                 foreach (var f in chapterWorld.Factions) f.IsPlayer = f.Id == firstChapter.Faction;
                 chapterWorld.Month = 7;
                 StoryRules.Collect(chapterWorld);
+                var dispatch = StoryRules.Pending(chapterWorld, firstChapter.Faction);
+                Check(dispatch?.Id == "dong_zhuo", "July chronicle before independent chapter");
+                StoryRules.Finish(chapterWorld, firstChapter.Faction, dispatch!);
                 var chapterPending = StoryRules.Pending(chapterWorld, firstChapter.Faction);
                 Check(chapterPending != null && chapterText.T("chapter." + chapterPending.Id) == "獨立章節", "custom chapter scheduled");
                 Check(StoryDialogue.BuildChapter(chapterWorld, chapterPending!, chapterText).Lines[0].Direction != null, "chapter performance");
@@ -3608,6 +3910,9 @@ public partial class CustomRulerFlow : Node
                 {
                     Check(Find<AudioStreamPlayer>("BgmPlayer").StreamPaused && !Find<AudioStreamPlayer>("StoryBgmPlayer").Playing,
                         "silent event preview");
+                    var draftAudio = Find<StoryStage>("StoryStage").Recording();
+                    Check(draftAudio.AudioKey.StartsWith("event.") && draftAudio.AudioKey != "event.ye_relief" &&
+                        draftAudio.Lines.First().Alternate == null, "BB1 copied event isolates template audio");
                     GD.Print("STORY AUDIO OK");
                 }
                 Check(Find<Label>("StoryLine").Text == "編輯中預覽" &&
@@ -3639,7 +3944,7 @@ public partial class CustomRulerFlow : Node
                     StoryEventRules.Resolve(w, custom, true) && w.Quests.Any(q => q.Goal == 57), "custom story quest");
                 await Press("EditorReset");
                 await Press("EditorReset");
-                Check(StoryEventRules.Events.Length == 8 && QuestRules.Catalog.SequenceEqual(QuestRules.Originals), "remove copy");
+                Check(StoryEventRules.Events.Length == StoryEventRules.Originals.Length && QuestRules.Catalog.SequenceEqual(QuestRules.Originals), "remove copy");
                 QuestRules.Update(w, true);
                 Check(w.Quests.Any(q => q.Goal == 57 && q.Status == QuestStatus.Expired), "retire removed task");
                 var originalBody = Find<TextEdit>("EditBody").Text;
@@ -3682,7 +3987,7 @@ public partial class CustomRulerFlow : Node
                 await Press("EditorClose");
                 GD.Print("STORY WORKSHOP AND CG OK");
                 await Press("StoryGalleryButton");
-                Check(Find<Label>("GalleryProgress").Text.Contains("0 / 10"), "preview cannot unlock CG");
+                Check(Find<Label>("GalleryProgress").Text.Contains($"0 / {pictures.Length}"), "preview cannot unlock CG");
                 await Press("ArchiveClose");
             }
             bool previewDialogue = OS.GetCmdlineUserArgs().Contains("--preview-dialogue");
@@ -3862,6 +4167,14 @@ public partial class CustomRulerFlow : Node
                         {
                             hud.MainHudOpenStrategicMap();
                             await WaitFrames();
+                            await Press("FactionStrategyButton");
+                            var strategy = Find<Button>("FactionStrategyButton").GetNode<PopupPanel>("FactionStrategy");
+                            Check(strategy.Visible && strategy.FindChildren("*", "ProgressBar", true, false).Count == 7 &&
+                                strategy.FindChild("StrategyCoverage", true, false) is Label cover && cover.Text.Contains("%") &&
+                                strategy.Size.Y <= GetViewport().GetVisibleRect().Size.Y, "BA1 seven strategic indicators");
+                            strategy.Hide();
+                            await WaitFrames();
+                            GD.Print("BA1 STRATEGY PANEL OK");
                             var marker = Find<Button>(name);
                             if (marker == null) throw new InvalidOperationException($"Missing marker, canvas {Find<Control>("StrategicMapCanvas")?.Size}");
                             Check(!marker.GetParent().GetChildren().OfType<Button>().Any(b => b != marker &&
@@ -3964,7 +4277,7 @@ public partial class CustomRulerFlow : Node
                             "confirmed stance and mission survive reload");
                         await Press("QuestButton");
                         await Press("Filter_achievements");
-                        Check(Find<Label>("HonorsActive").Text == "2" && Find<Label>("HonorsCG").Text == "1 / 10" &&
+                        Check(Find<Label>("HonorsActive").Text == "2" && Find<Label>("HonorsCG").Text == $"1 / {pictures.Length}" &&
                             Find<Label>("HonorsScore").Text == "0" && Find<TextureRect>("HonorsPortrait").Texture != null,
                             "custom honors and campaign CG");
                         await Press("QuestClose");
@@ -4368,7 +4681,7 @@ public partial class CustomRulerFlow : Node
                     var backdrop = Find<TextureRect>("StoryBackground");
                     Check(backdrop.Texture.ResourcePath == (faction == 4 ? pictures[1] :
                         StoryDialogue.BackgroundPath(StoryDialogue.Background.Council)) &&
-                        backdrop.StretchMode == TextureRect.StretchModeEnum.KeepAspectCovered, "opening scenery");
+                        backdrop.StretchMode == TextureRect.StretchModeEnum.KeepAspectCentered, "uncropped opening scenery");
                     Check(stage.IsVisibleInTree() && !Find<Button>("StoryAccept").IsVisibleInTree() &&
                         !Find<Control>("StoryRuler").Visible && !Find<Label>("StoryLine").Text.StartsWith("dialogue."),
                         "narration before decision");
@@ -4376,8 +4689,8 @@ public partial class CustomRulerFlow : Node
                     {
                         stage._Process(12);
                         await Press("StoryNext");
-                        Check(backdrop.Texture.ResourcePath == StoryDialogue.BackgroundPath(StoryDialogue.Background.Gate),
-                            "return to scenery after CG");
+                        Check(backdrop.Texture.ResourcePath == StoryDialogue.BackgroundPath(StoryDialogue.Background.Granary),
+                            "return to Ye relief granary after CG");
                         var right = Find<PanelContainer>("StoryAdviser");
                         var left = Find<PanelContainer>("StoryRuler");
                         var rulerName = Find<Label>("StoryRulerName");
@@ -4507,6 +4820,9 @@ public partial class CustomRulerFlow : Node
                         StoryArchive.Restore(finished, faction);
                         System.IO.File.WriteAllText(ProjectSettings.GlobalizePath(profile + "-import/invalid.json"), "{}");
                         Check(StoryArchive.Load().Count == 2, "restore only valid recordings from save");
+                        Check(StoryArchive.Load().All(r => !string.IsNullOrEmpty(r.AudioKey) &&
+                            r.Lines.All(l => !string.IsNullOrWhiteSpace(l.Alternate))), "BB1 archive keeps bilingual cues");
+                        GD.Print("BB1 ARCHIVE AUDIO OK");
                         StoryArchive.UseTestProfile(profile);
                         GD.Print("STORY ARCHIVE IMPORT OK");
                     }
@@ -4518,7 +4834,7 @@ public partial class CustomRulerFlow : Node
                         Check(linked is { Status: QuestStatus.Active, CityId: 5 }, "linked task after reload");
                         await Press("QuestButton");
                         await Press("QuestGallery");
-                        Check(Find<Label>("GalleryProgress").Text.Contains("2 / 10"), "local CG collection");
+                        Check(Find<Label>("GalleryProgress").Text.Contains($"2 / {pictures.Length}"), "local CG collection");
                         await Press("Recording_ye_relief");
                         var recording = finished.StoryRecordings.Single(r => r.Event == "ye_relief");
                         Check(recording.RulerPortrait == 500 && recording.Decision == StoryEventStatus.Accepted &&
@@ -4526,7 +4842,8 @@ public partial class CustomRulerFlow : Node
                         var snapshot = System.Text.Json.JsonSerializer.Serialize(finished);
                         await Press("ArchivePlay");
                         await Press("StoryLog");
-                        Check(Find<Control>("StoryTranscript").Visible && Find<Button>("StoryPrevious").Disabled, "archive log");
+                        Check(Find<Control>("StoryTranscript").Visible && Find<Button>("StoryPrevious").Disabled &&
+                            Find<Button>("StoryRestart").Disabled, "archive log");
                         await Press("StoryLog");
                         Find<StoryStage>("StoryStage")._Process(20);
                         await Press("StoryNext");
@@ -4570,6 +4887,12 @@ public partial class CustomRulerFlow : Node
                         Check(Find<TextureRect>("StoryBackground").Texture.ResourcePath == pictures[2], "shared imperial orders");
                         await Press("StorySkip");
                     }
+                    Check(finished.StoryRecordings.Count(r => r.Scene == "volunteers") == 1, "April report archived automatically");
+                    foreach (string id in faction == 4 ? new[] { "changshe" } : System.Array.Empty<string>())
+                    {
+                        Check(StoryRules.Pending(finished, faction)?.Id == id, "BB2 chapter before event " + id);
+                        await Press("StorySkip");
+                    }
                     await Press("StorySkip");
                     await Press("StoryLater");
                     await Press("QuestButton");
@@ -4590,7 +4913,7 @@ public partial class CustomRulerFlow : Node
                 await WaitFrames();
             }
             await Press("StoryGalleryButton");
-            Check(Find<Label>("GalleryProgress").Text.Contains("3 / 10") &&
+            Check(Find<Label>("GalleryProgress").Text.Contains($"5 / {pictures.Length}") &&
                 StoryArchive.Load().Any(r => r.Event == "ye_relief" && r.Quests.Single().Status == QuestStatus.Completed) &&
                 StoryArchive.Load().Any(r => r.Event == "luoyang_guard" && r.Decision == StoryEventStatus.Declined),
                 "profile results across campaigns");
@@ -4601,12 +4924,7 @@ public partial class CustomRulerFlow : Node
             await Press("ArchiveClose");
             GD.Print("GLOBAL STORY GALLERY OK");
             if (OS.GetCmdlineUserArgs().Contains("--test-story-audio"))
-            {
-                // Give the dummy mixer time to release the menu track resumed by the last replay.
-                foreach (var player in GameAudioController.Instance!.GetChildren().OfType<AudioStreamPlayer>())
-                    player.Stop();
-                await ToSignal(GetTree().CreateTimer(0.25), SceneTreeTimer.SignalName.Timeout);
-            }
+                await ReleaseTestAudio();
             GD.Print("CUSTOM PASS");
             GetTree().Quit();
         }

@@ -7,6 +7,7 @@ internal static partial class Program
 {
     private static void RunStaffingTests()
     {
+        TestCityDivision();
         static WorldState Setup()
         {
             var w = TestHelpers.World(201, 1);
@@ -40,6 +41,14 @@ internal static partial class Program
             move.OfficerIds.SequenceEqual(new[] { 105 }), "One relief order protects office holders", "600 troops, 200 food");
         Assert(w.GetOfficer(105)!.CityId == 1 && GetCityPrefectOfficerId(w, 2) == 0 &&
             !w.InternalAffairsSchedules.Any(s => s.OfficerId == 105), "No teleport or double assignment", "before arrival");
+        // This test asserts delivery of all 600 escorts. Isolate the unambushed route as in the staging test.
+        if (move != null)
+            w.RandomSeed = Enumerable.Range(1, 500).First(seed =>
+            {
+                w.RandomSeed = seed;
+                return !CaravanRoadRiskRules.Resolve(w, w.GetCity(1)!, w.GetCity(2)!,
+                    move.TroopAllocation, move.FoodToSend + move.GoldToSend).EncounteredBandits;
+            });
         services.Turn.ResolvePendingCommands(services.Resolver);
         services.Turn.AdvanceMonth();
         ai.RunFactionAppointmentDecisions(1);

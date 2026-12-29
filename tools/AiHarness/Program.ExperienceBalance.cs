@@ -5,27 +5,34 @@ namespace AiHarness;
 
 internal static partial class Program
 {
-    private static void RunExperienceBalance(int samples, bool focus, bool planning)
+    private static void RunExperienceBalance(int samples, bool focus, bool planning, int story, int planningMonths, string? onlySide, bool continuity)
     {
+        int monthsToRun = focus ? 5 : planning ? planningMonths : story switch { 7 => 732, 6 => 144, 5 => 12, 4 => 84, 3 => 72, _ => 60 };
         if (samples < 1) throw new ArgumentOutOfRangeException(nameof(samples));
         var data = Directory.GetParent(GetLocalizationDirectoryPath())!.FullName;
         var locale = new LocalizationService();
         locale.LoadFromFileSystem(GetLocalizationDirectoryPath());
         var dir = Directory.CreateDirectory(Path.Combine(data, "..", "tmpbuild",
-            (planning ? "planning-ai-" : focus ? "focus-ah-" : "experience-ah-") + DateTime.UtcNow.ToString("yyyyMMdd-HHmmss-fff")));
+            (story switch { 7 => "tk-", 6 => "cb-", 5 => "lz-", 4 => "gd-", 3 => "rw-", 2 => "dz-", _ => "" }) +
+            (planning ? (planningMonths > 12 ? $"planning-{monthsToRun}-" : "planning-ai-") : focus ? "focus-ah-" : "experience-ah-") +
+            DateTime.UtcNow.ToString("yyyyMMdd-HHmmss-fff") + "-" + Guid.NewGuid().ToString("N")[..8]));
         Console.WriteLine(dir.FullName);
         using var months = new StreamWriter(Path.Combine(dir.FullName, "months.csv"));
+        using var census = continuity ? new StreamWriter(Path.Combine(dir.FullName, "continuity.csv")) : null;
+        census?.WriteLine("seed,side,mode,step,faction,cities,ruler,staff,heirs,under40,free,loss,transition");
         using var events = new StreamWriter(Path.Combine(dir.FullName, "events.csv"));
         using var tasks = new StreamWriter(Path.Combine(dir.FullName, "tasks.csv"));
-        months.WriteLine("seed,side,mode,step,ruler,cities,gold,food,troops,lowFood,lowLoyalty,reports,chapters,events,active,edicts,score,favor,merit");
+        months.WriteLine("seed,side,mode,step,ruler,cities,gold,food,troops,lowFood,lowLoyalty,reports,chapters,history,events,active,edicts,score,favor,merit");
         events.WriteLine("seed,side,mode,year,month,event,occurrence,parent,status,choice,gold,food,development");
         tasks.WriteLine("seed,side,mode,id,kind,status,reward,score,prestige");
         using var trials = focus ? new StreamWriter(Path.Combine(dir.FullName, "focus.csv")) : null;
         using var orders = planning ? new StreamWriter(Path.Combine(dir.FullName, "planning.csv")) : null;
         orders?.WriteLine("seed,side,mode,step,actions,offering");
         trials?.WriteLine("seed,side,mode,baseline,target,orders,peakCheck,lastCheck,atEvent,branch");
-        string[] sides = focus ? ["2", "4"] : Enumerable.Range(1, 10).Select(i => i.ToString()).Append("Neutral").ToArray();
+        string[] sides = focus ? ["2", "4"] : Enumerable.Range(1, story == 1 ? 10 : 13).Select(i => i.ToString()).Append("Neutral").ToArray();
+        if (onlySide != null) sides = [sides.Single(s => s == onlySide)];
         var modes = new[] { ("full", StoryPreferences.Full), ("free", StoryPreferences.Free), ("strategy", StoryPreferences.Strategy) };
+        if (continuity) modes = modes.Take(1).ToArray();
         int runs = 0;
         for (int seed = 16101; seed < 16101 + samples; seed++)
         foreach (var side in sides)
@@ -35,7 +42,7 @@ internal static partial class Program
             foreach (var invest in focus || planning ? new[] { false, true } : new[] { false })
             {
                 if (planning && mode != "full" && side is not ("2" or "4")) continue;
-                var w = BalanceWorld(data, locale, side, seed);
+                var w = BalanceWorld(data, locale, side, seed, story);
                 string start = string.Join("|", w.Cities.Select(c =>
                     $"{c.Id}/{c.OwnerFactionId}/{c.Gold}/{c.Food}/{c.GetTotalTroops()}/{string.Join('.', c.OfficerIds)}"));
                 opening ??= start;
@@ -45,6 +52,7 @@ internal static partial class Program
                 runs++;
             }
             months.Flush();
+            census?.Flush();
             events.Flush();
             tasks.Flush();
             Console.WriteLine($"AH {seed} {side} OK");
@@ -57,6 +65,7 @@ internal static partial class Program
             var player = w.Factions.Single(f => f.IsPlayer);
             int id = player.Id;
             var (turn, resolver, ai) = CreateServices(w);
+            var prior = new Dictionary<int,(int ruler,int[] land)>();
             QuestRules.Prepare(w);
             IEnumerable<QuestProgress> Jobs() => w.Quests.Where(q => q.FactionId == id);
             IEnumerable<StoryEventRecord> Events() => w.StoryEvents.Where(e => e.FactionId == id);
@@ -74,7 +83,7 @@ internal static partial class Program
             var job = id == 4 ? InternalAffairsJobType.Farm : InternalAffairsJobType.Defend;
             var city = w.GetCity(id == 4 ? 5 : 9)!;
             int Metric() => job == InternalAffairsJobType.Farm ? city.Farm : city.Defense;
-            for (int step = 0; step <= (planning ? 12 : focus ? 5 : 60); step++)
+            for (int step = 0; step <= monthsToRun; step++)
             {
                 void Require(bool ok, string reason)
                 {
@@ -147,11 +156,34 @@ internal static partial class Program
                 Require(Jobs().DistinctBy(q => q.Id).Count() == Jobs().Count() &&
                     Events().DistinctBy(e => (e.EventId, e.Occurrence)).Count() == Events().Count(), "duplicate");
                 var cities = w.Cities.Where(c => c.OwnerFactionId == id).ToArray();
+                if (census != null)
+                {
+                    var free = w.Officers.Count(o => FreeOfficerMovement.IsFreeOfficer(w, o));
+                    foreach (var f in w.Factions)
+                    {
+                        var land = w.Cities.Where(c => c.OwnerFactionId == f.Id).Select(c => c.Id).ToArray();
+                        prior.TryGetValue(f.Id, out var prev);
+                        var ruler = w.GetOfficer(prev.ruler);
+                        string change = prev.ruler <= 0 || f.RulerOfficerId == prev.ruler ? "" :
+                            ruler?.IsDead == true ? "dead" : ruler?.CaptiveFactionId > 0 ? "captive" : "other";
+                        string loss = prev.land is not { Length: > 0 } || land.Length > 0 ? "" :
+                            prev.land.All(i => w.GetCity(i)?.OwnerFactionId == 0) ? "neutral" : "transferred";
+                        var staff = f.OfficerIds.Select(w.GetOfficer).OfType<OfficerData>().Where(o =>
+                            o.IsAliveIn(w.Year) && o.CaptiveFactionId <= 0).ToArray();
+                        var heirs = staff.Count(o => o.Id != f.RulerOfficerId &&
+                            !BattleCampaignService.IsOfficerCommitted(w,o.Id) && !OfficerAvailabilityRules.IsTravelingWithLogistics(w,o.Id));
+                        census.WriteLine(string.Join(",",key,step,f.Id,land.Length,f.RulerOfficerId,staff.Length,heirs,
+                            staff.Count(o => o.BirthYear > w.Year-40),free,loss,change));
+                        prior[f.Id] = (f.RulerOfficerId,land);
+                    }
+                }
                 var court = ImperialCourtRules.Standing(w, id);
                 months.WriteLine(string.Join(",", key, step, player.RulerOfficerId, cities.Length,
                     cities.Sum(c => (long)c.Gold), cities.Sum(c => (long)c.Food), cities.Sum(c => c.GetTotalTroops()),
                     cities.Count(c => c.Food < StabilityForecast.FoodGoal), cities.Count(c => c.Loyalty < StabilityForecast.LoyaltyGoal),
-                    w.BattleReports.Count, w.Stories.Count(s => s.ViewerFactionId == id && s.Seen), Events().Count(),
+                    w.BattleReports.Count,
+                    w.Stories.Count(s => s.ViewerFactionId == id && s.Seen && StoryContent.Current.Chapters.Any(c => c.Id == s.SceneId)),
+                    w.Stories.Count(s => s.ViewerFactionId == id && s.Seen && StoryRules.IsHistoricalEvent(s.SceneId)), Events().Count(),
                     Jobs().Count(q => q.Status == QuestStatus.Active), Orders().Count(), QuestAchievements.Score(w, id),
                     court?.Favor ?? 0, court?.Merit ?? 0));
             }

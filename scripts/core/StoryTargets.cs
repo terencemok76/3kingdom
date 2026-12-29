@@ -8,7 +8,7 @@ namespace ThreeKingdom.Core;
 [JsonConverter(typeof(JsonStringEnumConverter<StoryCity>))]
 internal enum StoryCity { Fixed, LeastFood, LeastLoyalty, MostTroops, OfficerHome, Remembered }
 [JsonConverter(typeof(JsonStringEnumConverter<StoryOfficer>))]
-internal enum StoryOfficer { None, LeastLoyal, Strongest, Smartest, Remembered, Wavering, Closest, MostHostile }
+internal enum StoryOfficer { None, LeastLoyal, Strongest, Smartest, Remembered, Wavering, Closest, MostHostile, Named }
 [JsonConverter(typeof(JsonStringEnumConverter<StoryFaction>))]
 internal enum StoryFaction { None, StrongestRival, WeakestRival, WorstRelations, StrongestAlly, Remembered }
 
@@ -16,10 +16,11 @@ internal sealed partial record StoryTargets(StoryCity City = StoryCity.Fixed, St
     StoryFaction Faction = StoryFaction.None, int MaxLoyalty = 100, int MaxRelation = 100,
     int LoyaltyDelta = 0, int RelationDelta = 0, string? FromEvent = null, int FromSlot = 1,
     StoryTargets[]? Extra = null, StoryImpact[]? Effects = null, OfficerTemperament Temperament = OfficerTemperament.Auto,
-    OfficerActionPersonality? ActionPersonality = null)
+    OfficerActionPersonality? ActionPersonality = null, int NamedOfficerId = 0)
 {
     internal bool HasEffect => HasEffectFor(null);
     private bool ValidSlot() => Enum.IsDefined(City) && Enum.IsDefined(Officer) && Enum.IsDefined(Faction) &&
+        (Officer == StoryOfficer.Named ? NamedOfficerId > 0 : NamedOfficerId == 0) &&
         (UsesMemory ? !string.IsNullOrWhiteSpace(FromEvent) && FromSlot is >= 1 and <= 4 : FromEvent == null && FromSlot == 1) &&
         MaxLoyalty is >= 0 and <= 100 && MaxRelation is >= -100 and <= 100 &&
         LoyaltyDelta is >= -100 and <= 100 && RelationDelta is >= -100 and <= 100 &&
@@ -29,6 +30,7 @@ internal sealed partial record StoryTargets(StoryCity City = StoryCity.Fixed, St
         (Faction != StoryFaction.None || RelationDelta == 0 && MaxRelation == 100);
 
     private bool Available(WorldState w, StoryEventRecord e, CityData c, OfficerData o) =>
+        (Officer != StoryOfficer.Named || o.Id == NamedOfficerId) &&
         o.Id != e.RulerId && o.CityId == c.Id && c.OfficerIds.Contains(o.Id) && o.Loyalty <= MaxLoyalty &&
         (ActionPersonality == null || o.ActionPersonality == ActionPersonality) &&
         (Temperament == OfficerTemperament.Auto || StoryContent.Current.Rules.OfficerDecisions?.Resolve(o).Type == Temperament) &&
@@ -107,12 +109,14 @@ internal sealed partial record StoryTargets(StoryCity City = StoryCity.Fixed, St
         StoryCity.Remembered or StoryOfficer.Remembered or StoryFaction.Remembered => "沿用先前事件",
         StoryCity.Fixed => "指定城市", StoryCity.LeastFood => "糧食最少", StoryCity.LeastLoyalty => "民忠最低",
         StoryCity.MostTroops => "駐兵最多", StoryCity.OfficerHome => "全勢力選將，使用其駐城",
+        StoryOfficer.Named => "指定武將",
         StoryOfficer.Wavering => "離心最久", StoryOfficer.Closest => "對君主關係分最高", StoryOfficer.MostHostile => "對君主關係分最低",
         StoryOfficer.LeastLoyal => "忠誠最低", StoryOfficer.Strongest => "武力最高", StoryOfficer.Smartest => "智力最高",
         StoryFaction.StrongestRival => "最強敵對勢力", StoryFaction.WeakestRival => "最弱敵對勢力",
         StoryFaction.WorstRelations => "關係最差", StoryFaction.StrongestAlly => "最強盟友", _ => "不選取"
     };
     internal string DescribeSlot(bool zh) => string.Join("    ", new[] { Label(City, zh),
+        Officer == StoryOfficer.Named ? "#" + NamedOfficerId : "",
         Temperament == OfficerTemperament.Auto ? "" : OfficerDecisions.Label(Temperament, zh),
         ActionPersonality is { } action ? OfficerDecisions.Label(action, zh) : "",
         Officer == StoryOfficer.None ? "" : Label(Officer, zh) + (zh ? " 忠誠" : " loyalty") + $" ≤{MaxLoyalty}",

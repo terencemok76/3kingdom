@@ -250,8 +250,6 @@ internal static partial class Program
             "Legacy direction authorization maps to half", $"mode={legacy?.PrefectAuthorizationType}");
         var planning = typeof(TurnManager).Assembly.GetType("ThreeKingdom.Core.InternalAffairsPlanningRules")!;
         var chooseJob = planning.GetMethod("ChooseAuthorizedPlanJob", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)!;
-        var directionRules = typeof(TurnManager).Assembly.GetType("ThreeKingdom.Core.CityDevelopmentDirectionRules")!;
-        var chooseDirection = directionRules.GetMethod("Choose", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)!;
         var otherWorld = TestHelpers.World(month: 2);
         var other = TestHelpers.City(2, "Other", 2, 3000, 3900, 1000, Array.Empty<int>(), Array.Empty<int>());
         other.Defense = 60;
@@ -266,7 +264,7 @@ internal static partial class Program
         other.Food = 200;
         job = (InternalAffairsJobType?)chooseJob.Invoke(null, new object?[] { otherWorld, other, null });
         Assert(job == InternalAffairsJobType.Farm, "Food emergency overrides direction", $"job={job}");
-        var selected = (CityDevelopmentDirection)chooseDirection.Invoke(null, new object[] { otherWorld, other })!;
+        var selected = CityDevelopmentDirectionRules.Choose(otherWorld, other);
         Assert(selected == CityDevelopmentDirection.Agriculture, "Automatic direction handles food shortage", $"direction={selected}");
 
         other.Food = 3000;

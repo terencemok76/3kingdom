@@ -1325,6 +1325,14 @@ internal sealed partial class AttackDialogController : FloatingOverlayController
         var ruler = world.GetFaction(city.OwnerFactionId) is { } faction
             ? world.GetOfficer(faction.RulerOfficerId)
             : null;
+        if (_dialogMode == DialogMode.Defense && _pendingDefenseCommand is { JointSourceCount: > 1 } joint)
+        {
+            var origins = world.PendingCommands.Where(c => c.Type == CommandType.Attack &&
+                c.ActorFactionId == joint.ActorFactionId && c.TargetCityId == joint.TargetCityId &&
+                c.JointDefenderId == joint.JointDefenderId).Select(c => world.GetCity(c.SourceCityId)).OfType<CityData>();
+            var names = string.Join(" / ", origins.Select(c => localization.GetCityName(c)));
+            return localization.IsTraditionalChinese ? $"聯攻 · {names}" : $"Joint attack · {names}";
+        }
         return localization.Format(
             "fmt.attack_target_faction_city",
             ruler != null

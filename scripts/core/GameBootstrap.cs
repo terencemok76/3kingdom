@@ -71,7 +71,13 @@ public partial class GameBootstrap : Node
             _worldRepository,
             new[]
             {
-                new GameStartMenuController.ScenarioEntry(DefaultScenarioPath)
+                new GameStartMenuController.ScenarioEntry(DefaultScenarioPath),
+                new GameStartMenuController.ScenarioEntry(StoryContent.SecondPath),
+                new GameStartMenuController.ScenarioEntry(StoryContent.ThirdPath),
+                new GameStartMenuController.ScenarioEntry(StoryContent.FourthPath),
+                new GameStartMenuController.ScenarioEntry(StoryContent.FifthPath),
+                new GameStartMenuController.ScenarioEntry(StoryContent.SixthPath),
+                new GameStartMenuController.ScenarioEntry(StoryContent.SeventhPath)
             });
         startMenuController.StartGameConfirmed += OnStartGameConfirmed;
         startMenuController.CustomGameConfirmed += BeginNewCampaign;
@@ -145,6 +151,7 @@ public partial class GameBootstrap : Node
 
     private void EnterGameplay(WorldState world, bool resumeSavedBattle = true, int campaignId = 0)
     {
+        StoryContent.Select(world.StoryId, _localization);
         var mapController = GetNodeOrNull<MapController>("MapScene");
         var hudController = GetNodeOrNull<HudController>("HUD");
         var startMenuController = GetNodeOrNull<GameStartMenuController>("GameStartMenu");

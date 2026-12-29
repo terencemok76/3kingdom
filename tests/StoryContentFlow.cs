@@ -58,7 +58,7 @@ public partial class StoryContentFlow : Node
                 return;
             }
             Check(path.Replace('\\', '/').Contains("/tmpbuild/pack-") && !System.IO.File.Exists(path), "Isolated profile required");
-            var root = JsonNode.Parse(FileAccess.GetFileAsString("res://data/story/story.json"))!;
+            var root = JsonNode.Parse(FileAccess.GetFileAsString("res://data/story/story1/story.json"))!;
             root["rules"]!["officerDecisions"]!["limit"] = 17;
             bool invalid = OS.GetCmdlineUserArgs().Contains("--invalid");
             root["events"]![0]!["effect"]!["food"] = 77;
@@ -198,7 +198,7 @@ public partial class StoryContentFlow : Node
                 QuestWorkshop.Save("farm", null);
                 ChapterWorkshop.Save(chapter.Id, null);
                 Check(new ScenarioWorkshop().Save(), "restore local settings");
-                System.IO.File.WriteAllText(path, FileAccess.GetFileAsString("res://data/story/story.json"));
+                System.IO.File.WriteAllText(path, FileAccess.GetFileAsString("res://data/story/story1/story.json"));
             }
             GD.Print(invalid ? "PACK FALLBACK PASS" : "PACK MOD PASS");
             GetTree().Quit();

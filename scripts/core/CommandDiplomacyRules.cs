@@ -65,6 +65,12 @@ internal static class CommandDiplomacyRules
         relation.RemainingMonths = 0;
         relation.RelationScore = Math.Clamp(relation.RelationScore - 18, -100, 100);
         DiplomacyScoreRules.AdjustTrust(relation, defenderFactionId, -35);
+        if (attackerFactionId == relation.FactionAId)
+            relation.DistrustAUntil = QuestRules.Date(world) + 12;
+        else
+            relation.DistrustBUntil = QuestRules.Date(world) + 12;
+        if (world.GetFaction(attackerFactionId) is { } breaker)
+            breaker.DiplomaticCredit = Math.Max(0, breaker.DiplomaticCredit - 20);
         relation.LastUpdatedYear = world.Year;
         relation.LastUpdatedMonth = world.Month;
         return true;

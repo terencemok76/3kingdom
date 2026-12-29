@@ -7,10 +7,17 @@ namespace ThreeKingdom.Core;
 internal static class StoryRules
 {
     internal sealed record Chapter(string Id, string Scenario, int Year, int Month, int Faction, int Speaker,
-        StoryDialogue.Background Background, int Illustration, int RequireLandOf = 0);
+        StoryDialogue.Background Background, int Illustration, int RequireLandOf = 0)
+    {
+        internal string Variant { get; init; } = "";
+        internal string ScriptKey => "chapter." + Id + (Variant.Length == 0 ? "" : "." + Variant);
+    }
     internal static string Proclamation => StoryContent.Current.Rules.OpeningChapter;
     internal static string Expedition => StoryContent.Current.Rules.ExpeditionChapter;
-    internal static readonly Chapter[] Originals = StoryContent.Current.Chapters.Select(c =>
+    internal static bool IsHistoricalEvent(string id) => StoryContent.Current.HistoricalEvents.Any(c => c.Id == id);
+    internal static Chapter[] Originals { get; private set; } = Calendar();
+    internal static void ResetCalendar() => Chapters = Originals = Calendar();
+    private static Chapter[] Calendar() => StoryContent.Current.Calendar.Select(c =>
         new Chapter(c.Id, StoryContent.Current.Scenario, c.Year, c.Month, c.Faction, c.Speaker,
             c.Background, c.Illustration, c.RequireLandOf)).ToArray();
     internal static Chapter[] Chapters { get; set; } = Originals;
@@ -21,36 +28,78 @@ internal static class StoryRules
         return world.GetOfficer(id) is { IsCustomRuler: false, CaptiveFactionId: <= 0 } ? id : original;
     }
 
-    private static Chapter Bind(WorldState world, Chapter chapter) =>
-        StoryContent.Current.Chapters.Any(c => c.Id == chapter.Id && c.FollowRuler &&
-            c.Faction == chapter.Faction && c.Speaker == chapter.Speaker)
-        ? chapter with { Speaker = CurrentRuler(world, chapter.Faction, chapter.Speaker) } : chapter;
+    private static Chapter? Bind(WorldState world, Chapter chapter)
+    {
+        if (world.Mode != CampaignMode.Historical || world.StoryId != chapter.Scenario ||
+            chapter.RequireLandOf != 0 && !world.Cities.Any(c => c.OwnerFactionId == chapter.RequireLandOf)) return null;
+        var source = StoryContent.Current.Calendar.FirstOrDefault(c => c.Id == chapter.Id);
+        if (source?.Chronicle == true)
+        {
+            var bound = ResolveChronicle(world, chapter);
+            if (bound is { Variant.Length: > 0 } && source.VariantIllustrations != null &&
+                source.VariantIllustrations.TryGetValue(bound.Variant, out int art))
+                return bound with { Illustration = art };
+            return bound;
+        }
+        if (source?.FollowRuler == true && source.Faction == chapter.Faction && source.Speaker == chapter.Speaker)
+            chapter = chapter with { Speaker = CurrentRuler(world, chapter.Faction, chapter.Speaker) };
+        if (chapter.Id == Expedition && chapter.Scenario == "yellow_turban_rebellion" &&
+            chapter.Id == "three_armies" && world.GetCity(9)?.OwnerFactionId != chapter.Faction &&
+            ChapterWorkshop.Find(chapter.Id) == null && StoryDialogue.ChapterPerformance(chapter.Id) == null)
+            chapter = chapter with { Variant = "displaced", Illustration = 0, Background = StoryDialogue.Background.CommandTent };
+        return world.GetFaction(chapter.Faction)?.RulerOfficerId == chapter.Speaker &&
+            Available(world, chapter.Faction, chapter.Speaker) ? chapter : null;
+    }
 
-    private static bool CanShow(WorldState world, Chapter chapter) =>
-        world.Mode == CampaignMode.Historical && world.StoryId == chapter.Scenario &&
-        (chapter.RequireLandOf == 0 || world.Cities.Any(c => c.OwnerFactionId == chapter.RequireLandOf)) &&
-        world.GetFaction(chapter.Faction) is { } faction && faction.RulerOfficerId == chapter.Speaker &&
-        faction.OfficerIds.Contains(chapter.Speaker) && world.Cities.Any(c => c.OwnerFactionId == chapter.Faction) &&
-        world.GetOfficer(chapter.Speaker) is { CaptiveFactionId: <= 0 } speaker && speaker.IsAliveIn(world.Year);
+    private static Chapter? ResolveChronicle(WorldState world, Chapter chapter) =>
+        chapter.Scenario switch
+        {
+            StoryContent.Seventh => ThreeKingdomsChronicle.Resolve(world, chapter),
+            StoryContent.Sixth => RedCliffsChronicle.Resolve(world, chapter),
+            StoryContent.Fifth => LongzhongChronicle.Resolve(world, chapter),
+            StoryContent.Fourth => GuanduChronicle.Resolve(world, chapter),
+            StoryContent.Third => RivalChronicle.Resolve(world, chapter),
+            StoryContent.Second => DongZhuoChronicle.Resolve(world, chapter),
+            _ => YellowTurbanChronicle.Resolve(world, chapter)
+        };
+
+    internal static bool Available(WorldState world, int faction, int actor) =>
+        world.GetFaction(faction)?.OfficerIds.Contains(actor) == true && world.Cities.Any(c => c.OwnerFactionId == faction) &&
+        world.GetOfficer(actor) is { CaptiveFactionId: <= 0 } speaker && speaker.IsAliveIn(world.Year);
 
     internal static StoryProgress? Find(WorldState world, int viewer, string scene) =>
         world.Stories.FirstOrDefault(p => p.ScenarioId == world.StoryId && p.ViewerFactionId == viewer && p.SceneId == scene);
 
+    internal static string ReportKey(WorldState world, string id) =>
+        Chapters.FirstOrDefault(c => c.Id == id) is { } chapter && Bind(world, chapter) is { } bound
+            ? bound.ScriptKey : "chapter." + id;
+
     internal static void Collect(WorldState world)
     {
         if (world.Factions.FirstOrDefault(f => f.IsPlayer) is not { } viewer) return;
-        foreach (var chapter in Chapters.Select(c => Bind(world, c)))
-            if (world.Year == chapter.Year && world.Month == chapter.Month && CanShow(world, chapter) &&
-                Find(world, viewer.Id, chapter.Id) == null)
-                world.Stories.Add(new(world.StoryId, chapter.Id, viewer.Id, world.Year, world.Month));
+        if (world.Mode == CampaignMode.Historical && world.StoryId == StoryContent.Second)
+            DongZhuoChronicle.AdvanceCourt(world);
+        if (world.Mode == CampaignMode.Historical && world.StoryId == StoryContent.Third)
+            RivalChronicle.AdvanceCourt(world);
+        foreach (var chapter in Chapters)
+            if (world.Year == chapter.Year && world.Month == chapter.Month &&
+                Find(world, viewer.Id, chapter.Id) == null && Bind(world, chapter) is { } bound)
+            {
+                var progress = new StoryProgress(world.StoryId, chapter.Id, viewer.Id, world.Year, world.Month);
+                world.Stories.Add(progress);
+                if (world.StoryId == StoryContent.Seventh) ThreeKingdomsChronicle.Settle(world, bound, progress);
+                if (world.StoryId == StoryContent.Sixth) RedCliffsChronicle.Settle(world, bound, progress);
+                if (world.StoryId == StoryContent.Fifth) LongzhongChronicle.Settle(world, bound, progress);
+                if (world.StoryId == StoryContent.Fourth) GuanduChronicle.Settle(world, bound);
+            }
     }
 
     internal static Chapter? Pending(WorldState world, int viewer)
     {
         if (world.Stories.Count == 0 || world.GetFaction(viewer)?.IsPlayer != true ||
             world.GetPendingSuccession(viewer) != null) return null;
-        return Chapters.Select(c => Bind(world, c)).FirstOrDefault(c => Find(world, viewer, c.Id) is { Seen: false } p &&
-            p.Year == c.Year && p.Month == c.Month && CanShow(world, c));
+        return Chapters.Where(c => Find(world, viewer, c.Id) is { Seen: false } p &&
+            p.Year == c.Year && p.Month == c.Month).Select(c => Bind(world, c)).FirstOrDefault(c => c != null);
     }
 
     internal static void Finish(WorldState world, int viewer, Chapter chapter, StoryConversation? conversation = null)

@@ -263,9 +263,33 @@ internal static class AiConstructionRules
             .FirstOrDefault();
     }
 
+    internal static AiSiegeEquipmentPlan LocalSupport(WorldState world, CityData city)
+    {
+        if (city.SiegeWorkshopLevel <= 0 || city.EngineerTroops < BattleSupportRules.SupplyCartEngineerRequirement ||
+            world.PendingCommands.Any(c => c.TargetCityId == city.Id && c.ActorFactionId == city.OwnerFactionId &&
+                c.Type == CommandType.Move && c.SiegeEngineAllocation.Total > 0)) return default;
+        int defense = HighestKnownDefense(world, city);
+        if (defense < 30) return default;
+        var choices = new[]
+        {
+            (defense >= 55 && city.CatapultCount == 0, ConstructionProjectType.Catapult),
+            (city.SupplyCartCount == 0, ConstructionProjectType.SupplyCart),
+            (defense >= 40 && city.RamCount == 0, ConstructionProjectType.Ram),
+            (city.LadderCount == 0, ConstructionProjectType.Ladder)
+        };
+        foreach (var (needed, project) in choices)
+            if (needed && CanStartManufacturing(city, project)) return new(city.Id, project);
+        return default;
+    }
+
     private static ConstructionProjectType ChooseNeededSiegeEquipment(WorldState world, CityData target)
     {
         var highestEnemyDefense = HighestKnownDefense(world, target);
+        if (target.SupplyCartCount == 0 && target.RamCount + target.CatapultCount > 0 &&
+            target.EngineerTroops >= BattleSupportRules.SupplyCartEngineerRequirement &&
+            !world.PendingCommands.Any(c => c.Type == CommandType.Move && c.TargetCityId == target.Id &&
+                c.ActorFactionId == target.OwnerFactionId && c.SiegeEngineAllocation.SupplyCart > 0))
+            return ConstructionProjectType.SupplyCart;
         if (highestEnemyDefense >= 70 && target.RamCount < 2)
         {
             return ConstructionProjectType.Ram;
@@ -276,7 +300,7 @@ internal static class AiConstructionRules
             return ConstructionProjectType.Catapult;
         }
 
-        return target.SiegeTroops >= 200 && target.LadderCount < 1
+        return target.SiegeTroops >= BattleSupportRules.LadderEngineerRequirement && target.LadderCount < 1
             ? ConstructionProjectType.Ladder
             : ConstructionProjectType.None;
     }

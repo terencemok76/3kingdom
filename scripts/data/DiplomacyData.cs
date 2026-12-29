@@ -22,6 +22,10 @@ public class DiplomacyRelationData
     // Absolute month (year * 12 + month - 1), directional like trust.
     public int NextSurrenderFromAToB { get; set; }
     public int NextSurrenderFromBToA { get; set; }
+    public int NextPactFromAToB { get; set; }
+    public int NextPactFromBToA { get; set; }
+    public int DistrustAUntil { get; set; }
+    public int DistrustBUntil { get; set; }
     public int LastUpdatedYear { get; set; }
     public int LastUpdatedMonth { get; set; }
 }

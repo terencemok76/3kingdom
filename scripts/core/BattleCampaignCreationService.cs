@@ -66,7 +66,15 @@ internal static class BattleCampaignCreationService
             DefenderGoldInvested = Math.Max(0, targetCity.Gold),
             DefenderFoodInvested = Math.Max(0, targetCity.Food)
         };
-        campaign.AttackerBattleSupport = attack.BattleSupport?.Clone() ?? new BattleSupportDeploymentData();
+        // Summary flags represent presence. The teams below retain actual quantities and origins.
+        campaign.AttackerBattleSupport = new()
+        {
+            EngineerTeamCount = attackingOrders.Sum(o => o.BattleSupport.EngineerTeamCount),
+            Ram = attackingOrders.Any(o => o.BattleSupport.Ram),
+            Ladder = attackingOrders.Any(o => o.BattleSupport.Ladder),
+            Catapult = attackingOrders.Any(o => o.BattleSupport.Catapult),
+            SupplyCart = attackingOrders.Any(o => o.BattleSupport.SupplyCart)
+        };
         campaign.DefenderBattleSupport = attack.DefenderBattleSupport?.Clone() ?? new BattleSupportDeploymentData();
         targetCity.Gold = 0;
         targetCity.Food = 0;

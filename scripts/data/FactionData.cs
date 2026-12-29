@@ -45,8 +45,21 @@ public sealed class AiPreparationData
     public int StartMonth { get; set; }
 }
 
+public enum AiObjective { Agriculture, Commerce, Fortify, Mobilize, Capture }
+public enum AiReview { Initial, NewYear, Completed, Deadline, Succession, Territory, Emergency, Recovered, TargetChanged, Setback }
+
+public sealed record AiSetback(int CityId, int OwnerId, int Until);
+
+public sealed record AiNationalPlan(int Year, int RulerId, DomesticPolicy Domestic, ForeignPolicy Foreign,
+    AiObjective Objective, int CityId, int TargetId, int TargetOwner, int Start, int Deadline,
+    int Baseline, int Milestone, int Goal, int[] Territory, AiReview Reason, int Reviewed,
+    bool Emergency, int StableMonths = 0, int RegroupUntil = 0, bool WaitingForRoute = false);
+
 public class FactionData
 {
+    public int DiplomaticCredit { get; set; } = 50;
+    public List<AiSetback> AvoidedTargets { get; set; } = new();
+    public AiNationalPlan? NationalPlan { get; set; }
     public int CouncilDueYear { get; set; }
     public int CouncilDeferredYear { get; set; }
     public int CouncilClosedYear { get; set; }
@@ -75,6 +88,9 @@ public class FactionData
     // leadership churn as officer scores fluctuate between monthly decisions.
     public int LastRulerChangeYear { get; set; }
     public int LastRulerChangeMonth { get; set; }
+    public int LastLocalIntakeYear { get; set; }
+    public int LastEmergencyAppointmentMonth { get; set; }
+    public int VacatedByOfficerId { get; set; }
     public List<int> OfficerIds { get; set; } = new();
     public bool IsPlayer { get; set; }
 }

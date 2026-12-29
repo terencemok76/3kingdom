@@ -94,7 +94,7 @@ internal static class CommandTroopAllocationRules
         return allocation;
     }
 
-    private static SiegeEngineAllocationData CreateSiegeEngineAllocationFromAttackDeployments(IEnumerable<AttackOfficerDeploymentData> deployments)
+    internal static SiegeEngineAllocationData CreateSiegeEngineAllocationFromAttackDeployments(IEnumerable<AttackOfficerDeploymentData> deployments)
     {
         var allocation = new SiegeEngineAllocationData();
         foreach (var deployment in deployments)

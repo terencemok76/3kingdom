@@ -20,6 +20,21 @@ internal static class CityDevelopmentDirectionRules
         // into the next level do not justify another expansion by themselves.
         if (city.GranaryLevel == 0 && city.GranaryProgress > 0)
             return CityDevelopmentDirection.Agriculture;
+        if (proposed == null && AiCityDivision.For(world, city) is { } division)
+        {
+            if (division.Work(city) is { } job)
+            {
+                switch (job)
+                {
+                    case InternalAffairsJobType.Farm: return CityDevelopmentDirection.Agriculture;
+                    case InternalAffairsJobType.Commercial: return CityDevelopmentDirection.Commerce;
+                    case InternalAffairsJobType.Defend: return CityDevelopmentDirection.Fortress;
+                    case InternalAffairsJobType.Extraction:
+                    case InternalAffairsJobType.Survey: return CityDevelopmentDirection.Resources;
+                }
+            }
+            if (division.Role == AiCityRole.Production) return CityDevelopmentDirection.Workshop;
+        }
         if (city.SiegeWorkshopLevel == 0 && (city.SiegeWorkshopProgress > 0 ||
             ResourceRules.GetPreferredDeposit(city)?.Type == StrategicResourceType.Metal))
             return CityDevelopmentDirection.Workshop;

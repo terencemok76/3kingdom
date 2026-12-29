@@ -223,6 +223,8 @@ public class CommandRequest
 
 public class PendingCommandData
 {
+    public int JointDefenderId { get; set; }
+    public int JointSourceCount { get; set; }
     public int GovernorId { get; set; }
     // Removed orders may still be referenced by a snapshot of this turn's queue.
     internal bool Withdrawn { get; set; }
@@ -306,6 +308,10 @@ public class DefenseReinforcementRequestData
 
 public class CommandResult
 {
+    // Null for cancellations, interactive campaigns and commands other than auto-resolved assaults.
+    internal bool? AutoCapturedCity { get; set; }
+    internal int AutoDefenderId { get; set; }
+    internal int AutoSources { get; set; }
     internal bool PlayerOrdersWithdrawn { get; set; }
     public bool Success { get; set; }
     public bool IsLogisticsOrder { get; set; }

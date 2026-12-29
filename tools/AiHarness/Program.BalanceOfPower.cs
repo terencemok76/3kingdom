@@ -64,5 +64,60 @@ internal static partial class Program
         w = Setup();
         w.GetCity(9)!.OwnerFactionId = 1;
         Assert(new BalanceOfPower(w).Gains(2) == 1, "Exclude conquests already lost", "ownership changed");
+        RunStrategicDiplomacyTests(Setup);
+    }
+
+    private static void RunStrategicDiplomacyTests(Func<WorldState> setup)
+    {
+        var w = setup();
+        w.GetCity(9)!.OwnerFactionId = 0;
+        w.GetCity(11)!.Capture(2, 201, 1);
+        var b = new BalanceOfPower(w);
+        Assert(b.Size(1) == b.Size(2) && b.Threatens(2, 1), "BA5 fast expansion at parity", "two gains");
+        w.GetFaction(2)!.IsPlayer = true;
+        w.GetCity(2)!.InfantryTroops = 50000;
+        Assert(new BalanceOfPower(w).SeekPact(1) == (2, 3), "BA5 public threat independent of player and garrison", "2/3");
+        w.GetFaction(3)!.DiplomaticCredit = 30;
+        Assert(b.SeekPact(1) == (2, 4), "BA5 prefer reliable ally", "4");
+        w.GetFaction(4)!.DiplomaticCredit = 10;
+        w.GetFaction(3)!.DiplomaticCredit = 10;
+        Assert(b.SeekPact(1) == (2, 0), "BA5 avoid repeat breakers", "truce");
+        var r = CommandDiplomacyRules.GetOrCreateDiplomacyRelation(w, 1, 2);
+        r.NextPactFromAToB = QuestRules.Date(w) + 3;
+        Assert(b.SeekPact(1) == default && BalanceOfPower.PactAvailable(w, 2, 1, false),
+            "BA5 directional refusal cooldown", "reverse free");
+        w.Month += 3;
+        Assert(BalanceOfPower.PactAvailable(w, 1, 2, false), "BA5 retry after three months", "ready");
+
+        w = setup();
+        AiNationalPlanning.Review(w, w.GetFaction(1)!);
+        var f = w.GetFaction(1)!;
+        f.NationalPlan = f.NationalPlan! with { Objective = AiObjective.Capture, CityId = 1, TargetId = 3, TargetOwner = 3, Emergency = false };
+        Assert(new BalanceOfPower(w).SeekPact(1) == (2, 4) && !BalanceOfPower.PactAvailable(w, 1, 3, false),
+            "BA5 preserve offensive objective", "skip 3");
+        w.PendingCommands.Add(new() { Type = CommandType.Attack, ActorFactionId = 1, TargetCityId = 5 });
+        Assert(!BalanceOfPower.PactAvailable(w, 1, 4, true), "BA5 avoid opposing orders", "attack pending");
+        w.PendingCommands.Clear();
+        var battle = new ActiveBattleCampaignData { Id = 1, Stage = CampaignStage.CityBattle, AttackerFactionId = 2, DefenderFactionId = 1 };
+        battle.Teams.Add(new() { FactionId = 2, Side = CampaignBattleSide.Attacker, ActiveTroops = 2000 });
+        w.ActiveBattleCampaigns.Add(battle);
+        w.GetFaction(4)!.DiplomaticCredit = 10;
+        Assert(new BalanceOfPower(w).SeekPact(1) == (3, 0), "BA5 secure secondary front under pressure", "truce 3");
+
+        w = setup();
+        r = CommandDiplomacyRules.GetOrCreateDiplomacyRelation(w, 1, 3);
+        r.Status = DiplomacyStatusType.Alliance;
+        r.RemainingMonths = 1;
+        var game = CreateServices(w);
+        game.Turn.AdvanceMonth();
+        game.Turn.AdvanceMonth();
+        Assert(w.GetFaction(1)!.DiplomaticCredit == 53 && w.GetFaction(3)!.DiplomaticCredit == 53,
+            "BA5 reward both once at expiry", "53");
+        r.Status = DiplomacyStatusType.Truce;
+        r.RemainingMonths = 3;
+        Assert(CommandDiplomacyRules.TryBreakDiplomacyBlockForAttack(w, 1, 3) &&
+            !CommandDiplomacyRules.TryBreakDiplomacyBlockForAttack(w, 1, 3) &&
+            w.GetFaction(1)!.DiplomaticCredit == 33 && w.GetFaction(3)!.DiplomaticCredit == 53 &&
+            BalanceOfPower.CreditBonus(w, 1) == -4, "BA5 only breaker penalized once", "33 vs 53");
     }
 }

@@ -9,9 +9,16 @@ internal static class StoryLinks
 {
     internal sealed record SceneLink(string Event, string? Chapter, string? Dialogue);
     internal sealed record QuestLink(string Event, string Quest, string? ChoiceId = null);
-    internal static readonly SceneLink[] OriginalScenes = StoryContent.Current.Events
+    internal static SceneLink[] OriginalScenes { get; private set; } = Scenes();
+    internal static QuestLink[] OriginalQuests { get; private set; } = Quests();
+    internal static void ResetLinks()
+    {
+        _scenes = OriginalScenes = Scenes();
+        _quests = OriginalQuests = Quests();
+    }
+    private static SceneLink[] Scenes() => StoryContent.Current.Events
         .Select(e => new SceneLink(e.Id, e.Chapter, e.Id)).ToArray();
-    internal static readonly QuestLink[] OriginalQuests = StoryContent.Current.Events.Where(e => e.Quest != null)
+    private static QuestLink[] Quests() => StoryContent.Current.Events.Where(e => e.Quest != null)
         .Select(e => new QuestLink(e.Id, e.Quest!)).ToArray();
     private static SceneLink[] _scenes = OriginalScenes;
     private static QuestLink[] _quests = OriginalQuests;

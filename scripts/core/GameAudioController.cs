@@ -88,6 +88,7 @@ public partial class GameAudioController : Node
         _cue = new AudioStreamPlayer { Name = "StoryCuePlayer", ProcessMode = ProcessModeEnum.Always };
         AddChild(_wind);
         AddChild(_cue);
+        InitializeStoryVoice();
         _wind.Finished += () => ApplyAmbience();
 
         _sfxPlayer = new AudioStreamPlayer
@@ -135,6 +136,7 @@ public partial class GameAudioController : Node
 
     public override void _ExitTree()
     {
+        _voice?.Stop();
         if (ReferenceEquals(Instance, this))
         {
             Instance = null;
@@ -306,7 +308,9 @@ public partial class GameAudioController : Node
 
     internal void SetStoryAudio(StoryAudioSettings settings)
     {
+        if (_storyAudio.Voice != settings.Voice || settings.VoiceVolume <= 0) _voice?.Stop();
         _storyAudio = settings;
+        if (_voice != null) _voice.VolumeDb = GainDb(Mathf.Clamp(settings.VoiceVolume, 0, 1));
         ApplyBgmState();
         ApplyAmbience();
     }
@@ -361,6 +365,8 @@ public partial class GameAudioController : Node
 
     private void ClearAmbience()
     {
+        _voice?.Stop();
+        _lineEffect?.Stop();
         _backdrop = null;
         _wind?.Stop();
         _cue?.Stop();
@@ -390,6 +396,11 @@ public partial class GameAudioController : Node
 
     private void ApplyAmbience()
     {
+        if (_lineEffect != null)
+        {
+            _lineEffect.VolumeDb = GainDb(AmbienceGain);
+            if (AmbienceGain <= 0) _lineEffect.Stop();
+        }
         if (_wind == null || _cue == null || _backdrop == null) return;
         if (AmbienceGain <= 0)
         {
@@ -398,7 +409,8 @@ public partial class GameAudioController : Node
             return;
         }
         bool indoors = _backdrop is StoryDialogue.Background.Palace or StoryDialogue.Background.Council
-            or StoryDialogue.Background.Bedchamber or StoryDialogue.Background.Prison;
+            or StoryDialogue.Background.Bedchamber or StoryDialogue.Background.Prison
+            or StoryDialogue.Background.Granary or StoryDialogue.Background.ThroneHall;
         _cue.VolumeDb = GainDb(AmbienceGain);
         _wind.VolumeDb = GainDb(AmbienceGain * (indoors ? 0.15f : 0.55f));
         _wind.Stream ??= GD.Load<AudioStream>("res://assets/sfx/events/wind.ogg");

@@ -31,6 +31,18 @@ public partial class HudController
         int player = _turnManager.GetPlayerFactionId();
         StoryExperience.Automate(world, player);
         var chapter = StoryRules.Pending(world, player);
+        // Keep the original scene keys for old saves, workshop scripts and voice files.
+        // A scripted decision still needs the stage, even on a historical report.
+        while (chapter != null && StoryRules.IsHistoricalEvent(chapter.Id) &&
+            StoryDialogue.ChapterPerformance(chapter.Id) == null)
+        {
+            var report = StoryDialogue.BuildChapter(world, chapter, text);
+            StoryRules.Finish(world, player, chapter);
+            StoryArchive.Capture(world, player, chapter.Id, report, text);
+            AddLog((text.IsTraditionalChinese ? "【歷史事件】" : "[History] ") +
+                text.T(chapter.ScriptKey) + "　" + report.Lines[0].Text, isPlayerRelated: true);
+            chapter = StoryRules.Pending(world, player);
+        }
         bool chooseStance = RulerStanceRules.Pending(world, player);
         if (!chooseStance && chapter == null && !world.StoryEvents.Exists(e => e.FactionId == player &&
             e.Status == StoryEventStatus.Pending)) return false;
@@ -49,7 +61,7 @@ public partial class HudController
             _storyDialog = stage;
             GetNode<Control>("Root").AddChild(stage);
             var opening = StoryDialogue.BuildChapter(world, chapter, text);
-            stage.Present(opening, text, text.T("chapter." + chapter.Id),
+            stage.Present(opening, text, text.T(chapter.ScriptKey),
                 BuildOfficerPortraitTexture, () =>
                 {
                     if (_storyDialog != stage || _turnManager.World != world) return;
@@ -165,8 +177,8 @@ public partial class HudController
                 var playback = scene;
                 if (entry.DialogueSeen && scene.Start != null && world.StoryRecordings.FirstOrDefault(r =>
                     r.Viewer == player && r.Scene == sceneId && r.Year == entry.Year && r.Month == entry.Month) is { } saved)
-                    playback = scene with { Start = null, Lines = saved.Lines.Select(l =>
-                        new StoryDialogue.Line(l.Actor, l.Name, l.Text, l.Direction)).ToArray() };
+                    playback = scene with { Start = null, AudioKey = saved.AudioKey, Lines = saved.Lines.Select(l =>
+                        new StoryDialogue.Line(l.Actor, l.Name, l.Text, l.Direction, l.AudioLine, l.Alternate)).ToArray() };
                 stage.Present(playback, text, title, BuildOfficerPortraitTexture, () =>
                 {
                     if (_storyDialog != dialog || _turnManager.World != world) return;

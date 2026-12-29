@@ -27,7 +27,7 @@
 
 個人編輯另存於 `user://quest-workshop-v1.json`。任務名稱及說明依語言儲存，新任務僅有一個語言時會共用該版本。一般任務編輯優先於舊版開局設定的期限及獎金，還原後重新沿用舊設定或資料包。檔案損壞時停止寫入，請檢查或還原備份。
 
-製作 MOD 可在 [story.json](../data/story/story.json) 的 quests 陣列加入以下物件。id 須唯一，category 可為 realm、officer、battle。沒有前置時省略 requires。請在 translations 加入 `quest.market_growth` 和 `quest.desc.market_growth` 的 zhHant、en 文字。
+製作 MOD 可在 [story.json](../data/story/story1/story.json) 的 quests 陣列加入以下物件。id 須唯一，category 可為 realm、officer、battle。沒有前置時省略 requires。請在 translations 加入 `quest.market_growth` 和 `quest.desc.market_growth` 的 zhHant、en 文字。
 
 ```json
 {

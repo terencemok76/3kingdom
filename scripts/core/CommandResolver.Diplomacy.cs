@@ -238,10 +238,8 @@ public partial class CommandResolver
 
         if (pendingCommand.DiplomacyActionType == DiplomacyActionType.BreakPact)
         {
-            relation.Status = DiplomacyStatusType.Neutral;
-            relation.RemainingMonths = 0;
-            relation.RelationScore = Math.Clamp(relation.RelationScore - 18, -100, 100);
-            DiplomacyScoreRules.AdjustTrust(relation, targetFaction.Id, -35);
+            if (!CommandDiplomacyRules.TryBreakDiplomacyBlockForAttack(world, pendingCommand.ActorFactionId, targetFaction.Id))
+                return LocalizedResult(false, "cmd.diplomacy.break_pact_not_active", GetFactionArgs(targetFaction, GameLanguage.TraditionalChinese), GetFactionArgs(targetFaction, GameLanguage.English));
             OfficerProgressionRules.AwardDiplomacyExperience(officer, GetDiplomacyExperienceReward(pendingCommand.DiplomacyActionType, success: true));
             return LocalizedResult(
                 true,
@@ -426,6 +424,10 @@ public partial class CommandResolver
         var treatySuccess = _random.Next(100) < treatyChance;
         if (!treatySuccess)
         {
+            if (pendingCommand.ActorFactionId == relation.FactionAId)
+                relation.NextPactFromAToB = QuestRules.Date(world) + 3;
+            else
+                relation.NextPactFromBToA = QuestRules.Date(world) + 3;
             relation.RelationScore = Math.Clamp(relation.RelationScore - 6, -100, 100);
             DiplomacyScoreRules.AdjustTrust(relation, targetFaction.Id, -2);
             OfficerProgressionRules.AwardDiplomacyExperience(officer, GetDiplomacyExperienceReward(pendingCommand.DiplomacyActionType, success: false));
@@ -536,6 +538,11 @@ public partial class CommandResolver
         var pressureBonus = GetFactionTroopTotal(world, sourceCity.OwnerFactionId) - GetFactionTroopTotal(world, targetFaction.Id);
         var rankBonus = OfficerProgressionRules.GetDiplomacySuccessBonus(officer);
         rankBonus += CourtOfficeRules.TreatyBonus(world, sourceCity.OwnerFactionId, actionType);
+        if (actionType == DiplomacyActionType.Alliance && !targetFaction.IsPlayer &&
+            BalanceOfPower.RemembersBreach(world, targetFaction.Id, sourceCity.OwnerFactionId))
+            rankBonus -= 20;
+        if (actionType is DiplomacyActionType.Alliance or DiplomacyActionType.Truce)
+            rankBonus += BalanceOfPower.CreditBonus(world, sourceCity.OwnerFactionId);
         var baseChance = actionType switch
         {
             DiplomacyActionType.Alliance => 42 + new BalanceOfPower(world).AllianceIncentive(sourceCity.OwnerFactionId, targetFaction.Id).Bonus,

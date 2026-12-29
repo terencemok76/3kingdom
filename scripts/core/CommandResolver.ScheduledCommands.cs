@@ -632,12 +632,10 @@ public partial class CommandResolver
         }
 
         troopAllocation.Siege += Math.Max(0, battleSupport.TotalEngineerCount);
-        var siegeEngineAllocation = new SiegeEngineAllocationData
-        {
-            Ram = battleSupport.Ram ? 1 : 0,
-            Catapult = battleSupport.Catapult ? 1 : 0,
-            Ladder = battleSupport.Ladder ? 1 : 0
-        };
+        var siegeEngineAllocation = CreateSiegeEngineAllocationFromAttackDeployments(validDeployments);
+        if (battleSupport.Ram) siegeEngineAllocation.Ram++;
+        if (battleSupport.Catapult) siegeEngineAllocation.Catapult++;
+        if (battleSupport.Ladder) siegeEngineAllocation.Ladder++;
         var attackingTroops = troopAllocation.Total;
         if (selectedOfficerIds.Count == 0)
         {
@@ -1232,6 +1230,26 @@ public partial class CommandResolver
 
     private CommandResult ResolveAttack(WorldState world, CityData sourceCity, PendingCommandData pendingCommand)
     {
+        var columns = new List<PendingCommandData> { pendingCommand };
+        if (pendingCommand.JointSourceCount > 1)
+        {
+            columns.AddRange(GetPendingJointAttacks(world, pendingCommand)
+                .Where(c => c.JointDefenderId == pendingCommand.JointDefenderId));
+            // A changed border or a lost source invalidates the whole operation before combat.
+            if (columns.Count != pendingCommand.JointSourceCount ||
+                world.GetCity(pendingCommand.TargetCityId)?.OwnerFactionId != pendingCommand.JointDefenderId ||
+                columns.Any(c => world.GetCity(c.SourceCityId) is not { } origin ||
+                    origin.OwnerFactionId != c.ActorFactionId || !origin.ConnectedCityIds.Contains(c.TargetCityId) ||
+                    c.OfficerIds.Any(id => !origin.OfficerIds.Contains(id) ||
+                        world.GetOfficer(id) is not { CaptiveFactionId: 0 } o || !o.IsAliveIn(world.Year)) ||
+                    world.ActiveBattleCampaigns.Any(b => b.Stage != CampaignStage.Resolved &&
+                        (b.SourceCityId == c.SourceCityId || b.TargetCityId == c.SourceCityId ||
+                         b.SourceCityId == c.TargetCityId || b.TargetCityId == c.TargetCityId))))
+            {
+                foreach (var order in columns) AiPlayerCampaignSupportRules.WithdrawPendingAttack(world, order);
+                return LocalizedResult(false, "cmd.attack.withdrawn");
+            }
+        }
         if (_combatResolver == null)
         {
             return LocalizedResult(false, "cmd.combat_not_initialized");
@@ -1302,6 +1320,13 @@ public partial class CommandResolver
         var defendingRulerNameEn = GetRulerDisplayName(world, defendingFactionId, GameLanguage.English);
         var attackingRulerOfficerId = world.GetFaction(attackingFactionId)?.RulerOfficerId ?? 0;
         var defendingOfficerIds = new List<int>(targetCity.OfficerIds);
+        void DescribeJoint(CommandResult result)
+        {
+            if (columns.Count < 2) return;
+            string names(GameLanguage lang) => string.Join(" / ", columns.Select(c => GetCityName(world.GetCity(c.SourceCityId)!, lang)));
+            AppendLocalizedText(result, $"聯合出征（{names(GameLanguage.TraditionalChinese)}）共 {attackingTroops} 兵。",
+                $"Joint attack from {names(GameLanguage.English)} with {attackingTroops} troops.");
+        }
         var selectedDefendingOfficerIds = pendingCommand.DefenderOfficerDeployments
             .Select(item => item.OfficerId)
             .Distinct()
@@ -1367,6 +1392,26 @@ public partial class CommandResolver
             return campaignResult;
         }
 
+        if (columns.Count > 1)
+        {
+            var deployed = columns.SelectMany(c => c.AttackOfficerDeployments).ToList();
+            foreach (var order in columns.Skip(1))
+            {
+                world.PendingCommands.Remove(order);
+                order.Withdrawn = true;
+            }
+            attackingTroops = columns.Sum(c => c.TroopsToSend);
+            pendingCommand = new PendingCommandData
+            {
+                Type = CommandType.Attack, ActorFactionId = attackingFactionId, SourceCityId = sourceCity.Id,
+                TargetCityId = targetCity.Id, TroopsToSend = attackingTroops,
+                OfficerIds = columns.SelectMany(c => c.OfficerIds).ToList(), AttackOfficerDeployments = deployed,
+                TroopAllocation = CreateTroopAllocationFromAttackDeployments(deployed),
+                FoodToSend = columns.Sum(c => c.FoodToSend), GoldToSend = columns.Sum(c => c.GoldToSend),
+                DefenderOfficerDeployments = pendingCommand.DefenderOfficerDeployments
+            };
+            pendingCommand.TroopAllocation.Siege += columns.Sum(c => c.BattleSupport.TotalEngineerCount);
+        }
         var combat = _combatResolver.Resolve(
             world,
             sourceCity,
@@ -1377,7 +1422,8 @@ public partial class CommandResolver
             pendingCommand.TroopAllocation,
             selectedDefendingOfficerIds,
             pendingCommand.DefenderOfficerDeployments,
-            defenderAllocation);
+            defenderAllocation,
+            columns.Select(c => c.BattleSupport).ToList(), pendingCommand.FoodToSend);
 
         int guards = CourtSecurity.ResolveBreach(world, targetCity.Id, attackingTroops, combat);
         void AppendPalaceResult(CommandResult result)
@@ -1442,6 +1488,10 @@ public partial class CommandResolver
 
         if (!combat.AttackerWon)
         {
+            if (world.GetFaction(attackingFactionId) is { IsPlayer: false })
+                world.RecentAutoDefeats.Add(new(QuestRules.Date(world), attackingFactionId, sourceCity.Id,
+                    targetCity.Id, defendingFactionId, effectiveAttackerLoss * 2L >= attackingTroops,
+                    columns.Count > 1 ? columns.Skip(1).Select(c => c.SourceCityId).ToArray() : null));
             var aiCapturedOfficerResults = new List<CommandResult>();
             var capturedAttackerOfficerIds = CaptureBattleLoserOfficers(
                 world,
@@ -1464,20 +1514,26 @@ public partial class CommandResolver
 
             AwardBattleExperience(world, pendingCommand.OfficerIds, 16);
             AwardBattleExperience(world, defendingOfficerIds, 22);
-            var returnedGold = (int)(pendingCommand.GoldToSend * FailedAttackSupplyReturnRatio);
-            var returnedFood = (int)(pendingCommand.FoodToSend * FailedAttackSupplyReturnRatio);
+            int returnedGold = 0, returnedFood = 0;
             // Only surviving attackers return; carried supply refund stays partial to preserve expedition risk.
             var returningTroops = attackingTroops - effectiveAttackerLoss;
-            if (returningTroops > 0)
+            int assigned = 0, sent = 0;
+            foreach (var order in columns)
             {
-                var survivors = ScaleTroopAllocationToTotal(pendingCommand.TroopAllocation, returningTroops);
-                sourceCity.AddTroopAllocation(survivors);
+                var origin = world.GetCity(order.SourceCityId)!;
+                sent += order.TroopsToSend;
+                int through = (int)((long)returningTroops * sent / attackingTroops);
+                origin.AddTroopAllocation(ScaleTroopAllocationToTotal(order.TroopAllocation, through - assigned));
+                assigned = through;
+                origin.AddSiegeEngineAllocation(order.SiegeEngineAllocation);
+                AddBattleSupportEquipment(origin, order.BattleSupport);
+                int gold = (int)(order.GoldToSend * FailedAttackSupplyReturnRatio);
+                int grain = (int)(order.FoodToSend * FailedAttackSupplyReturnRatio);
+                origin.Gold += gold;
+                origin.Food += grain;
+                returnedGold += gold;
+                returnedFood += grain;
             }
-
-            sourceCity.AddSiegeEngineAllocation(pendingCommand.SiegeEngineAllocation);
-            AddBattleSupportEquipment(sourceCity, pendingCommand.BattleSupport);
-            sourceCity.Gold += returnedGold;
-            sourceCity.Food += returnedFood;
 
             var failedResult = LocalizedResult(
                 true,
@@ -1503,6 +1559,10 @@ public partial class CommandResolver
                     returnedFood
                 });
             failedResult.AttackerRulerOfficerId = attackingRulerOfficerId;
+            failedResult.AutoCapturedCity = false;
+            failedResult.AutoSources = columns.Count;
+            DescribeJoint(failedResult);
+            failedResult.AutoDefenderId = defendingFactionId;
             AppendPalaceResult(failedResult);
             failedResult.FollowUpResults = aiCapturedOfficerResults;
             if (battleDeathSummaries.Count > 0)
@@ -1554,11 +1614,15 @@ public partial class CommandResolver
         var garrisonAllocation = ScaleTroopAllocationToTotal(pendingCommand.TroopAllocation, garrison);
         targetCity.AddTroopAllocation(garrisonAllocation);
         targetCity.ClearSiegeEngines();
-        targetCity.AddSiegeEngineAllocation(pendingCommand.SiegeEngineAllocation);
-        AddBattleSupportEquipment(targetCity, pendingCommand.BattleSupport);
+        foreach (var order in columns)
+        {
+            targetCity.AddSiegeEngineAllocation(order.SiegeEngineAllocation);
+            AddBattleSupportEquipment(targetCity, order.BattleSupport);
+        }
         targetCity.Gold += pendingCommand.GoldToSend;
         targetCity.Food += pendingCommand.FoodToSend;
-        TransferOfficers(world, sourceCity, targetCity, pendingCommand.OfficerIds, out var attackingPrefectOutcome);
+        // The lead column takes command of the garrison. Supporting officers return to their posts.
+        TransferOfficers(world, sourceCity, targetCity, columns[0].OfficerIds, out var attackingPrefectOutcome);
         sourceCity.Loyalty = ClampStat(sourceCity.Loyalty + 2);
 
         var successResult = LocalizedResult(
@@ -1585,6 +1649,10 @@ public partial class CommandResolver
                 pendingCommand.FoodToSend
             });
         successResult.AttackerRulerOfficerId = attackingRulerOfficerId;
+        successResult.AutoCapturedCity = true;
+        successResult.AutoSources = columns.Count;
+        DescribeJoint(successResult);
+        successResult.AutoDefenderId = defendingFactionId;
         AppendPalaceResult(successResult);
         successResult.FollowUpResults = aiCapturedOfficerResultsAfterVictory;
         if (battleDeathSummaries.Count > 0)

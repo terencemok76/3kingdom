@@ -1,5 +1,6 @@
 """Audit --experience-balance output. Run with Python 3 and the output directory."""
 import csv
+import json
 import sys
 from collections import Counter, defaultdict
 from pathlib import Path
@@ -23,17 +24,28 @@ def check(ok, detail):
 
 
 def audit(folder, samples):
+    number = {"tk": 7, "cb": 6, "lz": 5, "gd": 4, "rw": 3, "dz": 2}.get(folder.name.split("-")[0], 1)
+    duration = {7: 732, 6: 144, 5: 12, 4: 84, 3: 72}.get(number, 60)
+    pack = Path(__file__).resolve().parents[2] / f"data/story/story{number}/story.json"
+    story = json.loads(pack.read_text(encoding="utf-8-sig"))
+    catalog = story["events"]
+    outcomes = {(e["parent"], e["path"]): e["id"] for e in catalog
+                if e.get("requiredQuest") and e.get("path") in ("Success", "Setback")}
     months, tasks, events = (read(folder, name) for name in ("months", "tasks", "events"))
     modes = ("full", "free", "strategy")
-    sides = [str(i) for i in range(1, 11)] + ["Neutral"]
+    sides = [str(i) for i in range(1, 14 if number > 1 else 11)] + ["Neutral"]
     pairs = [(seed, side) for seed in range(16101, 16101 + samples) for side in sides]
     keys = {(s, f, m) for s, f in pairs for m in modes}
     check(keys and keys == months.keys() and tasks.keys() <= keys and events.keys() <= keys, "missing/extra campaigns")
     runs = {}
     for k in sorted(keys):
         rows = months[k]
-        check([int(r["step"]) for r in rows] == list(range(61)), (k, "month sequence"))
+        check([int(r["step"]) for r in rows] == list(range(duration + 1)), (k, "month sequence"))
         final = rows[-1]
+        if "history" in final:
+            check(all(0 <= int(r["chapters"]) <= len(story["chapters"]) and
+                      0 <= int(r["history"]) <= len(story["historicalEvents"]) for r in rows),
+                  (k, "invalid chapter or historical report count"))
         check(len(events[k]) == int(final["events"]), (k, "event ledger"))
         check(len({q["id"] for q in tasks[k]}) == len(tasks[k]), (k, "duplicate quest"))
         check(sum(int(q["score"]) for q in tasks[k]) == int(final["score"]), (k, "score ledger"))
@@ -47,11 +59,12 @@ def audit(folder, samples):
             if e["parent"]:
                 check(any(p["event"] == e["parent"] for p in events[k]), (k, "orphan branch"))
             if e["development"] in ("True", "False"):
-                good, bad = {"ye_relief": ("ye_settlement", "ye_shortage"),
-                             "luoyang_guard": ("luoyang_watch", "luoyang_repairs")}[e["event"]]
+                good, bad = (outcomes[e["event"], path] for path in ("Success", "Setback"))
                 children = [c["event"] for c in events[k] if c["parent"] == e["event"]]
                 check(children == [good if e["development"] == "True" else bad], (k, "wrong branch"))
         runs[k] = dict(zip(("seed", "side", "mode"), k))
+        if "history" in final:
+            runs[k]["history"] = int(final["history"])
         runs[k].update({x: int(final[x]) for x in ("cities", "gold", "food", "troops", "chapters", "events",
                                                    "edicts", "score", "favor", "merit")})
         runs[k].update(alive=int(int(final["cities"]) > 0), activeMonths=sum(int(r["active"]) > 0 for r in rows[:-1]),
@@ -84,7 +97,7 @@ def audit(folder, samples):
             delta = [runs[s, f, mode][x] - runs[s, f, "free"][x] for s, f in pairs]
             print(x, "mean/median", round(mean(delta), 2), median(delta), "win/tie/loss",
                   sum(d > 0 for d in delta), delta.count(0), sum(d < 0 for d in delta))
-    print("EXPERIENCE AUDIT PASS", len(keys), "runs", len(keys) * 60, "months")
+    print("EXPERIENCE AUDIT PASS", len(keys), "runs", len(keys) * duration, "months")
 
 
 def audit_focus(folder, samples):
@@ -122,16 +135,17 @@ def audit_focus(folder, samples):
 
 
 def audit_planning(folder, samples):
+    duration = next((n for n in (732, 144, 84, 72, 60) if f"planning-{n}-" in folder.name), 12)
     months, tasks, events, planning = (read(folder, name) for name in ("months", "tasks", "events", "planning"))
-    sides = [str(i) for i in range(1, 11)] + ["Neutral"]
+    sides = [str(i) for i in range(1, 14 if folder.name.startswith(("tk-", "cb-", "lz-", "gd-", "rw-", "dz-")) else 11)] + ["Neutral"]
     pairs = [(s, f, m) for s in range(16101, 16101 + samples) for f in sides
              for m in ("full", "free", "strategy") if m == "full" or f in ("2", "4")]
     keys = {(s, f, m + suffix) for s, f, m in pairs for suffix in ("", "-ai")}
     check(keys and keys == months.keys() == planning.keys() and events.keys() <= keys and tasks.keys() <= keys,
           "incomplete planning experiment")
     for k in keys:
-        check([int(r["step"]) for r in months[k]] == list(range(13)) and
-              [int(r["step"]) for r in planning[k]] == list(range(1, 13)), (k, "monthly ledger"))
+        check([int(r["step"]) for r in months[k]] == list(range(duration + 1)) and
+              [int(r["step"]) for r in planning[k]] == list(range(1, duration + 1)), (k, "monthly ledger"))
         check(all(int(r["offering"]) in (0, 200, 400, 600) for r in planning[k]), (k, "invalid offering"))
         if not k[2].endswith("-ai"):
             check(all(int(r["actions"]) == 0 for r in planning[k]), (k, "unrequested action"))
@@ -145,6 +159,7 @@ def audit_planning(folder, samples):
         print(mode, len(group), "actions", sum(int(x["actions"]) for x in orders),
               "grain queued", sum(int(x["offering"]) for x in orders), "branches", branches)
         if court:
+            print("story tasks", Counter(q["status"] for k in group for q in tasks[k] if q["kind"] == "story"))
             print("court", Counter(q["status"] for q in court),
                   "grain", Counter(q["status"] for q in court if q["id"] == "imperial_grain"))
     print("PLANNING AUDIT PASS", len(keys), "runs")

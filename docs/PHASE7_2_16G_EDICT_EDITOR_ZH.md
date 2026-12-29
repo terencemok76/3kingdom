@@ -14,7 +14,7 @@
 
 ## JSON 與 MOD
 
-編輯器以 UTF-8 寫入 `user://edict-workshop-v1.json`。相同 ID 優先使用本機設定。原版 `data/story/story.json` 的 `edicts.decrees` 預設為空陣列。製作 MOD 時，將完整劇情資料包放在 `user://mods/story.json`，把以下物件加入 `edicts.decrees`。
+編輯器以 UTF-8 寫入 `user://edict-workshop-v1.json`。相同 ID 優先使用本機設定。原版 `data/story/story1/story.json` 的 `edicts.decrees` 預設為空陣列。製作 MOD 時，將完整劇情資料包放在 `user://mods/story.json`，把以下物件加入 `edicts.decrees`。
 
 ```json
 {

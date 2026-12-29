@@ -37,8 +37,7 @@ public partial class HudController
 
     private sealed partial class CouncilDais : Control
     {
-        private int _host;
-        private int _speaking;
+        private int _proposalOwner;
         private readonly System.Collections.Generic.List<(int Id, TextureRect Portrait, Label Caption)> _faces = new();
 
         public override void _Ready() => Resized += Arrange;
@@ -48,8 +47,7 @@ public partial class HudController
         {
             foreach (var child in GetChildren()) { RemoveChild(child); child.QueueFree(); }
             _faces.Clear();
-            _host = meeting.RulerId;
-            foreach (int id in meeting.Proposals.Select(x => x.OfficerId).Prepend(_host))
+            foreach (int id in meeting.Proposals.Select(x => x.OfficerId).Prepend(meeting.RulerId))
             {
                 var art = CouncilArt(this, portrait(id), 0);
                 art.Name = "CouncilSeat_" + id;
@@ -65,11 +63,11 @@ public partial class HudController
             Arrange();
         }
 
-        internal void Speak(int id)
+        internal void HighlightProposal(int id)
         {
-            _speaking = id;
+            _proposalOwner = id;
             foreach (var face in _faces)
-                face.Portrait.SelfModulate = face.Id == _host || face.Id == id ? Colors.White : new Color("c1aa91");
+                face.Portrait.SelfModulate = face.Id == id ? Colors.White : new Color("c1aa91");
             QueueRedraw();
         }
 
@@ -98,8 +96,8 @@ public partial class HudController
             {
                 var frame = image.GetRect().Grow(1);
                 DrawRect(frame, new Color("241512"));
-                DrawRect(frame, new Color(id == _speaking ? "ffe28e" : id == _host ? "e6af4a" : "886944"),
-                    false, id == _speaking ? 3 : 1);
+                bool highlighted = id == _proposalOwner;
+                DrawRect(frame, new Color(highlighted ? "ffe28e" : "886944"), false, highlighted ? 3 : 1);
             }
         }
     }

@@ -9,7 +9,13 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <EmbeddedResource Include="data/story/story.json" LogicalName="StoryPack.json" />
+    <EmbeddedResource Include="data/story/story1/story.json" LogicalName="StoryPack.json" />
+    <EmbeddedResource Include="data/story/story2/story.json" LogicalName="StoryPack2.json" />
+    <EmbeddedResource Include="data/story/story3/story.json" LogicalName="StoryPack3.json" />
+    <EmbeddedResource Include="data/story/story4/story.json" LogicalName="StoryPack4.json" />
+    <EmbeddedResource Include="data/story/story5/story.json" LogicalName="StoryPack5.json" />
+    <EmbeddedResource Include="data/story/story6/story.json" LogicalName="StoryPack6.json" />
+    <EmbeddedResource Include="data/story/story7/story.json" LogicalName="StoryPack7.json" />
     <Compile Remove="tmpbuild\**\*.cs" />
     <None Remove="tmpbuild\**\*" />
     <Compile Remove="tools\AiHarness\**\*.cs" />

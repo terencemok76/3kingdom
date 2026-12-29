@@ -10,8 +10,8 @@ namespace ThreeKingdom.UI;
 // Deliberately no WorldState or command callback. Playback only consumes archived values.
 internal static class StoryGallery
 {
-    private static readonly string[] NamesZh = "蒼天已死，黃天當立|黃巾百姓起義|朝廷三路討伐|劉備募集義軍|長社火攻|盧植囚車入京|董卓奉詔出征|張角病重|廣宗決戰|朝廷論功行賞".Split('|');
-    private static readonly string[] NamesEn = "Proclamation|Uprising|Three armies|Volunteers|Changshe|Lu Zhi|Dong Zhuo|Illness|Guangzong|Honors".Split('|');
+    private static readonly string[] NamesZh = "蒼天已死，黃天當立|黃巾百姓起義|朝廷三路討伐|劉備募集義軍|長社火攻|盧植囚車入京|董卓奉詔出征|張角病重|廣宗決戰|朝廷論功行賞|宮門喪鐘|宮闈刀聲|董卓入京|酸棗會盟|虎牢關前|火燒洛陽|宮井疑璽|諸侯離盟|無字密信|長安三令|徐州求援|兗州兩印|陶謙讓徐州|小霸王渡江|天子東歸|奉迎天子|袁術稱帝|白門樓下|易京陷落|南北雙雄|討曹檄文|白馬之圍|渡頭說關羽|江東易主|官渡對峙|烏巢夜襲|倉亭敗旗|河北爭嗣|漳水圍鄴|河北關牒|白狼山之戰|水鏡薦賢|再顧・雪前之約|三顧茅廬|臥龍渡江赴吳|隆中對|曹操南征|長坂坡|趙雲救民|孫劉聯盟|草船借箭|火燒赤壁|斬纜避火|荊州之爭|潼關之戰|劉備入蜀|張遼威震逍遙津|漢中爭道|水淹七軍|白衣渡江|曹丕受禪|成都稱帝|火燒連營|白帝城託孤|南中鹽馬互市|祁山糧道|江東建號|星落五丈原|高平陵之變|鄧艾偷渡陰平|司馬代魏|天下未定|天下歸一|新旗一統".Split('|');
+    private static readonly string[] NamesEn = "Proclamation|Uprising|Three armies|Volunteers|Changshe|Lu Zhi|Dong Zhuo|Illness|Guangzong|Honors|Palace Bells|Chaos at the Gates|Dong Zhuo Takes Power|The Suanzao Alliance|Before Hulao Pass|Luoyang Aflame|Rumour at the Well|The Alliance Dissolves|The Unwritten Letter|Three Conflicting Orders|A Plea from Xu|Two Seals of Yan|Tao Qian Offers Xu|Sun Ce Crosses the Yangtze|The Emperor Returns East|Receiving the Emperor|Yuan Shu Claims the Throne|Below White Gate Tower|The Fall of Yijing|Rivals Across the River|The Proclamation Against Cao Cao|The Siege of Baima|The Tale of Guan Yu at Baima|A New Lord in Jiangdong|Standoff at Guandu|Night Raid on Wuchao|Broken Banners at Cangting|The Yuan Succession Dispute|Floodwaters at Ye|The Checkpoints of Hebei|White Wolf Mountain|The Water Mirror Recommends Two Scholars|A Second Visit Before the Snow|The Third Visit|The Sleeping Dragon Sails for Wu|The Longzhong Plan|Cao Cao Marches South|The Flight at Changban|Zhao Yun Guides the Refugees|The Sun–Liu Alliance|Harvesting Arrows in the Fog|Red Cliffs Ablaze|Cutting the Cables|The Dispute over Jingzhou|Battle of Tong Pass|Liu Bei Enters Shu|Zhang Liao at Xiaoyao Ford|The Roads to Hanzhong|The Flooded Camps|The River Raid in White|Cao Pi Receives the Abdication|Liu Bei Ascends the Altar|The Burning Camps of Yiling|The Legacy of Baidi|Salt for Horses in Nanzhong|The Qishan Supply Route|Sun Quan Proclaims Wu|The Fallen Star at Wuzhang|The Gaoping Tombs Coup|Deng Ai Crosses Yinping|The Founding of Jin|A Realm Still Divided|A Realm United|A New Banner Unites the Realm".Split('|');
     internal static string[] Titles(bool zh) => zh ? NamesZh : NamesEn;
 
     private static T Add<T>(Control parent, T child) where T : Control
@@ -48,13 +48,103 @@ internal static class StoryGallery
         return button;
     }
 
+    private static readonly Lazy<IReadOnlyList<OfficerData>> Roster = new(WorldRepository.LoadGalleryRoster);
+
+    // Old archives contain the rendered result, not the order ID or its status.
+    // Match the saved snapshot without consulting the current campaign.
+    private static string LocalizedResult(StoryRecording r, LocalizationService text, GameLanguage source)
+    {
+        if (string.IsNullOrEmpty(r.Effect)) return r.Effect;
+        bool zh = text.IsTraditionalChinese;
+        if (r.Scene == YellowTurbanChronicle.Illness)
+        {
+            foreach (string order in YellowTurbanChronicle.Orders)
+                if (r.Effect == text.Original(source, "chronicle.order." + order))
+                    return text.Original(text.CurrentLanguage, "chronicle.order." + order);
+        }
+        if (r.Event != null)
+        {
+            var terms = StoryContent.Current.Events.First(e => e.Id == r.Event).Effect;
+            if (r.Effect == StoryEventPolicy.Describe(terms, !zh))
+                return StoryEventPolicy.Describe(terms, zh);
+        }
+        else if (r.Scene == StoryRules.Expedition)
+        {
+            const string separator = "  ·  ";
+            var parts = r.Effect.Split(separator, 2, StringSplitOptions.None);
+            if (parts.Length != 2) return r.Effect;
+            string Localize(string value, IEnumerable<string> ids)
+            {
+                foreach (string id in ids)
+                    if (text.Original(source, id) == value) return text.Original(text.CurrentLanguage, id);
+                return value;
+            }
+            string title = Localize(parts[0], ExpeditionOrders.Routes.Select(order => "quest." + order.Id));
+            string status = Localize(parts[1], Enum.GetNames<EdictStatus>().Select(s => "edict." + s).Append("edict.void"));
+            return title + separator + status;
+        }
+        return r.Effect;
+    }
+
+    internal static StoryRecording ForDisplay(StoryRecording r, LocalizationService text)
+    {
+        // Match the whole original scene before translating. Never reconstruct a custom route.
+        bool chapter = r.Event == null;
+        if (StoryMods.Active.Length != 0 || r.Scenario != StoryContent.Current.Scenario ||
+            r.Lines.Length != (chapter ? 2 : 3) || r.Lines.Any(l => l.Direction != null) ||
+            (chapter ? !StoryRules.Originals.Any(c => c.Id == r.Scene)
+                     : !StoryContent.Current.Events.Any(e => e.Id == r.Event))) return r;
+        string key = chapter ? "chapter." + r.Scene : "event." + r.Event;
+        if (chapter && r.AudioKey?.StartsWith(key + ".", StringComparison.Ordinal) == true &&
+            (YellowTurbanChronicle.Supports(r.Scenario, r.Scene) || DongZhuoChronicle.Supports(r.Scenario, r.Scene) ||
+                ThreeKingdomsChronicle.Supports(r.Scenario, r.Scene) ||
+                RedCliffsChronicle.Supports(r.Scenario, r.Scene) ||
+                LongzhongChronicle.Supports(r.Scenario, r.Scene) ||
+                RivalChronicle.Supports(r.Scenario, r.Scene) || GuanduChronicle.Supports(r.Scenario, r.Scene) ||
+                r.AudioKey == "chapter.three_armies.displaced")) key = r.AudioKey;
+        if (!string.IsNullOrEmpty(r.AudioKey) && r.AudioKey != key) return r;
+        var target = text.CurrentLanguage;
+        var other = text.IsTraditionalChinese ? GameLanguage.English : GameLanguage.TraditionalChinese;
+        string Translate(string value, string id) =>
+            value == text.Original(other, id) ? text.Original(target, id) : value;
+        string Name(string name, int? actor = null)
+        {
+            if (actor == 0) return Translate(Translate(name, "dialogue.narrator"), "dialogue.dispatch");
+            var officer = Roster.Value.FirstOrDefault(o => (actor == null || o.Id == actor) &&
+                (name == o.Name || name == o.NameZhHant));
+            return officer == null ? name : text.GetOfficerName(officer);
+        }
+        var lines = new StorySpeech[r.Lines.Length];
+        for (int i = 0; i < lines.Length; i++)
+        {
+            var line = r.Lines[i];
+            if (line.AudioLine != 0 && line.AudioLine != i + 1 ||
+                GameAudioController.StoryVoiceCaption(key, i + 1) is not { } caption) return r;
+            string current = text.Original(target, caption), alternate = text.Original(other, caption);
+            if (current == caption || (line.Text != current && line.Text != alternate)) return r;
+            lines[i] = line with
+            {
+                Text = current, Alternate = alternate, Name = Name(line.Name, line.Actor), AudioLine = i + 1
+            };
+        }
+        string title = chapter ? key : "story." + r.Event;
+        return r with
+        {
+            AudioKey = key, Lines = lines, Title = Translate(r.Title, title), Faction = Name(r.Faction),
+            Effect = LocalizedResult(r, text, other),
+            Accept = Translate(r.Accept, title + ".accept"), Decline = Translate(r.Decline, "story.decline"),
+            Quests = r.Quests.Select(q => q with { Title = Translate(q.Title, "quest." + q.Id) }).ToArray()
+        };
+    }
+
     internal static void Open(Control parent, LocalizationService text, IEnumerable<StoryRecording> entries,
         Func<int, Texture2D?> portrait, bool global, Action? close = null)
     {
         string L(string zh, string en) => text.IsTraditionalChinese ? zh : en;
         var items = entries.Where(StoryArchive.Valid)
             .DistinctBy(r => System.Text.Json.JsonSerializer.Serialize(r with { Id = Guid.Empty }))
-            .OrderBy(r => r.Year).ThenBy(r => r.Month).ThenBy(r => r.Viewer).ToArray();
+            .OrderBy(r => r.Year).ThenBy(r => r.Month).ThenBy(r => r.Viewer)
+            .Select(r => ForDisplay(r, text)).ToArray();
         var art = StoryDialogue.Illustrations;
         var unlocked = items.Where(r => r.Illustration > 0).Select(r => r.Illustration).ToHashSet();
         var root = Add(parent, new ColorRect { Name = "StoryGallery", Color = new Color("101014"),
@@ -94,7 +184,8 @@ internal static class StoryGallery
         {
             if (selected is not { } r) return;
             var scene = new StoryDialogue.Scene((StoryDialogue.Background)r.Backdrop, r.Ruler, r.Adviser,
-                r.Lines.Select(l => new StoryDialogue.Line(l.Actor, l.Name, l.Text, l.Direction)).ToArray(), r.Illustration, r.Bgm);
+                r.Lines.Select(l => new StoryDialogue.Line(l.Actor, l.Name, l.Text, l.Direction, l.AudioLine, l.Alternate)).ToArray(),
+                r.Illustration, r.Bgm, AudioKey: r.AudioKey);
             var stage = Add(root, new StoryStage());
             stage.Present(scene, text, r.Title, actor => portrait(actor == r.Ruler ? r.RulerPortrait :
                 actor == r.Adviser ? r.AdviserPortrait : r.Lines.FirstOrDefault(l => l.Actor == actor)?.Portrait ?? 0),
@@ -169,6 +260,7 @@ internal static class StoryGallery
                 int version = versions[r.Scene] = versions.GetValueOrDefault(r.Scene) + 1;
                 string suffix = version > 1 ? $"_{version}" : "";
                 var caption = $"{r.Year}.{r.Month:00}   {r.Title}   ·   {r.Faction}" + (version > 1 ? $"  #{version}" : "");
+                if (StoryRules.IsHistoricalEvent(r.Scene)) caption = L("史事　", "History   ") + caption;
                 var btn = ActionButton(list, "Recording_" + r.Scene + suffix, caption, () => Select(r));
                 btn.TooltipText = caption;
             }

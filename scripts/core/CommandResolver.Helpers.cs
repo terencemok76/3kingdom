@@ -269,10 +269,11 @@ public partial class CommandResolver
         }
 
         var previousRuler = previousRulerOfficerId > 0 ? world.GetOfficer(previousRulerOfficerId) : null;
-        var candidateIds = GetSuccessionCandidates(world, faction, previousRuler);
+        var candidateIds = ReplacementCandidates(world, faction, previousRuler);
 
         if (candidateIds.Count == 0)
         {
+            if (TryDeferSuccession(world, faction, previousRuler)) return;
             CollapseFaction(world, factionId);
             return;
         }
@@ -1217,10 +1218,13 @@ public partial class CommandResolver
     }
 
     private void RecruitFreeOfficerToCity(WorldState world, CityData city, OfficerData officer)
+        => RecruitFreeOfficerToCity(world, city, officer, ClampStat(65 + _random.Next(0, 16)));
+
+    internal static void RecruitFreeOfficerToCity(WorldState world, CityData city, OfficerData officer, int loyalty)
     {
         officer.CityId = city.Id;
         officer.FreeOfficerStayMonths = 0;
-        officer.Loyalty = ClampStat(65 + _random.Next(0, 16));
+        officer.Loyalty = loyalty;
 
         if (!city.OfficerIds.Contains(officer.Id))
         {

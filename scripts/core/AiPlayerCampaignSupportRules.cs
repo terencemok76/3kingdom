@@ -55,7 +55,7 @@ public static class AiPlayerCampaignSupportRules
 
     public static bool TryDeferAttackForPlayerSupport(WorldState world, PendingCommandData attack)
     {
-        if (attack.IsAwaitingPrebattleSupport || attack.PlayerSupportRequest != null) return false;
+        if (attack.JointSourceCount > 1 || attack.IsAwaitingPrebattleSupport || attack.PlayerSupportRequest != null) return false;
         var target = world.GetCity(attack.TargetCityId);
         if (target == null) return false;
         var foodForThreeDays = ((long)attack.TroopsToSend * 5 + 99) / 100 * 3;

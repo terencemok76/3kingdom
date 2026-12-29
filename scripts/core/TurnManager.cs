@@ -459,6 +459,7 @@ public class TurnManager
                 player.CouncilDueYear = World.Year;
         }
 
+        World.RecentAutoDefeats.RemoveAll(x => QuestRules.Date(World) - x.Date > 8);
         BattleCampaignService.ExpirePrewarAlliances(World);
 
         foreach (var campaign in World.ActiveBattleCampaigns.Where(campaign => campaign.Stage != CampaignStage.Resolved))
@@ -497,6 +498,8 @@ public class TurnManager
         AdvanceOfficerNaturalDeaths();
         AdvanceCapturedOfficerEscapes();
         FreeOfficerMovement.Advance(World);
+        OfficerSuccessionAndPrefectRules.ResumeVacancies(World);
+        LocalOfficerIntake.Annual(World);
         LoyaltyNotices = OfficerLoyalty.Settle(World);
         QuestRules.Update(World, settle: true);
         CourtFinance.Settle(World);
@@ -567,6 +570,10 @@ public class TurnManager
             }
 
             relation.RemainingMonths = 0;
+            int reward = relation.Status == DiplomacyStatusType.Alliance ? 3 : 1;
+            foreach (int id in new[] { relation.FactionAId, relation.FactionBId })
+                if (World.GetFaction(id) is { } signer)
+                    signer.DiplomaticCredit = Math.Min(100, signer.DiplomaticCredit + reward);
             relation.Status = DiplomacyStatusType.Neutral;
         }
 
@@ -606,6 +613,7 @@ public class TurnManager
             return;
         }
 
+        var vacancies = new List<(int faction, OfficerData ruler)>();
         foreach (var officer in World.Officers.ToList())
         {
             if (!ShouldApplyNaturalDeathChance(World, officer))
@@ -625,8 +633,12 @@ public class TurnManager
                 continue;
             }
 
+            var owner = World.Factions.FirstOrDefault(f => f.RulerOfficerId == officer.Id);
+            if (owner != null) vacancies.Add((owner.Id, officer));
             EliminateOfficer(World, officer);
         }
+        // The shortlist must exclude everyone who died in the same monthly roll.
+        foreach (var vacancy in vacancies) ResolveRulerDeath(World, vacancy.faction, vacancy.ruler);
     }
 
     private void AdvanceCapturedOfficerEscapes()
@@ -686,7 +698,7 @@ public class TurnManager
 
         foreach (var pendingCommand in World.PendingCommands.ToList())
         {
-            if (pendingCommand.Type != commandType)
+            if (pendingCommand.Type != commandType || commandType == CommandType.Attack && !World.PendingCommands.Contains(pendingCommand))
             {
                 continue;
             }
@@ -1287,7 +1299,6 @@ public class TurnManager
         var faction = world.Factions.FirstOrDefault(item =>
             item.RulerOfficerId == officer.Id ||
             item.OfficerIds.Contains(officer.Id));
-        var factionId = faction?.Id ?? 0;
         var wasRuler = faction?.RulerOfficerId == officer.Id;
 
         city?.OfficerIds.Remove(officer.Id);
@@ -1336,7 +1347,6 @@ public class TurnManager
         if (wasRuler)
         {
             faction.RulerOfficerId = 0;
-            ResolveRulerDeath(world, factionId, officer);
         }
     }
 
@@ -1348,24 +1358,25 @@ public class TurnManager
             return;
         }
 
-        var candidateIds = faction.OfficerIds
-            .Select(world.GetOfficer)
-            .Where(officer => officer != null &&
-                              IsOfficerAlive(world, officer) &&
-                              officer.CaptiveFactionId <= 0 &&
-                              !BattleCampaignService.IsOfficerCommitted(world, officer.Id))
-            .OrderByDescending(officer => OfficerRelationshipRules.GetSuccessionRelationshipPriority(previousRuler, officer))
-            .ThenByDescending(officer => officer!.Leadership + officer.Intelligence + officer.Politics + officer.Charm)
-            .ThenByDescending(officer => officer!.Loyalty)
-            .Select(officer => officer!.Id)
-            .ToList();
+        var candidateIds = OfficerSuccessionAndPrefectRules.ReplacementCandidates(world, faction, previousRuler);
 
         if (candidateIds.Count == 0)
         {
+            if (OfficerSuccessionAndPrefectRules.TryDeferSuccession(world, faction, previousRuler)) return;
             CollapseFaction(world, factionId);
             return;
         }
 
+        if (faction.IsPlayer && LocalOfficerIntake.Enabled(world) && candidateIds.Count > 1)
+        {
+            world.PendingSuccessionRecords.RemoveAll(r => r.FactionId == factionId);
+            world.PendingSuccessionRecords.Add(new WorldState.PendingSuccessionData
+            {
+                FactionId = factionId, PreviousRulerOfficerId = previousRuler?.Id ?? 0,
+                CandidateOfficerIds = candidateIds
+            });
+            return;
+        }
         var successor = world.GetOfficer(candidateIds[0]);
         if (successor == null)
         {
@@ -1374,9 +1385,11 @@ public class TurnManager
         }
 
         ApplyFactionSuccessor(world, faction, successor);
+        if (faction.IsPlayer && previousRuler != null)
+            FactionMissions.OnSuccession(world, faction, previousRuler.Id);
     }
 
-    private static void ApplyFactionSuccessor(WorldState world, FactionData faction, OfficerData successor)
+    internal static void ApplyFactionSuccessor(WorldState world, FactionData faction, OfficerData successor)
     {
         faction.RulerOfficerId = successor.Id;
         OfficerSuccessionAndPrefectRules.UpdateFactionName(faction, successor);
@@ -1391,6 +1404,7 @@ public class TurnManager
         }
 
         OfficerAppointmentRules.ClearMilitaryAppointments(successor);
+        OfficerAppointmentRules.RemoveAppointment(successor, OfficerAppointmentRules.Chancellor);
         OfficerAppointmentRules.RemoveAppointment(successor, OfficerAppointmentRules.Strategist);
         OfficerAppointmentRules.RemoveAppointment(successor, OfficerAppointmentRules.ChiefStrategist);
         OfficerAppointmentRules.AddAppointment(successor, OfficerAppointmentRules.Lord);

@@ -7,6 +7,7 @@ internal static partial class Program
 {
     private static void RunExpansionTests()
     {
+        TestMilitaryFronts();
         static WorldState Setup(int troops = 4000, int defenders = 800, bool visible = true)
         {
             var world = TestHelpers.World(year: 201, month: 1);
@@ -27,6 +28,16 @@ internal static partial class Program
             return world.PendingCommands.SingleOrDefault(c => c.Type == CommandType.Attack && c.SourceCityId == 1);
         }
 
+        var bold = Setup(3000, 1600);
+        var cautious = Setup(3000, 1600);
+        foreach (var scenario in new[] { bold, cautious })
+        {
+            scenario.Factions[0].DomesticPolicy = DomesticPolicy.Auto;
+            scenario.Officers[0].Ambition = 55;
+        }
+        bold.Officers[0].ActionPersonality = OfficerActionPersonality.Bold;
+        cautious.Officers[0].ActionPersonality = OfficerActionPersonality.Conservative;
+        Assert(Attack(bold) != null && Attack(cautious) == null, "BA1 same frontier different real attack orders", "");
         var world = Setup(3000, 1900);
         Assert(Attack(world) == null, "Do not count troops staying at home", "3000 cannot send 2201");
         world = Setup(3000, 1600);

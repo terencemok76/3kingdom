@@ -51,6 +51,10 @@ public partial class GameStartMenuController
         }
         var city = Select(L("事件城市", "Event city"), "TargetCity", seed.City);
         var officer = Select(L("本方武將", "Officer"), "TargetOfficer", seed.Officer);
+        var named = Picker(officer.GetParent<Control>(), "TargetNamedOfficer");
+        named.AddItem(L("選擇武將", "Choose officer"), 0);
+        foreach (var o in world.Officers.Where(o => o.Id > 0).OrderBy(o => text.GetOfficerName(o)))
+            named.AddItem($"{text.GetOfficerName(o)}  #{o.Id}", o.Id);
         var personalityRow = Row(form);
         LabelOf(personalityRow, L("人際性格", "Temperament"), 20).CustomMinimumSize = new(200, 0);
         var personality = Picker(personalityRow, "TargetTemperament");
@@ -92,7 +96,8 @@ public partial class GameStartMenuController
                 officer.Selected == 0 ? 100 : (int)loyalty.Value, faction.Selected == 0 ? 100 : (int)relation.Value,
                 officer.Selected == 0 ? 0 : (int)reward.Value, faction.Selected == 0 ? 0 : (int)diplomacy.Value,
                 Temperament: officer.Selected == 0 ? OfficerTemperament.Auto : (OfficerTemperament)personality.Selected,
-                ActionPersonality: officer.Selected == 0 || action.Selected <= 0 ? null : (OfficerActionPersonality)(action.Selected - 1));
+                ActionPersonality: officer.Selected == 0 || action.Selected <= 0 ? null : (OfficerActionPersonality)(action.Selected - 1),
+                NamedOfficerId: officer.Selected == (int)StoryOfficer.Named ? named.GetSelectedId() : 0);
             if (current.UsesMemory && source.Selected > 0)
             {
                 var selected = sources[source.Selected - 1];
@@ -105,6 +110,7 @@ public partial class GameStartMenuController
         {
             if (loading) return;
             var rule = Read();
+            named.Visible = officer.Selected == (int)StoryOfficer.Named;
             loyalty.Editable = reward.Editable = officer.Selected != 0;
             action.Disabled = personality.Disabled = officer.Selected == 0;
             relation.Editable = diplomacy.Editable = faction.Selected != 0;
@@ -134,6 +140,7 @@ public partial class GameStartMenuController
             slot.Select(i);
             var s = slots[i];
             city.Select((int)s.City); officer.Select((int)s.Officer); faction.Select((int)s.Faction);
+            named.Select(System.Math.Max(0, named.GetItemIndex(s.NamedOfficerId)));
             personality.Select((int)s.Temperament);
             action.Select(s.ActionPersonality is { } type ? (int)type + 1 : 0);
             loyalty.Value = s.MaxLoyalty; relation.Value = s.MaxRelation;
@@ -157,7 +164,7 @@ public partial class GameStartMenuController
                 Update();
             });
         };
-        foreach (var picker in new[] { city, officer, faction, personality, action }) picker.ItemSelected += _ => Update();
+        foreach (var picker in new[] { city, officer, named, faction, personality, action }) picker.ItemSelected += _ => Update();
         foreach (var n in new[] { loyalty, relation, reward, diplomacy }) n.ValueChanged += _ => Update();
         reset.Pressed += () =>
         {

@@ -183,7 +183,7 @@ public partial class HudController : CanvasLayer
             }
         }
 
-        var cityIds = world.Cities.Where(city => city.OwnerFactionId == factionId).Select(city => city.Id).ToList();
+        var cityIds = AiFronts.CityOrder(world, factionId);
         foreach (var cityId in cityIds)
         {
             var city = world.GetCity(cityId);

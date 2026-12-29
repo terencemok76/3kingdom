@@ -241,7 +241,7 @@ public static class FreeOfficerMovement
         return officer.CaptiveFactionId > 0;
     }
 
-    private static bool IsOldEnough(WorldState world, OfficerData officer)
+    internal static bool IsOldEnough(WorldState world, OfficerData officer)
     {
         if (officer.DebutYear > world.Year || !officer.IsAliveIn(world.Year))
         {

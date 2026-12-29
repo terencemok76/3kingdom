@@ -24,7 +24,8 @@ internal static class StoryMods
     internal static string Exports => Path.Combine(Root, "exports");
     private static string Library => Path.Combine(Root, "library");
     private static string Selection => Path.Combine(Root, "selected.txt");
-    internal static string Active { get; private set; } = "";
+    private static string _activeId = "", _activeScenario = "";
+    internal static string Active => _activeScenario == StoryContent.Current.Scenario ? _activeId : "";
     internal static string Next { get; private set; } = "";
     internal static string Error { get; private set; } = "";
     private const int Limit = 8 * 1024 * 1024;
@@ -32,8 +33,18 @@ internal static class StoryMods
     private static string Folder(string id) => Guid.TryParseExact(id, "N", out _)
         ? Path.Combine(Library, id) : throw new InvalidDataException("Invalid MOD ID");
     private static string FileFor(string folder, string kind) => Path.Combine(folder, kind + "-workshop-v1.json");
-    internal static string WorkshopPath(string kind) => FileFor(Active == "" ?
-        ProjectSettings.GlobalizePath("user://") : Folder(Active), kind);
+    private static string LocalKind(string kind) => StoryContent.Current.Scenario switch
+    {
+        StoryContent.Seventh => "story7-" + kind,
+        StoryContent.Sixth => "story6-" + kind,
+        StoryContent.Fifth => "story5-" + kind,
+        StoryContent.Fourth => "story4-" + kind,
+        StoryContent.Third => "story3-" + kind,
+        StoryContent.Second => "story2-" + kind,
+        _ => kind
+    };
+    internal static string WorkshopPath(string kind) => Active == "" ?
+        FileFor(ProjectSettings.GlobalizePath("user://"), LocalKind(kind)) : FileFor(Folder(Active), kind);
 
     private static string Read(string path)
     {
@@ -50,7 +61,8 @@ internal static class StoryMods
             var id = Read(Selection).Trim();
             if (id == "local") return null;
             var pack = StoryContent.Parse(Read(Path.Combine(Folder(id), "story.json")));
-            Active = Next = id;
+            _activeScenario = pack.Scenario;
+            _activeId = Next = id;
             return pack;
         }
         catch (Exception ex)
@@ -81,7 +93,7 @@ internal static class StoryMods
         QuestWorkshop.Install(b.Quests, false, pack);
         if (b.Edicts.Any(e => !EdictWorkshop.Valid(e, pack)) || b.Edicts.DistinctBy(e => e.Id).Count() != b.Edicts.Length)
             throw new InvalidDataException("Invalid or duplicate edict");
-        var chapters = pack.Chapters.Select(c => c.Id).Concat(b.Chapters.Select(c => c.Chapter.Id)).Distinct().ToArray();
+        var chapters = pack.Calendar.Select(c => c.Id).Concat(b.Chapters.Select(c => c.Chapter.Id)).Distinct().ToArray();
         StoryWorkshop.Apply(b.Events, text, false, pack, chapters);
         var fields = ScenarioWorkshop.Entries(world, null, pack).SelectMany(entry =>
             entry.Fields.Select(f => (Key: entry.Id + "/" + f.Key, Field: f))).ToDictionary(x => x.Key, x => x.Field);
@@ -95,7 +107,7 @@ internal static class StoryMods
         string folder = id == "" ? ProjectSettings.GlobalizePath("user://") : Folder(id);
         T Load<T>(string kind, T empty) where T : class
         {
-            var path = FileFor(folder, kind);
+            var path = FileFor(folder, id == "" ? LocalKind(kind) : kind);
             return File.Exists(path) ? JsonSerializer.Deserialize<T>(Read(path), Local)
                 ?? throw new InvalidDataException(kind) : empty;
         }

@@ -9,7 +9,7 @@ internal static class OpeningDeployment
 {
     internal sealed record Plan(string Id, int Version, int Year, int Month, int Faction, int Ruler,
         int Seat, int First, int Second, int Infantry, int FoodCost);
-    private static readonly Plan[] Plans = StoryContent.Current.Openings;
+    private static Plan[] Plans => StoryContent.Current.Openings;
 
     internal static IEnumerable<OpeningDecision> Choices(WorldState world, int factionId)
     {

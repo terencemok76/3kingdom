@@ -2,7 +2,7 @@
 
 ## 如何製作第一個 MOD
 
-1. 複製 [data/story/story.json](../data/story/story.json) 整份檔案到 `user://mods/story.json`。Windows 預設位置是 `%APPDATA%\Godot\app_userdata\3Kingdom\mods\story.json`。若使用自訂資料目錄，以 Godot 的 `user://` 為準。
+1. 複製 [data/story/story1/story.json](../data/story/story1/story.json) 整份檔案到 `user://mods/story.json`。Windows 預設位置是 `%APPDATA%\Godot\app_userdata\3Kingdom\mods\story.json`。若使用自訂資料目錄，以 Godot 的 `user://` 為準。
 2. 用 UTF-8 文字編輯器修改副本。例如找到 `events` 中的 `ye_relief`，把 `effect.food` 從 200 改為 77，再把 `quests` 中 `ye_fields` 的 `target` 從 3 改為 8。修改文字時也請同步調整內容中寫明的數字。
 3. 重新啟動遊戲，在「遊戲編輯器 → 劇情與對話」檢查開倉事件及任務數值。使用新的史實戰局測試。若本機已在劇情編輯器自訂該事件，個人設定會優先於資料包的同名欄位。
 4. 暫停 MOD 時可把副本改名為 `story.disabled.json` 並重新啟動。保留舊版檔案供既有存檔使用。

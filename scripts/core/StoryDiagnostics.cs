@@ -68,11 +68,11 @@ internal static class StoryDiagnostics
         {
             if (file != "" && file != "silent" && !tracks.Contains(file)) Warn(id, L("找不到配樂 ", "Missing music ") + file);
         }
-        void Actor(string id, int faction, int ruler, int year)
+        void Actor(string id, int faction, int ruler, int year, bool officer = false)
         {
             if (world.GetFaction(faction) is not { } f) Error(id, L("找不到勢力 ", "Missing faction ") + faction);
             else if (world.GetOfficer(ruler) is not { } o) Error(id, L("找不到武將 ", "Missing officer ") + ruler);
-            else if (f.RulerOfficerId != ruler || !o.IsAliveIn(year))
+            else if ((officer ? !f.OfficerIds.Contains(ruler) : f.RulerOfficerId != ruler) || !o.IsAliveIn(year))
                 Warn(id, L("開局君主或生存年份不符", "Starting ruler or lifetime mismatch"));
         }
         void CheckPairs(string id, StoryStateRules state)
@@ -102,7 +102,7 @@ internal static class StoryDiagnostics
         {
             Performance(c.Id, StoryDialogue.ChapterPerformance(c.Id));
             foreach (var state in StoryDialogue.ChapterPerformance(c.Id)?.States ?? []) CheckPairs(c.Id, state);
-            Actor(c.Id, c.Faction, c.Speaker, c.Year);
+            Actor(c.Id, c.Faction, c.Speaker, c.Year, StoryContent.Current.Calendar.Any(x => x.Id == c.Id && x.Chronicle));
             if (c.RequireLandOf != 0 && world.GetFaction(c.RequireLandOf) == null)
                 Error(c.Id, L("缺少領地條件勢力 ", "Missing land requirement faction ") + c.RequireLandOf);
             Music(c.Id, StoryDialogue.ChapterBgm(c.Id));

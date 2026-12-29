@@ -9,7 +9,7 @@ internal static class DynamicEdicts
     internal const string Defend = "court_defend", Secure = "court_secure",
         Stock = "court_stock", Aid = "court_aid";
     private static int Cooldown => StoryContent.Current.Edicts.Cooldown;
-    private static readonly QuestRules.Task[] Templates = StoryContent.Current.Edicts.Emergencies;
+    private static QuestRules.Task[] Templates => StoryContent.Current.Edicts.Emergencies;
 
     // Keep each occurrence in the quest ledger so later emergencies cannot erase earlier rewards.
     internal static string Key(string id)

@@ -79,7 +79,9 @@ internal sealed record StoryPerformance(StoryCue[] Lines)
                 text.T(c.Role == StoryRole.Narrator ? "dialogue.narrator" : "dialogue.dispatch");
             return new(officer?.Id ?? 0, speaker, Local(c.Text, c.En),
                 new(c.Right, c.ClearLeft, c.ClearRight, (int?)c.Background, c.Illustration, c.Bgm, c.Next,
-                    c.Choices?.Select(j => new StoryPath(Local(j.Label, j.En), j.To)).ToArray()));
+                    c.Choices?.Select(j => new StoryPath(Local(j.Label, j.En), j.To)).ToArray()),
+                Alternate: c.En != null && !c.Text.Contains('{') && !c.En.Contains('{')
+                    ? (text.IsTraditionalChinese ? c.En : c.Text) : null);
         }
         return scene with { Lines = Lines.Select(RenderLine).ToArray(), Start = Interactive ?
             () => new StoryConversation(this, world, entry, draft, text.IsTraditionalChinese) : null };

@@ -14,7 +14,7 @@ internal static class ExpeditionOrders
             Reward, Target: Target, Metric: Metric, Difficulty: Difficulty);
     }
 
-    internal static readonly Route[] Routes = StoryContent.Current.Edicts.Orders;
+    internal static Route[] Routes => StoryContent.Current.Edicts.Orders;
 
     internal static Route? For(string id) => Routes.FirstOrDefault(r => r.Id == id);
 

@@ -31,7 +31,8 @@ public partial class GameStartMenuController
             string key = "chapter." + c.Id;
             var events = StoryEventRules.Events.Where(e => StoryLinks.Chapter(e.Key.EventId) == c.Id)
                 .Select(e => EventName(e.Key.EventId));
-            Add("Chapter", c.Id, $"{c.Year}.{c.Month:00}   {t.T(key)}",
+            string category = StoryRules.IsHistoricalEvent(c.Id) ? L("歷史事件　", "History   ") : "";
+            Add("Chapter", c.Id, $"{c.Year}.{c.Month:00}   {category}{t.T(key)}",
                 $"{c.Year}.{c.Month:00}    ·    {Faction(c.Faction)}    ·    {Officer(c.Speaker)}\n\n" +
                 $"{t.T(key + ".intro")}\n\n「{t.T(key + ".speech")}」\n\n" +
                 L("關聯事件　", "Events    ") + string.Join("   /   ", events.DefaultIfEmpty("—")));
@@ -185,10 +186,12 @@ public partial class GameStartMenuController
     private static SpinBox Number(Control parent, string name, int min, int max) =>
         Add(parent, new SpinBox { Name = name, MinValue = min, MaxValue = max, CustomMinimumSize = new(103, 40) });
 
+    private int _editorScenario;
+    private string EditorPath => _scenarioEntries[_editorScenario].Path;
     private void OpenStoryEditor()
     {
         if (_localization is not { } t || _root == null || _scenarioEntries.Count == 0 ||
-            LoadScenarioPreview(_scenarioEntries[0].Path) is not { } world) return;
+            LoadScenarioPreview(EditorPath) is not { } world) return;
         bool zh = t.IsTraditionalChinese;
         string L(string a, string b) => zh ? a : b;
         var menu = GetNode<Control>("Root/CenterContainer");
@@ -204,6 +207,8 @@ public partial class GameStartMenuController
         shell.AddThemeConstantOverride("separation", 14);
         var nav = Row(shell);
         LabelOf(nav, L("遊戲編輯器", "Game Editor"), 25);
+        var switchStory = Action(nav, "EditorScenarioSwitch", L("切換劇本", "Switch story"));
+        switchStory.Visible = _scenarioEntries.Count > 1;
         var pack = StoryContent.Current;
         var source = LabelOf(nav, $"{GetStoryDisplayName(world)}    ·    {(StoryContent.Source.StartsWith("user://") ? "MOD" : L("原版", "Base"))}  v{pack.Version}    {StoryContent.Source}", 16);
         source.Name = "EditorSource";
@@ -287,8 +292,10 @@ public partial class GameStartMenuController
         var scenery = Row(left);
         LabelOf(scenery, L("對話背景", "Backdrop"));
         var bg = Picker(scenery, "EditBackground");
-        foreach (string name in (zh ? "漢朝宮廷|議事廳|軍營大帳|城池街道|城牆城門|鄉村農田|山林道路|戰場平原|夜間軍營|黃巾軍祭壇|監獄|寢室病榻" :
-            "Palace|Council|Tent|Street|Gate|Farmland|Mountain road|Battlefield|Camp|Altar|Prison|Bedchamber").Split('|'))
+        foreach (string name in (zh ? "漢朝宮廷|議事廳|軍營大帳|城池街道|城牆城門|鄉村農田|山林道路|戰場平原|夜間軍營|黃巾軍祭壇|監獄|寢室病榻|" +
+            "水軍戰船|長江江面|港口碼頭|山中草廬|雪地山路|森林伏擊|城牆攻防|糧倉|火燒軍營|南中山寨|皇帝登基大殿|祭壇及陵墓" :
+            "Palace|Council|Tent|Street|Gate|Farmland|Mountain road|Battlefield|Camp|Altar|Prison|Bedchamber|" +
+            "Warships|Yangtze|Harbor|Thatched cottage|Snow pass|Forest ambush|Siege wall|Granary|Burning camp|Southern stockade|Throne hall|Mausoleum").Split('|'))
             bg.AddItem(name);
         void Preview(bool intro) => image.Texture = GD.Load<Texture2D>(intro && cg.Selected > 0 ?
             StoryDialogue.Illustrations[cg.Selected - 1] : StoryDialogue.BackgroundPath((StoryDialogue.Background)bg.Selected));
@@ -372,7 +379,7 @@ public partial class GameStartMenuController
         {
             if (_worldRepository == null) return;
             shell.Hide();
-            ShowSimulation(panel, world, t, _worldRepository, _scenarioEntries[0].Path, current.Faction,
+            ShowSimulation(panel, world, t, _worldRepository, EditorPath, current.Faction,
                 dataDirty || !savedStory.Equals(Snapshot()), shell.Show);
         };
         mods.Pressed += () =>
@@ -391,6 +398,12 @@ public partial class GameStartMenuController
             discard.PopupCentered();
         }
         close.Pressed += () => LeaveStory(() => { panel.QueueFree(); menu.Show(); }, closing: true);
+        switchStory.Pressed += () => LeaveStory(() =>
+        {
+            _editorScenario = (_editorScenario + 1) % _scenarioEntries.Count;
+            panel.QueueFree();
+            Callable.From(OpenStoryEditor).CallDeferred();
+        }, closing: true);
         void RefreshList()
         {
             list.Clear();
@@ -541,7 +554,13 @@ public partial class GameStartMenuController
             string Expand(string s) => StoryDialogue.Expand(s.Trim().ReplaceLineEndings(" "), t, current.Template,
                 t.GetOfficerName(world.GetOfficer(bound.RulerId)!), world.GetCity(bound.CityId)!, world, bound);
             var preview = scene with { Picture = (StoryDialogue.Background)bg.Selected, Illustration = cg.Selected, Bgm = Track(music),
-                Lines = scene.Lines.Select((line, i) => line with { Text = Expand(lines[i]) }).ToArray() };
+                AudioKey = "event." + current.Id,
+                Lines = scene.Lines.Select((line, i) =>
+                {
+                    var value = Expand(lines[i]);
+                    return line with { Text = value, Alternate = current.Id == current.Template && line.Text == value
+                        ? line.Alternate : null };
+                }).ToArray() };
             preview = performance?.Render(preview, world, t, bound, current) ?? preview;
             panel.Hide();
             var stage = Add(_root, new StoryStage());
@@ -976,7 +995,7 @@ public partial class GameStartMenuController
         };
         Select(StoryEventRules.Originals[0].Key.EventId);
 
-        var raw = _worldRepository!.LoadScenario(_scenarioEntries[0].Path, SelectedMode, applyWorkshop: false);
+        var raw = _worldRepository!.LoadScenario(EditorPath, SelectedMode, applyWorkshop: false);
         var profile = ScenarioWorkshop.Read();
         if (raw == null || profile == null)
         {
@@ -1011,7 +1030,7 @@ public partial class GameStartMenuController
         details.AddThemeConstantOverride("separation", 20);
         var heading = LabelOf(details, "", 26);
         heading.ClipText = true;
-        var note = LabelOf(details, L("編輯黃巾之亂的開局資料。儲存後只套用至新遊戲。", "Starting data for Yellow Turbans. Changes apply to new campaigns only."));
+        var note = LabelOf(details, L("編輯本劇本的開局資料。儲存後只套用至新遊戲。", "Starting data for this scenario. Changes apply to new campaigns only."));
         note.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         var summary = Add(details, new RichTextLabel { Name = "EditorSummary", SizeFlagsVertical = Control.SizeFlags.ExpandFill,
             SelectionEnabled = true });
@@ -1529,7 +1548,7 @@ public partial class GameStartMenuController
         Changed();
         ruler.Pressed += () =>
         {
-            _selectedScenarioPath = _scenarioEntries[0].Path;
+            _selectedScenarioPath = EditorPath;
             PopulateLordList(_selectedScenarioPath);
             SetVisibleScreen(MenuScreen.Lord);
             panel.Hide();

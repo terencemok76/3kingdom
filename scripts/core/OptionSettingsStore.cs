@@ -5,8 +5,12 @@ using ThreeKingdom.Map;
 
 namespace ThreeKingdom.Core;
 
+public enum StoryVoiceMode { Off = 0, Cantonese = 2, English = 3, Mandarin = 5 }
+
 public sealed class StoryAudioSettings
 {
+    public StoryVoiceMode Voice { get; set; }
+    public float VoiceVolume { get; set; } = 0.85f;
     public bool MusicEnabled { get; set; } = true;
     public float MusicVolume { get; set; } = 1;
     public bool AmbienceEnabled { get; set; } = true;
@@ -53,6 +57,10 @@ public static class OptionSettingsStore
         var json = File.ReadAllText(resolvedPath);
         var settings = JsonSerializer.Deserialize<OptionSettingsData>(json) ?? new();
         settings.StoryAudio ??= new();
+        // Legacy Auto (1) and Files only (4) followed the saved interface language.
+        if ((int)settings.StoryAudio.Voice is 1 or 4)
+            settings.StoryAudio.Voice = settings.Language == GameLanguage.English
+                ? StoryVoiceMode.English : StoryVoiceMode.Cantonese;
         return settings;
     }
 

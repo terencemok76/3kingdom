@@ -22,7 +22,7 @@
 
 ## 劇情包
 
-在 [story.json](../data/story/story.json) 的 missions 每條路線上指定 `"followRuler": true` 允許交接，省略時保留指定人物限制。繼任任務使用 `"metric": "stability"`，全劇情包最多一項。限定為 history 類別，faction、ruler、stage 均為 0，沒有 stance，且須允許交接。target 是連續達標月份，不可超過 months。門檻由遊戲規則設定。
+在 [story.json](../data/story/story1/story.json) 的 missions 每條路線上指定 `"followRuler": true` 允許交接，省略時保留指定人物限制。繼任任務使用 `"metric": "stability"`，全劇情包最多一項。限定為 history 類別，faction、ruler、stage 均為 0，沒有 stance，且須允許交接。target 是連續達標月份，不可超過 months。門檻由遊戲規則設定。
 
 ## 驗證
 

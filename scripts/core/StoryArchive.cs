@@ -26,11 +26,16 @@ internal static class StoryArchive
                 (entry == null || r.Year == entry.Year && r.Month == entry.Month))) return;
         int Portrait(int id) => id > 0 ? world.GetOfficer(id)?.EffectivePortraitId ?? 0 : 0;
         var key = entry == null ? "chapter." + sceneId : "story." + entry.EventId;
+        if (entry == null && scene.AudioKey.StartsWith(key + ".", StringComparison.Ordinal)) key = scene.AudioKey;
         var recording = new StoryRecording(Guid.NewGuid(), world.StoryId, sceneId, entry?.EventId, viewer,
             t.GetFactionName(world, viewer), entry?.Year ?? progress.Year, entry?.Month ?? progress.Month, t.T(key), (int)scene.Picture,
             scene.Illustration, scene.Ruler, scene.Adviser, Portrait(scene.Ruler), Portrait(scene.Adviser),
-            scene.Lines.Select(l => new StorySpeech(l.OfficerId, l.Speaker, l.Text, Portrait(l.OfficerId), l.Direction)).ToArray(),
-            entry == null ? "" : t.T(key + ".accept"), t.T("story.decline")) { Decision = entry?.Status, Bgm = scene.Bgm };
+            scene.Lines.Select(l => new StorySpeech(l.OfficerId, l.Speaker, l.Text, Portrait(l.OfficerId), l.Direction,
+                l.AudioLine, l.Alternate)).ToArray(),
+            entry == null ? "" : t.T(key + ".accept"), t.T("story.decline"))
+            { Decision = entry?.Status, Bgm = scene.Bgm, AudioKey = scene.AudioKey };
+        if (scene.OrderAtEnd && progress.Replies?.FirstOrDefault() is { } order)
+            recording.Effect = order.Label;
         world.StoryRecordings.Add(recording);
         Publish(recording);
     }

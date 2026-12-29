@@ -9,7 +9,9 @@ internal static class QuestRules
     internal const int TrackLimit = 3;
     internal sealed record Task(string Id, string Category, int Months, int Reward, string? Requires = null,
         int Target = 3, string? Metric = null, int Difficulty = 1);
-    internal static readonly Task[] Originals = StoryContent.Current.Quests
+    internal static Task[] Originals { get; private set; } = BaseTasks();
+    internal static void ResetTasks() => Catalog = _linked = Originals = BaseTasks();
+    private static Task[] BaseTasks() => StoryContent.Current.Quests
         .Concat(FactionMissions.Routes.Select(r => r.Task)).Concat(ExpeditionOrders.Routes.Select(r => r.Task)).ToArray();
 
     private static Task[] _linked = Originals;

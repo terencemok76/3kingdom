@@ -11,7 +11,7 @@ internal static class FactionMissions
         internal bool Successor => Task.Metric == "stability";
     }
     // Zero identifies a newly created ruler, never an unmatched historical successor.
-    internal static readonly Route[] Routes = StoryContent.Current.Missions;
+    internal static Route[] Routes => StoryContent.Current.Missions;
 
     internal static Route? For(string id) => Routes.FirstOrDefault(r => r.Task.Id == id);
 

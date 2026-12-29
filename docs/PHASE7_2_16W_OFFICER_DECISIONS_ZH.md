@@ -30,7 +30,7 @@
 
 ## JSON 與 MOD
 
-規則位於 [story.json](../data/story/story.json) 的 rules.officerDecisions。舊內容包省略此欄位時停用人際決策修正與自動寫入，16V 條件及手動寫入維持可用。
+規則位於 [story.json](../data/story/story1/story.json) 的 rules.officerDecisions。舊內容包省略此欄位時停用人際決策修正與自動寫入，16V 條件及手動寫入維持可用。
 
 - limit 可設 0–50。profiles 須各有一個 Pragmatic、Grateful、Vindictive、Balanced，最後一項須無門檻。調整 minAmbition、minCharm 或排列順序可以改變自動分類。
 - memories 是記憶名稱到分數的對照表，可新增自訂鍵，範圍 −100 至 100。未登記的鍵仍可由劇情讀寫，決策分數為零。

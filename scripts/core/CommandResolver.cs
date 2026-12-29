@@ -147,7 +147,7 @@ public partial class CommandResolver
         }
 
         var successor = world.GetOfficer(successorOfficerId);
-        if (successor == null)
+        if (successor == null || !OfficerSuccessionAndPrefectRules.CanInherit(world, faction, successor))
         {
             return LocalizedResult(false, "cmd.succession.invalid_successor");
         }

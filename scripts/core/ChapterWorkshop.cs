@@ -51,7 +51,7 @@ internal static class ChapterWorkshop
     {
         var entries = edits.ToDictionary(e => e.Chapter.Id);
         var pack = validateOnly ?? StoryContent.Current;
-        var originals = pack.Chapters.Select(c => new StoryRules.Chapter(c.Id, pack.Scenario, c.Year, c.Month,
+        var originals = pack.Calendar.Select(c => new StoryRules.Chapter(c.Id, pack.Scenario, c.Year, c.Month,
             c.Faction, c.Speaker, c.Background, c.Illustration, c.RequireLandOf)).ToArray();
         var chapters = originals.ToList();
         var words = new Dictionary<(GameLanguage, string), string>();

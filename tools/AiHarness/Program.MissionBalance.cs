@@ -5,10 +5,10 @@ namespace AiHarness;
 
 internal static partial class Program
 {
-    private static WorldState BalanceWorld(string data, LocalizationService locale, string side, int seed)
+    private static WorldState BalanceWorld(string data, LocalizationService locale, string side, int seed, int story = 1)
     {
         var scenario = Path.Combine(data, "scenarios");
-        var w = WorldRepository.LoadScenarioFiles(Path.Combine(scenario, "story1_scenario.json"),
+        var w = WorldRepository.LoadScenarioFiles(Path.Combine(scenario, $"story{story}_scenario.json"),
             Path.Combine(data, "person", "officer_data.json"), Path.Combine(scenario, "map_locations.json"),
             Path.Combine(scenario, "map_roads.json"), locale, CampaignMode.Historical);
         w.RandomSeed = seed;

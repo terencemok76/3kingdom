@@ -513,6 +513,8 @@ internal static partial class Program
         TestPersonnelRequests();
         TestFieldRequests();
         TestRulerPromises();
+        TestRulerStrategy();
+        TestAiNationalPlans();
         TestNationalCouncil(BalanceWorld(data, locale, "2", 16101));
         TestCouncilStrategy(BalanceWorld(data, locale, "2", 16101));
         TestCouncilAttendance(BalanceWorld(data, locale, "2", 16101));

@@ -16,7 +16,7 @@ internal partial class StoryStage : ColorRect
     private PanelContainer _left = null!, _right = null!;
     private Label _leftName = null!, _rightName = null!;
     private Label _speaker = null!, _words = null!, _count = null!, _history = null!;
-    private Button _auto = null!, _next = null!, _log = null!;
+    private Button _auto = null!, _next = null!, _log = null!, _restart = null!;
     private int _index;
     private double _elapsed;
     private bool _playing;
@@ -38,12 +38,14 @@ internal partial class StoryStage : ColorRect
     internal StoryDialogue.Scene Recording()
     {
         if (Conversation == null) return _scene;
+        if (_scene.OrderAtEnd)
+            return _scene with { Start = null, Lines = _scene.Lines.Select(l => l with { Direction = null }).ToArray() };
         var replies = Conversation.Replies;
         return _scene with { Start = null, Lines = _visited.Select(i =>
         {
             var line = _scene.Lines[i];
             var reply = replies.FirstOrDefault(r => r.Line == i + 1);
-            return line with { Text = line.Text + (reply == null ? "" : "\n→ " + reply.Label),
+            return line with { AudioLine = i + 1, Text = line.Text + (reply == null ? "" : "\n→ " + reply.Label),
                 Direction = line.Direction! with { Choices = null, Next = null } };
         }).ToArray() };
     }
@@ -131,6 +133,7 @@ internal partial class StoryStage : ColorRect
         var heading = new HBoxContainer();
         header.AddChild(heading);
         var headingText = Caption(heading, title, 26, "ffe0a1");
+        headingText.Name = "StoryHeading";
         headingText.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         headingText.ClipText = true;
         _music = scene.Lines[_index].Direction?.Bgm ?? scene.Bgm;
@@ -146,7 +149,8 @@ internal partial class StoryStage : ColorRect
         _background = GD.Load<Texture2D>(path);
         _picture = new TextureRect { Name = "StoryBackground", Texture = scene.Illustration == 0 ? _background :
             GD.Load<Texture2D>(StoryDialogue.Illustrations[scene.Illustration - 1]) ?? _background,
-            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered,
+            // The stage is roughly 3:1. Preserve faces and skyline in 16:9 art as well as panoramic scenes.
+            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
             MouseFilter = MouseFilterEnum.Ignore };
         _opening = _picture.Texture;
         art.AddChild(_picture);
@@ -203,7 +207,9 @@ internal partial class StoryStage : ColorRect
         var actions = new HBoxContainer();
         actions.AddThemeConstantOverride("separation", 12);
         box.AddChild(actions);
-        Caption(actions, text.T("dialogue.keys"), 17, "c6b697").SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        var hint = Caption(actions, text.T("dialogue.keys"), 17, "c6b697");
+        hint.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        hint.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         _log = ActionButton(actions, "StoryLog", "log", ToggleLog);
         _auto = ActionButton(actions, "StoryAuto", "auto", () =>
         {
@@ -221,7 +227,22 @@ internal partial class StoryStage : ColorRect
                 ShowLine();
             }
         });
+        _restart = ActionButton(actions, "StoryRestart", "restart", RestartStory);
         _next = ActionButton(actions, "StoryNext", "next", Advance, true);
+        ShowLine();
+    }
+
+    private void RestartStory()
+    {
+        // The first visible cue may follow hidden conditional lines.
+        _index = _visited[0];
+        _visited.RemoveRange(1, _visited.Count - 1);
+        Conversation?.Rewind(_index);
+        var opening = _scene.Lines[_index];
+        _music = opening.Direction?.Bgm ?? _scene.Bgm;
+        GameAudioController.Instance?.BeginStoryMusic(this, _music);
+        if (opening.Direction == null)
+            GameAudioController.Instance?.SetStoryBackdrop(this, _scene.Picture);
         ShowLine();
     }
 
@@ -241,6 +262,8 @@ internal partial class StoryStage : ColorRect
         _next.Disabled = _auto.Disabled = false;
         if (line.Direction != null) Direct(line);
         else ShowCast(narration ? 0 : _scene.Ruler, narration ? 0 : _scene.Adviser, line.OfficerId);
+        GameAudioController.Instance?.PlayStoryLine(this, _scene.AudioKey, line.AudioLine > 0 ? line.AudioLine : _index + 1,
+            line.Text, line.Alternate, _text);
         int next = line.Direction?.Next ?? _index + 2;
         _next.Text = _text.T(HasChoices || next > 0 && next <= _scene.Lines.Length ? "dialogue.next" :
             _decision ? "dialogue.decide" : "dialogue.finish");
@@ -344,6 +367,7 @@ internal partial class StoryStage : ColorRect
         panel.Visible = !panel.Visible;
         _paths.Visible = !panel.Visible && _paths.GetChildCount() > 0;
         _auto.Disabled = _next.Disabled = panel.Visible || _paths.Visible;
+        _restart.Disabled = panel.Visible;
         _log.Text = _text.T(panel.Visible ? "dialogue.back" : "dialogue.log");
         if (_previous != null) _previous.Disabled = panel.Visible || _visited.Count == 1;
         if (panel.Visible)
@@ -387,7 +411,7 @@ internal partial class StoryStage : ColorRect
             _words.VisibleCharacters = Math.Min(length, (int)(_elapsed * (_text.IsTraditionalChinese ? 22 : 48)));
             if (_words.VisibleCharacters == length) { _elapsed = 0; RevealChoices(); }
         }
-        else if (_playing && _elapsed >= 2.4) Advance();
+        else if (_playing && _elapsed >= 2.4 && GameAudioController.Instance?.Speaking(this) != true) Advance();
     }
 
     public override void _Input(InputEvent input)
