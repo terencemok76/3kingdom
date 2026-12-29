@@ -259,6 +259,12 @@ public class WorldState
     [System.Text.Json.Serialization.JsonInclude]
     public CampaignMode Mode { get; internal set; } = CampaignMode.NonHistorical;
     public string StoryNameEn { get; set; } = string.Empty;
+    public int? CampaignStartMonth { get; set; }
+    internal void TrackTerritory(int factionId)
+    {
+        if (factionId > 0 && GetFaction(factionId) is { IsPlayer: true } side)
+            side.PeakCities = System.Math.Max(side.PeakCities, Cities.Count(c => c.OwnerFactionId == factionId));
+    }
     public string StoryNameZhHant { get; set; } = string.Empty;
     public int Year { get; set; }
     public int Month { get; set; }
@@ -302,6 +308,19 @@ public class WorldState
     public CityData? GetCity(int cityId)
     {
         return Cities.FirstOrDefault(c => c.Id == cityId);
+    }
+
+    // Neutral cities do not contest the realm. Zero also covers a completely unclaimed map.
+    internal int SoleCityOwnerId()
+    {
+        int owner = 0;
+        foreach (var city in Cities)
+        {
+            if (city.OwnerFactionId <= 0) continue;
+            if (owner != 0 && owner != city.OwnerFactionId) return 0;
+            owner = city.OwnerFactionId;
+        }
+        return owner;
     }
 
     public FactionData? GetFaction(int factionId)

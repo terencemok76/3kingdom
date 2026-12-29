@@ -50,7 +50,7 @@ def load(folders, names):
                 cities = [by_side[seed][side][m] for side in names]
                 check(r["month"] == m and sum(cities) + r["neutral"] == 48 and
                       max(cities) == r["largest"] and sum(x > 0 for x in cities) == r["alive"] and
-                      (max(cities) == 48) == bool(r["unified"]), seed, f"city ledger {m}")
+                      (r["alive"] == 1) == bool(r["unified"]), seed, f"city ledger {m}")
                 check(sum(r[k] for k in ("pacts", "hidden", "noStaff", "lowTroops", "lowFunds", "ready")) ==
                       r["edges"], seed, f"border ledger {m}")
             for key, total in (("contested", "contested"), ("captured", "enemyCaptures"),

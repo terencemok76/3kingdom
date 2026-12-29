@@ -262,6 +262,7 @@ internal partial class StoryStage : ColorRect
         _next.Disabled = _auto.Disabled = false;
         if (line.Direction != null) Direct(line);
         else ShowCast(narration ? 0 : _scene.Ruler, narration ? 0 : _scene.Adviser, line.OfficerId);
+        if (line.Artwork != null) _picture.Texture = GD.Load<Texture2D>(line.Artwork) ?? _background;
         GameAudioController.Instance?.PlayStoryLine(this, _scene.AudioKey, line.AudioLine > 0 ? line.AudioLine : _index + 1,
             line.Text, line.Alternate, _text);
         int next = line.Direction?.Next ?? _index + 2;

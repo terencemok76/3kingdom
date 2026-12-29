@@ -35,6 +35,7 @@ public partial class CustomRulerFlow
             Check(c?.ScriptKey == "chapter." + key, $"BB2 month {month} expected {key}, got {c?.ScriptKey}");
             var a = StoryDialogue.BuildChapter(w, c!, zh);
             var b = StoryDialogue.BuildChapter(w, c!, en);
+            ObserveBranch(c!, a, b);
             Check(a.Lines.Length == 2 && a.Lines[1].OfficerId == c!.Speaker &&
                 a.Lines.Select((l, i) => l.Text != b.Lines[i].Text && l.Alternate == b.Lines[i].Text).All(x => x) &&
                 zh.T(c.ScriptKey) != en.T(c.ScriptKey), "BB2 bilingual " + key);
@@ -53,6 +54,7 @@ public partial class CustomRulerFlow
                 if (c == null) continue;
                 if (options.Scenes)
                 {
+                    ObserveBranch(c, StoryDialogue.BuildChapter(w, c, zh), StoryDialogue.BuildChapter(w, c, en));
                     Check(StoryDialogue.BuildChapter(w, c, zh).Start == null, "no foreign decision");
                     StoryRules.Finish(w, 1, c);
                 }
@@ -135,6 +137,10 @@ public partial class CustomRulerFlow
         Expect(lost, 12, "honors.new_court");
         var collapsed = Start(1);
         foreach (var city in collapsed.Cities.Where(c => c.OwnerFactionId == 4)) city.OwnerFactionId = 2;
+        var peace = Start(1);
+        foreach (var city in peace.Cities.Where(c => c.OwnerFactionId == 4)) city.OwnerFactionId = 2;
+        peace.Year = 188;
+        Expect(peace, 12, "turban_reckoning.peace");
         Check(At(collapsed, 4) == null && At(collapsed, 9) == null && At(collapsed, 10) == null, "no defeated rebels");
         Expect(collapsed, 11, "remnants.disarmed");
         Expect(collapsed, 12, "honors");

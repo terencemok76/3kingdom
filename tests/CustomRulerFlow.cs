@@ -3619,6 +3619,13 @@ public partial class CustomRulerFlow : Node
             }
             var repo = new WorldRepository();
             var storyArgs = OS.GetCmdlineUserArgs();
+            if (storyArgs.Contains("--branch-audit"))
+            {
+                await AuditBranches(repo, path);
+                await ReleaseTestAudio();
+                GetTree().Quit();
+                return;
+            }
             if (storyArgs.Contains("--chapter-window"))
             {
                 await PlayChapterWindows(repo, storyArgs.Contains("--english"));

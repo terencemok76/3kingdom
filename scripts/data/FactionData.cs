@@ -73,10 +73,24 @@ public class FactionData
     public ForeignPolicy ForeignPolicy { get; set; }
     public int Id { get; set; }
     public int MissionFounderId { get; set; }
+    public List<int> FormerRulers { get; set; } = new();
     public string NameEn { get; set; } = string.Empty;
     public string NameZhHant { get; set; } = string.Empty;
     public string MapColorHex { get; set; } = string.Empty;
-    public int RulerOfficerId { get; set; }
+    public int PeakCities { get; set; }
+    public int QuickWins { get; set; }
+    public int QuickLosses { get; set; }
+    public int LastRulerId { get; set; }
+    private int _rulerOfficerId;
+    public int RulerOfficerId
+    {
+        get => _rulerOfficerId;
+        set
+        {
+            if (value > 0) LastRulerId = value;
+            _rulerOfficerId = value;
+        }
+    }
     public int ChancellorOfficerId { get; set; }
     public int ChiefStrategistOfficerId { get; set; }
     // A faction that accepted a surrender proposal has already transferred its

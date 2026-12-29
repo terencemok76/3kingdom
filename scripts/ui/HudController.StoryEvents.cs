@@ -23,6 +23,7 @@ public partial class HudController
 
     private bool TryShowStoryEvent(bool beforeEndTurn = false)
     {
+        if (_gameEnded) return false;
         if (_storyDialog != null) return true;
         if (!Visible || _turnManager?.World is not { } world || _localization is not { } text ||
             world.IsBattleResolutionPhase) return false;

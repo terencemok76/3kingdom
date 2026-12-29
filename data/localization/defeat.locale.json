@@ -1,0 +1,118 @@
+{
+  "defeat.1": {
+    "zhHant": "備曾許諾，要讓跟隨我的百姓有家可歸。漢室未興，我竟又要他們扶老攜幼上路。",
+    "en": "I promised my people a home. The Han remains unrestored, and once more they must carry their children and help their elders down the road."
+  },
+  "defeat.19": {
+    "zhHant": "相父的奏章，我一直收在案頭。今日要寫的這封降書，我該怎樣落筆？",
+    "en": "The Chancellor’s memorial still rests on my desk. How am I to set down the first word of this surrender?"
+  },
+  "defeat.21": {
+    "zhHant": "孤有吞吐天下之志，終究未能平定這亂世。把我的馬牽去，讓受傷的兵卒騎著回鄉。",
+    "en": "I meant to bring order to this fractured land. I have failed. Take my horse. Let a wounded soldier ride it home."
+  },
+  "defeat.22": {
+    "zhHant": "我曾想過大魏的史書該如何開篇。如今只求執筆的人，把今日的過錯記在我名下。",
+    "en": "I once imagined how the history of Wei might begin. Now I ask its chronicler to put today’s errors beside my name."
+  },
+  "defeat.41": {
+    "zhHant": "父兄留下的江東基業，竟斷送在我手中。江上還有幾條船？先接守渡的將士回來。",
+    "en": "I have lost the legacy my father and brother left me. How many boats remain? Bring the men at the crossing home first."
+  },
+  "defeat.42": {
+    "zhHant": "當年渡江的弟兄，有幾個還在？把那壺酒拿來，讓我再敬他們一杯。",
+    "en": "How many who crossed the river with me are left? Bring the wine. I would raise one last cup to them."
+  },
+  "defeat.43": {
+    "zhHant": "自錢塘起兵，這把刀從未離身。今日替我收好，別讓孩子們再走我這條路。",
+    "en": "This blade has been at my side since Qiantang. Put it away today. Let the children choose a different path."
+  },
+  "defeat.61": {
+    "zhHant": "從前只要跨上戰馬，我總能殺出一條路。今日縱能獨自突圍，又有誰與我並轡？",
+    "en": "On horseback I could always cut a way through. Even if I broke free today, who would ride beside me?"
+  },
+  "defeat.62": {
+    "zhHant": "想當年西涼鐵騎踏過長街，連殿上的人也要側耳。如今只聽得見窗外的雨。",
+    "en": "Once the thunder of my western cavalry made courtiers turn their heads. Now all I hear is rain against the shutters."
+  },
+  "defeat.63": {
+    "zhHant": "四世三公的門第，換不回今日一兵一卒。當日帳下那些逆耳的話，我該聽完的。",
+    "en": "Four generations of high office cannot bring back one soldier today. I should have heard my counselors out, however bitter their words."
+  },
+  "defeat.66": {
+    "zhHant": "當年鄉親們把黃布繫在額上，求的只是一口飯吃。黃天未立，我拿甚麼去見他們？",
+    "en": "My neighbors tied yellow cloth around their brows for the sake of a meal. How can I face them now, with the Yellow Heaven still a dream?"
+  },
+  "defeat.title": {
+    "zhHant": "英雄末路",
+    "en": "A Hero’s Last Stand"
+  },
+  "defeat.record": {
+    "zhHant": "敗亡功績",
+    "en": "Final Campaign Record"
+  },
+  "defeat.months": {
+    "zhHant": "存續月數",
+    "en": "Months in power"
+  },
+  "defeat.peak": {
+    "zhHant": "最高持城紀錄",
+    "en": "Peak cities recorded"
+  },
+  "defeat.losses": {
+    "zhHant": "主戰敗場",
+    "en": "Defeats"
+  },
+  "defeat.new": {
+    "zhHant": "重新開始",
+    "en": "New game"
+  },
+  "defeat.load": {
+    "zhHant": "讀取存檔",
+    "en": "Load game"
+  },
+  "defeat.fall": {
+    "zhHant": "城樓上的更鼓停了。最後一座城換了旗號，守軍把通往城外的小門留給了百姓。",
+    "en": "The watch drum fell silent. The last city changed hands. Its defenders left a side gate open for the townsfolk."
+  },
+  "defeat.empty": {
+    "zhHant": "烽火一處接一處亮起。城中仍掛著舊日的旗幟，點將臺前卻再無一人應名。",
+    "en": "Beacon fires flared one by one. The old banners still hung above the walls, but no officer answered the roll."
+  },
+  "defeat.farewell": {
+    "zhHant": "主公，這卷名冊請讓我帶走。將士們的家人還在等消息，我得挨家挨戶去一趟。",
+    "en": "Let me take the muster roll. Their families are still waiting for news. I owe each of them a visit."
+  },
+  "defeat.retreat": {
+    "zhHant": "雨裏，一名老卒拾起泥中的軍旗。他把旗面疊好，收進懷裏，轉身追上了歸鄉的隊伍。",
+    "en": "In the rain a veteran lifted the banner from the mud. He folded it against his chest and caught up with the column heading home."
+  },
+  "defeat.heir": {
+    "zhHant": "當日從{0}手中接過這方印，原想有朝一日，能把更好的江山交給後人。",
+    "en": "When I took the seal from {0}, I hoped to leave those who followed a better land."
+  },
+  "defeat.dead": {
+    "zhHant": "{0}已不在人世。案頭那幅行軍圖，還壓著一封來不及拆開的家書。",
+    "en": "{0} was gone. Beneath the campaign map on the desk lay a letter from home, still unopened."
+  },
+  "defeat.captive": {
+    "zhHant": "{0}被押離軍營的那一夜，帳中燈火通明。天亮時，案上的油燈才終於熄了。",
+    "en": "The lamps burned all night after the guards led {0} away. Only at dawn did the last flame go out."
+  },
+  "defeat.absent": {
+    "zhHant": "大殿裏只剩一副舊盔。後人說起{0}，總記得那年出征，滿城都是送行的人。",
+    "en": "An old helmet lay in the empty hall. When people spoke of {0}, they recalled the day the whole town came to see the army off."
+  },
+  "defeat.legacy": {
+    "zhHant": "{0}，{1}的霸業至此而終。多年後，渡口的老人仍能逐一說出當年那些將士的名字。",
+    "en": "In {0}, the ambitions of {1} came to an end. Years later, the old ferryman could still name every soldier who had crossed with him."
+  },
+  "defeat.custom": {
+    "zhHant": "當年在這面旗下，第一個應聲的人，我至今還記得。若有人替我立傳，請從他的名字寫起。",
+    "en": "I still remember the first person who answered my call beneath this banner. If anyone writes my story, begin with that name."
+  },
+  "defeat.other": {
+    "zhHant": "軍印放在這裏。餘下的糧食分給眾人，讓他們回家路上，能吃一頓飽飯。",
+    "en": "I leave my seal here. Divide the grain among the men. Let them have one good meal on the road home."
+  }
+}

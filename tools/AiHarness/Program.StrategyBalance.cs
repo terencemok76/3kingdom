@@ -123,7 +123,7 @@ internal static partial class Program
                     turn.AdvanceMonth();
                     turn.ApplyMonthlyEconomy();
                     if (longRun) changes = w.Cities.Count(c => before[c.Id] != c.OwnerFactionId);
-                    if (unifiedMonth == 0 && sides.Any(id => Size(id) == w.Cities.Count)) unifiedMonth = step;
+                    if (unifiedMonth == 0 && w.SoleCityOwnerId() > 0) unifiedMonth = step;
                     foreach (var c in w.Cities.Where(c => c.OwnerFactionId > 0))
                     {
                         if (c.Troops < 0 || c.Food < 0 || c.Gold < 0 || w.GetFaction(c.OwnerFactionId) == null)

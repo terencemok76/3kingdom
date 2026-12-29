@@ -143,9 +143,9 @@
                                         "zhHant":  "已收取春季金收入（全部城市總計）：+{0}。",
                                         "en":  "Seasonal gold collected (all cities total): +{0}."
                                     },
-    "log.victory_all_cities":  {
-                                   "zhHant":  "勝利：你已控制所有城市。",
-                                   "en":  "Victory: You control all cities."
+    "log.victory_last_faction":  {
+                                   "zhHant":  "天下歸一！只剩我方勢力，獲得勝利。",
+                                   "en":  "Victory! Yours is the last remaining faction."
                                },
     "log.option_settings_saved":  {
                                       "zhHant":  "選項設定已儲存。",

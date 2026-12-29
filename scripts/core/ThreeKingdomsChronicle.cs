@@ -82,8 +82,8 @@ internal static class ThreeKingdomsChronicle
                 if (!wei) return "other";
                 return palace && Holds(9, Wei) && sima && Ordered(w, "tk_mandate") ? "" : "wei";
             case "tk_end":
-                int owner = w.Cities.First().OwnerFactionId;
-                if (owner <= 0 || !w.Cities.All(c => c.OwnerFactionId == owner) || !Present(w, owner)) return "";
+                int owner = w.SoleCityOwnerId();
+                if (owner == 0 || !Present(w, owner)) return "";
                 return owner > 13 || w.GetOfficer(w.GetFaction(owner)!.RulerOfficerId)?.IsCustomRuler == true ? "new" : "one";
             default: return "";
         }
@@ -107,7 +107,7 @@ internal static class ThreeKingdomsChronicle
             c = c with { Background = StoryDialogue.Background.MountainRoad };
         int side = (c.Id, variant) switch
         {
-            ("tk_end", "one" or "new") => saved?.UnifierFactionId ?? w.Cities.First().OwnerFactionId,
+            ("tk_end", "one" or "new") => saved?.UnifierFactionId ?? w.SoleCityOwnerId(),
             ("tk_camps", "liu") => Shu,
             ("tk_shu", "wei") => Wei,
             ("tk_jiang", "join") => Shu,

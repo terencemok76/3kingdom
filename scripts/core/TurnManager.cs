@@ -148,8 +148,12 @@ public class TurnManager
     {
         World = world;
         ActiveFactionId = GetPlayerFactionId();
+        world.TrackTerritory(ActiveFactionId);
         foreach (var city in world.Cities)
+        {
+            city.OwnershipChanged = world.TrackTerritory;
             city.EconomyMonth ??= CityEconomyMonth.Open(city);
+        }
         // Both the start menu and the HUD bind the world. Neither binding is a month change.
         if (world.Cities.Any(city => !city.HasMerchantSnapshot))
             RefreshMerchantAvailability(missingOnly: true);

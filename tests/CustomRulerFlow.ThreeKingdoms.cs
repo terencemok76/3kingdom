@@ -126,6 +126,25 @@ public partial class CustomRulerFlow
         heir.GetFaction(1)!.RulerOfficerId = 19;
         heir.GetOfficer(1)!.IsDead = true;
         scene(heir, "tk_trust", "shan");
+        var alternate = start(10);
+        alternate.ImperialCourt!.Emperor = new("wei_court", "魏", "Wei");
+        scene(alternate, "tk_throne", "shift");
+        alternate.GetOfficer(1)!.IsDead = true;
+        scene(alternate, "tk_trust", "");
+        alternate.GetOfficer(4)!.CaptiveFactionId = 10;
+        scene(alternate, "tk_star", "");
+        alternate.GetCity(36)!.OwnerFactionId = 3;
+        scene(alternate, "tk_shu", "");
+        var conquest = start(10);
+        conquest.GetCity(36)!.OwnerFactionId = 10;
+        scene(conquest, "tk_shu", "wei");
+        var defect = start(1);
+        foreach (var f in defect.Factions) f.OfficerIds.Remove(8);
+        foreach (var city in defect.Cities) city.OfficerIds.Remove(8);
+        defect.GetFaction(1)!.OfficerIds.Add(8);
+        defect.GetCity(36)!.OfficerIds.Add(8);
+        defect.GetOfficer(8)!.CityId = 36;
+        scene(defect, "tk_jiang", "join");
         foreach (bool custom in new[] { false, true })
         {
             var united = start(1);
@@ -142,7 +161,52 @@ public partial class CustomRulerFlow
                 "ending preserves the actual victor");
         }
         GD.Print("TK DEBUT SUCCESSION HAN WEI JIN YILING TRADE RAID AND UNIFICATION PASS");
+        TestUnificationBoundaries(repo, save, start, scene);
         TestContinuity(repo, save, start);
+    }
+
+    private static void TestUnificationBoundaries(WorldRepository repo, string save, Func<int, WorldState> start,
+        Action<WorldState, string, string?> scene)
+    {
+        foreach (var faction in start(1).Factions)
+        {
+            var w = start(faction.Id);
+            foreach (var city in w.Cities) city.OwnerFactionId = faction.Id;
+            scene(w, "tk_end", "one");
+            var recording = w.StoryRecordings.Single(r => r.Scene == "tk_end");
+            Check(StoryRules.Find(w, faction.Id, "tk_end")?.UnifierFactionId == faction.Id &&
+                recording.Ruler == faction.RulerOfficerId && recording.Illustration == 73,
+                "wrong victor " + faction.Id);
+        }
+        var split = start(1);
+        foreach (var city in split.Cities) city.OwnerFactionId = 1;
+        split.Cities.Last().OwnerFactionId = 3;
+        scene(split, "tk_end", "");
+        Check(StoryRules.Find(split, 1, "tk_end")?.UnifierFactionId == null &&
+            split.StoryRecordings.Single(r => r.Scene == "tk_end").Illustration == 72, "premature victory");
+        var frontier = start(1);
+        foreach (var city in frontier.Cities) city.OwnerFactionId = 0;
+        Check(frontier.SoleCityOwnerId() == 0, "no winner on neutral map");
+        frontier.GetCity(36)!.OwnerFactionId = 1;
+        scene(frontier, "tk_end", "one");
+        Check(StoryRules.Find(frontier, 1, "tk_end")?.UnifierFactionId == 1 &&
+            frontier.StoryRecordings.Single(r => r.Scene == "tk_end").Illustration == 73, "one city among neutral cities");
+        var founded = start(1);
+        var neutral = founded.Cities.First(c => c.OwnerFactionId == 0 && c.OfficerIds.Count == 0);
+        int[] officers = founded.Officers.Where(o => o.DisplacedRulerFactionId == 0 &&
+            FreeOfficerMovement.IsFreeOfficer(founded, o)).Take(3).Select(o => o.Id).ToArray();
+        var founder = new CustomRulerStart("凌川", false, 25, true, neutral.Id, 70, 70, 70, 70, 70, 70, officers, 17, []);
+        Check(founder.Apply(founded) == null, "found an independent faction");
+        var player = founded.Factions.Single(f => f.IsPlayer);
+        foreach (var city in founded.Cities) city.OwnerFactionId = city.Id == neutral.Id ? player.Id : 0;
+        scene(founded, "tk_end", "new");
+        Check(repo.SaveGame(save, founded), "save founded dynasty");
+        var loaded = repo.LoadSavedGame(save)!;
+        var ending = loaded.StoryRecordings.Single(r => r.Scene == "tk_end");
+        Check(StoryRules.Find(loaded, player.Id, "tk_end")?.UnifierFactionId == player.Id &&
+            ending.Illustration == 74 && ending.Ruler == player.RulerOfficerId && ending.Lines.Last().Name == founder.Name,
+            "custom victor lost after reload");
+        GD.Print("TK 13 ORIGINAL VICTORS, NEUTRAL CITIES, RIVAL AND FOUNDED DYNASTY PASS");
     }
 
     private static void TestContinuity(WorldRepository repo, string save, Func<int, WorldState> start)

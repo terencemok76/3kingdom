@@ -160,6 +160,7 @@ public partial class CustomRulerFlow
             Check(c?.Id == id && (variant == null || c.Variant == variant), $"{tag} {id}/{variant} got {c?.ScriptKey}");
             var a = StoryDialogue.BuildChapter(w, c!, zh);
             var b = StoryDialogue.BuildChapter(w, c!, en);
+            ObserveBranch(c!, a, b);
             if (number is 2 or 3 or 4 or 5 or 6 or 7)
             {
                 int expected = (id, c!.Variant) switch
@@ -570,6 +571,19 @@ public partial class CustomRulerFlow
             Scene(west, "dz_epilogue", "dominant");
             west.GetOfficer(62)!.IsDead = true;
             Scene(west, "dz_plot", "rumour");
+            var council = Start(2);
+            council.GetOfficer(62)!.IsDead = true;
+            Scene(council, "dz_coalition", "council");
+            Scene(council, "dz_epilogue", "aftermath");
+            var stores = Start(pack.Events.Single(e => e.Id == "dz_grain").Faction);
+            Order(stores, "dz_grain");
+            Scene(stores, "dz_split", "stores");
+            var warned = Start(pack.Events.Single(e => e.Id == "dz_watch").Faction);
+            Order(warned, "dz_watch");
+            Scene(warned, "dz_plot", "warned");
+            var capital = Start(2);
+            capital.ImperialCourt!.SeatCityId = 10;
+            Scene(capital, "dz_changan", "");
         }
         if (number is 3 or 4 or 5 or 6 or 7)
         {
@@ -620,6 +634,7 @@ public partial class CustomRulerFlow
             Check(q.Status == QuestStatus.Completed && city.Gold == before + route.Task.Reward, "mission " + q.Id);
         }
         GD.Print($"{tag} 26 MISSIONS PASS");
+        if (_branchAudit != null) return;
         await Press("StoryEditorButton");
         await Press("EditorScenarioSwitch");
         Check(Find<Label>("EditorSource").Text.Contains("story2/"), "second editor");

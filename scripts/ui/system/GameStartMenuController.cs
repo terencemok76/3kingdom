@@ -803,6 +803,12 @@ public partial class GameStartMenuController : CanvasLayer
         RefreshStorySummary();
     }
 
+    internal void OpenAfterDefeat(bool load)
+    {
+        if (load) OnLoadGamePressed();
+        else OnStartGamePressed();
+    }
+
     private void OnStartGamePressed()
     {
         PopulateStoryList();

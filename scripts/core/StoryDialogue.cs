@@ -7,7 +7,7 @@ namespace ThreeKingdom.Core;
 internal static class StoryDialogue
 {
     internal sealed record Line(int OfficerId, string Speaker, string Text, StoryDirection? Direction = null,
-        int AudioLine = 0, string? Alternate = null);
+        int AudioLine = 0, string? Alternate = null, string? Artwork = null);
 
     private static string? Alternate(LocalizationService text, string key, string original)
     {

@@ -1,0 +1,122 @@
+{
+  "victory.1": {
+    "zhHant": "備曾與百姓扶老攜幼，奔走於亂軍之間。今日漢室重興，先遣車馬接流民還鄉。",
+    "en": "I once fled with families through the clash of armies. With the Han restored, send wagons first to bring the displaced home."
+  },
+  "victory.19": {
+    "zhHant": "相父留下的奏章，我又讀了一遍。如今漢家山河已復，該讓蜀中的父老歇一歇了。",
+    "en": "I read the Chancellor’s memorial once more. The Han lands are whole. Let the elders of Shu rest at last."
+  },
+  "victory.21": {
+    "zhHant": "我曾在白骨滿野之地招民屯田。今日魏業大成，傳令開倉，將種糧留給耕田的人。",
+    "en": "I settled farmers where bones lay in the fields. Now that Wei stands secure, open the granaries and give the farmers seed."
+  },
+  "victory.22": {
+    "zhHant": "往日隨父出征，筆下盡是軍書。今日我親書大魏第一道罷兵詔，讓將士帶回家去。",
+    "en": "On campaign beside my father I wrote dispatch after dispatch. Today I write Wei’s order of demobilization for our soldiers to take home."
+  },
+  "victory.41": {
+    "zhHant": "父兄交給我的，是江東一隅。今日大江兩岸同奉一令，撤去江上的關卡，讓商船通行。",
+    "en": "My father and brother left me Jiangdong. Now both banks answer to one command. Lift the river barriers and let the merchants sail."
+  },
+  "victory.42": {
+    "zhHant": "昔日渡江，同行不過數千人。煩諸位替我找齊那一批老卒，今晚我要與他們同席。",
+    "en": "Only a few thousand crossed the river with me. Find the veterans of that crossing. Tonight they dine at my table."
+  },
+  "victory.43": {
+    "zhHant": "從錢塘起兵至今，這柄刀總算能入鞘了。叫江東的船匠改造渡船，送各軍歸鄉。",
+    "en": "Since I took up arms in Qiantang, my sword has scarcely known its sheath. Let the shipwrights build ferries to carry our soldiers home."
+  },
+  "victory.61": {
+    "zhHant": "世人只知我善騎射。今日把軍馬分給邊郡，教他們看看，呂布也能守得一方太平。",
+    "en": "They know me for horse and bow. Send our mounts to the frontier. Let them see that Lü Bu can keep the peace as well."
+  },
+  "victory.62": {
+    "zhHant": "我自西涼一路策馬而來，最知軍糧難運。撤去沿途徵發，讓車夫們空車回家。",
+    "en": "I rode here from Liang and know what it costs to supply an army. End the requisitions. Let the drivers go home with empty carts."
+  },
+  "victory.63": {
+    "zhHant": "袁氏四世三公，今日諸位同成大業。往後選才，寒門子弟也要列名堂上。",
+    "en": "For four generations my family held high office. Today we share a greater honor. Let children of humble families stand here on merit too."
+  },
+  "victory.66": {
+    "zhHant": "當年鄉親來求一碗符水，病根卻在空空的米缸。黃天既立，先開義倉，莫教人再挨餓。",
+    "en": "Villagers came for healing water, yet their rice jars were empty. Under the Yellow Heaven, open the public granaries. Let no one go hungry."
+  },
+  "victory.title": {
+    "zhHant": "統一天下",
+    "en": "A Realm United"
+  },
+  "victory.narrator": {
+    "zhHant": "旁白",
+    "en": "Narrator"
+  },
+  "victory.report": {
+    "zhHant": "主公，最後一面敵旗已降。各地來使都在帳外，等候您的第一道政令。",
+    "en": "The last enemy banner has fallen. Envoys from across the land await your first decree."
+  },
+  "victory.silence": {
+    "zhHant": "最後一面敵旗緩緩落下。守門的老卒放下長矛，替城外的行人搬開路障。",
+    "en": "The last enemy banner came down. An old guard laid aside his spear and cleared the road for the waiting travelers."
+  },
+  "victory.home": {
+    "zhHant": "巷口有人捧來一碗水。那兵卒接過碗，聽見人群裏有人喊他的小名。",
+    "en": "A villager offered a bowl of water. As the soldier took it, a voice in the crowd called him by his childhood name."
+  },
+  "victory.heir": {
+    "zhHant": "接過{0}手中那方印時，我曾怕有負所託。今日，終可告慰先人。",
+    "en": "When I took the seal from {0}, I feared I might fail that trust. Today I can finally lay that fear to rest."
+  },
+  "victory.custom": {
+    "zhHant": "當年隨我起兵的，只有寥寥數人。今日立國，請將他們的名字寫在開國簿的第一頁。",
+    "en": "A mere handful stood beside me at the start. Let their names fill the first page of our new dynasty’s annals."
+  },
+  "victory.other": {
+    "zhHant": "把這道詔令傳往各地。軍中願歸鄉者，給路糧，發農具，趕得上今年的農時。",
+    "en": "Send word to every district. Give those who wish to go home provisions and tools in time for the planting."
+  },
+  "victory.legacy": {
+    "zhHant": "{0}，{1}一統天下。次日清晨，江上第一艘開往對岸的船，載的是趕集的鄉民。",
+    "en": "In {0}, {1} united the realm. At dawn the first boat across the river carried villagers bound for market."
+  },
+  "victory.record": {
+    "zhHant": "統一功績",
+    "en": "Record of Unification"
+  },
+  "victory.lineage": {
+    "zhHant": "歷任君主（按紀錄）",
+    "en": "Recorded rulers"
+  },
+  "victory.cities": {
+    "zhHant": "統治城池",
+    "en": "Cities held"
+  },
+  "victory.neutral": {
+    "zhHant": "無主城池",
+    "en": "Unclaimed cities"
+  },
+  "victory.officers": {
+    "zhHant": "在籍武將",
+    "en": "Living officers"
+  },
+  "victory.battles": {
+    "zhHant": "主戰場次",
+    "en": "Battles fought"
+  },
+  "victory.wins": {
+    "zhHant": "主戰勝場",
+    "en": "Victories"
+  },
+  "victory.quests": {
+    "zhHant": "已完成任務",
+    "en": "Quests completed"
+  },
+  "victory.again": {
+    "zhHant": "重溫結局",
+    "en": "Replay ending"
+  },
+  "victory.menu": {
+    "zhHant": "返回主選單",
+    "en": "Main menu"
+  }
+}

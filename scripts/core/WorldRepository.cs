@@ -68,6 +68,7 @@ public class WorldRepository
                 message => GD.PushWarning(message), _localization);
         EnsureCityResourceDeposits(world);
         if (applyWorkshop) ScenarioWorkshop.Apply(world);
+        world.CampaignStartMonth = world.Year * 12 + world.Month;
         return world;
     }
 
@@ -94,6 +95,7 @@ public class WorldRepository
         ApplyOfficerData(world, File.ReadAllText(officers), officers, Fail);
         ApplyMapLocations(world, File.ReadAllText(locations), File.ReadAllText(roads), Fail, locale);
         EnsureCityResourceDeposits(world);
+        world.CampaignStartMonth = world.Year * 12 + world.Month;
         return world;
 
         static void Fail(string message) => throw new System.IO.InvalidDataException(message);

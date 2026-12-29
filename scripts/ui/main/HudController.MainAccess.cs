@@ -10,6 +10,15 @@ public partial class HudController
 {
     internal LocalizationService? MainHudLocalization => _localization;
     internal TurnManager? MainHudTurnManager => _turnManager;
+#if DEBUG
+    internal CommandResolver NaturalResolver => _commandResolver!;
+    internal AiController NaturalAi => _aiController!;
+    internal bool NaturalCheckEnding()
+    {
+        EvaluateWinLose();
+        return _gameEnded;
+    }
+#endif
     internal WorldState? MainHudWorld => _turnManager?.World;
     internal int MainHudPlayerFactionId => _turnManager?.GetPlayerFactionId() ?? -1;
     internal CityData? MainHudSelectedCity => _selectedCity;

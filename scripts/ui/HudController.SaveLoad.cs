@@ -93,6 +93,7 @@ public partial class HudController
         _turnManager?.Initialize(loadedWorld);
         if (_turnManager != null) StoryArchive.Restore(loadedWorld, _turnManager.GetPlayerFactionId());
         _gameEnded = false;
+        _endingPending = EndingKind.None;
         _pendingTargetCommand = CommandType.Pass;
         _pendingOfficerCommand = CommandType.Pass;
         if (_diplomacyUiController != null)

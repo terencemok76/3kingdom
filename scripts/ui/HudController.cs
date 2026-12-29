@@ -417,7 +417,8 @@ public partial class HudController : CanvasLayer
         UpdateFloatingPanelDragging();
         ProcessFloatingPanelDeferredRefresh();
         ProcessEventPresentation();
-        if (!TryShowStoryEvent()) TryOpenCouncil();
+        if (_endingPending != EndingKind.None) TryPresentEnding();
+        else if (!_gameEnded && !TryShowStoryEvent()) TryOpenCouncil();
         if (_questHud != null)
         {
             _questHud.Visible = !_isEndTurnTransitionUiActive && !_eventPresentationUiSuppressed && !_gameEnded &&

@@ -369,26 +369,15 @@ public partial class HudController : CanvasLayer
 
         var world = _turnManager.World;
         var playerFactionId = _turnManager.GetPlayerFactionId();
-        var playerCityCount = 0;
-
-        foreach (var city in world.Cities)
-        {
-            if (city.OwnerFactionId == playerFactionId)
-            {
-                playerCityCount += 1;
-            }
-        }
-
-        if (playerCityCount == 0)
+        if (playerFactionId <= 0 || !world.Cities.Any(city => city.OwnerFactionId == playerFactionId))
         {
             if (FreeOfficerMovement.GetPlayerExiledRuler(world) != null || BattleCampaignService.HasFactionRulerInActiveCampaign(world, playerFactionId)) return;
             _gameEnded = true;
             AddLog(_localization?.T("log.defeat_all_cities") ?? "Defeat: You have lost all cities.", isPlayerRelated: true);
             SetGameplayButtonsEnabled(false);
-            QueueFactionOutcome(
-                _localization?.T("ui.game_over_title") ?? "Game Over",
-                _localization?.T("ui.game_over_no_cities") ?? "You have lost all cities.",
-                returnToMainMenu: true);
+            if (world.GetFaction(playerFactionId) != null) _endingPending = EndingKind.Defeat;
+            else QueueFactionOutcome(_localization?.T("ui.game_over_title") ?? "Game Over",
+                _localization?.T("ui.game_over_no_cities") ?? "You have lost all cities.", returnToMainMenu: true);
             return;
         }
 
@@ -405,17 +394,15 @@ public partial class HudController : CanvasLayer
             _gameEnded = true;
             AddLog(_localization?.T("log.defeat_all_officers") ?? "Defeat: You have no surviving officers.", isPlayerRelated: true);
             SetGameplayButtonsEnabled(false);
-            QueueFactionOutcome(
-                _localization?.T("ui.game_over_title") ?? "Game Over",
-                _localization?.T("ui.game_over_no_officers") ?? "You have no surviving officers.",
-                returnToMainMenu: true);
+            _endingPending = EndingKind.Defeat;
             return;
         }
 
-        if (playerCityCount == world.Cities.Count)
+        if (world.SoleCityOwnerId() == playerFactionId)
         {
             _gameEnded = true;
-            AddLog(_localization?.T("log.victory_all_cities") ?? "Victory: You control all cities.", isPlayerRelated: true);
+            _endingPending = EndingKind.Victory;
+            AddLog(_localization?.T("log.victory_last_faction") ?? "Victory! Yours is the last remaining faction.", isPlayerRelated: true);
             SetGameplayButtonsEnabled(false);
         }
     }

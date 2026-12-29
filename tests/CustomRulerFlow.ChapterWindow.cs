@@ -10,6 +10,27 @@ using ThreeKingdom.UI;
 
 public partial class CustomRulerFlow
 {
+    private async Task<HudController> OpenStoryCampaign(int n, int viewer, string preset = "StoryFree")
+    {
+        await Press("StartGameButton");
+        await Press("HistoricalMode");
+        var list = Find<ItemList>("StoryList");
+        list.Select(n-1);
+        list.EmitSignal(ItemList.SignalName.ItemSelected, n-1);
+        await Press("NewStorySettings");
+        await Press(preset);
+        await Press("StorySettingsApply");
+        await Press("StoryConfirmButton");
+        var lords = Find<ItemList>("LordList");
+        int index = Enumerable.Range(0, lords.ItemCount).Single(i => lords.GetItemMetadata(i).AsInt32() == viewer);
+        lords.Select(index);
+        lords.EmitSignal(ItemList.SignalName.ItemSelected, index);
+        await Press("LordConfirmButton");
+        if (Find<Button>("DeployTo0") is { } deploy && deploy.IsVisibleInTree()) await Press(deploy);
+        var hud = _main.GetNode<HudController>("HUD");
+        return hud;
+    }
+
     // Use the live game HUD. Only the campaign calendar is accelerated, without simulating battles.
     private async Task PlayChapterWindows(WorldRepository repo, bool english)
     {
@@ -24,22 +45,7 @@ public partial class CustomRulerFlow
         for (int n = succession ? 7 : 1; n <= viewers.Length; n++)
         {
             int viewer = viewers[n-1];
-            await Press("StartGameButton");
-            await Press("HistoricalMode");
-            var list = Find<ItemList>("StoryList");
-            list.Select(n-1);
-            list.EmitSignal(ItemList.SignalName.ItemSelected, n-1);
-            await Press("NewStorySettings");
-            await Press("StoryFree");
-            await Press("StorySettingsApply");
-            await Press("StoryConfirmButton");
-            var lords = Find<ItemList>("LordList");
-            int index = Enumerable.Range(0, lords.ItemCount).Single(i => lords.GetItemMetadata(i).AsInt32() == viewer);
-            lords.Select(index);
-            lords.EmitSignal(ItemList.SignalName.ItemSelected, index);
-            await Press("LordConfirmButton");
-            if (Find<Button>("DeployTo0") is { } deploy && deploy.IsVisibleInTree()) await Press(deploy);
-            var hud = _main.GetNode<HudController>("HUD");
+            var hud = await OpenStoryCampaign(n, viewer);
             var world = hud.MainHudTurnManager!.World!;
             var text = hud.MainHudLocalization!;
             text.SetLanguage(english ? GameLanguage.English : GameLanguage.TraditionalChinese);

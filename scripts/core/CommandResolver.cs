@@ -155,12 +155,9 @@ public partial class CommandResolver
         ApplyFactionSuccessor(world, faction, successor);
 
         world.PendingSuccessionRecords.RemoveAll(record => record.FactionId == factionId);
-        if (world.Mode == CampaignMode.Historical)
-        {
-            StoryRules.Collect(world);
-            FactionMissions.OnSuccession(world, faction, pendingSuccession.PreviousRulerOfficerId);
-            StoryEventRules.ResumeSuccession(world, factionId);
-        }
+        if (world.Mode == CampaignMode.Historical) StoryRules.Collect(world);
+        FactionMissions.OnSuccession(world, faction, pendingSuccession.PreviousRulerOfficerId);
+        if (world.Mode == CampaignMode.Historical) StoryEventRules.ResumeSuccession(world, factionId);
         return LocalizedResult(
             true,
             "cmd.succession.player_resolved",

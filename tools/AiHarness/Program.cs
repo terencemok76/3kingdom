@@ -15,6 +15,13 @@ internal static partial class Program
 
     private static void Main(string[] args)
     {
+#if DEBUG
+        if (args.FirstOrDefault() == "--natural-ending")
+        {
+            NaturalEnding(args);
+            return;
+        }
+#endif
         if (args.FirstOrDefault() == "--long-balance")
         {
             RunStrategyBalance(args.Length > 1 ? int.Parse(args[1]) : 8, args.Length > 2 ? int.Parse(args[2]) : 600,

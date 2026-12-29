@@ -76,6 +76,7 @@ public class CityData
     public string NameEn { get; set; } = string.Empty;
     public string NameZhHant { get; set; } = string.Empty;
     private int _ownerFactionId;
+    internal System.Action<int>? OwnershipChanged { get; set; }
     public int OwnerFactionId
     {
         get => _ownerFactionId;
@@ -83,6 +84,7 @@ public class CityData
         {
             if (_ownerFactionId == value) return;
             _ownerFactionId = value;
+            OwnershipChanged?.Invoke(value);
             if (EconomyMonth != null && EconomyMonth.FactionId != value)
             {
                 EconomyMonth = CityEconomyMonth.Open(this);

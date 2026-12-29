@@ -37,6 +37,8 @@ internal static class FactionMissions
 
     internal static void OnSuccession(WorldState world, FactionData player, int previous)
     {
+        if (player.IsPlayer && previous > 0 && previous != player.RulerOfficerId)
+            player.FormerRulers.Add(previous);
         if (!player.IsPlayer || world.Mode != CampaignMode.Historical) return;
         if (player.MissionFounderId == 0) player.MissionFounderId = previous;
         Collect(world);
