@@ -5,12 +5,30 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Godot;
 using ThreeKingdom.Core;
+using ThreeKingdom.Battle;
 using ThreeKingdom.Data;
 
 namespace ThreeKingdom.UI;
 
 public partial class GameStartMenuController : CanvasLayer
 {
+    private readonly OptionButton _atlasCity = new() { Name="AtlasCity", SizeFlagsHorizontal=Control.SizeFlags.ExpandFill };
+    private readonly OptionButton _fieldDirection = new() { Name="FieldDirection", SizeFlagsHorizontal=Control.SizeFlags.ExpandFill };
+    private readonly OptionButton _siegeCity = new() { Name="SiegeCity", SizeFlagsHorizontal=Control.SizeFlags.ExpandFill };
+    private readonly OptionButton _siegeSize = new() { Name="SiegeSize", SizeFlagsHorizontal=Control.SizeFlags.ExpandFill };
+    private readonly OptionButton _siegeDirection = new() { Name="SiegeDirection", SizeFlagsHorizontal=Control.SizeFlags.ExpandFill };
+    private int _regionalTier = 2;
+
+    private void UpdateSiegeSize()
+    {
+        bool capital = _siegeCity.GetSelectedId() == 9;
+        if (!_siegeSize.Disabled && _siegeSize.Selected >= 0) _regionalTier = _siegeSize.Selected;
+        _siegeSize.Select(capital ? 4 : _regionalTier);
+        _siegeSize.Disabled = capital;
+        _siegeSize.TooltipText = capital ? _siegeCity.GetItemTooltip(_siegeCity.Selected) : "";
+    }
+    private readonly Button _siegeStart = new() { Name="SiegeStart", SizeFlagsHorizontal=Control.SizeFlags.ExpandFill };
+    private readonly Button _atlasStart = new() { Name="AtlasStart", SizeFlagsHorizontal=Control.SizeFlags.ExpandFill };
 
     public sealed record ScenarioEntry(string Path);
 
@@ -68,17 +86,7 @@ public partial class GameStartMenuController : CanvasLayer
     private Label _battleGuide = null!;
     private Label _fieldTitle = null!;
     private Label _siegeTitle = null!;
-    private Button? _battlePrototypeFieldBattleButton;
-    private Button? _battlePrototypeHanzhongFieldBattleButton;
-    private Button? _battlePrototypeYeFieldBattleButton;
-    private Button? _battlePrototypeJinyangFieldBattleButton;
-    private Button? _battlePrototypeXiapiFieldBattleButton;
-    private Button? _battlePrototypeJianyeFieldBattleButton;
-    private Button? _battlePrototypeXiangyangFieldBattleButton;
-    private Button? _battlePrototypeJianglingFieldBattleButton;
-    private Button? _battlePrototypeNorthEastSiegeButton;
     private Button? _battlePrototypeNorthEastMoatButton;
-    private Button? _battlePrototypeNorthWestSiegeButton;
     private Button? _battlePrototypeNorthWestMoatButton;
     private Button? _battlePrototypeDialogCloseButton;
     private Button? _storyConfirmButton;
@@ -163,19 +171,32 @@ public partial class GameStartMenuController : CanvasLayer
         _fieldTitle = battleMenu.GetNode<Label>("FieldsTitle");
         _siegeTitle = battleMenu.GetNode<Label>("SiegesTitle");
         _battlePrototypeDialogTitleLabel = battleMenu.GetNode<Label>("BattlePrototypeDialogTitleLabel");
-        _battlePrototypeFieldBattleButton = battleMenu.GetNode<Button>("Fields/BattlePrototypeFieldBattleButton");
-        _battlePrototypeHanzhongFieldBattleButton = battleMenu.GetNode<Button>("Fields/BattlePrototypeHanzhongFieldBattleButton");
-        _battlePrototypeYeFieldBattleButton = battleMenu.GetNode<Button>("Fields/BattlePrototypeYeFieldBattleButton");
-        _battlePrototypeJinyangFieldBattleButton = battleMenu.GetNode<Button>("Fields/BattlePrototypeJinyangFieldBattleButton");
-        _battlePrototypeXiapiFieldBattleButton = battleMenu.GetNode<Button>("Fields/BattlePrototypeXiapiFieldBattleButton");
-        _battlePrototypeJianyeFieldBattleButton = battleMenu.GetNode<Button>("Fields/BattlePrototypeJianyeFieldBattleButton");
-        _battlePrototypeXiangyangFieldBattleButton = battleMenu.GetNode<Button>("Fields/BattlePrototypeXiangyangFieldBattleButton");
-        _battlePrototypeJianglingFieldBattleButton = battleMenu.GetNode<Button>("Fields/BattlePrototypeJianglingFieldBattleButton");
-        _battlePrototypeNorthEastSiegeButton = battleMenu.GetNode<Button>("Sieges/BattlePrototypeNorthEastSiegeButton");
         _battlePrototypeNorthEastMoatButton = battleMenu.GetNode<Button>("Sieges/BattlePrototypeNorthEastMoatButton");
-        _battlePrototypeNorthWestSiegeButton = battleMenu.GetNode<Button>("Sieges/BattlePrototypeNorthWestSiegeButton");
         _battlePrototypeNorthWestMoatButton = battleMenu.GetNode<Button>("Sieges/BattlePrototypeNorthWestMoatButton");
         _battlePrototypeDialogCloseButton = battleMenu.GetNode<Button>("BattlePrototypeDialogCloseButton");
+        var atlas = new HBoxContainer();
+        battleMenu.AddChild(atlas);
+        battleMenu.MoveChild(atlas, _siegeTitle.GetIndex());
+        atlas.AddChild(_atlasCity);
+        atlas.AddChild(_fieldDirection);
+        atlas.AddChild(_atlasStart);
+        ApplyButtonTheme(_atlasStart);
+        _atlasStart.Pressed += () => OnBattlePrototypeVariantSelected($"FIELD_CITY{_atlasCity.GetSelectedId()}_{(_fieldDirection.Selected == 1 ? "NW" : "NE")}");
+        var siege = new HBoxContainer();
+        battleMenu.AddChild(siege);
+        battleMenu.MoveChild(siege, battleMenu.GetNode<Control>("Sieges").GetIndex());
+        siege.AddChild(_siegeCity);
+        siege.AddChild(_siegeSize);
+        siege.AddChild(_siegeDirection);
+        siege.AddChild(_siegeStart);
+        foreach (var picker in new[] { _atlasCity, _fieldDirection, _siegeCity, _siegeSize, _siegeDirection })
+        {
+            picker.CustomMinimumSize = new Vector2(0, 46);
+            picker.GetPopup().MaxSize = new Vector2I(0, 450);
+        }
+        _siegeCity.ItemSelected += _ => UpdateSiegeSize();
+        ApplyButtonTheme(_siegeStart);
+        _siegeStart.Pressed += () => OnBattlePrototypeVariantSelected($"SIEGE_{_siegeCity.GetSelectedId()}_{_siegeSize.Selected}_{(_siegeDirection.Selected == 1 ? "NW" : "NE")}");
         battleMenu.AddChild(_surfaceButton);
         battleMenu.MoveChild(_surfaceButton, _battlePrototypeDialogCloseButton.GetIndex());
         ApplyButtonTheme(_surfaceButton);
@@ -299,59 +320,9 @@ public partial class GameStartMenuController : CanvasLayer
             _battlePrototypeButton.Pressed += OnBattlePrototypePressed;
         }
 
-        if (_battlePrototypeFieldBattleButton != null)
-        {
-            _battlePrototypeFieldBattleButton.Pressed += () => OnBattlePrototypeVariantSelected("FIELD_LUOYANG");
-        }
-
-        if (_battlePrototypeHanzhongFieldBattleButton != null)
-        {
-            _battlePrototypeHanzhongFieldBattleButton.Pressed += () => OnBattlePrototypeVariantSelected("FIELD_HANZHONG");
-        }
-
-        if (_battlePrototypeYeFieldBattleButton != null)
-        {
-            _battlePrototypeYeFieldBattleButton.Pressed += () => OnBattlePrototypeVariantSelected("FIELD_YE");
-        }
-
-        if (_battlePrototypeJinyangFieldBattleButton != null)
-        {
-            _battlePrototypeJinyangFieldBattleButton.Pressed += () => OnBattlePrototypeVariantSelected("FIELD_JINYANG");
-        }
-
-        if (_battlePrototypeXiapiFieldBattleButton != null)
-        {
-            _battlePrototypeXiapiFieldBattleButton.Pressed += () => OnBattlePrototypeVariantSelected("FIELD_XIAPI");
-        }
-
-        if (_battlePrototypeJianyeFieldBattleButton != null)
-        {
-            _battlePrototypeJianyeFieldBattleButton.Pressed += () => OnBattlePrototypeVariantSelected("FIELD_JIANYE");
-        }
-
-        if (_battlePrototypeXiangyangFieldBattleButton != null)
-        {
-            _battlePrototypeXiangyangFieldBattleButton.Pressed += () => OnBattlePrototypeVariantSelected("FIELD_XIANGYANG");
-        }
-
-        if (_battlePrototypeJianglingFieldBattleButton != null)
-        {
-            _battlePrototypeJianglingFieldBattleButton.Pressed += () => OnBattlePrototypeVariantSelected("FIELD_JIANGLING");
-        }
-
-        if (_battlePrototypeNorthEastSiegeButton != null)
-        {
-            _battlePrototypeNorthEastSiegeButton.Pressed += () => OnBattlePrototypeVariantSelected("NE_SIEGE");
-        }
-
         if (_battlePrototypeNorthEastMoatButton != null)
         {
             _battlePrototypeNorthEastMoatButton.Pressed += () => OnBattlePrototypeVariantSelected("NE_MOAT");
-        }
-
-        if (_battlePrototypeNorthWestSiegeButton != null)
-        {
-            _battlePrototypeNorthWestSiegeButton.Pressed += () => OnBattlePrototypeVariantSelected("NW_SIEGE");
         }
 
         if (_battlePrototypeNorthWestMoatButton != null)
@@ -518,7 +489,7 @@ public partial class GameStartMenuController : CanvasLayer
             });
         }
 
-        foreach (var button in new[] { _startGameButton, _loadGameButton, _battlePrototypeButton, _optionButton, _battlePrototypeFieldBattleButton, _battlePrototypeHanzhongFieldBattleButton, _battlePrototypeYeFieldBattleButton, _battlePrototypeJinyangFieldBattleButton, _battlePrototypeXiapiFieldBattleButton, _battlePrototypeJianyeFieldBattleButton, _battlePrototypeXiangyangFieldBattleButton, _battlePrototypeJianglingFieldBattleButton, _battlePrototypeNorthEastSiegeButton, _battlePrototypeNorthEastMoatButton, _battlePrototypeNorthWestSiegeButton, _battlePrototypeNorthWestMoatButton, _battlePrototypeDialogCloseButton, _storyConfirmButton, _storyBackButton, _lordConfirmButton, _lordBackButton, _loadConfirmButton, _loadBackButton, _optionLanguageButton, _bgmToggleButton, _sfxToggleButton, _optionDialogCloseButton })
+        foreach (var button in new[] { _startGameButton, _loadGameButton, _battlePrototypeButton, _optionButton, _battlePrototypeNorthEastMoatButton, _battlePrototypeNorthWestMoatButton, _battlePrototypeDialogCloseButton, _storyConfirmButton, _storyBackButton, _lordConfirmButton, _lordBackButton, _loadConfirmButton, _loadBackButton, _optionLanguageButton, _bgmToggleButton, _sfxToggleButton, _optionDialogCloseButton })
         {
             ApplyButtonTheme(button);
         }
@@ -636,19 +607,40 @@ public partial class GameStartMenuController : CanvasLayer
         _fieldTitle.Text = _localization.T("ui.drill_fields");
         _siegeTitle.Text = _localization.T("ui.drill_sieges");
 
-        SetBattleButtonText(_battlePrototypeFieldBattleButton, "ui.battle.scenario.field_luoyang");
-        SetBattleButtonText(_battlePrototypeHanzhongFieldBattleButton, "ui.battle.scenario.field_hanzhong");
-        SetBattleButtonText(_battlePrototypeYeFieldBattleButton, "ui.battle.scenario.field_ye");
-        SetBattleButtonText(_battlePrototypeJinyangFieldBattleButton, "ui.battle.scenario.field_jinyang");
-        SetBattleButtonText(_battlePrototypeXiapiFieldBattleButton, "ui.battle.scenario.field_xiapi");
-        SetBattleButtonText(_battlePrototypeJianyeFieldBattleButton, "ui.battle.scenario.field_jianye");
-        SetBattleButtonText(_battlePrototypeXiangyangFieldBattleButton, "ui.battle.scenario.field_xiangyang");
-        SetBattleButtonText(_battlePrototypeJianglingFieldBattleButton, "ui.battle.scenario.field_jiangling");
-        SetBattleButtonText(_battlePrototypeNorthEastSiegeButton, "ui.prototype_northeast_siege");
         SetBattleButtonText(_battlePrototypeNorthEastMoatButton, "ui.prototype_northeast_moat");
-        SetBattleButtonText(_battlePrototypeNorthWestSiegeButton, "ui.prototype_northwest_siege");
         SetBattleButtonText(_battlePrototypeNorthWestMoatButton, "ui.prototype_northwest_moat");
         _surfaceButton.Text = _localization.T("ui.surface.title");
+        _atlasStart.Text = _localization.T("ui.field.atlas.start");
+        var selected = _atlasCity.Selected;
+        _atlasCity.Clear();
+        for (int id = 1; id <= 48; id++)
+        {
+            var key = "ui.field." + FieldAtlas.Key(id);
+            _atlasCity.AddItem($"{id:00}  " + _localization.T(key + ".title"), id);
+            _atlasCity.SetItemTooltip(_atlasCity.ItemCount - 1, _localization.T(key + ".hint"));
+        }
+        _atlasCity.Select(selected < 0 ? _atlasCity.GetItemIndex(9) : selected);
+        int siegeIndex = _siegeCity.Selected, sizeIndex = _siegeSize.Selected;
+        _siegeCity.Clear();
+        _siegeSize.Clear();
+        for (int city = 1; city <= 48; city++)
+        {
+            _siegeCity.AddItem($"{city:00}  " + _localization.T($"ui.siege.city{city}"), city);
+            _siegeCity.SetItemTooltip(_siegeCity.ItemCount-1, _localization.T($"ui.siege.hint{city}"));
+        }
+        for (int tier = 0; tier < 5; tier++) _siegeSize.AddItem(_localization.T($"ui.siege.tier{tier}"));
+        _siegeCity.Select(siegeIndex < 0 ? _siegeCity.GetItemIndex(9) : siegeIndex);
+        _siegeSize.Select(sizeIndex < 0 ? _regionalTier : sizeIndex);
+        UpdateSiegeSize();
+        foreach (var picker in new[] { _fieldDirection, _siegeDirection })
+        {
+            int direction = picker.Selected;
+            picker.Clear();
+            picker.AddItem(_localization.T("ui.siege.facing.ne"));
+            picker.AddItem(_localization.T("ui.siege.facing.nw"));
+            picker.Select(Math.Max(0, direction));
+        }
+        _siegeStart.Text = _localization.T("ui.siege.start");
 
         if (_battlePrototypeDialogCloseButton != null)
         {
@@ -840,8 +832,27 @@ public partial class GameStartMenuController : CanvasLayer
         ShowBattlePrototypeDialog();
     }
 
+    private static (int Field, int FieldDirection, int Siege, int Tier, int Direction)? _lastDrill;
+
+    internal void ReopenDrills()
+    {
+        if (_lastDrill is {} last)
+        {
+            _atlasCity.Select(_atlasCity.GetItemIndex(last.Field));
+            _fieldDirection.Select(last.FieldDirection);
+            _siegeCity.Select(_siegeCity.GetItemIndex(last.Siege));
+            _regionalTier = last.Tier;
+            _siegeSize.Select(last.Tier);
+            UpdateSiegeSize();
+            _siegeDirection.Select(last.Direction);
+        }
+        ShowBattlePrototypeDialog();
+    }
+
     private void OnBattlePrototypeVariantSelected(string variant)
     {
+        _lastDrill = (_atlasCity.GetSelectedId(), _fieldDirection.Selected, _siegeCity.GetSelectedId(),
+            _siegeSize.Disabled ? _regionalTier : _siegeSize.Selected, _siegeDirection.Selected);
         HideBattlePrototypeDialog();
         BattleRequested?.Invoke(variant);
     }

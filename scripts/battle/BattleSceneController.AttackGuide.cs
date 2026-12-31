@@ -46,6 +46,10 @@ public partial class BattleSceneController
                     .DefaultIfEmpty(0).Min();
             }
             var damage = Math.Min(hp, GetStructureAttackDamage(attacker));
+            if(OnDeck(grid.Grid)) name=BattleText("ui.deck.name","Drawbridge");
+            if(OnDeck(grid.Grid) && damage==hp)
+                return $"{name}   {cost}\n" + BattleFormat("ui.battle.preview_hp", "Est. damage {0:N0}   HP {1:N0} → {2:N0}",damage,hp,0)
+                    + "\n" + BattleText("ui.deck.warning","Collapse! Troops and engines may be lost.");
             return $"{name}   {cost}\n" + BattleFormat("ui.battle.preview_hp", "Est. damage {0:N0}   HP {1:N0} → {2:N0}", damage, hp, hp - damage) + "\n" + BattleText("ui.battle.preview_safe", "No counter on this attack");
         }
 

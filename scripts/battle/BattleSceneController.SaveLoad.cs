@@ -383,32 +383,10 @@ public partial class BattleSceneController
             ? BattleScenarioType.FieldBattle
             : BattleScenarioType.SiegeAssault;
         PendingLaunchOptions = new LaunchOptions(scenarioType, true, campaign.Id);
-        GetTree().ChangeSceneToFile(ResolveCampaignSaveScenePath(targetCity, scenarioType));
+        GetTree().ChangeSceneToFile(FieldAtlas.Resolve(targetCity.Id, scenarioType, campaign.BattleSnapshotJson));
     }
 
     private static string BuildCampaignSaveSlotPath(int slot) => SaveSlotSettings.GetPath(slot);
-
-    private static string ResolveCampaignSaveScenePath(CityData city, BattleScenarioType scenarioType)
-    {
-        if (scenarioType != BattleScenarioType.FieldBattle)
-        {
-            return city.Id % 2 == 0
-                ? "res://scenes/battle/BattleSceneNorthWest.tscn"
-                : "res://scenes/battle/BattleScene.tscn";
-        }
-
-        return city.NameEn.Trim().ToUpperInvariant() switch
-        {
-            "HANZHONG" => "res://scenes/battle/field/FieldBattleHanzhong.tscn",
-            "YE" => "res://scenes/battle/field/FieldBattleYe.tscn",
-            "JINYANG" => "res://scenes/battle/field/FieldBattleJinyang.tscn",
-            "XIAPI" => "res://scenes/battle/field/FieldBattleXiapi.tscn",
-            "JIANYE" => "res://scenes/battle/field/FieldBattleJianye.tscn",
-            "XIANGYANG" => "res://scenes/battle/field/FieldBattleXiangyang.tscn",
-            "JIANG LING" or "JIANGLING" => "res://scenes/battle/field/FieldBattleJiangling.tscn",
-            _ => "res://scenes/battle/field/FieldBattleLuoyang.tscn"
-        };
-    }
 
     private string CreateCampaignBattleSnapshot() =>
         JsonSerializer.Serialize(CreateBattleSaveData(), BattleSaveJsonOptions);
@@ -437,6 +415,10 @@ public partial class BattleSceneController
     {
         var saveData = new BattleSaveData
         {
+            FieldCityId = FieldAtlas.IdFromScene(SceneFilePath),
+            FieldWest = FieldAtlas.IsWest(SceneFilePath),
+            Drawbridge = _drawbridge?.Copy(),
+            Crossings = _ditch==null ? null : _works.Copy(),
             ScenarioType = ScenarioType,
             UseEditorAuthoredLayout = UseEditorAuthoredLayout,
             TurnNumber = _turnNumber,
@@ -601,6 +583,9 @@ public partial class BattleSceneController
 
         InitializeMapDataAndLayers();
         ApplySavedCells(saveData.Cells);
+        RestoreDitchProfile();
+        _works=saveData.Crossings?.Copy() ?? new();
+        BindDrawbridge(saveData.Drawbridge);
         RefreshBattleMapVisualsAfterLoad();
 
         var markersByUnitId = new Dictionary<string, BattlePieceMarker>();
@@ -613,6 +598,9 @@ public partial class BattleSceneController
             }
         }
 
+        // An older independently damaged span may still have troops on its surviving half.
+        if(saveData.Drawbridge==null && _drawbridge is {} bridge && (bridge.Health==0 || bridge.Rebuilding))
+            RescueBridgeOccupants(bridge.Length,migrating:true);
         RecalculateBattleHudTotals();
         RestoreBattleTurnUsage(saveData, markersByUnitId);
         RestoreBattleLogs(saveData.Logs);
@@ -977,6 +965,10 @@ public partial class BattleSceneController
     private sealed class BattleSaveData
     {
         public int Version { get; set; } = 2;
+        public int FieldCityId { get; set; }
+        public bool FieldWest { get; set; }
+        public DrawbridgeState? Drawbridge { get; set; }
+        public SiegeWorks? Crossings { get; set; }
         public BattleScenarioType ScenarioType { get; set; }
         public bool UseEditorAuthoredLayout { get; set; }
         public int TurnNumber { get; set; }

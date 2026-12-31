@@ -1,0 +1,408 @@
+{
+  "ui.field.Luoyang.title": {"zhHant":"洛陽郊野","en":"Luoyang"},
+  "ui.field.Luoyang.hint": {"zhHant":"洛陽城外的野戰地圖。","en":"Fight outside Luoyang."},
+  "ui.siege.city9": {"zhHant":"洛陽","en":"Luoyang"},
+  "ui.siege.hint9": {"zhHant":"洛陽固定為都城，可選東北或西北。","en":"Luoyang uses the capital layout in either direction."},
+  "ui.siege.facing.ne": {"zhHant":"東北","en":"Northeast"},
+  "ui.siege.facing.nw": {"zhHant":"西北","en":"Northwest"},
+  "ui.siege.start": {
+    "zhHant": "進入所選攻城戰",
+    "en": "Start siege"
+  },
+  "ui.siege.tier0": {
+    "zhHant": "小城",
+    "en": "Small town"
+  },
+  "ui.siege.tier1": {
+    "zhHant": "中城",
+    "en": "Town"
+  },
+  "ui.siege.tier2": {
+    "zhHant": "大城",
+    "en": "City"
+  },
+  "ui.siege.tier3": {
+    "zhHant": "重鎮",
+    "en": "Major city"
+  },
+  "ui.siege.tier4": {
+    "zhHant": "都城",
+    "en": "Capital"
+  },
+  "ui.siege.city1": {
+    "zhHant": "薊",
+    "en": "Ji"
+  },
+  "ui.siege.hint1": {
+    "zhHant": "燕北山道（《三國志》卷08）\n兩翼為丘陵／林帶。中央留有器械通道。",
+    "en": "Northern Yan passes (Records of the Three Kingdoms, vol. 08)\nFlanks: hills / woods. Siege engines can advance through the center."
+  },
+  "ui.siege.city2": {
+    "zhHant": "襄平",
+    "en": "Xiangping"
+  },
+  "ui.siege.hint2": {
+    "zhHant": "遼隧泥澤（《三國志》卷28）\n兩翼為沼澤／丘陵。中央留有器械通道。",
+    "en": "Liaosui marshes (Records of the Three Kingdoms, vol. 28)\nFlanks: marsh / hills. Siege engines can advance through the center."
+  },
+  "ui.siege.city3": {
+    "zhHant": "北平",
+    "en": "Beiping"
+  },
+  "ui.siege.hint3": {
+    "zhHant": "塞外丘林（《三國志》卷30）\n兩翼為山壁、丘陵／林帶。中央留有器械通道。",
+    "en": "Border hills (Records of the Three Kingdoms, vol. 30)\nFlanks: cliffs, hills / woods. Siege engines can advance through the center."
+  },
+  "ui.siege.city4": {
+    "zhHant": "晉陽",
+    "en": "Jinyang"
+  },
+  "ui.siege.hint4": {
+    "zhHant": "并州谷口（《三國志》卷15）\n兩翼為山壁／山壁、丘陵。中央留有器械通道。",
+    "en": "Bingzhou valley (Records of the Three Kingdoms, vol. 15)\nFlanks: cliffs / cliffs, hills. Siege engines can advance through the center."
+  },
+  "ui.siege.city5": {
+    "zhHant": "鄴",
+    "en": "Ye"
+  },
+  "ui.siege.hint5": {
+    "zhHant": "白溝糧道（《三國志》卷01）\n兩翼為農田／沼澤、農田。中央留有器械通道。",
+    "en": "White Canal supply road (Records of the Three Kingdoms, vol. 01)\nFlanks: crops / marsh, crops. Siege engines can advance through the center."
+  },
+  "ui.siege.city6": {
+    "zhHant": "南皮",
+    "en": "Nanpi"
+  },
+  "ui.siege.hint6": {
+    "zhHant": "河北田澤（《三國志》卷01）\n兩翼為農田／農田、沼澤。中央留有器械通道。",
+    "en": "Hebei low fields (Records of the Three Kingdoms, vol. 01)\nFlanks: crops / crops, marsh. Siege engines can advance through the center."
+  },
+  "ui.siege.city7": {
+    "zhHant": "平原",
+    "en": "Pingyuan"
+  },
+  "ui.siege.hint7": {
+    "zhHant": "河津沃田（《三國志》卷01）\n兩翼為沼澤、農田／農田。中央留有器械通道。",
+    "en": "Riverside farms (Records of the Three Kingdoms, vol. 01)\nFlanks: marsh, crops / crops. Siege engines can advance through the center."
+  },
+  "ui.siege.city8": {
+    "zhHant": "北海",
+    "en": "Beihai"
+  },
+  "ui.siege.hint8": {
+    "zhHant": "青州丘田（《三國志》卷32）\n兩翼為丘陵、農田／林帶。中央留有器械通道。",
+    "en": "Qingzhou uplands (Records of the Three Kingdoms, vol. 32)\nFlanks: hills, crops / woods. Siege engines can advance through the center."
+  },
+  "ui.siege.city10": {
+    "zhHant": "長安",
+    "en": "Changan"
+  },
+  "ui.siege.hint10": {
+    "zhHant": "渭岸石隘（《三國志》卷01）\n兩翼為山壁、丘陵／沼澤。中央留有器械通道。",
+    "en": "Wei River pass (Records of the Three Kingdoms, vol. 01)\nFlanks: cliffs, hills / marsh. Siege engines can advance through the center."
+  },
+  "ui.siege.city11": {
+    "zhHant": "許昌",
+    "en": "Xuchang"
+  },
+  "ui.siege.hint11": {
+    "zhHant": "許下屯田（《三國志》卷01）\n兩翼為農田／農田。中央留有器械通道。",
+    "en": "Xu farm colonies (Records of the Three Kingdoms, vol. 01)\nFlanks: crops / crops. Siege engines can advance through the center."
+  },
+  "ui.siege.city12": {
+    "zhHant": "陳留",
+    "en": "Chenliu"
+  },
+  "ui.siege.hint12": {
+    "zhHant": "酸棗林營（《三國志》卷01）\n兩翼為林帶／林帶、農田。中央留有器械通道。",
+    "en": "Suanzao camps (Records of the Three Kingdoms, vol. 01)\nFlanks: woods / woods, crops. Siege engines can advance through the center."
+  },
+  "ui.siege.city13": {
+    "zhHant": "濮陽",
+    "en": "Puyang"
+  },
+  "ui.siege.hint13": {
+    "zhHant": "兗州堤野（《三國志》卷17）\n兩翼為沼澤、林帶／沼澤。中央留有器械通道。",
+    "en": "Yan levees (Records of the Three Kingdoms, vol. 17)\nFlanks: marsh, woods / marsh. Siege engines can advance through the center."
+  },
+  "ui.siege.city14": {
+    "zhHant": "譙",
+    "en": "Qiao"
+  },
+  "ui.siege.hint14": {
+    "zhHant": "譙鄉桑田（《三國志》卷01）\n兩翼為林帶、農田／農田。中央留有器械通道。",
+    "en": "Qiao mulberry fields (Records of the Three Kingdoms, vol. 01)\nFlanks: woods, crops / crops. Siege engines can advance through the center."
+  },
+  "ui.siege.city15": {
+    "zhHant": "汝南",
+    "en": "Runan"
+  },
+  "ui.siege.hint15": {
+    "zhHant": "陂塘水澤（《三國志》卷01）\n兩翼為深水、沼澤／林帶。中央留有器械通道。",
+    "en": "Runan ponds (Records of the Three Kingdoms, vol. 01)\nFlanks: deep water, marsh / woods. Siege engines can advance through the center."
+  },
+  "ui.siege.city16": {
+    "zhHant": "宛",
+    "en": "Wancheng"
+  },
+  "ui.siege.hint16": {
+    "zhHant": "淯水營外（《三國志》卷17）\n兩翼為沼澤／林帶、丘陵。中央留有器械通道。",
+    "en": "Yu River camps (Records of the Three Kingdoms, vol. 17)\nFlanks: marsh / woods, hills. Siege engines can advance through the center."
+  },
+  "ui.siege.city17": {
+    "zhHant": "下邳",
+    "en": "Xiapi"
+  },
+  "ui.siege.hint17": {
+    "zhHant": "泗沂水患（《三國志》卷01）\n兩翼為深水、沼澤／沼澤。中央留有器械通道。",
+    "en": "Si and Yi floods (Records of the Three Kingdoms, vol. 01)\nFlanks: deep water, marsh / marsh. Siege engines can advance through the center."
+  },
+  "ui.siege.city18": {
+    "zhHant": "徐州",
+    "en": "Xuzhou"
+  },
+  "ui.siege.hint18": {
+    "zhHant": "丘間援道（《三國志》卷32）\n兩翼為農田／丘陵、林帶。中央留有器械通道。",
+    "en": "Relief corridor (Records of the Three Kingdoms, vol. 32)\nFlanks: crops / hills, woods. Siege engines can advance through the center."
+  },
+  "ui.siege.city19": {
+    "zhHant": "江夏",
+    "en": "Jiangxia"
+  },
+  "ui.siege.hint19": {
+    "zhHant": "夏口江汊（《三國志》卷32）\n兩翼為林帶／深水、沼澤。中央留有器械通道。",
+    "en": "Xiakou inlet (Records of the Three Kingdoms, vol. 32)\nFlanks: woods / deep water, marsh. Siege engines can advance through the center."
+  },
+  "ui.siege.city20": {
+    "zhHant": "壽春",
+    "en": "Shouchun"
+  },
+  "ui.siege.hint20": {
+    "zhHant": "淮畔陂澤（《三國志》卷28）\n兩翼為沼澤／農田、沼澤。中央留有器械通道。",
+    "en": "Huai wetlands (Records of the Three Kingdoms, vol. 28)\nFlanks: marsh / crops, marsh. Siege engines can advance through the center."
+  },
+  "ui.siege.city21": {
+    "zhHant": "廬江",
+    "en": "Lujiang"
+  },
+  "ui.siege.hint21": {
+    "zhHant": "皖城稻田（《三國志》卷54）\n兩翼為農田／林帶、丘陵。中央留有器械通道。",
+    "en": "Wan rice fields (Records of the Three Kingdoms, vol. 54)\nFlanks: crops / woods, hills. Siege engines can advance through the center."
+  },
+  "ui.siege.city22": {
+    "zhHant": "建業",
+    "en": "Jianye"
+  },
+  "ui.siege.hint22": {
+    "zhHant": "石頭江防（《三國志》卷47）\n兩翼為深水、丘陵／林帶。中央留有器械通道。",
+    "en": "Stone City riverfront (Records of the Three Kingdoms, vol. 47)\nFlanks: deep water, hills / woods. Siege engines can advance through the center."
+  },
+  "ui.siege.city23": {
+    "zhHant": "吳",
+    "en": "Wu"
+  },
+  "ui.siege.hint23": {
+    "zhHant": "江南水田（《三國志》卷47）\n兩翼為農田、沼澤／深水。中央留有器械通道。",
+    "en": "Canal paddies (Records of the Three Kingdoms, vol. 47)\nFlanks: crops, marsh / deep water. Siege engines can advance through the center."
+  },
+  "ui.siege.city24": {
+    "zhHant": "會稽",
+    "en": "Kuaiji"
+  },
+  "ui.siege.hint24": {
+    "zhHant": "若邪山麓（《三國志》卷49）\n兩翼為山壁／林帶、沼澤。中央留有器械通道。",
+    "en": "Ruoye foothills (Records of the Three Kingdoms, vol. 49)\nFlanks: cliffs / woods, marsh. Siege engines can advance through the center."
+  },
+  "ui.siege.city25": {
+    "zhHant": "柴桑",
+    "en": "Chaisang"
+  },
+  "ui.siege.hint25": {
+    "zhHant": "江津山岸（《三國志》卷54）\n兩翼為深水、林帶／丘陵。中央留有器械通道。",
+    "en": "River landing (Records of the Three Kingdoms, vol. 54)\nFlanks: deep water, woods / hills. Siege engines can advance through the center."
+  },
+  "ui.siege.city26": {
+    "zhHant": "天水",
+    "en": "Tianshui"
+  },
+  "ui.siege.hint26": {
+    "zhHant": "隴坂高坡（《三國志》卷35）\n兩翼為丘陵／山壁、丘陵。中央留有器械通道。",
+    "en": "Long hills (Records of the Three Kingdoms, vol. 35)\nFlanks: hills / cliffs, hills. Siege engines can advance through the center."
+  },
+  "ui.siege.city27": {
+    "zhHant": "西涼",
+    "en": "XiLiang"
+  },
+  "ui.siege.hint27": {
+    "zhHant": "隴西牧道（《三國志》卷01）\n兩翼為丘陵、山壁／丘陵。中央留有器械通道。",
+    "en": "Western horse tracks (Records of the Three Kingdoms, vol. 01)\nFlanks: hills, cliffs / hills. Siege engines can advance through the center."
+  },
+  "ui.siege.city28": {
+    "zhHant": "武都",
+    "en": "Wudu"
+  },
+  "ui.siege.hint28": {
+    "zhHant": "陰平峽道（《三國志》卷35）\n兩翼為山壁、林帶／山壁。中央留有器械通道。",
+    "en": "Yinping gorge (Records of the Three Kingdoms, vol. 35)\nFlanks: cliffs, woods / cliffs. Siege engines can advance through the center."
+  },
+  "ui.siege.city29": {
+    "zhHant": "漢中",
+    "en": "Hanzhong"
+  },
+  "ui.siege.hint29": {
+    "zhHant": "定軍山麓（《三國志》卷32）\n兩翼為山壁、丘陵／林帶。中央留有器械通道。",
+    "en": "Dingjun foothills (Records of the Three Kingdoms, vol. 32)\nFlanks: cliffs, hills / woods. Siege engines can advance through the center."
+  },
+  "ui.siege.city30": {
+    "zhHant": "襄陽",
+    "en": "Xiangyang"
+  },
+  "ui.siege.hint30": {
+    "zhHant": "漢水堤岸（《三國志》卷36）\n兩翼為沼澤／深水、丘陵。中央留有器械通道。",
+    "en": "Han River bank (Records of the Three Kingdoms, vol. 36)\nFlanks: marsh / deep water, hills. Siege engines can advance through the center."
+  },
+  "ui.siege.city31": {
+    "zhHant": "江陵",
+    "en": "Jiangling"
+  },
+  "ui.siege.hint31": {
+    "zhHant": "軍儲澤地（《三國志》卷32）\n兩翼為沼澤／農田、沼澤。中央留有器械通道。",
+    "en": "Marsh depots (Records of the Three Kingdoms, vol. 32)\nFlanks: marsh / crops, marsh. Siege engines can advance through the center."
+  },
+  "ui.siege.city32": {
+    "zhHant": "武陵",
+    "en": "Wuling"
+  },
+  "ui.siege.hint32": {
+    "zhHant": "山溪密林（《三國志》卷32）\n兩翼為林帶／沼澤、林帶。中央留有器械通道。",
+    "en": "Wooded streams (Records of the Three Kingdoms, vol. 32)\nFlanks: woods / marsh, woods. Siege engines can advance through the center."
+  },
+  "ui.siege.city33": {
+    "zhHant": "長沙",
+    "en": "Changsha"
+  },
+  "ui.siege.hint33": {
+    "zhHant": "湘江丘陵（《三國志》卷36）\n兩翼為深水、農田／丘陵。中央留有器械通道。",
+    "en": "Xiang uplands (Records of the Three Kingdoms, vol. 36)\nFlanks: deep water, crops / hills. Siege engines can advance through the center."
+  },
+  "ui.siege.city34": {
+    "zhHant": "零陵",
+    "en": "Lingling"
+  },
+  "ui.siege.hint34": {
+    "zhHant": "湘水支流（《三國志》卷32）\n兩翼為沼澤、農田／深水。中央留有器械通道。",
+    "en": "Xiang tributaries (Records of the Three Kingdoms, vol. 32)\nFlanks: marsh, crops / deep water. Siege engines can advance through the center."
+  },
+  "ui.siege.city35": {
+    "zhHant": "桂陽",
+    "en": "Guiyang"
+  },
+  "ui.siege.hint35": {
+    "zhHant": "南嶺林口（《三國志》卷36）\n兩翼為山壁、林帶／丘陵。中央留有器械通道。",
+    "en": "Nanling trails (Records of the Three Kingdoms, vol. 36)\nFlanks: cliffs, woods / hills. Siege engines can advance through the center."
+  },
+  "ui.siege.city36": {
+    "zhHant": "成都",
+    "en": "Chengdu"
+  },
+  "ui.siege.hint36": {
+    "zhHant": "蜀中灌田（《三國志》卷32）\n兩翼為農田、沼澤／農田。中央留有器械通道。",
+    "en": "Irrigated basin (Records of the Three Kingdoms, vol. 32)\nFlanks: crops, marsh / crops. Siege engines can advance through the center."
+  },
+  "ui.siege.city37": {
+    "zhHant": "江州",
+    "en": "Jiangzhou"
+  },
+  "ui.siege.hint37": {
+    "zhHant": "兩江匯口（《三國志》卷32）\n兩翼為深水／丘陵。中央留有器械通道。",
+    "en": "River junction (Records of the Three Kingdoms, vol. 32)\nFlanks: deep water / hills. Siege engines can advance through the center."
+  },
+  "ui.siege.city38": {
+    "zhHant": "雲南",
+    "en": "Yunnan"
+  },
+  "ui.siege.hint38": {
+    "zhHant": "高原林地（《三國志》卷43）\n兩翼為丘陵、林帶／山壁。中央留有器械通道。",
+    "en": "Plateau forests (Records of the Three Kingdoms, vol. 43)\nFlanks: hills, woods / cliffs. Siege engines can advance through the center."
+  },
+  "ui.siege.city39": {
+    "zhHant": "南海",
+    "en": "Nanhai"
+  },
+  "ui.siege.hint39": {
+    "zhHant": "番禺水岸（《三國志》卷60）\n兩翼為林帶／深水、沼澤。中央留有器械通道。",
+    "en": "Panyu shore (Records of the Three Kingdoms, vol. 60)\nFlanks: woods / deep water, marsh. Siege engines can advance through the center."
+  },
+  "ui.siege.city40": {
+    "zhHant": "交趾",
+    "en": "Jiaozhi"
+  },
+  "ui.siege.hint40": {
+    "zhHant": "河洲濕地（《三國志》卷49）\n兩翼為深水、沼澤／林帶。中央留有器械通道。",
+    "en": "Delta marshes (Records of the Three Kingdoms, vol. 49)\nFlanks: deep water, marsh / woods. Siege engines can advance through the center."
+  },
+  "ui.siege.city41": {
+    "zhHant": "北夷城",
+    "en": "Northern Yizhou"
+  },
+  "ui.siege.hint41": {
+    "zhHant": "海岸林坡（《三國志》卷47）\n兩翼為深水、林帶／丘陵。中央留有器械通道。",
+    "en": "Island slopes (Records of the Three Kingdoms, vol. 47)\nFlanks: deep water, woods / hills. Siege engines can advance through the center."
+  },
+  "ui.siege.city42": {
+    "zhHant": "梓潼",
+    "en": "Zitong"
+  },
+  "ui.siege.hint42": {
+    "zhHant": "劍閣隘道（《三國志》卷28）\n兩翼為山壁／山壁、林帶。中央留有器械通道。",
+    "en": "Jian Pass (Records of the Three Kingdoms, vol. 28)\nFlanks: cliffs / cliffs, woods. Siege engines can advance through the center."
+  },
+  "ui.siege.city43": {
+    "zhHant": "安定",
+    "en": "Anding"
+  },
+  "ui.siege.hint43": {
+    "zhHant": "隴右塬谷（《三國志》卷35）\n兩翼為山壁、丘陵／農田。中央留有器械通道。",
+    "en": "Loess terraces (Records of the Three Kingdoms, vol. 35)\nFlanks: cliffs, hills / crops. Siege engines can advance through the center."
+  },
+  "ui.siege.city44": {
+    "zhHant": "永安",
+    "en": "Yongan"
+  },
+  "ui.siege.hint44": {
+    "zhHant": "白帝峽江（《三國志》卷58）\n兩翼為山壁／深水、丘陵。中央留有器械通道。",
+    "en": "Baidi gorge (Records of the Three Kingdoms, vol. 58)\nFlanks: cliffs / deep water, hills. Siege engines can advance through the center."
+  },
+  "ui.siege.city45": {
+    "zhHant": "上庸",
+    "en": "Shangyong"
+  },
+  "ui.siege.hint45": {
+    "zhHant": "沔水支谷（《三國志》卷40）\n兩翼為深水、林帶／山壁。中央留有器械通道。",
+    "en": "Mian valley (Records of the Three Kingdoms, vol. 40)\nFlanks: deep water, woods / cliffs. Siege engines can advance through the center."
+  },
+  "ui.siege.city46": {
+    "zhHant": "建寧",
+    "en": "Jianning"
+  },
+  "ui.siege.hint46": {
+    "zhHant": "南中林谷（《三國志》卷43）\n兩翼為林帶／山壁、林帶。中央留有器械通道。",
+    "en": "Southern ravines (Records of the Three Kingdoms, vol. 43)\nFlanks: woods / cliffs, woods. Siege engines can advance through the center."
+  },
+  "ui.siege.city47": {
+    "zhHant": "山越",
+    "en": "Shanyue"
+  },
+  "ui.siege.hint47": {
+    "zhHant": "山林伏道（《三國志》卷58）\n兩翼為林帶／林帶、山壁。中央留有器械通道。",
+    "en": "Wooded ambush trails (Records of the Three Kingdoms, vol. 58)\nFlanks: woods / woods, cliffs. Siege engines can advance through the center."
+  },
+  "ui.siege.city48": {
+    "zhHant": "南夷城",
+    "en": "Southern Yizhou"
+  },
+  "ui.siege.hint48": {
+    "zhHant": "南岸溪谷（《三國志》卷47）\n兩翼為山壁、林帶／深水。中央留有器械通道。",
+    "en": "Island creek (Records of the Three Kingdoms, vol. 47)\nFlanks: cliffs, woods / deep water. Siege engines can advance through the center."
+  }
+}

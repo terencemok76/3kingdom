@@ -223,6 +223,32 @@ public partial class BattleSceneController
             return null;
         }
 
+        if (FieldAtlas.IsWest(SceneFilePath))
+        {
+            // A corner may be behind a river or ridge. Allow an initial detour.
+            if (exitGrids.Contains(sourceGrid)) return null;
+            // CanEnterCell reads the active mover. AI evaluation may be inspecting a
+            // different unit than the currently selected marker.
+            var previous = (_selectedUnit, _selectedUnitGrid);
+            try
+            {
+                (_selectedUnit, _selectedUnitGrid) = (unit, sourceGrid);
+                BattleGridKey? best = null;
+                var score = (int.MaxValue, int.MaxValue, int.MaxValue);
+                foreach (var exit in exitGrids)
+                {
+                    if (!TryGetAiPathEndpointToward(sourceGrid, unit, exit, out var step, out int cost, out int length))
+                        continue;
+                    var candidate = (cost, length, GetAiThreatScore(step, unit));
+                    if (candidate.CompareTo(score) >= 0) continue;
+                    best = step;
+                    score = candidate;
+                }
+                return best;
+            }
+            finally { (_selectedUnit, _selectedUnitGrid) = previous; }
+        }
+
         var currentDistance = exitGrids.Min(exitGrid => GetManhattanDistance(sourceGrid.Grid, exitGrid.Grid));
         var candidates = CalculateReachableGrids(sourceGrid, GetAvailableMoveEnergy(unit), GetAvailableMoveRange(unit))
             .Select(grid => new

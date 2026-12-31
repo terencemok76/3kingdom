@@ -660,6 +660,13 @@ public partial class BattleSceneController
             var configuredGrids = team.Side == CampaignBattleSide.Attacker
                 ? _mapData.ScenarioDefinition.AttackerReinforcementEntranceGrids
                 : _mapData.ScenarioDefinition.DefenderReinforcementEntranceGrids;
+            if (FieldAtlas.IsWest(SceneFilePath))
+            {
+                // Reserve a blocked column rather than spawning along a different edge.
+                foreach (var grid in configuredGrids)
+                    if (IsCampaignSpawnGridAvailable(grid, occupied)) yield return grid;
+                yield break;
+            }
             if (_activeCampaign?.Stage == CampaignStage.FieldBattle)
             {
                 foreach (var grid in configuredGrids

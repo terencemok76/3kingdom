@@ -13,6 +13,7 @@ public partial class BattleSceneController
 
     private void ConnectBattleTurnAndDebugSignals()
     {
+        SetupDrillBack();
         if (_drillAction != null) _drillAction.Pressed += OnDrillActionPressed;
         if (_endTurnButton != null)
         {
@@ -206,6 +207,7 @@ public partial class BattleSceneController
         if (_workButton != null)
         {
             _workButton.Pressed += OnWorkButtonPressed;
+            SetupCrossingButtons();
         }
 
         if (_installWoodFenceButton != null)
@@ -246,6 +248,7 @@ public partial class BattleSceneController
         if (_openGateButton != null)
         {
             _openGateButton.Pressed += OnOpenGateButtonPressed;
+            SetupWinchButton();
         }
     }
 
@@ -320,6 +323,11 @@ public partial class BattleSceneController
             ShowTurnBanner();
             FramePalace();
         }
-        else ShowOpeningOfficerSpeechAfterDelay();
+        else
+        {
+            if (FieldAtlas.IsWest(SceneFilePath) && IsStandaloneBattleAiTest)
+                FocusCameraOnCurrentTurnTeam();
+            ShowOpeningOfficerSpeechAfterDelay();
+        }
     }
 }

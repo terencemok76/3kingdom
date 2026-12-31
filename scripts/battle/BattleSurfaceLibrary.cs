@@ -27,7 +27,7 @@ internal static class BattleSurfaceLibrary
     // Attach to the map's full projected rectangle, centred on cell (12,12).
     // Structures, bridges and tactical markers stay on their own layers.
     internal static ShaderMaterial Create(BattleSurface region, Func<int,int,BattleTerrainType> terrain,
-        LandscapeMark[]? marks=null)
+        LandscapeMark[]? marks=null, bool field=false, bool dryDitch=false)
     {
         const string path = "res://assets/battle/remake/regions/";
         const int w = BattleMapData.Width, h = BattleMapData.Height;
@@ -37,9 +37,12 @@ internal static class BattleSurfaceLibrary
             mask.SetPixel(x,y,terrain(x,y) switch
             {
                 Road or Courtyard or WallWalk => new Color(1,0,0,0),
+                Coast when field => new Color(0,1,0,1),
+                Moat when dryDitch => new Color(0,1,1,0),
                 Moat or River or Coast or Bridge => new Color(0,1,0,0),
                 Swamp => new Color(0,.46f,0,.45f),
                 Farm => new Color(0,0,1,0),
+                Hill when field => new Color(0,0,.25f,1),
                 Hill or Mountain or Forest => new Color(0,0,0,1),
                 _ => new Color(0,0,0,0)
             });
@@ -57,6 +60,13 @@ internal static class BattleSurfaceLibrary
         material.SetShaderParameter("tiles", new Vector3(region.Ground % 4,region.Track,region.Crop));
         material.SetShaderParameter("water", new Color(region.Water));
         material.SetShaderParameter("landscape",marks!=null);
+        material.SetShaderParameter("battlefield",field);
+        if(field)
+        {
+            material.SetShaderParameter("marsh",GD.Load<Texture2D>(path+"south.png"));
+            material.SetShaderParameter("upland",GD.Load<Texture2D>(path+"north.png"));
+            material.SetShaderParameter("valley",region.Key is "jing" or "shu");
+        }
         material.SetShaderParameter("layout_mask", ImageTexture.CreateFromImage(mask));
         material.SetShaderParameter("size_cells", new Vector2(w,h));
         return material;

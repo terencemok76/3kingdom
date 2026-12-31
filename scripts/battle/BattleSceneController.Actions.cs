@@ -29,7 +29,8 @@ public partial class BattleSceneController
             ? _selectedGridKey ?? GetDefaultGridKey(_selectedGrid!.Value)
             : _selectedUnitGrid.Value;
         return TryExecuteBattleActionIntent(
-            new BattleActionIntent(kind, _selectedUnitGrid.Value, targetGrid, UseWoodFenceWork: useWoodFenceWork),
+            new BattleActionIntent(kind, _selectedUnitGrid.Value, targetGrid, UseWoodFenceWork: useWoodFenceWork,
+                WorkOrder: kind==BattleActionKind.Work && !useWoodFenceWork ? _workerWorkAction : WorkerWorkAction.General),
             _selectedUnit);
     }
 
@@ -49,6 +50,7 @@ public partial class BattleSceneController
                     !_supplyUsedByMarkerThisTurn.Contains(unit.Marker) &&
                     GetWeaponResupplyTargets(intent.SourceGrid, unit).Any(),
                 [BattleActionKind.ToggleGate] = (intent, unit) => CanToggleGateAtGrid(intent.SourceGrid, unit),
+                [BattleActionKind.ToggleDrawbridge] = (intent, unit) => WinchBlock(intent.SourceGrid,unit)=="",
                 [BattleActionKind.Guard] = (_, unit) => CanUseGuard(unit),
                 [BattleActionKind.Hide] = (intent, unit) => CanHideAtGrid(intent.SourceGrid, unit),
                 [BattleActionKind.Work] = IsWorkIntentLegal,
@@ -70,6 +72,7 @@ public partial class BattleSceneController
                 [BattleActionKind.Supply] = ExecuteSupplyActionIntent,
                 [BattleActionKind.ResupplyWeapon] = ExecuteWeaponResupplyActionIntent,
                 [BattleActionKind.ToggleGate] = ExecuteToggleGateActionIntent,
+                [BattleActionKind.ToggleDrawbridge] = ToggleDrawbridge,
                 [BattleActionKind.Guard] = ExecuteGuardActionIntent,
                 [BattleActionKind.Hide] = ExecuteHideActionIntent,
                 [BattleActionKind.Work] = ExecuteWorkActionIntent,
@@ -91,7 +94,7 @@ public partial class BattleSceneController
         }
 
         var targetCell = _mapData.GetCell(intent.TargetGrid.X, intent.TargetGrid.Y);
-        var workAction = intent.UseWoodFenceWork ? WorkerWorkAction.WoodFence : WorkerWorkAction.General;
+        var workAction = intent.UseWoodFenceWork ? WorkerWorkAction.WoodFence : intent.WorkOrder;
         return CanUseWorkAction(unit, workAction) &&
                IsWorkTargetForAction(unit, intent.TargetGrid.Grid, targetCell, workAction) &&
                unit.Energy >= GetWorkEnergyCost(unit, targetCell, workAction);
@@ -273,7 +276,7 @@ public partial class BattleSceneController
 
     private bool ExecuteWorkActionIntent(BattleActionIntent intent, BattleOccupantInfo _, Action? __)
     {
-        _workerWorkAction = intent.UseWoodFenceWork ? WorkerWorkAction.WoodFence : WorkerWorkAction.General;
+        _workerWorkAction = intent.UseWoodFenceWork ? WorkerWorkAction.WoodFence : intent.WorkOrder;
         _workableGrids.Clear();
         _workableGrids.Add(intent.TargetGrid);
         return TryPerformWork();

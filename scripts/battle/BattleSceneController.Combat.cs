@@ -297,7 +297,7 @@ public partial class BattleSceneController
                 return;
             }
 
-            var actualBridgeDamage = _mapData.ApplyBridgeDamage(targetGrid.Grid, bridgeDamage);
+            var actualBridgeDamage = DamageBridge(targetGrid.Grid, bridgeDamage);
             if (actualBridgeDamage <= 0)
             {
                 return;
@@ -1584,6 +1584,7 @@ public partial class BattleSceneController
                     var distance = Mathf.Abs(gridKey.X - startGrid.X) + Mathf.Abs(gridKey.Y - startGrid.Y);
                     if (distance > 0 &&
                         distance <= attackRange &&
+                        !(_drawbridge is { Raised:true } && OnDeck(grid) && grid!=DeckGrid(0)) &&
                         IsAttackLevelCompatible(startGrid, attacker, gridKey) &&
                         !IsClosedGateExteriorAttackBlocked(startGrid, attacker, gridKey))
                     {

@@ -3,10 +3,10 @@ using System.Linq;
 
 namespace ThreeKingdom.Battle;
 
-// BF3 covers the two straight, 25-cell siege fronts only. Never guess a gate
-// location in custom maps. The battle model owns movement, damage and repairs.
-internal partial class LuoyangRampart : Node2D
+// Shared straight siege fronts. Preserve authored layers on incompatible layouts.
+internal partial class LuoyangRampart : BattleCanvas
 {
+    internal const int WallZ = 10;
     internal bool West { get; private set; }
     internal Texture2D Masonry { get; private set; } = null!;
     private Texture2D _hall = null!;
@@ -14,6 +14,7 @@ internal partial class LuoyangRampart : Node2D
     private int _first;
     private const int Step = BattlePresentationSettings.CellWidth / 2;
     private const int Deck = 128;
+    internal string? Region { get; set; }
 
     internal static LuoyangRampart? Create(BattleMapData map, TileMapLayer ground, string folder)
     {
@@ -21,11 +22,12 @@ internal partial class LuoyangRampart : Node2D
             .Where(c => c.Structure is BattleStructureType.Wall or BattleStructureType.Gate)
             .OrderBy(c => c.Grid.X + c.Grid.Y).ToArray();
         if (front.Length != 25) return null;
-        bool west = front[0].Grid.X == 7;
-        int first = west ? 12 : 11;
+        bool west = front[0].Grid.X == front[1].Grid.X;
+        int first = System.Array.FindIndex(front,c=>c.Structure==BattleStructureType.Gate);
+        if(first<2 || first>front.Length-4) return null;
         for (int i = 0; i < front.Length; i++)
         {
-            if (front[i].Grid != (west ? new Vector2I(7,i) : new Vector2I(i,7)) ||
+            if (front[i].Grid != (west ? new Vector2I(front[0].Grid.X,i) : new Vector2I(i,front[0].Grid.Y)) ||
                 (front[i].Structure == BattleStructureType.Gate) != (i == first || i == first+1)) return null;
         }
         var hall = GD.Load<Texture2D>(folder+"gatehouse.png");
@@ -34,7 +36,7 @@ internal partial class LuoyangRampart : Node2D
         var centre = (ground.MapToLocal(front[first].Grid)+ground.MapToLocal(front[first+1].Grid))*.5f;
         return new LuoyangRampart
         {
-            Name = "LuoyangRampart", ZIndex = 10, West = west, _front = front, _first = first,
+            Name = "LuoyangRampart", ZIndex = WallZ, West = west, _front = front, _first = first,
             Masonry = wall, _hall = hall, TextureFilter = TextureFilterEnum.LinearWithMipmaps,
             Position = centre + new Vector2(west ? 32 : -32,16)
         };
@@ -45,7 +47,7 @@ internal partial class LuoyangRampart : Node2D
 
     private void Quad(Vector2 a,Vector2 b,Vector2 c,Vector2 d,Color tint,int swatch = -1)
     {
-        if (swatch < 0) { DrawColoredPolygon([a,b,c,d],tint); return; }
+        if (swatch < 0) { InkColoredPolygon([a,b,c,d],tint); return; }
         var uv = new Vector2(swatch%2,swatch/2)*.5f + Vector2.One*.005f;
         float u = .49f, v = .49f;
         if (swatch == 1)
@@ -53,7 +55,7 @@ internal partial class LuoyangRampart : Node2D
             u *= Mathf.Min(1,a.DistanceTo(b)/114);
             v *= Mathf.Min(1,a.DistanceTo(d)/96);
         }
-        DrawPolygon([a,b,c,d],[tint],[uv,uv+new Vector2(u,0),uv+new Vector2(u,v),uv+new Vector2(0,v)],Masonry);
+        InkPolygon([a,b,c,d],[tint],[uv,uv+new Vector2(u,0),uv+new Vector2(u,v),uv+new Vector2(0,v)],Masonry);
     }
 
     private void Face(float a,float b,float bottom,float top,Color tint,int surface = -1,float depth = 0) =>
@@ -69,18 +71,26 @@ internal partial class LuoyangRampart : Node2D
     {
         int end = s+Step;
         var light = West ? new Color("d4c6b4") : new Color("f7eedb");
+        light *= Region switch {
+            "west" or "pass"=>new Color("ffcd90"),
+            "wu" or "jing"=>new Color("b8cece"),
+            "shu" or "south"=>new Color("b7b89e"),
+            "hebei"=>new Color("d7d6ce"),
+            _=>Colors.White
+        };
+        int footing=Region==null?24:12+Arms.Tier*6+(Region is "wu" or "jing" or "shu"?12:0);
         Cap(s,end,Deck,Step,new Color("ffeaca"),3);
         Face(s,end,0,Deck,light,0);
         // Paired traces left by cross-ties in the timber shuttering.
         for (int z=40;z<118;z+=30)
         for (int t=12;t<64;t+=32)
         {
-            DrawCircle(P(s+t,0,z-1),1.5f,new Color("e3b17e"));
-            DrawCircle(P(s+t,0,z),1.5f,new Color("614028"));
+            InkCircle(P(s+t,0,z-1),1.5f,new Color("e3b17e"));
+            InkCircle(P(s+t,0,z),1.5f,new Color("614028"));
         }
-        Face(s,end,0,24,light,1);
-        Face(s,end,21,26,new Color("483125"));
-        Face(s,end,25,27,new Color("d6b588"));
+        Face(s,end,0,footing,light,1);
+        Face(s,end,footing-3,footing+2,new Color("483125"));
+        Face(s,end,footing+1,footing+3,new Color("d6b588"));
         Face(s,end,Deck-9,Deck,new Color("5d4738"));
         Face(s,end,Deck-6,Deck-3,new Color("c09a70"));
         Face(s,end,Deck,Deck+11,light,1);
@@ -98,6 +108,7 @@ internal partial class LuoyangRampart : Node2D
     private void Platform(int s)
     {
         const int d = -26;
+        Part("Platform"+(s+900),P(s,0,0));
         int end = s+86;
         Face(s,end,0,Deck,new Color("dbd0c2"),0,d);
         Face(s,end,0,23,new Color("ead8c8"),1,d);
@@ -130,18 +141,91 @@ internal partial class LuoyangRampart : Node2D
             for (int j=0;j<5;j++)
             {
                 var pin=P(a+7+j*10,0,z);
-                DrawCircle(pin,2,new Color("ad7840"));
-                DrawCircle(pin-Vector2.One*.6f,.9f,new Color("ffe093"));
+                InkCircle(pin,2,new Color("ad7840"));
+                InkCircle(pin-Vector2.One*.6f,.9f,new Color("ffe093"));
             }
         }
         var lockPoint=P(side*14,0,53);
-        DrawCircle(lockPoint,8,iron);
-        DrawCircle(lockPoint,5,new Color("bd8546"));
-        DrawArc(lockPoint+Vector2.Down*7,5,0,Mathf.Tau,18,new Color("ebbb65"),2,true);
+        InkCircle(lockPoint,8,iron);
+        InkCircle(lockPoint,5,new Color("bd8546"));
+        InkArc(lockPoint+Vector2.Down*7,5,0,Mathf.Tau,18,new Color("ebbb65"),2,true);
+    }
+
+    private Node2D? StaticFront;
+    private Node2D? _opened;
+    internal void AttachFront(Node2D front)
+    {
+        StaticFront=front;
+        var passage=front.GetNode<Node2D>("Passage");
+        // The folded doors sit between the two wall runs, below the near jamb.
+        _opened=front.GetNodeOrNull<Node2D>("Opened");
+        if(_opened!=null) return;
+        _opened=new Node2D{Name="Opened",Visible=false,Transform=passage.Transform};
+        front.AddChild(_opened);
+        front.MoveChild(_opened,passage.GetIndex()+1);
+        CaptureInto(_opened,()=>
+        {
+            Cap(-55,55,0,64,new Color("77695c"),3);
+            Side(-55,0,128,64,new Color("664534"),1);
+            foreach(int side in new[]{-1,1}) Side(side*54,0,124,48,new Color("603329"),2);
+        });
+    }
+    private void DrawChanges(Node2D front)
+    {
+        // Keep the authored wall, towers and streets in place even during a sortie.
+        var passage=front.GetNode<Node2D>("Passage");
+        var arch=front.GetNode<Node2D>("Gatehouse");
+        bool open=_front[_first].IsGateOpen || _front[_first+1].IsGateOpen || GateStage==4;
+        passage.Visible=!open;
+        arch.Visible=GateStage!=4;
+        _opened!.Visible=open;
+        _opened.GetChild<Node2D>(2).Visible=!_front[_first].IsBroken;
+        _opened.GetChild<Node2D>(3).Visible=!_front[_first+1].IsBroken;
+        for(int i=0;i<_front.Length;i++)
+        {
+            // Wall section names use the projected left edge. The gate art spans [-Step,Step).
+            if(i==_first-1 || i==_first) continue;
+            int s=(i-_first)*Step;
+            var cell=_front[i];
+            var panel=front.GetNode<Node2D>("Wall"+i);
+            panel.Visible=!cell.IsBroken;
+            int wear=Stage(cell);
+            if(!cell.HasStructureHealth && (s==-128 || s==64)) wear=System.Math.Min(GateStage,3);
+            if(cell.IsBroken) Section(s);
+            else if(wear>0) Scars(s+32,wear);
+        }
+        foreach(var part in front.GetChildren().OfType<Node2D>())
+        {
+            string label=part.Name;
+            if(!label.StartsWith("Platform") || !int.TryParse(label[8..],out int pos)) continue;
+            int start=pos-900+_first*Step;
+            part.Visible=!_front.Skip(start/Step).Take((start+85)/Step-start/Step+1).Any(c=>c.IsBroken);
+        }
+        InkSetTransformMatrix(arch.Transform);
+        if(GateStage==4) RuinedGate();
+        else if(GateStage>0 && !open)
+            foreach(int side in new[]{-1,1}) Scars(side*30,GateStage);
+        Nameboard();
+    }
+
+    private void RuinedGate()
+    {
+        Face(-66,66,123,141,new Color("665145"),1);
+        Cap(-66,66,141,Step,new Color("b99d85"),3);
+        Face(-66,66,136,141,new Color("473127"));
+        for(int i=-60;i<64;i+=18) Face(i,i+9,141,149,new Color("705744"),1);
+        Rubble(-72,32);
+        Rubble(72,32);
     }
 
     public override void _Draw()
     {
+        if(StaticFront!=null && !Recording)
+        {
+            DrawChanges(StaticFront);
+            return;
+        }
+        Part("Shadow",Vector2.Zero);
         int left = -_first*Step, right = left+_front.Length*Step;
         var shade = new Color("23150666");
         foreach (var (a,b) in new[] { (left,-55), (55,right) })
@@ -149,17 +233,36 @@ internal partial class LuoyangRampart : Node2D
             Quad(P(a,0,0),P(b,0,0),P(b,-19,0),P(a,-19,0),new Color("25180942"));
             Quad(P(a,0,0),P(b,0,0),P(b,-6,0),P(a,-6,0),shade);
         }
-        for (int s=left;s< -Step;s+=Step) Wall(s);
+        for (int s=left;s< -Step;s+=Step) Section(s);
         // Recess and a single lintelled passage spanning the two simulation cells.
+        Part("Passage",Vector2.Zero);
         Cap(-55,55,0,64,new Color("77695c"),3);
         Side(-55,0,128,64,new Color("664534"),1);
         Door(-1,_front[_first]);
         Door(1,_front[_first+1]);
         // The near wall hides the far end of the passage and the folded door.
-        for (int s=Step;s<right;s+=Step) Wall(s);
+        for (int s=Step;s<right;s+=Step) Section(s);
+        Part("Return",P(right,0,0));
         Side(right,0,Deck,Step,new Color("8d7360"),0);
-        if (West)
-            foreach (int s in new[] { -610,-300,245,555 }) Platform(s);
+        int[] platforms=Region==null ? (West ? [-610,-300,245,555] : []) : Arms.Tier switch
+        {
+            0 => [],
+            1 => [-410,330],
+            2 => [-300,245],
+            3 => [-610,-300,245,555],
+            _ => [-650,-445,-240,160,365,570]
+        };
+        foreach (int s in platforms)
+            if(s>=left && s+86<=right && !_front.Skip((s-left)/Step).Take((s+85-left)/Step-(s-left)/Step+1).Any(c=>c.IsBroken))
+                Platform(s);
+        Part("Gatehouse",Vector2.Zero);
+        if(GateStage==4)
+        {
+            // The wall walk remains usable above the breached passage.
+            RuinedGate();
+            if(!Recording) Nameboard();
+            return;
+        }
         foreach (int jamb in new[] { -76,55 })
         {
             Face(jamb,jamb+21,0,150,new Color("e3c8ab"),1);
@@ -174,7 +277,7 @@ internal partial class LuoyangRampart : Node2D
         for (int i=-70;i<=70;i+=20)
         {
             Face(i-4,i+4,133,145,new Color("422119"));
-            DrawCircle(P(i,0,139),2.3f,new Color("e0af62"));
+            InkCircle(P(i,0,139),2.3f,new Color("e0af62"));
         }
         // Raise the gallery floor to the projected feet of the wall sentry.
         // The combat anchor and the walkable deck remain unchanged.
@@ -193,9 +296,15 @@ internal partial class LuoyangRampart : Node2D
         // 2:1 wall while leaving the pillars vertical in both viewing directions.
         float sign = West ? -1 : 1;
         var basisX = new Vector2(sign*250,21);
-        var basisY = new Vector2(0,160);
-        DrawSetTransformMatrix(new Transform2D(basisX,basisY,P(-89,0,178)-basisX*.08f-basisY*.57f));
-        DrawTextureRect(_hall,new Rect2(0,0,1,1),false);
-        DrawSetTransformMatrix(Transform2D.Identity);
+        var basisY = new Vector2(0,Region==null?160:110+Arms.Tier*15);
+        InkSetTransformMatrix(new Transform2D(basisX,basisY,P(-89,0,178)-basisX*.08f-basisY*.57f));
+        InkTextureRect(_hall,new Rect2(0,0,1,1),false,Region switch {
+            "wu" or "jing"=>new Color("d1eeff"), "west" or "pass"=>new Color("ffdfa8"),
+            "shu" or "south"=>new Color("cce6c4"), _=>Colors.White
+        });
+        InkSetTransformMatrix(Transform2D.Identity);
+        if(GateStage>0 && !_front[_first].IsGateOpen)
+            foreach(int side in new[]{-1,1}) Scars(side*30,GateStage);
+        if(!Recording) Nameboard();
     }
 }

@@ -120,6 +120,7 @@ public sealed class BattleCellData
     public int BridgeHealth { get; set; }
     public bool IsWoodenBridge { get; set; }
     public bool IsBridgeUnderConstruction { get; set; }
+    public bool IsDrawbridgeRaised { get; set; }
     public bool BridgeRestoresToRiver { get; set; }
 
     public bool HasStructureHealth => StructureMaxHealth > 0;

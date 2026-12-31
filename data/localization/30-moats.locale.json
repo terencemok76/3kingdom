@@ -1,0 +1,9 @@
+{
+    "ui.moat.dry": {"zhHant":"乾壕","en":"Dry ditch"},
+    "ui.moat.Wide": {"zhHant":"寬水濠｜由中央主橋渡濠。","en":"Wide moat · Cross at the central bridge."},
+    "ui.moat.Standard": {"zhHant":"標準水濠｜從城門前的主橋通過。","en":"Moat · Use the bridge at the gate."},
+    "ui.moat.Riverbank": {"zhHant":"河濠相接｜沿江一翼有深水，由主橋渡濠。","en":"River moat · Use the gate bridge to cross the channel."},
+    "ui.moat.Wetland": {"zhHant":"濕地城濠｜沿泥岸接近城門前的主橋。","en":"Marsh moat · Approach the gate bridge through the marshes."},
+    "ui.moat.Dry": {"zhHant":"乾壕｜由城門正面的土堤通過。","en":"Dry ditch · Cross the earthen causeway at the gate."},
+    "ui.moat.Pass": {"zhHant":"山城短壕｜正面有土堤，兩端依山勢通行。","en":"Mountain ditch · Use the central causeway. The terrain varies beyond the ditch."}
+}

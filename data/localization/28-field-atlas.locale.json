@@ -1,0 +1,326 @@
+{
+	"ui.field.atlas.start": {
+		"zhHant": "進入所選野戰",
+		"en": "Start selected field"
+	},
+	"ui.field.City01.title": {
+		"zhHant": "薊北山口",
+		"en": "Ji"
+	},
+	"ui.field.City01.hint": {
+		"zhHant": "公孫瓚軍至薊。山脊分隔兩條北進路，林間可橫切。",
+		"en": "Gongsun Zan marched to Ji. Cross the woods between two passes divided by a spur."
+	},
+	"ui.field.City02.title": {
+		"zhHant": "襄平遼隧",
+		"en": "Xiangping"
+	},
+	"ui.field.City02.hint": {
+		"zhHant": "取襄平、遼隧守備。西側泥灘掩護淺渡，東橋靠近高地。",
+		"en": "Inspired by the defenses of Xiangping and Liaosui. A marsh screens the western ford opposite an eastern bridge."
+	},
+	"ui.field.City03.title": {
+		"zhHant": "北平塞道",
+		"en": "Beiping"
+	},
+	"ui.field.City03.hint": {
+		"zhHant": "右北平是北邊諸郡之一。西道穿山，東面草地可展開騎隊。",
+		"en": "The Youbeiping frontier inspires a western pass and open ground for cavalry in the east."
+	},
+	"ui.field.City06.title": {
+		"zhHant": "南皮退路",
+		"en": "Nanpi"
+	},
+	"ui.field.City06.hint": {
+		"zhHant": "袁譚退保南皮。兩處田莊之間留有窄道，東沿有積水。",
+		"en": "Yuan Tan fell back to Nanpi. Slip between two farms or skirt the eastern pools."
+	},
+	"ui.field.City07.title": {
+		"zhHant": "平原津野",
+		"en": "Pingyuan"
+	},
+	"ui.field.City07.hint": {
+		"zhHant": "袁譚由平原撤往南皮。兩岸田野開闊，可由橋側遠灘迂迴。",
+		"en": "Yuan Tan withdrew from Pingyuan. Open fields flank the bridge and a distant ford."
+	},
+	"ui.field.City08.title": {
+		"zhHant": "北海丘野",
+		"en": "Beihai"
+	},
+	"ui.field.City08.hint": {
+		"zhHant": "取孔融守北海的青州田野。丘陵間的村道與沿林小徑相通。",
+		"en": "Farmland inspired by Kong Rong’s Beihai. Hillside tracks join a wooded route."
+	},
+	"ui.field.City10.title": {
+		"zhHant": "長安渭岸",
+		"en": "Changan"
+	},
+	"ui.field.City10.hint": {
+		"zhHant": "取曹軍渡渭結營。西橋外接石隘，東面淺渡可繞過中央山嘴。",
+		"en": "Cao Cao camped across the Wei. A rocky pass guards the west bridge. Ford east of the spur."
+	},
+	"ui.field.City11.title": {
+		"zhHant": "許昌屯田",
+		"en": "Xuchang"
+	},
+	"ui.field.City11.hint": {
+		"zhHant": "許下募民屯田。中央大道正對糧倉，田間支路可從兩翼接近。",
+		"en": "Farm colonies at Xu inspire a granary road with flanking tracks through crops."
+	},
+	"ui.field.City12.title": {
+		"zhHant": "陳留酸棗",
+		"en": "Chenliu"
+	},
+	"ui.field.City12.hint": {
+		"zhHant": "關東諸軍屯酸棗。外圍林帶圍住會師空地，兩路在營前收攏。",
+		"en": "The coalition at Suanzao inspires a clearing enclosed by trees. Two approaches converge near camp."
+	},
+	"ui.field.City13.title": {
+		"zhHant": "濮陽城郊",
+		"en": "Puyang"
+	},
+	"ui.field.City13.hint": {
+		"zhHant": "取曹軍與呂布交兵的濮陽。林後有側道，堤路直逼東營。",
+		"en": "Cao Cao fought Lü Bu at Puyang. A hidden approach skirts the grove while a causeway leads east."
+	},
+	"ui.field.City14.title": {
+		"zhHant": "譙鄉桑田",
+		"en": "Qiao"
+	},
+	"ui.field.City14.hint": {
+		"zhHant": "曹操故里譙。村落外是交錯田畦與林帶，中央可以展開。",
+		"en": "Cao Cao’s home district. Fields and groves fringe an open center between villages."
+	},
+	"ui.field.City15.title": {
+		"zhHant": "汝南陂澤",
+		"en": "Runan"
+	},
+	"ui.field.City15.hint": {
+		"zhHant": "取汝南黃巾活動地。水澤隔開三路，東側密林可供掩護。",
+		"en": "The Runan Yellow Turban campaigns inspire three paths between pools and a wooded east flank."
+	},
+	"ui.field.City16.title": {
+		"zhHant": "宛城夜營",
+		"en": "Wancheng"
+	},
+	"ui.field.City16.hint": {
+		"zhHant": "張繡在宛復叛。西面營外有淺灘，東面林間可避開橋頭。",
+		"en": "Zhang Xiu turned on Cao Cao at Wan. Take the western ford or shelter in trees near the east bridge."
+	},
+	"ui.field.City18.title": {
+		"zhHant": "徐州援路",
+		"en": "Xuzhou"
+	},
+	"ui.field.City18.hint": {
+		"zhHant": "陶謙告急求援。中央丘地分隔兩翼，田間大道通往守軍後方。",
+		"en": "Tao Qian called for relief in Xu. Central hills split the flanks and a farm road reaches the rear."
+	},
+	"ui.field.City19.title": {
+		"zhHant": "江夏夏口",
+		"en": "Jiangxia"
+	},
+	"ui.field.City19.hint": {
+		"zhHant": "取漢津會船後進至夏口的水路。東側有寬闊水面，西橋連通兩岸。",
+		"en": "Inspired by the fleet’s route to Xiakou. A broad eastern reach narrows at the west bridge."
+	},
+	"ui.field.City20.title": {
+		"zhHant": "壽春淮南",
+		"en": "Shouchun"
+	},
+	"ui.field.City20.hint": {
+		"zhHant": "淮南爭壽春。橋、堤、淺灘相連，渡水後仍須越過濕地。",
+		"en": "Rival armies contested Shouchun. Dikes lead from a bridge and ford into marshland."
+	},
+	"ui.field.City21.title": {
+		"zhHant": "廬江皖野",
+		"en": "Lujiang"
+	},
+	"ui.field.City21.hint": {
+		"zhHant": "取吳軍攻皖的江淮地貌。林間谷道直通軍儲院，西側水田可迂迴。",
+		"en": "The Wu campaign at Wan inspires a wooded supply route with paddies to its west."
+	},
+	"ui.field.City23.title": {
+		"zhHant": "吳郡水網",
+		"en": "Wu"
+	},
+	"ui.field.City23.hint": {
+		"zhHant": "吳地江湖密布。兩條水道間留有狹長田埂，西、東兩線各有一橋一灘。",
+		"en": "Waterways of Wu. A narrow strip of fields divides two channels. Each route has a bridge and a ford."
+	},
+	"ui.field.City24.title": {
+		"zhHant": "會稽山陰",
+		"en": "Kuaiji"
+	},
+	"ui.field.City24.hint": {
+		"zhHant": "取山陰若邪山谷。山麓分成內外兩道，沿溪小路通往林後。",
+		"en": "The Ruoye valley near Shanyin inspires two foothill paths and a stream behind the woods."
+	},
+	"ui.field.City25.title": {
+		"zhHant": "柴桑江津",
+		"en": "Chaisang"
+	},
+	"ui.field.City25.hint": {
+		"zhHant": "周瑜曾追擊進入柴桑的鄧龍。江岸支流切入陸地，內側有繞行山道。",
+		"en": "Zhou Yu pursued Deng Long at Chaisang. An inlet cuts into the bank beside an inland ridge route."
+	},
+	"ui.field.City26.title": {
+		"zhHant": "天水隴坂",
+		"en": "Tianshui"
+	},
+	"ui.field.City26.hint": {
+		"zhHant": "取諸葛亮出祁山、天水響應。黃土坡上三道分進，中央路狹而近。",
+		"en": "Tianshui responded to Zhuge Liang’s advance. Three roads climb the loess terraces, the middle one narrow and direct."
+	},
+	"ui.field.City27.title": {
+		"zhHant": "西涼牧道",
+		"en": "XiLiang"
+	},
+	"ui.field.City27.hint": {
+		"zhHant": "取關西軍馬與隴西牧野。中央留出騎隊馳道，兩翼有乾溝與高坡。",
+		"en": "Western horse country. Open ground for cavalry runs between dry gullies and high banks."
+	},
+	"ui.field.City28.title": {
+		"zhHant": "武都陰平",
+		"en": "Wudu"
+	},
+	"ui.field.City28.hint": {
+		"zhHant": "陳式攻武都、陰平。兩道隔山，溪谷內有短橋，東支路可越淺水。",
+		"en": "Chen Shi attacked Wudu and Yinping. A spur separates the short bridge from an eastern ford."
+	},
+	"ui.field.City32.title": {
+		"zhHant": "武陵溪谷",
+		"en": "Wuling"
+	},
+	"ui.field.City32.hint": {
+		"zhHant": "取荊南武陵山溪。曲水分隔林地，西側林道可接近淺渡。",
+		"en": "Wooded streams of Wuling. A western trail leads to the ford across a bend."
+	},
+	"ui.field.City33.title": {
+		"zhHant": "長沙湘岸",
+		"en": "Changsha"
+	},
+	"ui.field.City33.hint": {
+		"zhHant": "取黃忠與劉磐共守長沙攸縣的背景。沿江大道外另有丘陵小路。",
+		"en": "Huang Zhong and Liu Pan defended You County. An inland hill track parallels the riverside road."
+	},
+	"ui.field.City34.title": {
+		"zhHant": "零陵二水",
+		"en": "Lingling"
+	},
+	"ui.field.City34.hint": {
+		"zhHant": "取零陵湘水與支流交會的地貌。支流間的田地可供集結，東岸有林。",
+		"en": "Two streams meet in Lingling. Regroup in the fields between them or approach through eastern woods."
+	},
+	"ui.field.City35.title": {
+		"zhHant": "桂陽南嶺",
+		"en": "Guiyang"
+	},
+	"ui.field.City35.hint": {
+		"zhHant": "取趙雲領桂陽太守的荊南背景。南嶺餘脈間，一道穿林，一道沿谷。",
+		"en": "Zhao Yun governed Guiyang. One route threads the woods, another skirts a valley between southern ridges."
+	},
+	"ui.field.City36.title": {
+		"zhHant": "成都沃野",
+		"en": "Chengdu"
+	},
+	"ui.field.City36.hint": {
+		"zhHant": "取成都平原灌溉田野。三路穿過水田，中央有橋，兩翼皆有淺渡。",
+		"en": "Irrigated fields of Chengdu. A central bridge and flanking fords serve three roads through the paddies."
+	},
+	"ui.field.City37.title": {
+		"zhHant": "江州合流",
+		"en": "Jiangzhou"
+	},
+	"ui.field.City37.hint": {
+		"zhHant": "取蜀軍溯江至江州的行軍背景。支流匯入大江，東側高地可控制橋頭。",
+		"en": "Shu forces advanced upriver to Jiangzhou. A tributary joins the main channel below the eastern heights."
+	},
+	"ui.field.City38.title": {
+		"zhHant": "雲南高原",
+		"en": "Yunnan"
+	},
+	"ui.field.City38.hint": {
+		"zhHant": "取南中山地與高原盆地。林間道路通向開闊谷底，西側臨水。",
+		"en": "Upland basins of Nanzhong. Wooded trails open onto a valley floor beside western waters."
+	},
+	"ui.field.City39.title": {
+		"zhHant": "南海番禺",
+		"en": "Nanhai"
+	},
+	"ui.field.City39.hint": {
+		"zhHant": "取南海郡濱海水路。東岸舟埠旁有橋，西側可走林蔭高地。",
+		"en": "Coastal routes of Nanhai. Cross near the eastern landing or take the wooded heights in the west."
+	},
+	"ui.field.City40.title": {
+		"zhHant": "交趾河洲",
+		"en": "Jiaozhi"
+	},
+	"ui.field.City40.hint": {
+		"zhHant": "取士燮治交趾的南方水鄉。兩河夾著低洲，橋西有蘆葦灘。",
+		"en": "River country under Shi Xie. Low islands lie between channels, with reed beds west of the bridge."
+	},
+	"ui.field.City41.title": {
+		"zhHant": "北夷海岸",
+		"en": "Northern Yizhou"
+	},
+	"ui.field.City41.hint": {
+		"zhHant": "借孫權遣軍浮海尋夷洲的記載取景。海岸狹長，東側山林可供伏兵。",
+		"en": "Inspired by Sun Quan’s maritime expedition. The coast narrows beside wooded heights to the east."
+	},
+	"ui.field.City42.title": {
+		"zhHant": "梓潼蜀道",
+		"en": "Zitong"
+	},
+	"ui.field.City42.hint": {
+		"zhHant": "取劍閣一線進蜀的險道。正道穿過兩重山口，西面另有林間小徑。",
+		"en": "The approach to Jian Pass inspires two successive defiles and a western forest trail."
+	},
+	"ui.field.City43.title": {
+		"zhHant": "安定塬道",
+		"en": "Anding"
+	},
+	"ui.field.City43.hint": {
+		"zhHant": "取安定響應北伐的隴右背景。塬上道路繞過溝壑，東翼坡地較緩。",
+		"en": "Anding responded to the northern campaign. Roads skirt a broken plateau with gentler slopes in the east."
+	},
+	"ui.field.City44.title": {
+		"zhHant": "永安白帝",
+		"en": "Yongan"
+	},
+	"ui.field.City44.hint": {
+		"zhHant": "取夷陵退往白帝的峽江地貌。兩側山壁壓近水面，橋後另有營寨。",
+		"en": "The retreat to Baidi inspires a gorge with camps beyond the bridge and cliffs close to the water."
+	},
+	"ui.field.City45.title": {
+		"zhHant": "上庸沔道",
+		"en": "Shangyong"
+	},
+	"ui.field.City45.hint": {
+		"zhHant": "劉封自漢中乘沔水下會孟達。支谷與水道並行，東岸有隱蔽林路。",
+		"en": "Liu Feng descended the Mian to meet Meng Da. A tributary valley parallels a sheltered eastern trail."
+	},
+	"ui.field.City46.title": {
+		"zhHant": "建寧林谷",
+		"en": "Jianning"
+	},
+	"ui.field.City46.hint": {
+		"zhHant": "取李恢南中用兵的山林。谷口分成三路，密林內側有淺溪。",
+		"en": "Li Hui’s southern campaigns inspire three approaches through wooded valleys and a shallow creek."
+	},
+	"ui.field.City47.title": {
+		"zhHant": "山越伏徑",
+		"en": "Shanyue"
+	},
+	"ui.field.City47.hint": {
+		"zhHant": "取陸遜討山越的險阻林地。橫山中有兩處缺口，林後小徑可側擊。",
+		"en": "Inspired by Lu Xun’s campaigns against the Shanyue. Two gaps pierce a wooded ridge, with trails behind it."
+	},
+	"ui.field.City48.title": {
+		"zhHant": "南夷溪口",
+		"en": "Southern Yizhou"
+	},
+	"ui.field.City48.hint": {
+		"zhHant": "沿用遊戲的南夷城設定。溪流切開南部林地，沿海低地與山路各通一營。",
+		"en": "A fictional southern island settlement. A stream divides the forest. Coastal flats and an upland trail lead to separate camps."
+	}
+}

@@ -27,6 +27,7 @@ public partial class BattleSceneController
         if (left.X + size.X <= anchor.X - 48 &&
             (right.X < anchor.X + 48 ||
              (_tileInfoPanel?.Visible == true && rect.Intersects(_tileInfoPanel.GetGlobalRect())) ||
+             (_battleDebugOverlay?.Visible == true && _battleDebugPanel != null && rect.Intersects(_battleDebugPanel.GetGlobalRect())) ||
              (_battleLogPanel?.Visible == true && rect.Intersects(_battleLogPanel.GetGlobalRect()))))
             return left;
         return right;
@@ -168,6 +169,8 @@ public partial class BattleSceneController
             }
         }
 
+        RefreshWinchButton(canCommandSelectedUnit);
+        RefreshCrossingButtons(canCommandSelectedUnit);
         var canUseWallTopAttack = TryGetWallTopAttackGrid(out _);
         if (_dropStoneButton != null)
         {
@@ -488,6 +491,7 @@ public partial class BattleSceneController
 
     private IEnumerable<Button> GetCommandActionButtons()
     {
+        foreach(var button in _crossingButtons.Values) yield return button;
         foreach (var button in new[]
         {
             _moveButton,
@@ -508,7 +512,8 @@ public partial class BattleSceneController
             _captureSupplyCartButton,
             _hireOfficerButton,
             _strategyButton,
-            _openGateButton
+            _openGateButton,
+            _winchButton
         })
         {
             if (button != null)
@@ -552,6 +557,8 @@ public partial class BattleSceneController
             _openGateButton.Visible = false;
         }
 
+        _winchButton?.Hide();
+        foreach(var button in _crossingButtons.Values) button.Hide();
         if (_attackButton != null)
         {
             _attackButton.Visible = true;

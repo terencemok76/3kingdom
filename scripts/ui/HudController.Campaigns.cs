@@ -102,7 +102,7 @@ public partial class HudController
         var scenarioType = campaign.Stage == CampaignStage.FieldBattle
             ? BattleScenarioType.FieldBattle
             : BattleScenarioType.SiegeAssault;
-        var scenePath = ResolveCampaignScenePath(targetCity, scenarioType);
+        var scenePath = FieldAtlas.Resolve(targetCity.Id, scenarioType, campaign.BattleSnapshotJson);
         BattleSceneController.PendingLaunchOptions =
             new BattleSceneController.LaunchOptions(scenarioType, true, campaign.Id);
         LoadCampaignBattleScene(scenePath);
@@ -217,28 +217,6 @@ public partial class HudController
         message.AddThemeFontSizeOverride("font_size", 22);
         message.AddThemeColorOverride("font_color", new Color(0.94f, 0.86f, 0.68f, 1.0f));
         panel.AddChild(message);
-    }
-
-    private static string ResolveCampaignScenePath(CityData city, BattleScenarioType scenarioType)
-    {
-        if (scenarioType != BattleScenarioType.FieldBattle)
-        {
-            return city.Id % 2 == 0
-                ? "res://scenes/battle/BattleSceneNorthWest.tscn"
-                : "res://scenes/battle/BattleScene.tscn";
-        }
-
-        return city.NameEn.Trim().ToUpperInvariant() switch
-        {
-            "HANZHONG" => "res://scenes/battle/field/FieldBattleHanzhong.tscn",
-            "YE" => "res://scenes/battle/field/FieldBattleYe.tscn",
-            "JINYANG" => "res://scenes/battle/field/FieldBattleJinyang.tscn",
-            "XIAPI" => "res://scenes/battle/field/FieldBattleXiapi.tscn",
-            "JIANYE" => "res://scenes/battle/field/FieldBattleJianye.tscn",
-            "XIANGYANG" => "res://scenes/battle/field/FieldBattleXiangyang.tscn",
-            "JIANGLING" => "res://scenes/battle/field/FieldBattleJiangling.tscn",
-            _ => "res://scenes/battle/field/FieldBattleLuoyang.tscn"
-        };
     }
 
     private void ResumeAttackResolutionAfterCampaignIfNeeded()

@@ -15,7 +15,7 @@ public partial class BattleSceneController
     // The campaign also uses this scene as a fallback for cities without a bespoke field.
     private bool UsesLuoyangArt() =>
         ((ScenarioType == BattleScenarioType.FieldBattle &&
-          SceneFilePath == "res://scenes/battle/field/FieldBattleLuoyang.tscn") ||
+          FieldAtlas.Original(SceneFilePath) == "res://scenes/battle/field/FieldBattleLuoyang.tscn") ||
          (ScenarioType == BattleScenarioType.SiegeAssault && UseEditorAuthoredLayout &&
           SceneFilePath is "res://scenes/battle/BattleScene.tscn" or "res://scenes/battle/BattleSceneNorthWest.tscn")) &&
         (_activeCampaign == null || string.Equals(CampaignRuntimeContext.World?.GetCity(_activeCampaign.TargetCityId)?.NameEn.Trim(),
@@ -24,7 +24,28 @@ public partial class BattleSceneController
 
     private void RefreshLuoyangLandscape()
     {
-        if (!UsesLuoyangArt() || _mapRoot == null || _mapData == null || _groundLayer == null || _objectLayer == null) return;
+        if (_mapRoot == null || _mapData == null || _groundLayer == null || _objectLayer == null) return;
+        if (ShowStaticMap()) return;
+        if (ScenarioType==BattleScenarioType.FieldBattle)
+        {
+            if (OS.GetCmdlineUserArgs().Contains("--classic-fields")) return;
+            if (RefreshRegionalField()) return;
+        }
+        if (!OS.GetCmdlineUserArgs().Contains("--classic-luoyang") && RefreshSiegeRegion()) return;
+        if (!UsesLuoyangArt())
+        {
+            if (ScenarioType is BattleScenarioType.SiegeAssault or BattleScenarioType.MoatSiegeBattle &&
+                !OS.GetCmdlineUserArgs().Contains("--classic-luoyang") &&
+                LuoyangRampart.Create(_mapData,_groundLayer,LuoArt) is { } shared)
+            {
+                _luoWall?.Free();
+                _luoWall=shared;
+                _mapRoot.AddChild(shared);
+                shared.Bind(GetSiegeHeraldry);
+                foreach(var sprite in _castleDepthSpritesByGrid.Values) sprite.Hide();
+            }
+            return;
+        }
         var soil = GD.Load<Texture2D>(LuoArt + "soil.png");
         var atlas = GD.Load<Texture2D>(LuoArt + "settlements.png");
         var plain = GD.Load<Shader>(LuoArt + "plain.gdshader");
@@ -37,13 +58,7 @@ public partial class BattleSceneController
         _luoWall = wall;
         var root = _luoLandscape = new Node2D { Name = "LuoyangPlain" };
         _mapRoot.AddChild(root);
-        _groundLayer.Hide();
-        // Leave the authored layers intact for loading, construction and bridge logic.
-        _objectLayer.Hide();
-        foreach (string name in new[] { "RiverObjectLayer", "FarmObjectLayer", "ForestEdgeObjectLayer", "RiverEffectLayer" })
-            _mapRoot.GetNodeOrNull<TileMapLayer>(name)?.Hide();
-        var works = new TileMapLayer { Name = "Engineering", TileSet = _objectLayer.TileSet, ZIndex = _objectLayer.ZIndex };
-        root.AddChild(works);
+        var works = FieldEngineeringLayer(root);
         var cutout = new ShaderMaterial { Shader = foliage };
         var shadow = new GradientTexture2D
         {
@@ -59,6 +74,7 @@ public partial class BattleSceneController
         if (wall != null)
         {
             root.AddChild(wall);
+            wall.Bind(GetSiegeHeraldry);
             material.SetShaderParameter("siege", true);
             material.SetShaderParameter("west", wall.West);
             material.SetShaderParameter("masonry", wall.Masonry);
@@ -100,10 +116,11 @@ public partial class BattleSceneController
             var terrain = c.Terrain;
             int variant = (x*37 + y*17 + x*y*5) % 19;
             float road = terrain == BattleTerrainType.Road ? 1 : c.Structure == BattleStructureType.Building ? .83f : 0;
-            float water = terrain is BattleTerrainType.River or BattleTerrainType.Bridge ? 1 :
+            float water = terrain is BattleTerrainType.River or BattleTerrainType.Bridge or BattleTerrainType.Moat ? 1 :
                 terrain == BattleTerrainType.Coast ? .46f : terrain == BattleTerrainType.Swamp ? .33f : 0;
             mask.SetPixel(x,y,new Color(road,water,terrain == BattleTerrainType.Farm ? 1 : 0,
                 terrain is BattleTerrainType.Forest or BattleTerrainType.Mountain or BattleTerrainType.Hill ? 1 : 0));
+            if (siege && (OnDeck(grid) || IsPermanentSpan(c) || CrossingAt(grid)!=null)) continue;
             if (c.HasBridgeVisual || c.IsDefenseOutpost || c.Structure is BattleStructureType.WoodenFence or BattleStructureType.Trap)
             {
                 works.SetCell(grid,_objectLayer.GetCellSourceId(grid),_objectLayer.GetCellAtlasCoords(grid),
@@ -115,7 +132,7 @@ public partial class BattleSceneController
             else if (c.Structure == BattleStructureType.Tree) Paint(grid,!siege && y >= 10 ? 2 : variant%2,84+variant);
             else if (c.Structure is BattleStructureType.RockBig or BattleStructureType.RockSmall)
                 Paint(grid,8,c.Structure == BattleStructureType.RockBig ? 98 : 65);
-            else if (terrain == BattleTerrainType.Mountain)
+            else if (terrain == BattleTerrainType.Mountain && siege)
             {
                 Paint(grid,7,142+variant*3,new(0,-variant*1.5f));
                 if (variant%3 == 0) Paint(grid,variant%2,86,new(-28,-18));
@@ -128,6 +145,11 @@ public partial class BattleSceneController
         material.SetShaderParameter("land",ImageTexture.CreateFromImage(mask));
         if (wall != null)
         {
+            var bridges=new BattleLandscape { Position=_groundLayer.MapToLocal(new(12,12)),ZIndex=3 };
+            AddDrawbridge(root);
+            DrawCrossings(root);
+            root.AddChild(bridges);
+            bridges.Populate(BattleSurfaceLibrary.ForCity(9)!,(_,_)=>BattleTerrainType.Grass,BridgeSpans(_mapData));
             // Keep the urban backdrop beyond the playable boundary. No decorative
             // building occupies a free deployment or movement cell.
             var wards = GD.Load<Texture2D>(LuoArt+"wards.png");
@@ -151,6 +173,12 @@ public partial class BattleSceneController
             return;
         }
         // Paired earthen que mark the capital approach. Stay off the ford and the road.
+        var ridge=new BattleLandscape { Position=_groundLayer.MapToLocal(new(12,12)),ZIndex=3 };
+        root.AddChild(ridge);
+        ridge.Populate(BattleSurfaceLibrary.ForCity(9)!,(x,y)=>_mapData.GetCell(x,y).Terrain==BattleTerrainType.Mountain
+            ? BattleTerrainType.Mountain : BattleTerrainType.Grass,[]);
+        PlaceFieldLandmark(root,new(6,14),1,100,new(-5,-4));
+        PlaceFieldLandmark(root,new(18,14),1,92,new(0,-5));
         Paint(new(9,11),6,91,new(75,-19));
         Paint(new(15,11),6,91,new(-75,19));
         Paint(new(7,19),5,83,new(-66,13));

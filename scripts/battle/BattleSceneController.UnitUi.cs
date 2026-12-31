@@ -429,6 +429,7 @@ public partial class BattleSceneController
         if (_selectedGridKey is { } selected && SideStairPeer(selected).HasValue)
             builder.AppendLine(SideStairHint(selected));
         builder.AppendLine(BattleFormat("ui.battle.terrain", "Terrain: {0}", FormatTerrain(cell.Terrain)));
+        AppendCrossingInfo(builder,grid);
         builder.AppendLine(BattleFormat("ui.battle.structure", "Structure: {0}", FormatStructure(cell.Structure)));
         if (cell.Structure != BattleStructureType.None)
         {
@@ -444,6 +445,11 @@ public partial class BattleSceneController
             builder.AppendLine(BattleFormat("ui.battle.durability", "Durability: {0}/{1}", durability.Current, durability.Max));
             builder.AppendLine(BattleFormat("ui.battle.status", "Status: {0}", cell.IsBroken ? BattleText("ui.battle.broken", "Broken") : BattleText("ui.battle.intact", "Intact")));
         }
+        if (OnDeck(cell.Grid) && _drawbridge is {} deck)
+        {
+            string deckStatus=deck.Health==0?"broken":deck.Rebuilding?"building":deck.Raised?"up":"down";
+            builder.AppendLine(BattleText("ui.deck."+deckStatus,"Drawbridge"));
+        }
         if (cell.HasBridgeHealth)
         {
             builder.AppendLine(BattleFormat("ui.battle.bridge_hp", "Bridge HP: {0}/{1}", cell.BridgeHealth, cell.BridgeMaxHealth));
@@ -455,7 +461,7 @@ public partial class BattleSceneController
                         ? BattleText("ui.battle.damaged", "Damaged")
                         : BattleText("ui.battle.complete", "Complete");
             builder.AppendLine(BattleFormat("ui.battle.bridge_status", "Bridge Status: {0}", bridgeStatus));
-            var bridgePassage = cell.IsBridgeUnderConstruction
+            var bridgePassage = cell.IsBridgeUnderConstruction || cell.IsDrawbridgeRaised
                 ? BattleText("ui.battle.bridge_passage_none", "Impassable")
                 : cell.IsWoodenBridge || BattleBridgeSystem.IsHeavilyDamaged(cell)
                     ? BattleText("ui.battle.bridge_passage_regular_only", "Regular Troops Only")

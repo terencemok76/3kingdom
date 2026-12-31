@@ -338,7 +338,21 @@ public partial class BattleSceneController
         if (battlePlaceLabel != null)
         {
             battlePlaceLabel.Text = GetBattleHudPlace();
-            if (_luoWall != null)
+            if (_fieldArt != null)
+            {
+                battlePlaceLabel.Text=BattleText($"ui.field.{_fieldArt.Key}.title",_fieldArt.Key);
+                battlePlaceLabel.MouseFilter=Control.MouseFilterEnum.Stop;
+                battlePlaceLabel.TooltipText=BattleText($"ui.field.{_fieldArt.Key}.hint",_fieldArt.Key);
+            }
+            else if (HasRegionalSiege && _luoWall != null)
+            {
+                if(_activeCampaign==null)
+                    battlePlaceLabel.Text=BattleText($"ui.siege.city{SiegeCity}",_luoWall.Arms.City);
+                battlePlaceLabel.MouseFilter=Control.MouseFilterEnum.Stop;
+                battlePlaceLabel.TooltipText=BattleText($"ui.siege.tier{_luoWall.Arms.Tier}","")+
+                    " · "+BattleText($"ui.siege.hint{SiegeCity}","");
+            }
+            else if (_luoWall != null && _luoLandscape != null)
             {
                 battlePlaceLabel.Text = BattleText("ui.battle.luo_city", "Luoyang");
                 battlePlaceLabel.MouseFilter = Control.MouseFilterEnum.Stop;
@@ -350,6 +364,8 @@ public partial class BattleSceneController
                 battlePlaceLabel.MouseFilter = Control.MouseFilterEnum.Stop;
                 battlePlaceLabel.TooltipText = BattleText("ui.battle.luo_ford", "Luo River crossing");
             }
+            if (_ditch is {} ditch && _luoWall!=null)
+                battlePlaceLabel.TooltipText+="\n"+BattleText($"ui.moat.{ditch.Kind}",ditch.Kind.ToString());
         }
         if (battleDateLabel != null && battleDayLabel != null)
         {
@@ -419,6 +435,7 @@ public partial class BattleSceneController
 
         ConfigureFieldAiTestControls();
 
+        if (_drillBack != null) _drillBack.Text = BattleText("ui.back", "Back");
         if (_battleOptionButton != null)
         {
             _battleOptionButton.Text = BattleText("ui.option", "Option");
@@ -613,7 +630,7 @@ public partial class BattleSceneController
         defenderLabel?.AddThemeColorOverride("font_outline_color", new Color(0.005f, 0.025f, 0.09f, 1.0f));
         defenderLabel?.AddThemeConstantOverride("outline_size", 2);
 
-        foreach (var button in new[] { _timeButton, _weatherButton, _windButton, _windPowerButton, _battleOptionButton })
+        foreach (var button in new[] { _timeButton, _weatherButton, _windButton, _windPowerButton, _battleOptionButton, _drillBack })
         {
             if (button != null)
             {

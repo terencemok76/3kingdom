@@ -10,6 +10,39 @@ namespace ThreeKingdom.Battle;
 public partial class BattleSceneController
 {
     private bool IsStandaloneBattleAiTest => _activeCampaign == null;
+    private Button? _drillBack;
+
+    private void SetupDrillBack()
+    {
+        if (!IsStandaloneBattleAiTest || _battleOptionButton == null) return;
+        _drillBack = new Button
+        {
+            Name = "DrillBack", Text = BattleText("ui.back", "Back"),
+            CustomMinimumSize = new Vector2(72, 36),
+            SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
+            FocusMode = Control.FocusModeEnum.None
+        };
+        var row = _battleOptionButton.GetParent();
+        row.AddChild(_drillBack);
+        row.MoveChild(_drillBack, _battleOptionButton.GetIndex());
+        _drillBack.Pressed += ReturnFromDrill;
+    }
+
+    private void ReturnFromDrill()
+    {
+        if (!IsStandaloneBattleAiTest || _drillBack?.Disabled != false) return;
+        _drillBack.Disabled = true;
+        // Finish dispatching header input before removing the current scene.
+        Callable.From(() =>
+        {
+            GameBootstrap.ReturnToDrills = true;
+            var error = GetTree().ChangeSceneToFile(GameplayScenePath);
+            if (error == Error.Ok) return;
+            GameBootstrap.ReturnToDrills = false;
+            _drillBack.Disabled = false;
+            GD.PushError($"Cannot return to drills: {error}");
+        }).CallDeferred();
+    }
     private bool IsBattleDebugAvailable => IsStandaloneBattleAiTest || _activeCampaign != null;
     private bool IsDebugAiStepMode => _isFieldAiRoundStarted && IsBattleDebugAvailable;
 
@@ -190,7 +223,7 @@ public partial class BattleSceneController
             var key = (unit.FactionId, unit.OfficerName);
             if (_debugNoLossChoices.Contains(key)) continue;
             _debugNoLossChoices.Add(key);
-            _debugNoLossOfficer.AddItem($"{FormatTeamName(unit.TeamName)} · {unit.OfficerName}");
+            _debugNoLossOfficer.AddItem($"{FormatTeamName(unit.TeamName)} · {FormatOfficerName(unit.OfficerName)}");
         }
         if (previous.HasValue && _debugNoLossChoices.IndexOf(previous.Value) is var selected && selected >= 0)
             _debugNoLossOfficer.Select(selected);
@@ -227,6 +260,13 @@ public partial class BattleSceneController
         }
     }
 
+    // The draggable debugger is non-modal for map clicks, but retains keyboard shortcuts.
+    private bool DebugPanelOwnsInput(InputEvent? input) =>
+        _battleDebugOverlay?.Visible == true &&
+        (input is not InputEventMouse mouse || _isDraggingBattleDebugDialog ||
+         _battleDebugPanel?.GetGlobalRect().HasPoint(mouse.GlobalPosition) == true ||
+         _debugNoLossOfficer?.GetPopup().Visible == true);
+
     private void HandleBattleDebugDialogInput(InputEvent @event)
     {
         if (_battleDebugOverlay?.Visible != true || _battleDebugPanel == null)
@@ -249,6 +289,7 @@ public partial class BattleSceneController
                 }
                 else
                 {
+                    if (_isDraggingBattleDebugDialog) GetViewport().SetInputAsHandled();
                     _isDraggingBattleDebugDialog = false;
                 }
 

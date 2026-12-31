@@ -77,7 +77,8 @@ public partial class BattleSceneController
             : targetCell.Structure == BattleStructureType.Gate
                 ? BattleText("log.work.repair_gate", "repairs gate")
                 : BattleText("log.work.bridge", "works on bridge");
-        AppendBattleLog(workingUnit, "Action", $"{FormatLogUnit(workingUnit)} {workDescription} at {targetGrid} (energy {workEnergyCost})");
+        if(!IsCrossingOrder(_workerWorkAction))
+            AppendBattleLog(workingUnit, "Action", $"{FormatLogUnit(workingUnit)} {workDescription} at {targetGrid} (energy {workEnergyCost})");
 
         _commandMode = BattleCommandMode.None;
         _selectedStrategyAction = BattleStrategyAction.None;
@@ -104,6 +105,8 @@ public partial class BattleSceneController
                 : EngineerBuildSfxPaths;
         }
 
+        if (IsCrossingOrder(_workerWorkAction)) return _workerWorkAction==WorkerWorkAction.ClearWorks ? EngineerDestroySfxPaths : EngineerBuildSfxPaths;
+        if (OnDeck(targetGrid)) return EngineerRepairSfxPaths;
         if ((targetCell.Terrain == BattleTerrainType.Moat &&
              _mapData?.ScenarioDefinition.ScenarioType == BattleScenarioType.MoatSiegeBattle) ||
             (targetCell.Terrain == BattleTerrainType.River &&
@@ -124,6 +127,7 @@ public partial class BattleSceneController
 
     private static int GetWorkerWorkEnergyCost(BattleCellData targetCell, WorkerWorkAction workAction)
     {
+        if (IsCrossingOrder(workAction)) return CrossingEnergy;
         if (workAction != WorkerWorkAction.WoodFence)
         {
             return 0;
@@ -143,6 +147,16 @@ public partial class BattleSceneController
 
     private bool ApplyWork(BattleOccupantInfo unit, Vector2I targetGrid, BattleCellData targetCell, out bool removedWoodFence)
     {
+        if (IsCrossingOrder(_workerWorkAction))
+        {
+            removedWoodFence=false;
+            return AdvanceCrossing(unit,targetGrid,_workerWorkAction);
+        }
+        if (CrossingAt(targetGrid) is { Complete:true, Fill:false } timber)
+        {
+            removedWoodFence=false;
+            return RepairTimber(timber,unit,targetGrid);
+        }
         if (unit.TroopType == TroopWorker)
         {
             return ApplyWorkerWork(unit, targetGrid, targetCell, out removedWoodFence);
@@ -164,6 +178,7 @@ public partial class BattleSceneController
             return false;
         }
 
+        if (OnDeck(targetGrid)) return RestoreDeck(unit,targetGrid);
         var repairedHp = BattleBridgeSystem.ApplyRepair(targetCell, BattleBridgeSystem.EmergencyRepairAmount);
         if (repairedHp <= 0)
         {
@@ -208,6 +223,7 @@ public partial class BattleSceneController
             return true;
         }
 
+        if (OnDeck(targetGrid)) return RestoreDeck(unit,targetGrid);
         if ((targetCell.Terrain == BattleTerrainType.Moat &&
              _mapData.ScenarioDefinition.ScenarioType == BattleScenarioType.MoatSiegeBattle) ||
             (targetCell.Terrain == BattleTerrainType.River &&
@@ -216,7 +232,8 @@ public partial class BattleSceneController
             var isWoodenBridge = targetCell.Terrain == BattleTerrainType.River;
             targetCell.Terrain = BattleTerrainType.Bridge;
             targetCell.HasBridgeVisual = true;
-            targetCell.BridgeFlipHorizontally = _mapData.ScenarioDefinition.DefaultStructureFacing == BattleStructureFacing.NorthWest;
+            targetCell.BridgeFlipHorizontally = FieldAtlas.IsWest(SceneFilePath) ||
+                _mapData.ScenarioDefinition.DefaultStructureFacing == BattleStructureFacing.NorthWest;
             targetCell.BridgeAtlasSourceId = 8;
             targetCell.BridgeAtlasCoords = new Vector2I(0, 0);
             targetCell.IsWoodenBridge = isWoodenBridge;
@@ -407,6 +424,9 @@ public partial class BattleSceneController
         BattleCellData cell,
         WorkerWorkAction workAction)
     {
+        if (IsCrossingOrder(workAction)) return QuoteCrossing(unit,targetGrid,workAction) is { Allowed:true };
+        if (OnDeck(targetGrid)) return workAction==WorkerWorkAction.General && CanRestoreDeck(unit,targetGrid);
+        if (CrossingAt(targetGrid) is { Fill:false } && HasUnitActed(unit)) return false;
         if (unit.TroopType != TroopWorker)
         {
             return workAction == WorkerWorkAction.General &&

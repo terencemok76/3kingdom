@@ -45,12 +45,9 @@ public partial class BattleSceneController
     private Vector2I ResolveUnitSpawnGrid(string unitKey, Vector2I fallbackGrid)
     {
         var scenarioDefinition = ResolveScenarioDefinition();
-        if (scenarioDefinition.UnitSpawnGrids.TryGetValue(unitKey, out var configuredGrid))
-        {
-            return configuredGrid;
-        }
-
-        return fallbackGrid;
+        var grid = scenarioDefinition.UnitSpawnGrids.TryGetValue(unitKey, out var configuredGrid)
+            ? configuredGrid : fallbackGrid;
+        return grid;
     }
 
     private void CreateMarker(string path, Vector2I grid, string label, string displayName, string category, string teamName, string officerName, string troopType, int troopCount, Color fillColor, Color borderColor, float radius = 19.0f, int moveRange = 0, int attackRange = 1)

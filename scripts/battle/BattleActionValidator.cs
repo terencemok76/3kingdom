@@ -42,6 +42,9 @@ internal static class BattleActionValidator
             return false;
         }
 
+        if (intent.WorkOrder != WorkerWorkAction.General)
+            return intent.Kind == BattleActionKind.Work && !intent.UseWoodFenceWork &&
+                intent.WorkOrder is WorkerWorkAction.Timber or WorkerWorkAction.Fill or WorkerWorkAction.ClearWorks;
         return intent.Kind == BattleActionKind.Work || !intent.UseWoodFenceWork;
     }
 }

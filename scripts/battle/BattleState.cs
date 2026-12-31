@@ -85,7 +85,10 @@ internal enum BattleStrategyAction
 internal enum WorkerWorkAction
 {
     General,
-    WoodFence
+    WoodFence,
+    Timber,
+    Fill,
+    ClearWorks
 }
 
 internal enum BattleTurnSide

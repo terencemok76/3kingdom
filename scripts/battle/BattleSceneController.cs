@@ -47,7 +47,8 @@ internal enum BattleAiControlledSides
 public partial class BattleSceneController : Node2D
 {
     private const string CampaignBattleLoadingOverlayName = "CampaignBattleLoadingOverlay";
-    public sealed record LaunchOptions(BattleScenarioType ScenarioType, bool UseEditorAuthoredLayout, int CampaignId = 0);
+    public sealed record LaunchOptions(BattleScenarioType ScenarioType, bool UseEditorAuthoredLayout, int CampaignId = 0,
+        int DrillCity = 0, int DrillTier = 2, bool DrillWest = false);
 
     private enum BattleOfficerSpeechEvent
     {
@@ -1526,6 +1527,7 @@ public partial class BattleSceneController : Node2D
             BattleTerrainType.Courtyard => BattleText("ui.battle.terrain_courtyard", "Courtyard"),
             BattleTerrainType.Forest => BattleText("ui.battle.terrain_forest", "Forest"),
             BattleTerrainType.WallWalk => BattleText("ui.battle.terrain_wall_walk", "Wall Top"),
+            BattleTerrainType.Moat when _ditch is { IsDry:true } => BattleText("ui.moat.dry","Dry ditch"),
             BattleTerrainType.Moat => BattleText("ui.battle.terrain_moat", "Moat"),
             BattleTerrainType.River => BattleText("ui.battle.terrain_river", "River"),
             BattleTerrainType.Swamp => BattleText("ui.battle.terrain_swamp", "Swamp"),
@@ -1597,6 +1599,9 @@ public partial class BattleSceneController : Node2D
         var minX = Mathf.Min(Mathf.Min(topLeft.X, topRight.X), Mathf.Min(bottomLeft.X, bottomRight.X)) - MapPaddingLeft;
         var maxX = Mathf.Max(Mathf.Max(topLeft.X, topRight.X), Mathf.Max(bottomLeft.X, bottomRight.X)) + MapPaddingRight;
         var minY = Mathf.Min(Mathf.Min(topLeft.Y, topRight.Y), Mathf.Min(bottomLeft.Y, bottomRight.Y)) - MapPaddingTop;
+        // Leave room for the north exit and unit labels below the fixed header at every zoom.
+        if (FieldAtlas.IsWest(SceneFilePath) && _topBar?.Visible == true && _camera != null)
+            minY = Mathf.Min(minY, -(_topBar.GetGlobalRect().End.Y + 80) / _camera.Zoom.Y);
         var maxY = Mathf.Max(Mathf.Max(topLeft.Y, topRight.Y), Mathf.Max(bottomLeft.Y, bottomRight.Y)) + MapPaddingBottom;
 
         return new Rect2(minX, minY, maxX - minX, maxY - minY);

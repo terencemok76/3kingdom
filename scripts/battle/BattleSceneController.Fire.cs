@@ -186,7 +186,7 @@ public partial class BattleSceneController
         if (cell.HasBridgeHealth)
         {
             var wasWoodenBridge = cell.IsWoodenBridge;
-            var actualBridgeDamage = _mapData.ApplyBridgeDamage(targetGrid.Grid, FireDamageToBridge);
+            var actualBridgeDamage = DamageBridge(targetGrid.Grid, FireDamageToBridge);
             if (actualBridgeDamage > 0)
             {
                 ShowDamagePopup(targetGrid, actualBridgeDamage, HitCue.Fire);

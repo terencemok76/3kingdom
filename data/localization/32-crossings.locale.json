@@ -1,0 +1,58 @@
+{
+  "ui.works.Timber": {
+    "zhHant": "架設木橋",
+    "en": "Timber bridge"
+  },
+  "ui.works.Fill": {
+    "zhHant": "填壕築路",
+    "en": "Fill ditch"
+  },
+  "ui.works.ClearWorks": {
+    "zhHant": "撤除工事",
+    "en": "Clear works"
+  },
+  "ui.works.short": {
+    "zhHant": "木石不足，請選較窄壕段。",
+    "en": "Insufficient materials. Try a narrower section."
+  },
+  "ui.works.spent": {
+    "zhHant": "工兵須未行動且有 5 行動力。",
+    "en": "Requires a fresh worker with 5 energy."
+  },
+  "ui.works.cleared": {
+    "zhHant": "工事已拆除，耗材不退。",
+    "en": "Works cleared. Materials lost."
+  },
+  "ui.works.lost": {
+    "zhHant": "臨時木橋已斷，須重新架設。",
+    "en": "Timber bridge lost. Rebuild from the bank."
+  },
+  "ui.works.stock": {
+    "zhHant": "軍料餘額　木 {0}　石 {1}",
+    "en": "Stores · Wood {0} · Stone {1}"
+  },
+  "ui.works.progress": {
+    "zhHant": "{0}　{1}/{2}",
+    "en": "{0} · {1}/{2}"
+  },
+  "ui.works.remove": {
+    "zhHant": "拆除未完工事，不退木石。",
+    "en": "Remove unfinished works. No refund."
+  },
+  "ui.works.cost": {
+    "zhHant": "本次木 {0}、石 {1}，每次 {2} 行動力",
+    "en": "Wood {0}, stone {1} now · {2} energy per step"
+  },
+  "ui.works.heavy": {
+    "zhHant": "完工可通行步騎、補給車與攻城器械。",
+    "en": "When complete, troops, carts and engines can cross."
+  },
+  "ui.works.light": {
+    "zhHant": "木橋僅供步騎，無法承載車輛與攻城器械。",
+    "en": "Troops only. No carts or siege engines."
+  },
+  "ui.works.blocked": {
+    "zhHant": "施工中，兩岸工兵可撤除。",
+    "en": "Closed. Workers on either bank can clear the site."
+  }
+}

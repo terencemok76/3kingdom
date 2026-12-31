@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using static ThreeKingdom.Battle.BattlePresentationSettings;
+using static ThreeKingdom.Battle.BattleUnitTypes;
 
 namespace ThreeKingdom.Battle;
 
@@ -173,6 +174,16 @@ public partial class BattleSceneController
             }
 
             UpdateUnitSelection();
+            if (_battleDebugOverlay?.Visible == true && _selectedUnit?.Category == CategoryUnit &&
+                _debugNoLossOfficer != null)
+            {
+                int index = _debugNoLossChoices.IndexOf((_selectedUnit.FactionId, _selectedUnit.OfficerName));
+                if (index >= 0)
+                {
+                    _debugNoLossOfficer.Select(index);
+                    RefreshDebugNoLossButton();
+                }
+            }
             // Visible opponents and already-acted units use the same information
             // panel; ShowCommandMenu independently gates all actionable controls.
             if (_selectedUnit != null)
@@ -207,7 +218,7 @@ public partial class BattleSceneController
         if (input is not InputEventMouse mouse) return false;
         if (!_rightHeld && input is not InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: true })
             return false;
-        if (IsTurnBannerInputLocked() || BattleOverlayOpen())
+        if (IsTurnBannerInputLocked() || BattleOverlayOpen(input))
         {
             _rightHeld = false;
             return false;

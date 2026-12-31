@@ -572,6 +572,7 @@ public partial class BattleSceneController
         }
 
         fullPathEnergyCost = GetMovePathEnergyCost(fullPath);
+        bool foundEndpoint = false;
         fullPathSteps = fullPath.Count;
         var availableEnergy = GetAvailableMoveEnergy(unit);
         var availableRange = GetAvailableMoveRange(unit);
@@ -592,10 +593,11 @@ public partial class BattleSceneController
             if (!HasBlockingOccupant(grid) && IsAiSafeMovementDestination(grid))
             {
                 destinationGrid = grid;
+                foundEndpoint = true;
             }
         }
 
-        return destinationGrid != default;
+        return foundEndpoint; // (0,0,L0) is a valid north corner exit.
     }
 
     private bool TryGetAiPathEndpointTowardEnemy(
@@ -1014,7 +1016,10 @@ public partial class BattleSceneController
     {
         foreach (var (grid, occupants) in _occupantsByGrid)
         {
-            if (!IsWithinMap(grid.Grid))
+            if (!IsWithinMap(grid.Grid) || grid.Level!=0 || _mapData==null ||
+                _mapData.GetCell(grid.X,grid.Y).IsBlockingStructure ||
+                _mapData.GetCell(grid.X,grid.Y).IsWoodenBridge ||
+                !GetCarLadderWallTopEndpoints(grid.Grid).Any())
             {
                 continue;
             }

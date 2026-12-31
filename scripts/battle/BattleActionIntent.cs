@@ -16,7 +16,8 @@ internal enum BattleActionKind
     MentalStrategy,
     Charge,
     Duel,
-    HireOfficer
+    HireOfficer,
+    ToggleDrawbridge
 }
 
 /// <summary>
@@ -31,4 +32,5 @@ internal readonly record struct BattleActionIntent(
     // Movement spends only its path energy and cumulative MoveRange.  It does not
     // complete the team's turn unless a caller explicitly requests that behavior.
     bool MarkActedAfterMove = false,
-    bool UseWoodFenceWork = false);
+    bool UseWoodFenceWork = false,
+    WorkerWorkAction WorkOrder = WorkerWorkAction.General);

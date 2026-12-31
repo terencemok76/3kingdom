@@ -9,6 +9,7 @@ namespace ThreeKingdom.Core;
 
 public partial class GameBootstrap : Node
 {
+    internal static bool ReturnToDrills { get; set; }
     private const string DefaultScenarioPath = "res://data/scenarios/story1_scenario.json";
     private const string BattleNorthEastScenePath = "res://scenes/battle/BattleScene.tscn";
     private const string BattleNorthWestScenePath = "res://scenes/battle/BattleSceneNorthWest.tscn";
@@ -84,6 +85,8 @@ public partial class GameBootstrap : Node
         startMenuController.CustomGameConfirmed += BeginNewCampaign;
         startMenuController.LoadGameConfirmed += OnLoadGameConfirmed;
         startMenuController.BattleRequested += OnBattleRequested;
+        bool reopenDrills = ReturnToDrills;
+        ReturnToDrills = false;
         if (CampaignRuntimeContext.TryConsumeReturningWorld(out var returningWorld))
         {
             EnterGameplay(returningWorld, resumeSavedBattle: false);
@@ -91,6 +94,7 @@ public partial class GameBootstrap : Node
         }
 
         startMenuController.ShowMainMenu();
+        if (reopenDrills) startMenuController.ReopenDrills();
     }
 
     private void OnStartGameConfirmed(string scenarioPath, int factionId, CampaignMode mode)
@@ -132,6 +136,12 @@ public partial class GameBootstrap : Node
 
     private void OnBattleRequested(string variant)
     {
+        if (SiegeDrill(variant) is {} drill)
+        {
+            BattleSceneController.PendingLaunchOptions = drill;
+            GetTree().ChangeSceneToFile(FieldAtlas.SiegePath(drill.DrillWest));
+            return;
+        }
         var (scenePath, scenarioType, useEditorAuthoredLayout) = variant.ToUpperInvariant() switch
         {
             "FIELD" or "FIELD_LUOYANG" => (FieldBattleLuoyangScenePath, BattleScenarioType.FieldBattle, true),
@@ -142,6 +152,8 @@ public partial class GameBootstrap : Node
             "FIELD_JIANYE" => (FieldBattleJianyeScenePath, BattleScenarioType.FieldBattle, true),
             "FIELD_XIANGYANG" => (FieldBattleXiangyangScenePath, BattleScenarioType.FieldBattle, true),
             "FIELD_JIANGLING" => (FieldBattleJianglingScenePath, BattleScenarioType.FieldBattle, true),
+            var key when FieldAtlas.DrillCity(key) is > 0 and var id
+                => (FieldAtlas.DrillPath(id, key.EndsWith("_NW", System.StringComparison.Ordinal)), BattleScenarioType.FieldBattle, true),
             "NE_SIEGE" => (BattleNorthEastScenePath, BattleScenarioType.SiegeAssault, true),
             "NE_MOAT" => (BattleNorthEastScenePath, BattleScenarioType.MoatSiegeBattle, true),
             "NW_SIEGE" => (BattleNorthWestScenePath, BattleScenarioType.SiegeAssault, true),
@@ -152,6 +164,17 @@ public partial class GameBootstrap : Node
         BattleSceneController.PendingLaunchOptions =
             new BattleSceneController.LaunchOptions(scenarioType, useEditorAuthoredLayout);
         GetTree().ChangeSceneToFile(scenePath);
+    }
+
+    internal static BattleSceneController.LaunchOptions? SiegeDrill(string variant)
+    {
+        var parts = variant.Split('_');
+        if (parts.Length is not (3 or 4) || parts[0] != "SIEGE" ||
+            !int.TryParse(parts[1], out int id) || id is < 1 or > 48 ||
+            !int.TryParse(parts[2], out int tier) || tier is < 0 or > 4 ||
+            parts.Length == 4 && parts[3] is not ("NE" or "NW")) return null;
+        bool west = parts.Length == 4 ? parts[3] == "NW" : id % 2 == 0;
+        return new(BattleScenarioType.SiegeAssault, true, DrillCity: id, DrillTier: id == 9 ? 4 : tier, DrillWest: west);
     }
 
     private void EnterGameplay(WorldState world, bool resumeSavedBattle = true, int campaignId = 0)

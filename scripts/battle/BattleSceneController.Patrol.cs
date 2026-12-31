@@ -15,8 +15,8 @@ public partial class BattleSceneController
     private bool IsManualBattleTurn() => !_isBattleFinished && !IsCurrentTurnManagedByAi() &&
         !_isResolvingCampaignAiTurn && (!IsStandaloneBattleAiTest || _isFieldAiRoundStarted);
 
-    private bool BattleOverlayOpen() => _battleOptionOverlay?.Visible == true ||
-        _battleDebugOverlay?.Visible == true || _battleResultOverlay?.Visible == true ||
+    private bool BattleOverlayOpen(InputEvent? input = null) => _battleOptionOverlay?.Visible == true ||
+        DebugPanelOwnsInput(input) || _battleResultOverlay?.Visible == true ||
         _campaignSaveLoadOverlay?.Visible == true ||
         GetViewport().GetEmbeddedSubwindows().Any(w => w.Visible);
 

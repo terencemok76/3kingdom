@@ -1,0 +1,76 @@
+{
+  "ui.deck.name": {"zhHant":"吊橋","en":"Drawbridge"},
+  "ui.deck.warning": {"zhHant":"將斷橋！橋上部隊及器械有覆滅風險。","en":"Collapse! Troops and engines may be lost."},
+  "ui.deck.raise": {
+    "zhHant": "升起吊橋（5）",
+    "en": "Raise bridge (5)"
+  },
+  "ui.deck.lower": {
+    "zhHant": "放下吊橋（5）",
+    "en": "Lower bridge (5)"
+  },
+  "ui.deck.guard": {
+    "zhHant": "須由城門守軍操作。",
+    "en": "Select a guard at the gate."
+  },
+  "ui.deck.repair": {
+    "zhHant": "須先重建吊橋。",
+    "en": "Rebuild the bridge first."
+  },
+  "ui.deck.used": {
+    "zhHant": "本回合已操作吊橋。",
+    "en": "Bridge already operated this round."
+  },
+  "ui.deck.spent": {
+    "zhHant": "須未行動且行動力至少 5。",
+    "en": "Requires an unused unit and 5 energy."
+  },
+  "ui.deck.occupied": {
+    "zhHant": "橋上尚有部隊或器械。",
+    "en": "Clear all troops and engines from the bridge."
+  },
+  "ui.deck.control": {
+    "zhHant": "消耗 5 行動力，每回合一次。城門另行操作。",
+    "en": "Costs 5 energy, once per round. The gate operates separately."
+  },
+  "ui.deck.upLog": {
+    "zhHant": "{0}升起吊橋。",
+    "en": "{0} raised the drawbridge."
+  },
+  "ui.deck.downLog": {
+    "zhHant": "{0}放下吊橋。",
+    "en": "{0} lowered the drawbridge."
+  },
+  "ui.deck.collapse": {
+    "zhHant": "吊橋斷裂，通路中斷！",
+    "en": "The drawbridge collapsed. Crossing blocked!"
+  },
+  "ui.deck.repairLog": {
+    "zhHant": "吊橋耐久恢復 {0}。",
+    "en": "Drawbridge restored by {0} HP."
+  },
+  "ui.deck.rescued": {
+    "zhHant": "{0}墜濠，損失 {1}，撤回己岸。",
+    "en": "{0} fell, lost {1} and returned to the near bank."
+  },
+  "ui.deck.lost": {
+    "zhHant": "{0}墜濠，損失 {1}，全軍覆沒。",
+    "en": "{0} lost {1} and perished in the moat."
+  },
+  "ui.deck.broken": {
+    "zhHant": "吊橋已毀｜工兵可在岸邊重建。",
+    "en": "Destroyed · Rebuild with workers on either bank."
+  },
+  "ui.deck.building": {
+    "zhHant": "吊橋重建中｜修滿方可通行。",
+    "en": "Rebuilding · Fully repair to cross."
+  },
+  "ui.deck.up": {
+    "zhHant": "吊橋升起｜可攻擊近城的橋軸。",
+    "en": "Raised · Target the hinge nearest the gate."
+  },
+  "ui.deck.down": {
+    "zhHant": "吊橋放下｜斷橋損失四分之一，無處撤退則覆滅。",
+    "en": "Lowered · Collapse costs 25%. Trapped units perish."
+  }
+}

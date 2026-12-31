@@ -33,12 +33,12 @@ internal static class BattleBridgeSystem
             return true;
         }
 
-        if (cell.IsBridgeUnderConstruction)
+        if (cell.IsBridgeUnderConstruction || cell.IsDrawbridgeRaised)
         {
             return false;
         }
 
-        if (unit.Category != CategorySiegeEngine)
+        if (unit.Category != CategorySiegeEngine && unit.TroopType != TroopSupplyCart)
         {
             return true;
         }

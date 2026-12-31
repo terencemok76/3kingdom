@@ -9,7 +9,7 @@ namespace ThreeKingdom.Battle;
 internal enum LandscapeSite { Village, Camp, Beacon, Ford, Bridge }
 internal readonly record struct LandscapeMark(LandscapeSite Site, Vector2I Cell, int Span=1, bool AlongY=false);
 
-internal partial class BattleLandscape : Node2D
+internal partial class BattleLandscape : BattleCanvas
 {
     private const string PathRoot="res://assets/battle/remake/regions/";
     private readonly List<LandscapeMark> _crossings=[];
@@ -17,7 +17,8 @@ internal partial class BattleLandscape : Node2D
         (cell.X-cell.Y)*BattlePresentationSettings.CellWidth*.5f,
         (cell.X+cell.Y-24)*BattlePresentationSettings.CellHeight*.5f);
 
-    internal void Populate(BattleSurface region, Func<int,int,BattleTerrainType> terrain, IEnumerable<LandscapeMark> marks)
+    internal void Populate(BattleSurface region, Func<int,int,BattleTerrainType> terrain, IEnumerable<LandscapeMark> marks,
+        bool field=false)
     {
         YSortEnabled=true;
         TextureFilter=TextureFilterEnum.LinearWithMipmaps;
@@ -43,7 +44,14 @@ internal partial class BattleLandscape : Node2D
             {
                 case Forest:
                     int grove=seed<7 ? trees switch { 0=>1, 1=>0, 2=>3, _=>2 } : trees;
-                    Place(forest,grove,pos+new Vector2(seed-15,seed%17-6),89+seed*1.6f,seed%2==0);
+                    Place(forest,grove,pos+new Vector2(seed-15,seed%17-6),field?73+seed:89+seed*1.6f,seed%2==0);
+                    break;
+                case Hill when field:
+                    if(seed%4!=0) break;
+                    Place(ridges,0,pos+new Vector2(seed-15,10),91+seed,seed%3==0);
+                    var hill=GetChild<Sprite2D>(-1);
+                    hill.Scale*=new Vector2(1,.64f);
+                    hill.Modulate=new Color("d3d9b5c4");
                     break;
                 case Mountain:
                     bool Connected(int a,int b) => a>=0 && b>=0 && a<BattleMapData.Width && b<BattleMapData.Height && terrain(a,b)==Mountain;
@@ -75,6 +83,7 @@ internal partial class BattleLandscape : Node2D
         foreach(var mark in _crossings)
         {
             var start=Project(mark.Cell);
+            Part($"Span_{mark.Cell.X}_{mark.Cell.Y}_{mark.Span}_{(mark.AlongY?1:0)}",start);
             var axis=new Vector2(mark.AlongY?-64:64,32);
             var side=new Vector2(-axis.X,axis.Y);
             Vector2 P(float u,float v,float elevation=0) => start+axis*u+side*v-Vector2.Down*elevation;
@@ -84,11 +93,11 @@ internal partial class BattleLandscape : Node2D
                 {
                     var p=P(i/13f-.45f,(i*7%17-8)*.043f);
                     float radius=2+i%4;
-                    DrawLine(p-new Vector2(radius+3,0),p+new Vector2(radius+4,0),new Color("ccede5a0"),2,true);
+                    InkLine(p-new Vector2(radius+3,0),p+new Vector2(radius+4,0),new Color("ccede5a0"),2,true);
                     var a=p-Vector2.Right*radius*.55f;
                     var b=p+Vector2.Right*radius*.55f;
-                    DrawLine(a,b,new Color("554f40"),radius*1.36f,true);
-                    DrawLine(a-Vector2.Down,b-Vector2.Down*1.5f,new Color(i%2==0?"c6b69a":"948773"),radius,true);
+                    InkLine(a,b,new Color("554f40"),radius*1.36f,true);
+                    InkLine(a-Vector2.Down,b-Vector2.Down*1.5f,new Color(i%2==0?"c6b69a":"948773"),radius,true);
                 }
                 continue;
             }
@@ -97,9 +106,9 @@ internal partial class BattleLandscape : Node2D
             {
                 Vector2[] hull=[P(i,-.79f,5),P(i+.17f,-.49f),P(i+.17f,.49f),P(i,.79f,5),
                     P(i-.17f,.49f),P(i-.17f,-.49f)];
-                DrawColoredPolygon(hull,new Color("422a1a"));
-                DrawPolyline(hull,new Color("aa7643"),2,true);
-                DrawLine(P(i,-.68f,3),P(i,.68f,3),new Color("855531"),5,true);
+                InkColoredPolygon(hull,new Color("422a1a"));
+                InkPolyline(hull,new Color("aa7643"),2,true);
+                InkLine(P(i,-.68f,3),P(i,.68f,3),new Color("855531"),5,true);
             }
             float Height(float u)=>Mathf.Clamp(Math.Min(u+.85f,mark.Span-.15f-u)*22,0,8);
             Vector2 Deck(float u,float v)=>P(u,v,Height(u));
@@ -108,9 +117,9 @@ internal partial class BattleLandscape : Node2D
             {
                 float u=(i-3)/9f-.5f;
                 float w=.40f+i%3*.012f;
-                DrawLine(Deck(u,-w),Deck(u,w),new Color("49301c"),8,true);
-                DrawLine(Deck(u,-w),Deck(u,w),new Color(i%3==0?"b78046":"d3a66a"),5.6f,true);
-                DrawLine(Deck(u,-w)-Vector2.Down,Deck(u,w)-Vector2.Down,new Color("efc486"),1,true);
+                InkLine(Deck(u,-w),Deck(u,w),new Color("49301c"),8,true);
+                InkLine(Deck(u,-w),Deck(u,w),new Color(i%3==0?"b78046":"d3a66a"),5.6f,true);
+                InkLine(Deck(u,-w)-Vector2.Down,Deck(u,w)-Vector2.Down,new Color("efc486"),1,true);
             }
             foreach(float v in new[]{-.37f,.37f})
             {
@@ -119,13 +128,13 @@ internal partial class BattleLandscape : Node2D
                 {
                     var foot=Deck(i-.5f,v);
                     var top=foot-Vector2.Down*15;
-                    DrawLine(foot,top,new Color("54341e"),5,true);
-                    DrawCircle(top,2.6f,new Color("e8be87"));
+                    InkLine(foot,top,new Color("54341e"),5,true);
+                    InkCircle(top,2.6f,new Color("e8be87"));
                     if(last is Vector2 a)
                     {
                         Vector2[] rope=[a,a.Lerp(top,.5f)+Vector2.Down*4,top];
-                        DrawPolyline(rope,new Color("4b301e"),3,true);
-                        DrawPolyline(rope,new Color("e4ba7b"),1,true);
+                        InkPolyline(rope,new Color("4b301e"),3,true);
+                        InkPolyline(rope,new Color("e4ba7b"),1,true);
                     }
                     last=top;
                 }

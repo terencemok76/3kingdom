@@ -78,6 +78,8 @@ public partial class BattleSceneController
 
         ScenarioType = PendingLaunchOptions.ScenarioType;
         UseEditorAuthoredLayout = PendingLaunchOptions.UseEditorAuthoredLayout;
+        _drillCity = PendingLaunchOptions.DrillCity;
+        _drillTier = PendingLaunchOptions.DrillTier;
         PendingLaunchOptions = null;
     }
 

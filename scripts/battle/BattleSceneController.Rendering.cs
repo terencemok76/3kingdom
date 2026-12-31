@@ -43,7 +43,16 @@ public partial class BattleSceneController
 
     private void ClearCastleDepthVisuals()
     {
+        _luoWall?.Free();
         _luoWall = null;
+        if (ScenarioType == BattleScenarioType.PalaceDefense)
+        {
+            _fieldLayer?.Free();
+            _fieldLayer = null;
+            _luoLandscape?.Free();
+            _luoLandscape = null;
+            _groundLayer?.Show();
+        }
         foreach (var sprite in _castleDepthSpritesByGrid.Values)
         {
             _battleDepthEntries.Remove(sprite);
@@ -263,6 +272,7 @@ public partial class BattleSceneController
         if (_luoWall != null)
         {
             sprite.Hide();
+            _luoWall.Sync();
             _luoWall.QueueRedraw();
         }
         RegisterBattleDepthEntry(sprite, ToGroundGridKey(grid), BattleDepthRenderKind.CastleVisual);

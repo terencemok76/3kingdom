@@ -185,7 +185,7 @@ public partial class BattleSceneController
     {
         if (_turnReview != null) return;
         ScreenshotShortcut.HandleInput(this, @event);
-        if (BattleOverlayOpen()) return;
+        if (BattleOverlayOpen(@event)) return;
         if (IsTurnBannerInputLocked())
         {
             GetViewport().SetInputAsHandled();
@@ -235,7 +235,8 @@ public partial class BattleSceneController
         }
         if (_campaignSaveLoadOverlay != null || _battleOptionOverlay?.Visible == true || _battleDebugOverlay?.Visible == true)
         {
-            _rightHeld = false;
+            if (_campaignSaveLoadOverlay != null || _battleOptionOverlay?.Visible == true ||
+                DebugPanelOwnsInput(@event)) _rightHeld = false;
             if (@event.IsActionPressed("ui_cancel") && !GetViewport().GetEmbeddedSubwindows().Any(w => w.Visible))
             {
                 if (_slotConfirmation != null) CancelSlotConfirmation();
@@ -244,10 +245,11 @@ public partial class BattleSceneController
                 else if (_battleDebugOverlay?.Visible == true) HideBattleDebugDialog();
                 else HideBattleOptionDialog();
                 GetViewport().SetInputAsHandled();
+                return;
             }
-            else if (_battleDebugOverlay?.Visible == true && _campaignSaveLoadOverlay == null)
-                HandleBattleDebugDialogInput(@event);
-            return;
+            if (_campaignSaveLoadOverlay != null || _battleOptionOverlay?.Visible == true) return;
+            HandleBattleDebugDialogInput(@event);
+            if (GetViewport().IsInputHandled() || BattleOverlayOpen(@event)) return;
         }
         if (HandleBattleRightGesture(@event)) return;
         // BattleSceneController receives _Input before Control._GuiInput.  Route
@@ -351,10 +353,19 @@ public partial class BattleSceneController
         }
 
         if (IsStandaloneBattleAiTest && (_battleOptionOverlay?.Visible == true ||
-            _battleDebugOverlay?.Visible == true || _battleResultOverlay?.Visible == true))
+            _battleResultOverlay?.Visible == true))
             return false;
 
-        if (_drillAction?.Visible == true && _drillAction.GetGlobalRect().HasPoint(mouseButton.GlobalPosition))
+        if (_drillBack?.Visible == true && _drillBack.GetGlobalRect().HasPoint(mouseButton.GlobalPosition))
+        {
+            ReturnFromDrill();
+        }
+        else if (IsStandaloneBattleAiTest && _battleDebugOverlay?.Visible == true)
+        {
+            // The floating debugger owns turn controls, but must not block leaving the drill.
+            return false;
+        }
+        else if (_drillAction?.Visible == true && _drillAction.GetGlobalRect().HasPoint(mouseButton.GlobalPosition))
         {
             if (!_drillAction.Disabled) OnDrillActionPressed();
         }
@@ -399,6 +410,7 @@ public partial class BattleSceneController
 
     private void InitializeMapDataAndLayers()
     {
+        _works=new();
         if (_groundLayer == null || _objectLayer == null || _castleLayer == null || _overlayLayer == null)
         {
             return;
@@ -409,6 +421,10 @@ public partial class BattleSceneController
         if (ShouldUseEditorAuthoredLayout() && HasEditorAuthoredLayout())
         {
             _mapData = BattleMapData.CreateFromTileMapLayers(_groundLayer, _moatLayer, _objectLayer, _castleLayer, _overlayLayer, scenarioDefinition);
+            SelectStaticMap();
+            PrepareSiegeRegion();
+            PrepareCityDitch();
+            BindDrawbridge(null);
             BattleTileMapBuilder.ConfigureLayer(_groundLayer, _mapData, BattleTileLayerKind.Ground);
             ConfigureOptionalTileMapLayer(_moatLayer, BattleTileLayerKind.Moat);
             BattleTileMapBuilder.ConfigureLayer(_objectLayer, _mapData, BattleTileLayerKind.Object);
