@@ -29,7 +29,7 @@ internal static class BattleSurfaceLibrary
     internal static ShaderMaterial Create(BattleSurface region, Func<int,int,BattleTerrainType> terrain,
         LandscapeMark[]? marks=null, bool field=false, bool dryDitch=false)
     {
-        const string path = "res://assets/battle/remake/regions/";
+        const string path = "res://assets/battle/regions/";
         const int w = BattleMapData.Width, h = BattleMapData.Height;
         using var mask = Image.CreateEmpty(w,h,false,Image.Format.Rgba8);
         for (int y=0; y<h; y++)

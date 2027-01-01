@@ -11,7 +11,7 @@ internal readonly record struct LandscapeMark(LandscapeSite Site, Vector2I Cell,
 
 internal partial class BattleLandscape : BattleCanvas
 {
-    private const string PathRoot="res://assets/battle/remake/regions/";
+    private const string PathRoot="res://assets/battle/regions/";
     private readonly List<LandscapeMark> _crossings=[];
     private static Vector2 Project(Vector2I cell) => new(
         (cell.X-cell.Y)*BattlePresentationSettings.CellWidth*.5f,

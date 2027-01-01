@@ -1,0 +1,1587 @@
+[gd_scene format=4]
+
+[ext_resource type="PackedScene" uid="uid://dxuj10r5yy13h" path="res://scenes/battle/BattleScene.tscn" id="1_base"]
+[ext_resource type="Resource" path="res://data/scenarios/battle/cities/22_Jianye/field/01_Default/NE.tres" id="2_scenario"]
+[ext_resource type="TileSet" path="res://scenes/battle/maps/shared/components/FieldWorks.tres" id="1_uk1qk"]
+[ext_resource type="Texture2D" path="res://assets/battle/regions/landmarks.png" id="2_xvqmg"]
+[ext_resource type="Shader" path="res://assets/battle/regions/surface.gdshader" id="3_uca01"]
+[ext_resource type="Texture2D" path="res://assets/battle/regions/crop.png" id="4_n5ubt"]
+[ext_resource type="Texture2D" path="res://assets/battle/regions/south.png" id="5_36scu"]
+[ext_resource type="Texture2D" path="res://assets/battle/regions/track.png" id="6_nfpgj"]
+[ext_resource type="Texture2D" path="res://assets/battle/regions/north.png" id="7_22woe"]
+[ext_resource type="Texture2D" path="res://assets/battle/regions/peaks.png" id="8_x4mrj"]
+[ext_resource type="Texture2D" path="res://assets/battle/regions/groves.png" id="9_bwohg"]
+[ext_resource type="Texture2D" path="res://assets/battle/regions/sites.png" id="10_bjces"]
+
+[sub_resource type="Image" id="Image_34dvi"]
+data = {
+"data": PackedByteArray(0, 255, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 255, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 255, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 255, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 255, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 64, 255, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 255, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 255, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 64, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 255, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 255, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 255, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 255, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 64, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 255, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 64, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 255, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 64, 255, 0, 0, 64, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 255, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 64, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 255, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 64, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 255, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 255, 0, 0, 0, 255, 0, 0, 0, 117, 0, 115, 0, 117, 0, 115, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 64, 255, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 255, 0, 0, 0, 255, 0, 0, 0, 117, 0, 115, 0, 117, 0, 115, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 255, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 255, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 64, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 255, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 255, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 255, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255),
+"format": "RGBA8",
+"height": 25,
+"mipmaps": false,
+"width": 25
+}
+
+[sub_resource type="ImageTexture" id="ImageTexture_8y6sl"]
+image = SubResource("Image_34dvi")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_d3qov"]
+shader = ExtResource("3_uca01")
+shader_parameter/land = ExtResource("5_36scu")
+shader_parameter/trail = ExtResource("6_nfpgj")
+shader_parameter/field = ExtResource("4_n5ubt")
+shader_parameter/layout_mask = SubResource("ImageTexture_8y6sl")
+shader_parameter/tiles = Vector3(1, 0, 2)
+shader_parameter/water = Color(0.18431373, 0.47058824, 0.52156866, 1)
+shader_parameter/size_cells = Vector2(25, 25)
+shader_parameter/grid = null
+shader_parameter/landscape = true
+shader_parameter/battlefield = true
+shader_parameter/marsh = ExtResource("5_36scu")
+shader_parameter/upland = ExtResource("7_22woe")
+shader_parameter/valley = false
+shader_parameter/urban = null
+shader_parameter/west = null
+
+[node name="FieldBattleJianye" unique_id=2082932395 instance=ExtResource("1_base")]
+ScenarioType = 1
+ScenarioDefinition = ExtResource("2_scenario")
+UseEditorAuthoredLayout = true
+
+[node name="GroundLayer" parent="MapRoot" index="0"]
+visible = false
+tile_map_data = PackedByteArray("AAAAAAAAAAAGAAAAAAABAAAAAAAGAAAAAAACAAAAAAAAAAAAAAADAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAFAAAAAAAAAAAAAAAGAAAAAAAAAAAAAAAHAAAAAAAAAAAAAAAIAAAAAAAAAAAAAAAJAAAAAAAAAAAAAAAKAAAAAAAAAAAAAAALAAAAAAAAAAAAAAAMAAAAAAAAAAAAAAANAAAAAAAAAAAAAAAOAAAAAAAAAAAAAAAPAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAARAAAAAAAAAAAAAAASAAAAAAAAAAAAAAATAAAAAAAAAAAAAAAUAAAAAAAAAAAAAAAVAAAAAAAAAAAAAAAWAAAAAAAAAAAAAAAXAAAAAAAAAAAAAAAYAAAAAAAAAAAAAAAAAAEAAAAGAAAAAAABAAEAAAAGAAAAAAACAAEAAAAAAAAAAAADAAEAAAAAAAAAAAAEAAEAAAAAAAAAAAAFAAEAAAAAAAAAAAAGAAEAAAAAAAAAAAAHAAEAAAAAAAAAAAAIAAEAAAAAAAAAAAAJAAEAAAAAAAAAAAAKAAEAAAAAAAAAAAALAAEAAAAAAAAAAAAMAAEAAAAAAAAAAAANAAEAAAAAAAAAAAAOAAEAAAAAAAAAAAAPAAEAAAAAAAAAAAAQAAEAAAAAAAAAAAARAAEAAAAAAAAAAAASAAEAAAAAAAAAAAATAAEAAAAAAAAAAAAUAAEAAAAAAAAAAAAVAAEAAAAAAAAAAAAWAAEAAAAAAAAAAAAXAAEAAAAAAAAAAAAYAAEAAAAAAAAAAAAAAAIAAAAGAAAAAAABAAIAAAAGAAAAAAACAAIAAAAAAAAAAAADAAIAAAAAAAAAAAAEAAIAAAAAAAAAAAAFAAIAAAAAAAAAAAAGAAIAAAAAAAAAAAAHAAIAAAAAAAAAAAAIAAIAAAAAAAAAAAAJAAIAAAAAAAAAAAAKAAIAAAAAAAAAAAALAAIAAAAAAAAAAAAMAAIAAAAAAAAAAAANAAIAAAAAAAAAAAAOAAIAAAAAAAAAAAAPAAIAAAAAAAAAAAAQAAIAAAAAAAAAAAARAAIAAAAAAAAAAAASAAIAAAAAAAAAAAATAAIAAAAAAAAAAAAUAAIAAAAAAAAAAAAVAAIAAAAAAAAAAAAWAAIAAAAAAAAAAAAXAAIAAAAAAAAAAAAYAAIAAAAAAAAAAAAAAAMAAAAGAAAAAAABAAMAAAAGAAAAAAACAAMAAAAAAAAAAAADAAMAAAAAAAAAAAAEAAMAAAAAAAAAAAAFAAMAAAAAAAAAAAAGAAMAAAAAAAAAAAAHAAMAAAAAAAAAAAAIAAMAAAAGAAEAAAAJAAMAAAAAAAAAAAAKAAMAAAAAAAAAAAALAAMAAAAAAAAAAAAMAAMAAAAAAAAAAAANAAMAAAAAAAAAAAAOAAMAAAAAAAAAAAAPAAMAAAAAAAAAAAAQAAMAAAAAAAAAAAARAAMAAAAAAAAAAAASAAMAAAAAAAAAAAATAAMAAAAAAAAAAAAUAAMAAAAAAAAAAAAVAAMAAAAAAAAAAAAWAAMAAAAAAAAAAAAXAAMAAAAAAAAAAAAYAAMAAAAAAAAAAAAAAAQAAAAGAAAAAAABAAQAAAAGAAAAAAACAAQAAAAAAAAAAAADAAQAAAAAAAAAAAAEAAQAAAAAAAAAAAAFAAQAAAAAAAAAAAAGAAQAAAAAAAAAAAAHAAQAAAAAAAAAAAAIAAQAAAAGAAEAAAAJAAQAAAAAAAAAAAAKAAQAAAAAAAAAAAALAAQAAAAAAAAAAAAMAAQAAAAAAAAAAAANAAQAAAAAAAAAAAAOAAQAAAAAAAAAAAAPAAQAAAAAAAAAAAAQAAQAAAAAAAAAAAARAAQAAAAAAAAAAAASAAQAAAAAAAAAAAATAAQAAAAAAAAAAAAUAAQAAAAAAAAAAAAVAAQAAAAAAAAAAAAWAAQAAAAAAAAAAAAXAAQAAAAAAAAAAAAYAAQAAAAAAAAAAAAAAAUAAAAGAAAAAAABAAUAAAAGAAAAAAACAAUAAAAAAAAAAAADAAUAAAAAAAAAAAAEAAUAAAAAAAAAAAAFAAUAAAAAAAAAAAAGAAUAAAAAAAAAAAAHAAUAAAAAAAAAAAAIAAUAAAAGAAEAAAAJAAUAAAAAAAAAAAAKAAUAAAAAAAAAAAALAAUAAAAAAAAAAAAMAAUAAAAAAAAAAAANAAUAAAAAAAAAAAAOAAUAAAAAAAAAAAAPAAUAAAAAAAAAAAAQAAUAAAAAAAAAAAARAAUAAAAAAAAAAAASAAUAAAAAAAAAAAATAAUAAAAAAAAAAAAUAAUAAAAAAAAAAAAVAAUAAAAAAAAAAAAWAAUAAAAAAAAAAAAXAAUAAAAAAAAAAAAYAAUAAAAAAAAAAAAAAAYAAAAGAAAAAAABAAYAAAAGAAAAAAACAAYAAAAAAAAAAAADAAYAAAAAAAAAAAAEAAYAAAAAAAAAAAAFAAYAAAAAAAAAAAAGAAYAAAAAAAAAAAAHAAYAAAAAAAAAAAAIAAYAAAAGAAEAAAAJAAYAAAAAAAAAAAAKAAYAAAAAAAAAAAALAAYAAAAAAAAAAAAMAAYAAAAAAAAAAAANAAYAAAAAAAAAAAAOAAYAAAAAAAAAAAAPAAYAAAAAAAAAAAAQAAYAAAAAAAAAAAARAAYAAAAAAAAAAAASAAYAAAAAAAAAAAATAAYAAAAAAAAAAAAUAAYAAAAAAAAAAAAVAAYAAAAAAAAAAAAWAAYAAAAAAAAAAAAXAAYAAAAAAAAAAAAYAAYAAAAAAAAAAAAAAAcAAAAGAAAAAAABAAcAAAAGAAAAAAACAAcAAAAAAAAAAAADAAcAAAAFAAEAAAAEAAcAAAAFAAEAAAAFAAcAAAAFAAEAAAAGAAcAAAAFAAEAAAAHAAcAAAAFAAEAAAAIAAcAAAAFAAEAAAAJAAcAAAAAAAAAAAAKAAcAAAAAAAAAAAALAAcAAAAAAAAAAAAMAAcAAAAAAAAAAAANAAcAAAAAAAAAAAAOAAcAAAAAAAAAAAAPAAcAAAAAAAAAAAAQAAcAAAAAAAAAAAARAAcAAAAAAAAAAAASAAcAAAAAAAAAAAATAAcAAAAAAAAAAAAUAAcAAAAAAAAAAAAVAAcAAAAAAAAAAAAWAAcAAAAAAAAAAAAXAAcAAAAAAAAAAAAYAAcAAAAAAAAAAAAAAAgAAAAGAAAAAAABAAgAAAAGAAAAAAACAAgAAAAAAAAAAAADAAgAAAAAAAAAAAAEAAgAAAAAAAAAAAAFAAgAAAAAAAAAAAAGAAgAAAAAAAAAAAAHAAgAAAAAAAAAAAAIAAgAAAAGAAEAAAAJAAgAAAAAAAAAAAAKAAgAAAAAAAAAAAALAAgAAAAAAAAAAAAMAAgAAAAAAAAAAAANAAgAAAAAAAAAAAAOAAgAAAAAAAAAAAAPAAgAAAAAAAAAAAAQAAgAAAAAAAAAAAARAAgAAAAAAAAAAAASAAgAAAAAAAAAAAATAAgAAAAAAAAAAAAUAAgAAAAAAAAAAAAVAAgAAAAAAAAAAAAWAAgAAAAAAAAAAAAXAAgAAAAAAAAAAAAYAAgAAAAAAAAAAAAAAAkAAAAGAAAAAAABAAkAAAAGAAAAAAACAAkAAAAAAAAAAAADAAkAAAAAAAAAAAAEAAkAAAAAAAAAAAAFAAkAAAAAAAAAAAAGAAkAAAAAAAAAAAAHAAkAAAAAAAAAAAAIAAkAAAAGAAEAAAAJAAkAAAAAAAAAAAAKAAkAAAAAAAAAAAALAAkAAAAAAAAAAAAMAAkAAAAAAAAAAAANAAkAAAAAAAAAAAAOAAkAAAAAAAAAAAAPAAkAAAAAAAAAAAAQAAkAAAAAAAAAAAARAAkAAAAAAAAAAAASAAkAAAAAAAAAAAATAAkAAAAAAAAAAAAUAAkAAAAAAAAAAAAVAAkAAAAAAAAAAAAWAAkAAAAAAAAAAAAXAAkAAAAAAAAAAAAYAAkAAAAAAAAAAAAAAAoAAAAGAAAAAAABAAoAAAAGAAAAAAACAAoAAAABAAEAAAADAAoAAAABAAEAAAAEAAoAAAABAAEAAAAFAAoAAAAAAAAAAAAGAAoAAAAAAAAAAAAHAAoAAAAAAAAAAAAIAAoAAAAGAAEAAAAJAAoAAAAAAAAAAAAKAAoAAAAAAAAAAAALAAoAAAAAAAAAAAAMAAoAAAAAAAAAAAANAAoAAAAAAAAAAAAOAAoAAAAAAAAAAAAPAAoAAAAAAAAAAAAQAAoAAAAAAAAAAAARAAoAAAAAAAAAAAASAAoAAAAAAAAAAAATAAoAAAAAAAAAAAAUAAoAAAAAAAAAAAAVAAoAAAAAAAAAAAAWAAoAAAAAAAAAAAAXAAoAAAAAAAAAAAAYAAoAAAAAAAAAAAAAAAsAAAAGAAAAAAABAAsAAAAGAAAAAAACAAsAAAABAAEAAAADAAsAAAABAAEAAAAEAAsAAAABAAEAAAAFAAsAAAAAAAAAAAAGAAsAAAAAAAAAAAAHAAsAAAAAAAAAAAAIAAsAAAAGAAEAAAAJAAsAAAAAAAAAAAAKAAsAAAAAAAAAAAALAAsAAAAAAAAAAAAMAAsAAAAAAAAAAAANAAsAAAAAAAAAAAAOAAsAAAAAAAAAAAAPAAsAAAAAAAAAAAAQAAsAAAAAAAAAAAARAAsAAAAAAAAAAAASAAsAAAAAAAAAAAATAAsAAAAAAAAAAAAUAAsAAAAAAAAAAAAVAAsAAAAAAAAAAAAWAAsAAAAAAAAAAAAXAAsAAAAAAAAAAAAYAAsAAAAAAAAAAAAAAAwAAAAGAAAAAAABAAwAAAAGAAAAAAACAAwAAAABAAEAAAADAAwAAAABAAEAAAAEAAwAAAABAAEAAAAFAAwAAAAAAAAAAAAGAAwAAAAAAAAAAAAHAAwAAAAAAAAAAAAIAAwAAAAGAAEAAAAJAAwAAAAAAAAAAAAKAAwAAAAAAAAAAAALAAwAAAAAAAAAAAAMAAwAAAAAAAAAAAANAAwAAAAAAAAAAAAOAAwAAAAAAAAAAAAPAAwAAAAAAAAAAAAQAAwAAAAAAAAAAAARAAwAAAAAAAAAAAASAAwAAAAAAAAAAAATAAwAAAAAAAAAAAAUAAwAAAAAAAAAAAAVAAwAAAAAAAAAAAAWAAwAAAAAAAAAAAAXAAwAAAAAAAAAAAAYAAwAAAAAAAAAAAAAAA0AAAAGAAAAAAABAA0AAAAGAAAAAAACAA0AAAABAAEAAAADAA0AAAABAAEAAAAEAA0AAAABAAEAAAAFAA0AAAAAAAAAAAAGAA0AAAAAAAAAAAAHAA0AAAAAAAAAAAAIAA0AAAAGAAEAAAAJAA0AAAAAAAAAAAAKAA0AAAAAAAAAAAALAA0AAAAAAAAAAAAMAA0AAAAAAAAAAAANAA0AAAAAAAAAAAAOAA0AAAAAAAAAAAAPAA0AAAAAAAAAAAAQAA0AAAAAAAAAAAARAA0AAAAAAAAAAAASAA0AAAAAAAAAAAATAA0AAAAAAAAAAAAUAA0AAAAAAAAAAAAVAA0AAAAAAAAAAAAWAA0AAAAAAAAAAAAXAA0AAAAAAAAAAAAYAA0AAAAAAAAAAAAAAA4AAAAGAAAAAAABAA4AAAAGAAAAAAACAA4AAAABAAEAAAADAA4AAAABAAEAAAAEAA4AAAABAAEAAAAFAA4AAAAAAAAAAAAGAA4AAAAAAAAAAAAHAA4AAAAAAAAAAAAIAA4AAAAGAAEAAAAJAA4AAAAAAAAAAAAKAA4AAAAAAAAAAAALAA4AAAAAAAAAAAAMAA4AAAAAAAAAAAANAA4AAAAAAAAAAAAOAA4AAAAAAAAAAAAPAA4AAAAAAAAAAAAQAA4AAAAAAAAAAAARAA4AAAAAAAAAAAASAA4AAAAAAAAAAAATAA4AAAAAAAAAAAAUAA4AAAAAAAAAAAAVAA4AAAAAAAAAAAAWAA4AAAAAAAAAAAAXAA4AAAAAAAAAAAAYAA4AAAAAAAAAAAAAAA8AAAAGAAAAAAABAA8AAAAGAAAAAAACAA8AAAABAAEAAAADAA8AAAABAAEAAAAEAA8AAAABAAEAAAAFAA8AAAAAAAAAAAAGAA8AAAAAAAAAAAAHAA8AAAAAAAAAAAAIAA8AAAAGAAEAAAAJAA8AAAAAAAAAAAAKAA8AAAAAAAAAAAALAA8AAAAAAAAAAAAMAA8AAAAAAAAAAAANAA8AAAAAAAAAAAAOAA8AAAAAAAAAAAAPAA8AAAAAAAAAAAAQAA8AAAAAAAAAAAARAA8AAAAAAAAAAAASAA8AAAAAAAAAAAATAA8AAAAAAAAAAAAUAA8AAAAAAAAAAAAVAA8AAAAAAAAAAAAWAA8AAAAAAAAAAAAXAA8AAAAAAAAAAAAYAA8AAAAAAAAAAAAAABAAAAAGAAAAAAABABAAAAAGAAAAAAACABAAAAACAAEAAAADABAAAAACAAEAAAAEABAAAAAAAAAAAAAFABAAAAAAAAAAAAAGABAAAAAAAAAAAAAHABAAAAAAAAAAAAAIABAAAAAGAAEAAAAJABAAAAAAAAAAAAAKABAAAAAAAAAAAAALABAAAAAAAAAAAAAMABAAAAAAAAAAAAANABAAAAAAAAAAAAAOABAAAAAAAAAAAAAPABAAAAAAAAAAAAAQABAAAAAAAAAAAAARABAAAAAAAAAAAAASABAAAAAAAAAAAAATABAAAAAAAAAAAAAUABAAAAAAAAAAAAAVABAAAAAAAAAAAAAWABAAAAAAAAAAAAAXABAAAAAAAAAAAAAYABAAAAAAAAAAAAAAABEAAAAGAAAAAAABABEAAAAGAAAAAAACABEAAAACAAEAAAADABEAAAACAAEAAAAEABEAAAAAAAAAAAAFABEAAAAAAAAAAAAGABEAAAAAAAAAAAAHABEAAAAAAAAAAAAIABEAAAAFAAEAAAAJABEAAAAFAAEAAAAKABEAAAAFAAEAAAALABEAAAAFAAEAAAAMABEAAAAFAAEAAAANABEAAAAFAAEAAAAOABEAAAAFAAEAAAAPABEAAAAFAAEAAAAQABEAAAAFAAEAAAARABEAAAAFAAEAAAASABEAAAAFAAEAAAATABEAAAAFAAEAAAAUABEAAAAAAAAAAAAVABEAAAAAAAAAAAAWABEAAAAAAAAAAAAXABEAAAAAAAAAAAAYABEAAAAAAAAAAAAAABIAAAAGAAAAAAABABIAAAAGAAAAAAACABIAAAAAAAAAAAADABIAAAAAAAAAAAAEABIAAAAAAAAAAAAFABIAAAAAAAAAAAAGABIAAAAAAAAAAAAHABIAAAAAAAAAAAAIABIAAAAGAAEAAAAJABIAAAAAAAAAAAAKABIAAAAAAAAAAAALABIAAAAAAAAAAAAMABIAAAAAAAAAAAANABIAAAAAAAAAAAAOABIAAAAAAAAAAAAPABIAAAAAAAAAAAAQABIAAAAAAAAAAAARABIAAAAAAAAAAAASABIAAAAAAAAAAAATABIAAAAAAAAAAAAUABIAAAAAAAAAAAAVABIAAAAAAAAAAAAWABIAAAAAAAAAAAAXABIAAAAAAAAAAAAYABIAAAAAAAAAAAAAABMAAAAGAAAAAAABABMAAAAGAAAAAAACABMAAAAAAAAAAAADABMAAAAAAAAAAAAEABMAAAAAAAAAAAAFABMAAAAAAAAAAAAGABMAAAAAAAAAAAAHABMAAAAAAAAAAAAIABMAAAAGAAEAAAAJABMAAAAAAAAAAAAKABMAAAAAAAAAAAALABMAAAAAAAAAAAAMABMAAAAAAAAAAAANABMAAAAAAAAAAAAOABMAAAAAAAAAAAAPABMAAAAAAAAAAAAQABMAAAAAAAAAAAARABMAAAAAAAAAAAASABMAAAAAAAAAAAATABMAAAAAAAAAAAAUABMAAAAAAAAAAAAVABMAAAAAAAAAAAAWABMAAAAAAAAAAAAXABMAAAAAAAAAAAAYABMAAAAAAAAAAAAAABQAAAAGAAAAAAABABQAAAAGAAAAAAACABQAAAAAAAAAAAADABQAAAAAAAAAAAAEABQAAAAAAAAAAAAFABQAAAAAAAAAAAAGABQAAAAAAAAAAAAHABQAAAAAAAAAAAAIABQAAAAGAAEAAAAJABQAAAAAAAAAAAAKABQAAAAAAAAAAAALABQAAAAAAAAAAAAMABQAAAAAAAAAAAANABQAAAAAAAAAAAAOABQAAAAAAAAAAAAPABQAAAAAAAAAAAAQABQAAAAAAAAAAAARABQAAAAAAAAAAAASABQAAAAAAAAAAAATABQAAAAAAAAAAAAUABQAAAAAAAAAAAAVABQAAAAAAAAAAAAWABQAAAAAAAAAAAAXABQAAAAAAAAAAAAYABQAAAAAAAAAAAAAABUAAAAGAAAAAAABABUAAAAGAAAAAAACABUAAAAAAAAAAAADABUAAAAAAAAAAAAEABUAAAAAAAAAAAAFABUAAAAAAAAAAAAGABUAAAAAAAAAAAAHABUAAAAAAAAAAAAIABUAAAAGAAEAAAAJABUAAAAAAAAAAAAKABUAAAAAAAAAAAALABUAAAAAAAAAAAAMABUAAAAAAAAAAAANABUAAAAAAAAAAAAOABUAAAAAAAAAAAAPABUAAAAAAAAAAAAQABUAAAAAAAAAAAARABUAAAAAAAAAAAASABUAAAAAAAAAAAATABUAAAAAAAAAAAAUABUAAAAAAAAAAAAVABUAAAAAAAAAAAAWABUAAAAAAAAAAAAXABUAAAAAAAAAAAAYABUAAAAAAAAAAAAAABYAAAAGAAAAAAABABYAAAAGAAAAAAACABYAAAAAAAAAAAADABYAAAAAAAAAAAAEABYAAAAAAAAAAAAFABYAAAAAAAAAAAAGABYAAAAAAAAAAAAHABYAAAAAAAAAAAAIABYAAAAGAAEAAAAJABYAAAAAAAAAAAAKABYAAAAAAAAAAAALABYAAAAAAAAAAAAMABYAAAAAAAAAAAANABYAAAAAAAAAAAAOABYAAAAAAAAAAAAPABYAAAAAAAAAAAAQABYAAAAAAAAAAAARABYAAAAAAAAAAAASABYAAAAAAAAAAAATABYAAAAAAAAAAAAUABYAAAAAAAAAAAAVABYAAAAAAAAAAAAWABYAAAAAAAAAAAAXABYAAAAAAAAAAAAYABYAAAAAAAAAAAAAABcAAAAGAAAAAAABABcAAAAGAAAAAAACABcAAAAAAAAAAAADABcAAAAAAAAAAAAEABcAAAAAAAAAAAAFABcAAAAAAAAAAAAGABcAAAAAAAAAAAAHABcAAAAAAAAAAAAIABcAAAAAAAAAAAAJABcAAAAAAAAAAAAKABcAAAAAAAAAAAALABcAAAAAAAAAAAAMABcAAAAAAAAAAAANABcAAAAAAAAAAAAOABcAAAAAAAAAAAAPABcAAAAAAAAAAAAQABcAAAAAAAAAAAARABcAAAAAAAAAAAASABcAAAAAAAAAAAATABcAAAAAAAAAAAAUABcAAAAAAAAAAAAVABcAAAAAAAAAAAAWABcAAAAAAAAAAAAXABcAAAAAAAAAAAAYABcAAAAAAAAAAAAAABgAAAAGAAAAAAABABgAAAAGAAAAAAACABgAAAAAAAAAAAADABgAAAAAAAAAAAAEABgAAAAAAAAAAAAFABgAAAAAAAAAAAAGABgAAAAAAAAAAAAHABgAAAAAAAAAAAAIABgAAAAAAAAAAAAJABgAAAAAAAAAAAAKABgAAAAAAAAAAAALABgAAAAAAAAAAAAMABgAAAAAAAAAAAANABgAAAAAAAAAAAAOABgAAAAAAAAAAAAPABgAAAAAAAAAAAAQABgAAAAAAAAAAAARABgAAAAAAAAAAAASABgAAAAAAAAAAAATABgAAAAAAAAAAAAUABgAAAAAAAAAAAAVABgAAAAAAAAAAAAWABgAAAAAAAAAAAAXABgAAAAAAAAAAAAYABgAAAAAAAAAAAA=")
+
+[node name="MoatLayer" parent="MapRoot" index="1"]
+visible = false
+tile_map_data = PackedByteArray("AAAMAAsAAAAFAAAAAAAMAAwAAAAFAAAAAAA=")
+
+[node name="ObjectLayer" parent="MapRoot" index="2"]
+visible = false
+tile_map_data = PackedByteArray("AAASAAAABQACAAAAAAATAAAABQADAAAAAAAUAAAABQAEAAAAAAAVAAAABQAFAAAAAAAWAAAABQAGAAAAAAAXAAAABQAHAAAAAAAYAAAABQAAAAAAAAASAAEABQADAAAAAAATAAEABQAEAAAAAAAUAAEABQAFAAAAAAAVAAEABQAGAAAAAAAWAAEABQAHAAAAAAAXAAEABQAAAAAAAAAYAAEABQABAAAAAAAOAAIAAgAAAAAAAAAPAAIAAgABAAAAAAAQAAIAAgADAAAAAAARAAIAAgAGAAAAAAAUAAIABQAHAAAAAAAVAAIABQAAAAAAAAAWAAIABQABAAAAAAAXAAIABQACAAAAAAAYAAIABQADAAAAAAAPAAMAAgACAAAAAAAQAAMAAgAEAAAAAAARAAMAAgAHAAAAAAAUAAMABQAAAAAAAAAVAAMABQABAAAAAAAWAAMABQACAAAAAAAXAAMABQADAAAAAAAYAAMABQAEAAAAAAAOAAQABAAAAAAAAAAQAAQAAgAFAAAAAAARAAQAAgAAAAAAAAAUAAQABQABAAAAAAAVAAQABQACAAAAAAAWAAQABQADAAAAAAAXAAQABQAEAAAAAAAYAAQABQAFAAAAAAAEAAUADAAAAAAAAAAUAAUABQACAAAAAAAVAAUABQADAAAAAAAWAAUABQAEAAAAAAAXAAUABQAFAAAAAAAYAAUABQAGAAAAAAADAAYAAQAAAAAAAAAFAAYAAQABAAAAAAAPAAYABAABAAAAAAASAAYAAgABAAAAAAAWAAYABQAGAAAAAAAXAAYABQAHAAAAAAAYAAYABQAAAAAAAAAQAAcADAABAAAAAAATAAcAAgACAAAAAAAWAAcABQAHAAAAAAAXAAcABQAAAAAAAAAYAAcABQABAAAAAAANAAgAAQACAAAAAAAPAAgAAQAAAAAAAAATAAgAAgADAAAAAAAWAAgABQAAAAAAAAAXAAgABQABAAAAAAAYAAgABQACAAAAAAAUAAkAAgAEAAAAAAAWAAkABQABAAAAAAAXAAkABQACAAAAAAAYAAkABQADAAAAAAAPAAoABAACAAAAAAAUAAoAAgAFAAAAAAAWAAoABQACAAAAAAAXAAoABQADAAAAAAAYAAoABQAEAAAAAAAOAAsABAADAAAAAAAUAAsAAgAGAAAAAAAWAAsABQADAAAAAAAXAAsABQAEAAAAAAAYAAsABQAFAAAAAAAPAAwABAAEAAAAAAAQAAwABAAFAAAAAAAVAAwAAgAHAAAAAAAWAAwABQAEAAAAAAAXAAwABQAFAAAAAAAYAAwABQAGAAAAAAARAA0ABAAGAAAAAAAVAA0AAgAAAAAAAAAWAA0ABQAGAAAAAAAXAA0ABQAHAAAAAAAYAA0ABQAAAAAAAAAPAA4ABAAHAAAAAAAQAA4AAgABAAAAAAARAA4AAgACAAAAAAAUAA4AAgAFAAAAAAAWAA4ABQAHAAAAAAAXAA4ABQAAAAAAAAAYAA4ABQABAAAAAAASAA8AAgADAAAAAAAUAA8AAgAGAAAAAAAWAA8ABQAAAAAAAAAXAA8ABQABAAAAAAAYAA8ABQACAAAAAAAQABAABAAIAAAAAAASABAAAgAEAAAAAAATABAAAgAHAAAAAAAWABAABQABAAAAAAAXABAABQACAAAAAAAYABAABQADAAAAAAASABEAAgAAAAAAAAAWABEABQACAAAAAAAXABEABQADAAAAAAAYABEABQAEAAAAAAAPABIABAAJAAAAAAAWABIABQADAAAAAAAXABIABQAEAAAAAAAYABIABQAFAAAAAAAEABMABwADAAAAAAAFABMABwAAAAAAAAAGABMABwABAAAAAAAHABMABwACAAAAAAAKABMABwABAAAAAAALABMABwACAAAAAAAMABMABwADAAAAAAANABMABwAAAAAAAAARABMAAgABAAAAAAAEABQABwAAAAAAAAAFABQABwABAAAAAAAGABQABwACAAAAAAAHABQABwADAAAAAAAKABQABwACAAAAAAALABQABwADAAAAAAAMABQABwAAAAAAAAANABQABwABAAAAAAASABQAAgACAAAAAAAEABUABwABAAAAAAAFABUABwACAAAAAAAGABUABwADAAAAAAAHABUABwAAAAAAAAAKABUABwADAAAAAAALABUABwAAAAAAAAAMABUABwABAAAAAAANABUABwACAAAAAAATABUAAgADAAAAAAAEABYABwACAAAAAAAFABYABwADAAAAAAAGABYABwAAAAAAAAAHABYABwABAAAAAAAKABYABwAAAAAAAAALABYABwABAAAAAAAMABYABwACAAAAAAANABYABwADAAAAAAASABYABQAEAAAAAAATABYABQAFAAAAAAAUABYABQAGAAAAAAAVABYABQAHAAAAAAAWABYABQAAAAAAAAAXABYABQABAAAAAAAYABYABQACAAAAAAASABcABQAFAAAAAAATABcABQAGAAAAAAAUABcABQAHAAAAAAAVABcABQAAAAAAAAAWABcABQABAAAAAAAXABcABQACAAAAAAAYABcABQADAAAAAAASABgABQAGAAAAAAATABgABQAHAAAAAAAUABgABQAAAAAAAAAVABgABQABAAAAAAAWABgABQACAAAAAAAXABgABQADAAAAAAAYABgABQAEAAAAAAA=")
+
+[node name="RiverObjectLayer" parent="MapRoot" index="3"]
+visible = false
+tile_map_data = PackedByteArray("AAAAAAEACQAAAAAAAAABAAMACQABAAAAAAAAAAUACQABAAIAAAABAAcACQAAAAIAAAAAAAkACQAEAAAAAAABAAsACQADAAAAAAAAAA0ACQABAAIAAAABAA8ACQAFAAAAAAAAABEACQAGAAAAAAABABMACQAHAAAAAAAAABUACQAAAAIAAAABABcACQABAAAAAAA=")
+
+[node name="FarmObjectLayer" parent="MapRoot" index="4"]
+visible = false
+tile_map_data = PackedByteArray("AAAEABIACgAAAAAAAAAGABIACgABAAAAAAAKABIACgAEAAAAAAAMABIACgAFAAAAAAAFABMACgACAAAAAAALABMACgAGAAAAAAAOABMACgAAAAAAAAASABMACgABAAAAAAAHABQACgADAAAAAAANABUACgAHAAAAAAA=")
+
+[node name="WorkerFenceLayer" parent="MapRoot" index="5"]
+visible = false
+
+[node name="ForestEdgeObjectLayer" parent="MapRoot" index="6"]
+visible = false
+tile_map_data = PackedByteArray("AAAOAAMACwAEAAAAAAAPAAQACwAFAAAAAAACAAUACwAAAAAAAAAGAAUACwABAAAAAAARAAUACwAHAAAAAAAQAAYACwAGAAAAAAADAAcACwACAAAAAAAFAAcACwADAAAAAAASAAcACwAAAAAAAAACAAkACwAEAAAAAAAEAAkACwAFAAAAAAASAAkACwABAAAAAAATAAkACwACAAAAAAACAAsACwAGAAAAAAAUAAsACwADAAAAAAAEAAwACwAHAAAAAAAUAAwACwAEAAAAAAADAA4ACwAAAAAAAAAVAA4ACwAFAAAAAAADAA8ACwABAAAAAAATAA8ACwAGAAAAAAAFABAACwACAAAAAAAEABEACwADAAAAAAAQABIACwAAAAAAAAASABIACwAHAAAAAAARABQACwABAAAAAAAVABUACwACAAAAAAA=")
+
+[node name="CastleLayer" parent="MapRoot" index="7"]
+visible = false
+tile_map_data = PackedByteArray()
+
+[node name="OverlayLayer" parent="MapRoot" index="8"]
+visible = false
+
+[node name="RegionalField" type="Node2D" parent="MapRoot" unique_id=2039352554]
+metadata/west = false
+
+[node name="Engineering" type="TileMapLayer" parent="MapRoot/RegionalField" unique_id=290798239]
+z_index = 5
+tile_set = ExtResource("1_uk1qk")
+
+[node name="landmarks1" type="Sprite2D" parent="MapRoot/RegionalField" unique_id=1927672348]
+z_index = 20
+texture_filter = 4
+position = Vector2(0, 320)
+scale = Vector2(0.23604466, 0.23604466)
+texture = ExtResource("2_xvqmg")
+offset = Vector2(0, -156.75)
+region_enabled = true
+region_rect = Rect2(627, 627, 627, 627)
+region_filter_clip_enabled = true
+metadata/outpost = Vector2i(4, 5)
+metadata/annex_foot = Vector2(0, 0)
+
+[node name="landmarks2" type="Sprite2D" parent="MapRoot/RegionalField" unique_id=48975842]
+z_index = 20
+texture_filter = 4
+position = Vector2(640, 768)
+scale = Vector2(0.2137161, 0.2137161)
+texture = ExtResource("2_xvqmg")
+offset = Vector2(0, -156.75)
+region_enabled = true
+region_rect = Rect2(0, 627, 627, 627)
+region_filter_clip_enabled = true
+metadata/outpost = Vector2i(16, 7)
+metadata/annex_foot = Vector2(0, 0)
+
+[node name="Land" type="ColorRect" parent="MapRoot/RegionalField" unique_id=841570058]
+material = SubResource("ShaderMaterial_d3qov")
+offset_left = -3136.0
+offset_top = -800.0
+offset_right = 3264.0
+offset_bottom = 2400.0
+mouse_filter = 2
+
+[node name="Relief" type="Node2D" parent="MapRoot/RegionalField" unique_id=1108041553]
+z_index = 3
+y_sort_enabled = true
+texture_filter = 4
+position = Vector2(64, 800)
+
+[node name="peaks3" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=1020614574]
+position = Vector2(1152, -185)
+scale = Vector2(0.25199363, 0.25199363)
+texture = ExtResource("8_x4mrj")
+offset = Vector2(0, -181.83)
+region_enabled = true
+region_rect = Rect2(0, 0, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="peaks4" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=1897280945]
+position = Vector2(1222, -164)
+scale = Vector2(0.27113238, 0.27113238)
+texture = ExtResource("8_x4mrj")
+offset = Vector2(0, -181.83)
+region_enabled = true
+region_rect = Rect2(0, 0, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="peaks5" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=456723858]
+position = Vector2(1292, -126)
+scale = Vector2(0.29027113, 0.29027113)
+texture = ExtResource("8_x4mrj")
+offset = Vector2(0, -181.83)
+region_enabled = true
+region_rect = Rect2(0, 0, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="peaks6" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=2039343845]
+position = Vector2(1331, -102)
+scale = Vector2(0.21052632, 0.21052632)
+texture = ExtResource("8_x4mrj")
+offset = Vector2(0, -181.83)
+flip_h = true
+region_enabled = true
+region_rect = Rect2(627, 627, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="peaks7" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=1434718124]
+position = Vector2(1401, -64)
+scale = Vector2(0.22966507, 0.22966507)
+texture = ExtResource("8_x4mrj")
+offset = Vector2(0, -181.83)
+flip_h = true
+region_enabled = true
+region_rect = Rect2(0, 0, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="groves8" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=916014731]
+position = Vector2(1430, -52)
+scale = Vector2(0.121212125, 0.121212125)
+texture = ExtResource("9_bwohg")
+offset = Vector2(0, -181.83)
+flip_h = true
+region_enabled = true
+region_rect = Rect2(627, 627, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="peaks9" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=1603724489]
+position = Vector2(1471, -26)
+scale = Vector2(0.24880382, 0.24880382)
+texture = ExtResource("8_x4mrj")
+offset = Vector2(0, -181.83)
+flip_h = true
+region_enabled = true
+region_rect = Rect2(0, 0, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="peaks10" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=484649217]
+position = Vector2(1541, -5)
+scale = Vector2(0.26794258, 0.26794258)
+texture = ExtResource("8_x4mrj")
+offset = Vector2(0, -181.83)
+flip_h = true
+region_enabled = true
+region_rect = Rect2(0, 0, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="groves11" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=131453117]
+position = Vector2(1558, 12)
+scale = Vector2(0.14035088, 0.14035088)
+texture = ExtResource("9_bwohg")
+offset = Vector2(0, -181.83)
+region_enabled = true
+region_rect = Rect2(627, 627, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="peaks12" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=144461840]
+position = Vector2(1103, -155)
+scale = Vector2(0.2998405, 0.2998405)
+texture = ExtResource("8_x4mrj")
+offset = Vector2(0, -181.83)
+flip_h = true
+region_enabled = true
+region_rect = Rect2(0, 0, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="peaks13" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=2121716794]
+position = Vector2(1149, -124)
+scale = Vector2(0.24242425, 0.24242425)
+texture = ExtResource("8_x4mrj")
+offset = Vector2(0, -181.83)
+flip_h = true
+region_enabled = true
+region_rect = Rect2(0, 0, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="groves14" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=2067149319]
+position = Vector2(1174, -116)
+scale = Vector2(0.1275917, 0.1275917)
+texture = ExtResource("9_bwohg")
+offset = Vector2(0, -181.83)
+region_enabled = true
+region_rect = Rect2(627, 627, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="peaks15" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=408121673]
+position = Vector2(1226, -96)
+scale = Vector2(0.28389156, 0.28389156)
+texture = ExtResource("8_x4mrj")
+offset = Vector2(0, -181.83)
+region_enabled = true
+region_rect = Rect2(0, 0, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="peaks16" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=2144096229]
+position = Vector2(1272, -65)
+scale = Vector2(0.22647528, 0.22647528)
+texture = ExtResource("8_x4mrj")
+offset = Vector2(0, -181.83)
+region_enabled = true
+region_rect = Rect2(627, 627, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="peaks17" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=1793084593]
+position = Vector2(1349, -37)
+scale = Vector2(0.26794258, 0.26794258)
+texture = ExtResource("8_x4mrj")
+offset = Vector2(0, -181.83)
+flip_h = true
+region_enabled = true
+region_rect = Rect2(0, 0, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="groves18" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=625152396]
+position = Vector2(1366, -20)
+scale = Vector2(0.14035088, 0.14035088)
+texture = ExtResource("9_bwohg")
+offset = Vector2(0, -181.83)
+region_enabled = true
+region_rect = Rect2(627, 627, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="peaks19" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=64772100]
+position = Vector2(1395, -6)
+scale = Vector2(0.21052632, 0.21052632)
+texture = ExtResource("8_x4mrj")
+offset = Vector2(0, -181.83)
+flip_h = true
+region_enabled = true
+region_rect = Rect2(627, 627, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="peaks20" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=139240454]
+position = Vector2(1472, 39)
+scale = Vector2(0.25199363, 0.25199363)
+texture = ExtResource("8_x4mrj")
+offset = Vector2(0, -181.83)
+region_enabled = true
+region_rect = Rect2(0, 0, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="groves21" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=1101913199]
+position = Vector2(780, -252)
+scale = Vector2(0.15948963, 0.15948963)
+texture = ExtResource("9_bwohg")
+offset = Vector2(0, -181.83)
+region_enabled = true
+region_rect = Rect2(627, 627, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="groves22" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=956833890]
+position = Vector2(833, -214)
+scale = Vector2(0.14194578, 0.14194578)
+texture = ExtResource("9_bwohg")
+offset = Vector2(0, -181.83)
+flip_h = true
+region_enabled = true
+region_rect = Rect2(627, 627, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="groves23" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=921356326]
+position = Vector2(886, -193)
+scale = Vector2(0.12440191, 0.12440191)
+texture = ExtResource("9_bwohg")
+offset = Vector2(0, -181.83)
+region_enabled = true
+region_rect = Rect2(0, 627, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="groves24" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=1169280050]
+position = Vector2(970, -158)
+scale = Vector2(0.15629984, 0.15629984)
+texture = ExtResource("9_bwohg")
+offset = Vector2(0, -181.83)
+region_enabled = true
+region_rect = Rect2(627, 627, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="peaks25" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=1895674237]
+position = Vector2(1160, -66)
+scale = Vector2(0.27751195, 0.27751195)
+texture = ExtResource("8_x4mrj")
+offset = Vector2(0, -181.83)
+region_enabled = true
+region_rect = Rect2(0, 0, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="peaks26" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=938728781]
+position = Vector2(1213, -28)
+scale = Vector2(0.24242425, 0.24242425)
+texture = ExtResource("8_x4mrj")
+offset = Vector2(0, -181.83)
+flip_h = true
+region_enabled = true
+region_rect = Rect2(0, 0, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="groves27" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=132843708]
+position = Vector2(1238, -20)
+scale = Vector2(0.1275917, 0.1275917)
+texture = ExtResource("9_bwohg")
+offset = Vector2(0, -181.83)
+region_enabled = true
+region_rect = Rect2(627, 627, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="peaks28" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=234369978]
+position = Vector2(1266, -7)
+scale = Vector2(0.20733653, 0.20733653)
+texture = ExtResource("8_x4mrj")
+offset = Vector2(0, -181.83)
+region_enabled = true
+region_rect = Rect2(627, 627, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="peaks29" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=652924085]
+position = Vector2(1350, 28)
+scale = Vector2(0.27113238, 0.27113238)
+texture = ExtResource("8_x4mrj")
+offset = Vector2(0, -181.83)
+region_enabled = true
+region_rect = Rect2(0, 0, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="peaks30" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=1649339984]
+position = Vector2(1403, 66)
+scale = Vector2(0.23604466, 0.23604466)
+texture = ExtResource("8_x4mrj")
+offset = Vector2(0, -181.83)
+flip_h = true
+region_enabled = true
+region_rect = Rect2(0, 0, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="groves31" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=97388900]
+position = Vector2(763, -188)
+scale = Vector2(0.1323764, 0.1323764)
+texture = ExtResource("9_bwohg")
+offset = Vector2(0, -181.83)
+flip_h = true
+region_enabled = true
+region_rect = Rect2(627, 627, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="groves32" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=774526760]
+position = Vector2(823, -160)
+scale = Vector2(0.12599681, 0.12599681)
+texture = ExtResource("9_bwohg")
+offset = Vector2(0, -181.83)
+flip_h = true
+region_enabled = true
+region_rect = Rect2(0, 627, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="groves33" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=1105888248]
+position = Vector2(883, -132)
+scale = Vector2(0.119617224, 0.119617224)
+texture = ExtResource("9_bwohg")
+offset = Vector2(0, -181.83)
+flip_h = true
+region_enabled = true
+region_rect = Rect2(0, 627, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="peaks34" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=1605663198]
+position = Vector2(1094, -36)
+scale = Vector2(0.27113238, 0.27113238)
+texture = ExtResource("8_x4mrj")
+offset = Vector2(0, -181.83)
+region_enabled = true
+region_rect = Rect2(0, 0, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="peaks35" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=2125909343]
+position = Vector2(1154, -8)
+scale = Vector2(0.2583732, 0.2583732)
+texture = ExtResource("8_x4mrj")
+offset = Vector2(0, -181.83)
+region_enabled = true
+region_rect = Rect2(0, 0, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="peaks36" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=2138077476]
+position = Vector2(1214, 37)
+scale = Vector2(0.24561404, 0.24561404)
+texture = ExtResource("8_x4mrj")
+offset = Vector2(0, -181.83)
+region_enabled = true
+region_rect = Rect2(0, 0, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="peaks37" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=1473852102]
+position = Vector2(1274, 65)
+scale = Vector2(0.23285486, 0.23285486)
+texture = ExtResource("8_x4mrj")
+offset = Vector2(0, -181.83)
+region_enabled = true
+region_rect = Rect2(0, 0, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="peaks38" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=1326097112]
+position = Vector2(1334, 93)
+scale = Vector2(0.2200957, 0.2200957)
+texture = ExtResource("8_x4mrj")
+offset = Vector2(0, -181.83)
+region_enabled = true
+region_rect = Rect2(627, 627, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="groves39" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=2021105860]
+position = Vector2(760, -127)
+scale = Vector2(0.1275917, 0.1275917)
+texture = ExtResource("9_bwohg")
+offset = Vector2(0, -181.83)
+region_enabled = true
+region_rect = Rect2(627, 627, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="groves40" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=264906102]
+position = Vector2(827, -92)
+scale = Vector2(0.1323764, 0.1323764)
+texture = ExtResource("9_bwohg")
+offset = Vector2(0, -181.83)
+flip_h = true
+region_enabled = true
+region_rect = Rect2(627, 627, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="peaks41" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=533715972]
+position = Vector2(1028, -6)
+scale = Vector2(0.2647528, 0.2647528)
+texture = ExtResource("8_x4mrj")
+offset = Vector2(0, -181.83)
+region_enabled = true
+region_rect = Rect2(0, 0, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="peaks42" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=1976943811]
+position = Vector2(1095, 29)
+scale = Vector2(0.27432218, 0.27432218)
+texture = ExtResource("8_x4mrj")
+offset = Vector2(0, -181.83)
+flip_h = true
+region_enabled = true
+region_rect = Rect2(0, 0, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="peaks43" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=1424599260]
+position = Vector2(1162, 64)
+scale = Vector2(0.28389156, 0.28389156)
+texture = ExtResource("8_x4mrj")
+offset = Vector2(0, -181.83)
+region_enabled = true
+region_rect = Rect2(0, 0, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="peaks44" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=1047272601]
+position = Vector2(1229, 99)
+scale = Vector2(0.29346094, 0.29346094)
+texture = ExtResource("8_x4mrj")
+offset = Vector2(0, -181.83)
+flip_h = true
+region_enabled = true
+region_rect = Rect2(0, 0, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="groves45" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=441977977]
+position = Vector2(1238, 108)
+scale = Vector2(0.15311004, 0.15311004)
+texture = ExtResource("9_bwohg")
+offset = Vector2(0, -181.83)
+region_enabled = true
+region_rect = Rect2(627, 627, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="peaks46" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=1636602765]
+position = Vector2(1265, 120)
+scale = Vector2(0.20414673, 0.20414673)
+texture = ExtResource("8_x4mrj")
+offset = Vector2(0, -181.83)
+flip_h = true
+region_enabled = true
+region_rect = Rect2(627, 627, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="groves47" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=678341195]
+position = Vector2(1302, 140)
+scale = Vector2(0.10845295, 0.10845295)
+texture = ExtResource("9_bwohg")
+offset = Vector2(0, -181.83)
+flip_h = true
+region_enabled = true
+region_rect = Rect2(627, 627, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="peaks48" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=1334019232]
+position = Vector2(962, 24)
+scale = Vector2(0.2583732, 0.2583732)
+texture = ExtResource("8_x4mrj")
+offset = Vector2(0, -181.83)
+region_enabled = true
+region_rect = Rect2(0, 0, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="peaks49" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=2117869105]
+position = Vector2(1036, 66)
+scale = Vector2(0.29027113, 0.29027113)
+texture = ExtResource("8_x4mrj")
+offset = Vector2(0, -181.83)
+region_enabled = true
+region_rect = Rect2(0, 0, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="peaks50" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=1315079085]
+position = Vector2(1079, 94)
+scale = Vector2(0.22328548, 0.22328548)
+texture = ExtResource("8_x4mrj")
+offset = Vector2(0, -181.83)
+flip_h = true
+region_enabled = true
+region_rect = Rect2(627, 627, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="peaks51" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=2143641735]
+position = Vector2(1153, 136)
+scale = Vector2(0.2551834, 0.2551834)
+texture = ExtResource("8_x4mrj")
+offset = Vector2(0, -181.83)
+flip_h = true
+region_enabled = true
+region_rect = Rect2(0, 0, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="groves52" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=1910321774]
+position = Vector2(1174, 140)
+scale = Vector2(0.13397129, 0.13397129)
+texture = ExtResource("9_bwohg")
+offset = Vector2(0, -181.83)
+flip_h = true
+region_enabled = true
+region_rect = Rect2(627, 627, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="peaks53" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=121797898]
+position = Vector2(1227, 161)
+scale = Vector2(0.28708133, 0.28708133)
+texture = ExtResource("8_x4mrj")
+offset = Vector2(0, -181.83)
+flip_h = true
+region_enabled = true
+region_rect = Rect2(0, 0, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="groves54" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=987933475]
+position = Vector2(765, 6)
+scale = Vector2(0.13556619, 0.13556619)
+texture = ExtResource("9_bwohg")
+offset = Vector2(0, -181.83)
+flip_h = true
+region_enabled = true
+region_rect = Rect2(627, 627, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="peaks55" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=151947023]
+position = Vector2(1027, 121)
+scale = Vector2(0.261563, 0.261563)
+texture = ExtResource("8_x4mrj")
+offset = Vector2(0, -181.83)
+flip_h = true
+region_enabled = true
+region_rect = Rect2(0, 0, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="peaks56" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=99823917]
+position = Vector2(1077, 156)
+scale = Vector2(0.2169059, 0.2169059)
+texture = ExtResource("8_x4mrj")
+offset = Vector2(0, -181.83)
+flip_h = true
+region_enabled = true
+region_rect = Rect2(627, 627, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="groves57" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=96275181]
+position = Vector2(1110, 172)
+scale = Vector2(0.114832535, 0.114832535)
+texture = ExtResource("9_bwohg")
+offset = Vector2(0, -181.83)
+region_enabled = true
+region_rect = Rect2(627, 627, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="peaks58" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=453033317]
+position = Vector2(1158, 188)
+scale = Vector2(0.27113238, 0.27113238)
+texture = ExtResource("8_x4mrj")
+offset = Vector2(0, -181.83)
+region_enabled = true
+region_rect = Rect2(0, 0, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="groves59" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=450094090]
+position = Vector2(773, 61)
+scale = Vector2(0.14832535, 0.14832535)
+texture = ExtResource("9_bwohg")
+offset = Vector2(0, -181.83)
+flip_h = true
+region_enabled = true
+region_rect = Rect2(627, 627, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="peaks60" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=899986706]
+position = Vector2(975, 165)
+scale = Vector2(0.2998405, 0.2998405)
+texture = ExtResource("8_x4mrj")
+offset = Vector2(0, -181.83)
+flip_h = true
+region_enabled = true
+region_rect = Rect2(0, 0, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="peaks61" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=275206605]
+position = Vector2(1032, 190)
+scale = Vector2(0.27751195, 0.27751195)
+texture = ExtResource("8_x4mrj")
+offset = Vector2(0, -181.83)
+region_enabled = true
+region_rect = Rect2(0, 0, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="peaks62" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=666012855]
+position = Vector2(1089, 232)
+scale = Vector2(0.2551834, 0.2551834)
+texture = ExtResource("8_x4mrj")
+offset = Vector2(0, -181.83)
+flip_h = true
+region_enabled = true
+region_rect = Rect2(0, 0, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="groves63" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=1149158591]
+position = Vector2(1110, 236)
+scale = Vector2(0.13397129, 0.13397129)
+texture = ExtResource("9_bwohg")
+offset = Vector2(0, -181.83)
+flip_h = true
+region_enabled = true
+region_rect = Rect2(627, 627, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="groves64" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=1125283840]
+position = Vector2(700, 101)
+scale = Vector2(0.13397129, 0.13397129)
+texture = ExtResource("9_bwohg")
+offset = Vector2(0, -181.83)
+region_enabled = true
+region_rect = Rect2(627, 627, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="peaks65" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=1448356008]
+position = Vector2(892, 195)
+scale = Vector2(0.23923445, 0.23923445)
+texture = ExtResource("8_x4mrj")
+offset = Vector2(0, -181.83)
+region_enabled = true
+region_rect = Rect2(0, 0, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="peaks66" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=1731984559]
+position = Vector2(956, 227)
+scale = Vector2(0.23923445, 0.23923445)
+texture = ExtResource("8_x4mrj")
+offset = Vector2(0, -181.83)
+region_enabled = true
+region_rect = Rect2(0, 0, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="peaks67" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=1290991909]
+position = Vector2(1020, 259)
+scale = Vector2(0.23923445, 0.23923445)
+texture = ExtResource("8_x4mrj")
+offset = Vector2(0, -181.83)
+region_enabled = true
+region_rect = Rect2(0, 0, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="groves68" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=860703932]
+position = Vector2(698, 163)
+scale = Vector2(0.1307815, 0.1307815)
+texture = ExtResource("9_bwohg")
+offset = Vector2(0, -181.83)
+region_enabled = true
+region_rect = Rect2(627, 627, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="peaks69" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=806364328]
+position = Vector2(840, 222)
+scale = Vector2(0.27751195, 0.27751195)
+texture = ExtResource("8_x4mrj")
+offset = Vector2(0, -181.83)
+region_enabled = true
+region_rect = Rect2(0, 0, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="peaks70" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=2059988866]
+position = Vector2(911, 261)
+scale = Vector2(0.2998405, 0.2998405)
+texture = ExtResource("8_x4mrj")
+offset = Vector2(0, -181.83)
+flip_h = true
+region_enabled = true
+region_rect = Rect2(0, 0, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="peaks71" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=1516708829]
+position = Vector2(951, 286)
+scale = Vector2(0.22328548, 0.22328548)
+texture = ExtResource("8_x4mrj")
+offset = Vector2(0, -181.83)
+flip_h = true
+region_enabled = true
+region_rect = Rect2(627, 627, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="groves72" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=1049929745]
+position = Vector2(632, 193)
+scale = Vector2(0.1275917, 0.1275917)
+texture = ExtResource("9_bwohg")
+offset = Vector2(0, -181.83)
+region_enabled = true
+region_rect = Rect2(627, 627, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="peaks73" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=697700735]
+position = Vector2(757, 252)
+scale = Vector2(0.2169059, 0.2169059)
+texture = ExtResource("8_x4mrj")
+offset = Vector2(0, -181.83)
+flip_h = true
+region_enabled = true
+region_rect = Rect2(627, 627, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="groves74" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=1517370164]
+position = Vector2(790, 268)
+scale = Vector2(0.114832535, 0.114832535)
+texture = ExtResource("9_bwohg")
+offset = Vector2(0, -181.83)
+region_enabled = true
+region_rect = Rect2(627, 627, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="peaks75" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=2067606529]
+position = Vector2(835, 281)
+scale = Vector2(0.261563, 0.261563)
+texture = ExtResource("8_x4mrj")
+offset = Vector2(0, -181.83)
+flip_h = true
+region_enabled = true
+region_rect = Rect2(0, 0, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="peaks76" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=306268736]
+position = Vector2(882, 313)
+scale = Vector2(0.20733653, 0.20733653)
+texture = ExtResource("8_x4mrj")
+offset = Vector2(0, -181.83)
+region_enabled = true
+region_rect = Rect2(627, 627, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="groves77" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=417823000]
+position = Vector2(566, 223)
+scale = Vector2(0.12440191, 0.12440191)
+texture = ExtResource("9_bwohg")
+offset = Vector2(0, -181.83)
+region_enabled = true
+region_rect = Rect2(0, 627, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="peaks78" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=79347106]
+position = Vector2(705, 296)
+scale = Vector2(0.2551834, 0.2551834)
+texture = ExtResource("8_x4mrj")
+offset = Vector2(0, -181.83)
+flip_h = true
+region_enabled = true
+region_rect = Rect2(0, 0, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="groves79" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=573937304]
+position = Vector2(726, 300)
+scale = Vector2(0.13397129, 0.13397129)
+texture = ExtResource("9_bwohg")
+offset = Vector2(0, -181.83)
+flip_h = true
+region_enabled = true
+region_rect = Rect2(627, 627, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="peaks80" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=1249258623]
+position = Vector2(759, 318)
+scale = Vector2(0.22328548, 0.22328548)
+texture = ExtResource("8_x4mrj")
+offset = Vector2(0, -181.83)
+flip_h = true
+region_enabled = true
+region_rect = Rect2(627, 627, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="peaks81" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=616337537]
+position = Vector2(844, 354)
+scale = Vector2(0.29027113, 0.29027113)
+texture = ExtResource("8_x4mrj")
+offset = Vector2(0, -181.83)
+region_enabled = true
+region_rect = Rect2(0, 0, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="groves82" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=1099861840]
+position = Vector2(561, 282)
+scale = Vector2(0.11642743, 0.11642743)
+texture = ExtResource("9_bwohg")
+offset = Vector2(0, -181.83)
+flip_h = true
+region_enabled = true
+region_rect = Rect2(0, 627, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="peaks83" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=915493960]
+position = Vector2(653, 323)
+scale = Vector2(0.29346094, 0.29346094)
+texture = ExtResource("8_x4mrj")
+offset = Vector2(0, -181.83)
+flip_h = true
+region_enabled = true
+region_rect = Rect2(0, 0, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="groves84" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=1616390194]
+position = Vector2(662, 332)
+scale = Vector2(0.15311004, 0.15311004)
+texture = ExtResource("9_bwohg")
+offset = Vector2(0, -181.83)
+region_enabled = true
+region_rect = Rect2(627, 627, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="peaks85" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=1642265405]
+position = Vector2(714, 352)
+scale = Vector2(0.28389156, 0.28389156)
+texture = ExtResource("8_x4mrj")
+offset = Vector2(0, -181.83)
+region_enabled = true
+region_rect = Rect2(0, 0, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="peaks86" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=1047047855]
+position = Vector2(775, 381)
+scale = Vector2(0.27432218, 0.27432218)
+texture = ExtResource("8_x4mrj")
+offset = Vector2(0, -181.83)
+flip_h = true
+region_enabled = true
+region_rect = Rect2(0, 0, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="peaks87" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=1067928345]
+modulate = Color(0.827451, 0.8509804, 0.70980394, 0.76862746)
+position = Vector2(261, 202)
+scale = Vector2(0.1770335, 0.11330143)
+texture = ExtResource("8_x4mrj")
+offset = Vector2(0, -181.83)
+region_enabled = true
+region_rect = Rect2(0, 0, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="groves88" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=1320108727]
+position = Vector2(502, 319)
+scale = Vector2(0.12440191, 0.12440191)
+texture = ExtResource("9_bwohg")
+offset = Vector2(0, -181.83)
+region_enabled = true
+region_rect = Rect2(0, 627, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="peaks89" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=1090443731]
+position = Vector2(570, 353)
+scale = Vector2(0.23285486, 0.23285486)
+texture = ExtResource("8_x4mrj")
+offset = Vector2(0, -181.83)
+region_enabled = true
+region_rect = Rect2(0, 0, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="peaks90" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=794205162]
+position = Vector2(638, 389)
+scale = Vector2(0.24561404, 0.24561404)
+texture = ExtResource("8_x4mrj")
+offset = Vector2(0, -181.83)
+region_enabled = true
+region_rect = Rect2(0, 0, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="peaks91" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=1266189154]
+position = Vector2(706, 408)
+scale = Vector2(0.2583732, 0.2583732)
+texture = ExtResource("8_x4mrj")
+offset = Vector2(0, -181.83)
+region_enabled = true
+region_rect = Rect2(0, 0, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="groves92" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=1231828608]
+position = Vector2(130, 186)
+scale = Vector2(0.14354067, 0.14354067)
+texture = ExtResource("9_bwohg")
+offset = Vector2(0, -181.83)
+region_enabled = true
+region_rect = Rect2(627, 627, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="groves93" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=1998349219]
+position = Vector2(205, 229)
+scale = Vector2(0.16108453, 0.16108453)
+texture = ExtResource("9_bwohg")
+offset = Vector2(0, -181.83)
+flip_h = true
+region_enabled = true
+region_rect = Rect2(627, 627, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="groves94" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=369468723]
+position = Vector2(399, 327)
+scale = Vector2(0.16427432, 0.16427432)
+texture = ExtResource("9_bwohg")
+offset = Vector2(0, -181.83)
+flip_h = true
+region_enabled = true
+region_rect = Rect2(627, 627, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="peaks95" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=118666128]
+position = Vector2(518, 380)
+scale = Vector2(0.27113238, 0.27113238)
+texture = ExtResource("8_x4mrj")
+offset = Vector2(0, -181.83)
+region_enabled = true
+region_rect = Rect2(0, 0, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="peaks96" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=1529077401]
+position = Vector2(562, 409)
+scale = Vector2(0.20733653, 0.20733653)
+texture = ExtResource("8_x4mrj")
+offset = Vector2(0, -181.83)
+region_enabled = true
+region_rect = Rect2(627, 627, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="peaks97" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=1381960161]
+position = Vector2(637, 452)
+scale = Vector2(0.24242425, 0.24242425)
+texture = ExtResource("8_x4mrj")
+offset = Vector2(0, -181.83)
+flip_h = true
+region_enabled = true
+region_rect = Rect2(0, 0, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="groves98" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=1172674260]
+position = Vector2(662, 460)
+scale = Vector2(0.1275917, 0.1275917)
+texture = ExtResource("9_bwohg")
+offset = Vector2(0, -181.83)
+region_enabled = true
+region_rect = Rect2(627, 627, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="groves99" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=1523120719]
+position = Vector2(200, 288)
+scale = Vector2(0.15311004, 0.15311004)
+texture = ExtResource("9_bwohg")
+offset = Vector2(0, -181.83)
+region_enabled = true
+region_rect = Rect2(627, 627, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="groves100" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=935641564]
+position = Vector2(333, 357)
+scale = Vector2(0.16108453, 0.16108453)
+texture = ExtResource("9_bwohg")
+offset = Vector2(0, -181.83)
+flip_h = true
+region_enabled = true
+region_rect = Rect2(627, 627, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="peaks101" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=10431916]
+position = Vector2(435, 410)
+scale = Vector2(0.21052632, 0.21052632)
+texture = ExtResource("8_x4mrj")
+offset = Vector2(0, -181.83)
+flip_h = true
+region_enabled = true
+region_rect = Rect2(627, 627, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="peaks102" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=1481023991]
+position = Vector2(517, 443)
+scale = Vector2(0.26794258, 0.26794258)
+texture = ExtResource("8_x4mrj")
+offset = Vector2(0, -181.83)
+flip_h = true
+region_enabled = true
+region_rect = Rect2(0, 0, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="groves103" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=541421414]
+position = Vector2(534, 460)
+scale = Vector2(0.14035088, 0.14035088)
+texture = ExtResource("9_bwohg")
+offset = Vector2(0, -181.83)
+region_enabled = true
+region_rect = Rect2(627, 627, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="peaks104" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=1744911231]
+position = Vector2(568, 479)
+scale = Vector2(0.22647528, 0.22647528)
+texture = ExtResource("8_x4mrj")
+offset = Vector2(0, -181.83)
+region_enabled = true
+region_rect = Rect2(627, 627, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="groves105" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=1365862810]
+position = Vector2(120, 321)
+scale = Vector2(0.1275917, 0.1275917)
+texture = ExtResource("9_bwohg")
+offset = Vector2(0, -181.83)
+region_enabled = true
+region_rect = Rect2(627, 627, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="groves106" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=538002451]
+position = Vector2(178, 347)
+scale = Vector2(0.11802233, 0.11802233)
+texture = ExtResource("9_bwohg")
+offset = Vector2(0, -181.83)
+region_enabled = true
+region_rect = Rect2(0, 627, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="peaks107" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=575583003]
+position = Vector2(383, 454)
+scale = Vector2(0.24880382, 0.24880382)
+texture = ExtResource("8_x4mrj")
+offset = Vector2(0, -181.83)
+flip_h = true
+region_enabled = true
+region_rect = Rect2(0, 0, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="peaks108" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=422126331]
+position = Vector2(441, 480)
+scale = Vector2(0.22966507, 0.22966507)
+texture = ExtResource("8_x4mrj")
+offset = Vector2(0, -181.83)
+flip_h = true
+region_enabled = true
+region_rect = Rect2(0, 0, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="groves109" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=912872201]
+position = Vector2(470, 492)
+scale = Vector2(0.121212125, 0.121212125)
+texture = ExtResource("9_bwohg")
+offset = Vector2(0, -181.83)
+flip_h = true
+region_enabled = true
+region_rect = Rect2(627, 627, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="peaks110" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=670113512]
+position = Vector2(499, 506)
+scale = Vector2(0.21052632, 0.21052632)
+texture = ExtResource("8_x4mrj")
+offset = Vector2(0, -181.83)
+flip_h = true
+region_enabled = true
+region_rect = Rect2(627, 627, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="groves111" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=1572442239]
+position = Vector2(71, 351)
+scale = Vector2(0.15151516, 0.15151516)
+texture = ExtResource("9_bwohg")
+offset = Vector2(0, -181.83)
+flip_h = true
+region_enabled = true
+region_rect = Rect2(627, 627, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="peaks112" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=1231929851]
+position = Vector2(331, 481)
+scale = Vector2(0.28708133, 0.28708133)
+texture = ExtResource("8_x4mrj")
+offset = Vector2(0, -181.83)
+flip_h = true
+region_enabled = true
+region_rect = Rect2(0, 0, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="peaks113" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=2062260232]
+position = Vector2(396, 514)
+scale = Vector2(0.29027113, 0.29027113)
+texture = ExtResource("8_x4mrj")
+offset = Vector2(0, -181.83)
+region_enabled = true
+region_rect = Rect2(0, 0, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="peaks114" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=1107004792]
+position = Vector2(461, 547)
+scale = Vector2(0.29346094, 0.29346094)
+texture = ExtResource("8_x4mrj")
+offset = Vector2(0, -181.83)
+flip_h = true
+region_enabled = true
+region_rect = Rect2(0, 0, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="groves115" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=369446286]
+position = Vector2(470, 556)
+scale = Vector2(0.15311004, 0.15311004)
+texture = ExtResource("9_bwohg")
+offset = Vector2(0, -181.83)
+region_enabled = true
+region_rect = Rect2(627, 627, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="peaks116" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=554394976]
+position = Vector2(248, 511)
+scale = Vector2(0.22647528, 0.22647528)
+texture = ExtResource("8_x4mrj")
+offset = Vector2(0, -181.83)
+region_enabled = true
+region_rect = Rect2(627, 627, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="peaks117" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=2039429960]
+position = Vector2(320, 551)
+scale = Vector2(0.25199363, 0.25199363)
+texture = ExtResource("8_x4mrj")
+offset = Vector2(0, -181.83)
+region_enabled = true
+region_rect = Rect2(0, 0, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="peaks118" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=942124405]
+position = Vector2(392, 574)
+scale = Vector2(0.27751195, 0.27751195)
+texture = ExtResource("8_x4mrj")
+offset = Vector2(0, -181.83)
+region_enabled = true
+region_rect = Rect2(0, 0, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="groves119" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=329583395]
+position = Vector2(-137, 384)
+scale = Vector2(0.12599681, 0.12599681)
+texture = ExtResource("9_bwohg")
+offset = Vector2(0, -181.83)
+flip_h = true
+region_enabled = true
+region_rect = Rect2(0, 627, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="groves120" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=1913694180]
+position = Vector2(-138, 447)
+scale = Vector2(0.12440191, 0.12440191)
+texture = ExtResource("9_bwohg")
+offset = Vector2(0, -181.83)
+region_enabled = true
+region_rect = Rect2(0, 627, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="groves121" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=437653276]
+position = Vector2(-125, 507)
+scale = Vector2(0.14513557, 0.14513557)
+texture = ExtResource("9_bwohg")
+offset = Vector2(0, -181.83)
+flip_h = true
+region_enabled = true
+region_rect = Rect2(627, 627, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="peaks122" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=527910905]
+position = Vector2(-267, 508)
+scale = Vector2(0.2169059, 0.2169059)
+texture = ExtResource("8_x4mrj")
+offset = Vector2(0, -181.83)
+flip_h = true
+region_enabled = true
+region_rect = Rect2(627, 627, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="groves123" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=394158757]
+position = Vector2(-234, 524)
+scale = Vector2(0.114832535, 0.114832535)
+texture = ExtResource("9_bwohg")
+offset = Vector2(0, -181.83)
+region_enabled = true
+region_rect = Rect2(627, 627, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="peaks124" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=1759931836]
+position = Vector2(-198, 545)
+scale = Vector2(0.23285486, 0.23285486)
+texture = ExtResource("8_x4mrj")
+offset = Vector2(0, -181.83)
+region_enabled = true
+region_rect = Rect2(0, 0, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="peaks125" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=225859305]
+position = Vector2(-129, 582)
+scale = Vector2(0.24880382, 0.24880382)
+texture = ExtResource("8_x4mrj")
+offset = Vector2(0, -181.83)
+flip_h = true
+region_enabled = true
+region_rect = Rect2(0, 0, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="peaks126" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=1365848668]
+position = Vector2(-60, 602)
+scale = Vector2(0.2647528, 0.2647528)
+texture = ExtResource("8_x4mrj")
+offset = Vector2(0, -181.83)
+region_enabled = true
+region_rect = Rect2(0, 0, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="peaks127" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=1576171735]
+position = Vector2(9, 639)
+scale = Vector2(0.28070176, 0.28070176)
+texture = ExtResource("8_x4mrj")
+offset = Vector2(0, -181.83)
+flip_h = true
+region_enabled = true
+region_rect = Rect2(0, 0, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="groves128" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=884425885]
+position = Vector2(22, 652)
+scale = Vector2(0.14673047, 0.14673047)
+texture = ExtResource("9_bwohg")
+offset = Vector2(0, -181.83)
+flip_h = true
+region_enabled = true
+region_rect = Rect2(627, 627, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="peaks129" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=844910362]
+position = Vector2(78, 676)
+scale = Vector2(0.2966507, 0.2966507)
+texture = ExtResource("8_x4mrj")
+offset = Vector2(0, -181.83)
+region_enabled = true
+region_rect = Rect2(0, 0, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="peaks130" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=1487488977]
+position = Vector2(116, 699)
+scale = Vector2(0.2137161, 0.2137161)
+texture = ExtResource("8_x4mrj")
+offset = Vector2(0, -181.83)
+region_enabled = true
+region_rect = Rect2(627, 627, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="peaks131" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=937584060]
+position = Vector2(-316, 538)
+scale = Vector2(0.2647528, 0.2647528)
+texture = ExtResource("8_x4mrj")
+offset = Vector2(0, -181.83)
+region_enabled = true
+region_rect = Rect2(0, 0, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="peaks132" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=835251080]
+position = Vector2(-271, 568)
+scale = Vector2(0.20414673, 0.20414673)
+texture = ExtResource("8_x4mrj")
+offset = Vector2(0, -181.83)
+flip_h = true
+region_enabled = true
+region_rect = Rect2(627, 627, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="groves133" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=578805927]
+position = Vector2(-234, 588)
+scale = Vector2(0.10845295, 0.10845295)
+texture = ExtResource("9_bwohg")
+offset = Vector2(0, -181.83)
+flip_h = true
+region_enabled = true
+region_rect = Rect2(627, 627, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="peaks134" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=1722677215]
+position = Vector2(-195, 612)
+scale = Vector2(0.24242425, 0.24242425)
+texture = ExtResource("8_x4mrj")
+offset = Vector2(0, -181.83)
+flip_h = true
+region_enabled = true
+region_rect = Rect2(0, 0, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="groves135" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=1300304745]
+position = Vector2(-170, 620)
+scale = Vector2(0.1275917, 0.1275917)
+texture = ExtResource("9_bwohg")
+offset = Vector2(0, -181.83)
+region_enabled = true
+region_rect = Rect2(627, 627, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="peaks136" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=34811103]
+position = Vector2(-119, 639)
+scale = Vector2(0.28070176, 0.28070176)
+texture = ExtResource("8_x4mrj")
+offset = Vector2(0, -181.83)
+flip_h = true
+region_enabled = true
+region_rect = Rect2(0, 0, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="groves137" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=1356344408]
+position = Vector2(-106, 652)
+scale = Vector2(0.14673047, 0.14673047)
+texture = ExtResource("9_bwohg")
+offset = Vector2(0, -181.83)
+flip_h = true
+region_enabled = true
+region_rect = Rect2(627, 627, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="peaks138" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=268186505]
+position = Vector2(-74, 669)
+scale = Vector2(0.2200957, 0.2200957)
+texture = ExtResource("8_x4mrj")
+offset = Vector2(0, -181.83)
+region_enabled = true
+region_rect = Rect2(627, 627, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="peaks139" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=1363135195]
+position = Vector2(2, 696)
+scale = Vector2(0.2583732, 0.2583732)
+texture = ExtResource("8_x4mrj")
+offset = Vector2(0, -181.83)
+region_enabled = true
+region_rect = Rect2(0, 0, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="peaks140" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=2003625172]
+position = Vector2(78, 740)
+scale = Vector2(0.2966507, 0.2966507)
+texture = ExtResource("8_x4mrj")
+offset = Vector2(0, -181.83)
+region_enabled = true
+region_rect = Rect2(0, 0, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="peaks141" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=117287572]
+position = Vector2(-396, 571)
+scale = Vector2(0.2137161, 0.2137161)
+texture = ExtResource("8_x4mrj")
+offset = Vector2(0, -181.83)
+region_enabled = true
+region_rect = Rect2(627, 627, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="peaks142" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=799974757]
+position = Vector2(-313, 605)
+scale = Vector2(0.27432218, 0.27432218)
+texture = ExtResource("8_x4mrj")
+offset = Vector2(0, -181.83)
+flip_h = true
+region_enabled = true
+region_rect = Rect2(0, 0, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="peaks143" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=1847216483]
+position = Vector2(-261, 642)
+scale = Vector2(0.23604466, 0.23604466)
+texture = ExtResource("8_x4mrj")
+offset = Vector2(0, -181.83)
+flip_h = true
+region_enabled = true
+region_rect = Rect2(0, 0, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="peaks144" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=1953013653]
+position = Vector2(-178, 676)
+scale = Vector2(0.2966507, 0.2966507)
+texture = ExtResource("8_x4mrj")
+offset = Vector2(0, -181.83)
+region_enabled = true
+region_rect = Rect2(0, 0, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="peaks145" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=93231161]
+position = Vector2(-126, 696)
+scale = Vector2(0.2583732, 0.2583732)
+texture = ExtResource("8_x4mrj")
+offset = Vector2(0, -181.83)
+region_enabled = true
+region_rect = Rect2(0, 0, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="peaks146" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=445535615]
+position = Vector2(-74, 733)
+scale = Vector2(0.2200957, 0.2200957)
+texture = ExtResource("8_x4mrj")
+offset = Vector2(0, -181.83)
+region_enabled = true
+region_rect = Rect2(627, 627, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="peaks147" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=483952699]
+position = Vector2(9, 767)
+scale = Vector2(0.28070176, 0.28070176)
+texture = ExtResource("8_x4mrj")
+offset = Vector2(0, -181.83)
+flip_h = true
+region_enabled = true
+region_rect = Rect2(0, 0, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="groves148" type="Sprite2D" parent="MapRoot/RegionalField/Relief" unique_id=1434585738]
+position = Vector2(22, 780)
+scale = Vector2(0.14673047, 0.14673047)
+texture = ExtResource("9_bwohg")
+offset = Vector2(0, -181.83)
+flip_h = true
+region_enabled = true
+region_rect = Rect2(627, 627, 627, 627)
+region_filter_clip_enabled = true
+
+[node name="landmarks149" type="Sprite2D" parent="MapRoot/RegionalField" unique_id=1867150674]
+z_index = 3
+texture_filter = 4
+position = Vector2(-314, 288)
+scale = Vector2(0.22966507, 0.22966507)
+texture = ExtResource("2_xvqmg")
+region_enabled = true
+region_rect = Rect2(627, 0, 627, 627)
+region_filter_clip_enabled = true
+metadata/jetty = Vector2i(1, 7)
+
+[node name="landmarks150" type="Sprite2D" parent="MapRoot/RegionalField" unique_id=1616149979]
+z_index = 3
+texture_filter = 4
+position = Vector2(-832, 544)
+scale = Vector2(0.18819776, 0.18819776)
+texture = ExtResource("2_xvqmg")
+region_enabled = true
+region_rect = Rect2(627, 0, 627, 627)
+region_filter_clip_enabled = true
+metadata/jetty = Vector2i(1, 15)
+
+[node name="Building_3_6" type="Sprite2D" parent="MapRoot/RegionalField" unique_id=356992478]
+z_index = 20
+texture_filter = 4
+position = Vector2(-128, 320)
+scale = Vector2(0.18022329, 0.18022329)
+texture = ExtResource("10_bjces")
+offset = Vector2(0, -156.75)
+region_enabled = true
+region_rect = Rect2(627, 0, 627, 627)
+region_filter_clip_enabled = true
+metadata/building = Vector2i(3, 6)
+
+[node name="Building_5_6" type="Sprite2D" parent="MapRoot/RegionalField" unique_id=1312731346]
+z_index = 20
+texture_filter = 4
+position = Vector2(0, 384)
+scale = Vector2(0.18022329, 0.18022329)
+texture = ExtResource("10_bjces")
+offset = Vector2(0, -156.75)
+region_enabled = true
+region_rect = Rect2(627, 0, 627, 627)
+region_filter_clip_enabled = true
+metadata/building = Vector2i(5, 6)
+
+[node name="Building_13_8" type="Sprite2D" parent="MapRoot/RegionalField" unique_id=1452084779]
+z_index = 20
+texture_filter = 4
+position = Vector2(384, 704)
+scale = Vector2(0.18022329, 0.18022329)
+texture = ExtResource("10_bjces")
+offset = Vector2(0, -156.75)
+region_enabled = true
+region_rect = Rect2(627, 0, 627, 627)
+region_filter_clip_enabled = true
+metadata/building = Vector2i(13, 8)
+
+[node name="Building_15_8" type="Sprite2D" parent="MapRoot/RegionalField" unique_id=1972141567]
+z_index = 20
+texture_filter = 4
+position = Vector2(512, 768)
+scale = Vector2(0.18022329, 0.18022329)
+texture = ExtResource("10_bjces")
+offset = Vector2(0, -156.75)
+region_enabled = true
+region_rect = Rect2(627, 0, 627, 627)
+region_filter_clip_enabled = true
+metadata/building = Vector2i(15, 8)
+
+[node name="UiLayer" parent="." index="2"]
+visible = false

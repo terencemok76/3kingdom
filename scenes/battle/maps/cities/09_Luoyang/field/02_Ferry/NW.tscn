@@ -1,0 +1,739 @@
+[gd_scene format=4]
+
+[ext_resource type="PackedScene" path="res://scenes/battle/maps/cities/09_Luoyang/field/02_Ferry/NE.tscn" id="1_base"]
+[ext_resource type="Resource" path="res://data/scenarios/battle/cities/09_Luoyang/field/02_Ferry/NW.tres" id="2_west"]
+[ext_resource type="Shader" path="res://assets/battle/shared/shaders/northwest.gdshader" id="3_light"]
+
+[sub_resource type="ShaderMaterial" id="Painted"]
+shader = ExtResource("3_light")
+shader_parameter/paper_cutout = true
+
+[sub_resource type="ShaderMaterial" id="Daylight"]
+shader = ExtResource("3_light")
+
+[sub_resource type="ShaderMaterial" id="FootShadow"]
+shader = ExtResource("3_light")
+shader_parameter/ground_shadow = true
+
+[node name="FieldBattleLuoyangFerry" instance=ExtResource("1_base")]
+ScenarioDefinition = ExtResource("2_west")
+
+[node name="GroundLayer" parent="MapRoot" index="0"]
+tile_map_data = PackedByteArray("AAAAABgAAAAAAAAAAAAAABcAAAAAAAAAAAAAABYAAAAAAAAAAAAAABUAAAAAAAAAAAAAABQAAAAAAAAAAAAAABMAAAAAAAAAAAAAABIAAAAAAAAAAAAAABEAAAAAAAAAAAAAABAAAAAGAAEAAAAAAA8AAAAAAAAAAAAAAA4AAAAAAAAAAAAAAA0AAAAAAAAAAAAAAAwAAAAAAAAAAAAAAAsAAAAAAAAAAAAAAAoAAAAAAAAAAAAAAAkAAAAAAAAAAAAAAAgAAAAGAAEAAAAAAAcAAAAAAAAAAAAAAAYAAAAAAAAAAAAAAAUAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAMAAAAAAAAAAAAAAAIAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAABABgAAAAAAAAAAAABABcAAAAAAAAAAAABABYAAAAAAAAAAAABABUAAAAAAAAAAAABABQAAAAAAAAAAAABABMAAAAAAAAAAAABABIAAAAAAAAAAAABABEAAAAAAAAAAAABABAAAAAGAAEAAAABAA8AAAAAAAAAAAABAA4AAAAAAAAAAAABAA0AAAAAAAAAAAABAAwAAAAAAAAAAAABAAsAAAAAAAAAAAABAAoAAAAAAAAAAAABAAkAAAAAAAAAAAABAAgAAAAGAAEAAAABAAcAAAAAAAAAAAABAAYAAAAAAAAAAAABAAUAAAAAAAAAAAABAAQAAAAAAAAAAAABAAMAAAAAAAAAAAABAAIAAAAAAAAAAAABAAEAAAAAAAAAAAABAAAAAAAAAAAAAAACABgAAAAAAAAAAAACABcAAAAAAAAAAAACABYAAAAAAAAAAAACABUAAAAAAAAAAAACABQAAAAAAAAAAAACABMAAAAAAAAAAAACABIAAAAAAAAAAAACABEAAAAAAAAAAAACABAAAAAGAAEAAAACAA8AAAAAAAAAAAACAA4AAAAAAAAAAAACAA0AAAAAAAAAAAACAAwAAAAAAAAAAAACAAsAAAAAAAAAAAACAAoAAAAAAAAAAAACAAkAAAAAAAAAAAACAAgAAAAGAAEAAAACAAcAAAAAAAAAAAACAAYAAAAAAAAAAAACAAUAAAAAAAAAAAACAAQAAAAAAAAAAAACAAMAAAAAAAAAAAACAAIAAAAAAAAAAAACAAEAAAAAAAAAAAACAAAAAAAAAAAAAAADABgAAAAAAAAAAAADABcAAAAAAAAAAAADABYAAAAAAAAAAAADABUAAAAAAAAAAAADABQAAAAAAAAAAAADABMAAAAAAAAAAAADABIAAAAAAAAAAAADABEAAAAAAAAAAAADABAAAAAGAAEAAAADAA8AAAAAAAAAAAADAA4AAAAAAAAAAAADAA0AAAAAAAAAAAADAAwAAAAAAAAAAAADAAsAAAAAAAAAAAADAAoAAAAAAAAAAAADAAkAAAAAAAAAAAADAAgAAAAGAAEAAAADAAcAAAAGAAEAAAADAAYAAAAAAAAAAAADAAUAAAAAAAAAAAADAAQAAAAAAAAAAAADAAMAAAAAAAAAAAADAAIAAAAAAAAAAAADAAEAAAAAAAAAAAADAAAAAAAAAAAAAAAEABgAAAAAAAAAAAAEABcAAAAAAAAAAAAEABYAAAAAAAAAAAAEABUAAAAAAAAAAAAEABQAAAAAAAAAAAAEABMAAAAAAAAAAAAEABIAAAAAAAAAAAAEABEAAAAAAAAAAAAEABAAAAAGAAEAAAAEAA8AAAAGAAEAAAAEAA4AAAAAAAAAAAAEAA0AAAAAAAAAAAAEAAwAAAAAAAAAAAAEAAsAAAAAAAAAAAAEAAoAAAAAAAAAAAAEAAkAAAAAAAAAAAAEAAgAAAAAAAAAAAAEAAcAAAAGAAEAAAAEAAYAAAAAAAAAAAAEAAUAAAAAAAAAAAAEAAQAAAAAAAAAAAAEAAMAAAAAAAAAAAAEAAIAAAAAAAAAAAAEAAEAAAAAAAAAAAAEAAAAAAAAAAAAAAAFABgAAAAAAAAAAAAFABcAAAAAAAAAAAAFABYAAAAAAAAAAAAFABUAAAAAAAAAAAAFABQAAAAAAAAAAAAFABMAAAAAAAAAAAAFABIAAAAAAAAAAAAFABEAAAAAAAAAAAAFABAAAAAAAAAAAAAFAA8AAAAGAAEAAAAFAA4AAAAAAAAAAAAFAA0AAAAAAAAAAAAFAAwAAAAAAAAAAAAFAAsAAAAAAAAAAAAFAAoAAAAAAAAAAAAFAAkAAAAAAAAAAAAFAAgAAAAAAAAAAAAFAAcAAAAGAAEAAAAFAAYAAAAAAAAAAAAFAAUAAAAAAAAAAAAFAAQAAAAAAAAAAAAFAAMAAAAAAAAAAAAFAAIAAAAAAAAAAAAFAAEAAAAAAAAAAAAFAAAAAAAAAAAAAAAGABgAAAAAAAAAAAAGABcAAAAAAAAAAAAGABYAAAAAAAAAAAAGABUAAAAAAAAAAAAGABQAAAAGAAEAAAAGABMAAAAGAAEAAAAGABIAAAAGAAEAAAAGABEAAAAAAAAAAAAGABAAAAAAAAAAAAAGAA8AAAAGAAEAAAAGAA4AAAAAAAAAAAAGAA0AAAAAAAAAAAAGAAwAAAAAAAAAAAAGAAsAAAAAAAAAAAAGAAoAAAAAAAAAAAAGAAkAAAAAAAAAAAAGAAgAAAAAAAAAAAAGAAcAAAAGAAEAAAAGAAYAAAAGAAEAAAAGAAUAAAAAAAAAAAAGAAQAAAAAAAAAAAAGAAMAAAAAAAAAAAAGAAIAAAAAAAAAAAAGAAEAAAAAAAAAAAAGAAAAAAAAAAAAAAAHABgAAAAAAAAAAAAHABcAAAAAAAAAAAAHABYAAAAAAAAAAAAHABUAAAAAAAAAAAAHABQAAAAGAAEAAAAHABMAAAAAAAAAAAAHABIAAAAGAAEAAAAHABEAAAAAAAAAAAAHABAAAAAAAAAAAAAHAA8AAAAGAAEAAAAHAA0AAAAGAAEAAAAHAAwAAAAGAAEAAAAHAAsAAAAGAAEAAAAHAAoAAAAGAAEAAAAHAAkAAAAAAAAAAAAHAAgAAAAAAAAAAAAHAAcAAAAAAAAAAAAHAAYAAAAGAAEAAAAHAAUAAAAAAAAAAAAHAAQAAAAAAAAAAAAHAAMAAAAAAAAAAAAHAAIAAAAAAAAAAAAHAAEAAAAAAAAAAAAHAAAAAAAAAAAAAAAIABgAAAAAAAAAAAAIABcAAAAAAAAAAAAIABYAAAAAAAAAAAAIABUAAAAAAAAAAAAIABQAAAAAAAAAAAAIABMAAAAAAAAAAAAIABIAAAAGAAEAAAAIABEAAAAGAAEAAAAIABAAAAAGAAEAAAAIAA8AAAAGAAEAAAAIAA4AAAAGAAEAAAAIAAwAAAAAAAAAAAAIAAsAAAAAAAAAAAAIAAoAAAAGAAEAAAAIAAkAAAAGAAEAAAAIAAgAAAAAAAAAAAAIAAcAAAAGAAEAAAAIAAYAAAAGAAEAAAAIAAUAAAAGAAEAAAAIAAQAAAAAAAAAAAAIAAMAAAAAAAAAAAAIAAIAAAAAAAAAAAAIAAEAAAAAAAAAAAAIAAAAAAAAAAAAAAAJABgAAAAGAAAAAAAJABcAAAAGAAAAAAAJABYAAAAGAAAAAAAJABUAAAAAAAAAAAAJABQAAAAGAAAAAAAJABMAAAAGAAAAAAAJABIAAAAAAAAAAAAJABEAAAAAAAAAAAAJABAAAAAGAAEAAAAJAA8AAAAGAAEAAAAJAA4AAAAAAAAAAAAJAA0AAAAAAAAAAAAJAAwAAAAAAAAAAAAJAAsAAAAAAAAAAAAJAAoAAAAAAAAAAAAJAAkAAAAAAAAAAAAJAAgAAAAAAAAAAAAJAAcAAAAGAAEAAAAJAAYAAAAAAAAAAAAJAAUAAAAGAAEAAAAJAAQAAAAGAAAAAAAJAAMAAAAAAAAAAAAJAAIAAAAAAAAAAAAJAAEAAAAAAAAAAAAJAAAAAAAAAAAAAAAKABgAAAAGAAAAAAAKABcAAAAGAAAAAAAKABYAAAAGAAAAAAAKABUAAAAGAAAAAAAKABQAAAAGAAAAAAAKABMAAAAGAAAAAAAKABIAAAAGAAAAAAAKABEAAAAGAAAAAAAKABAAAAAEAAEAAAAKAA8AAAAEAAEAAAAKAA4AAAAGAAAAAAAKAA0AAAAGAAAAAAAKAAwAAAAGAAAAAAAKAAsAAAAGAAAAAAAKAAoAAAAGAAAAAAAKAAkAAAAGAAAAAAAKAAgAAAAGAAAAAAAKAAcAAAAEAAEAAAAKAAYAAAAGAAAAAAAKAAUAAAAGAAAAAAAKAAQAAAAGAAAAAAAKAAMAAAAGAAAAAAAKAAIAAAAGAAAAAAAKAAEAAAAGAAAAAAAKAAAAAAAGAAAAAAALABgAAAAGAAAAAAALABcAAAAGAAAAAAALABYAAAAGAAAAAAALABUAAAAGAAAAAAALABQAAAAGAAAAAAALABMAAAAGAAAAAAALABIAAAAGAAAAAAALABEAAAAGAAAAAAALABAAAAAEAAEAAAALAA8AAAAEAAEAAAALAA4AAAAGAAAAAAALAA0AAAAGAAAAAAALAAwAAAAGAAAAAAALAAsAAAAGAAAAAAALAAoAAAAGAAAAAAALAAkAAAAGAAAAAAALAAgAAAAGAAAAAAALAAcAAAAEAAEAAAALAAUAAAAGAAAAAAALAAQAAAAGAAAAAAALAAMAAAAGAAAAAAALAAIAAAAGAAAAAAALAAEAAAAGAAAAAAALAAAAAAAGAAAAAAAMABgAAAAAAAAAAAAMABcAAAAAAAAAAAAMABYAAAAAAAAAAAAMABUAAAAGAAAAAAAMABQAAAAGAAAAAAAMABMAAAAGAAAAAAAMABIAAAAGAAAAAAAMABEAAAAGAAAAAAAMABAAAAAEAAEAAAAMAA8AAAAEAAEAAAAMAA4AAAAGAAAAAAAMAA0AAAAGAAAAAAAMAAwAAAADAAEAAAAMAAsAAAADAAEAAAAMAAoAAAAGAAAAAAAMAAkAAAAGAAAAAAAMAAgAAAAGAAAAAAAMAAcAAAAEAAEAAAAMAAYAAAAGAAAAAAAMAAUAAAAGAAAAAAAMAAQAAAAGAAAAAAAMAAMAAAAGAAAAAAAMAAIAAAAGAAAAAAAMAAEAAAAGAAAAAAAMAAAAAAAGAAAAAAANABgAAAAAAAAAAAANABcAAAAAAAAAAAANABYAAAAAAAAAAAANABUAAAAAAAAAAAANABQAAAAGAAAAAAANABMAAAAGAAAAAAANABIAAAAGAAAAAAANABEAAAAGAAAAAAANABAAAAAEAAEAAAANAA8AAAAEAAEAAAANAA4AAAAEAAEAAAANAA0AAAADAAEAAAANAAwAAAADAAEAAAANAAsAAAADAAEAAAANAAoAAAADAAEAAAANAAkAAAAGAAAAAAANAAgAAAAGAAAAAAANAAcAAAAEAAEAAAANAAYAAAAGAAAAAAANAAUAAAAGAAAAAAANAAQAAAAGAAAAAAANAAMAAAAAAAAAAAANAAIAAAAAAAAAAAANAAEAAAAAAAAAAAANAAAAAAAAAAAAAAAOABgAAAAAAAAAAAAOABcAAAAAAAAAAAAOABYAAAAAAAAAAAAOABUAAAAAAAAAAAAOABQAAAAAAAAAAAAOABMAAAAAAAAAAAAOABIAAAAGAAAAAAAOABEAAAAGAAAAAAAOABAAAAAEAAEAAAAOAA8AAAAEAAEAAAAOAA4AAAAGAAAAAAAOAA0AAAAGAAAAAAAOAAwAAAAGAAAAAAAOAAsAAAAGAAAAAAAOAAoAAAAGAAAAAAAOAAkAAAAGAAAAAAAOAAgAAAAGAAAAAAAOAAcAAAAEAAEAAAAOAAYAAAAGAAAAAAAOAAUAAAAGAAAAAAAOAAQAAAAAAAAAAAAOAAMAAAAAAAAAAAAOAAIAAAAAAAAAAAAOAAEAAAAAAAAAAAAOAAAAAAAAAAAAAAAPABgAAAAAAAAAAAAPABcAAAAAAAAAAAAPABYAAAAAAAAAAAAPABUAAAAAAAAAAAAPABQAAAAAAAAAAAAPABMAAAAAAAAAAAAPABIAAAAAAAAAAAAPABEAAAAAAAAAAAAPABAAAAAGAAEAAAAPAA8AAAAGAAEAAAAPAA4AAAAAAAAAAAAPAA0AAAAGAAAAAAAPAAwAAAAGAAAAAAAPAAsAAAAGAAAAAAAPAAoAAAAGAAAAAAAPAAkAAAAGAAAAAAAPAAgAAAAAAAAAAAAPAAcAAAAGAAEAAAAPAAYAAAAAAAAAAAAPAAUAAAAAAAAAAAAPAAQAAAAAAAAAAAAPAAMAAAAAAAAAAAAPAAIAAAAAAAAAAAAPAAEAAAAAAAAAAAAPAAAAAAAAAAAAAAAQABgAAAAAAAAAAAAQABcAAAAAAAAAAAAQABYAAAAAAAAAAAAQABUAAAAAAAAAAAAQABQAAAAAAAAAAAAQABMAAAAAAAAAAAAQABIAAAAAAAAAAAAQABEAAAAAAAAAAAAQABAAAAAGAAEAAAAQAA8AAAAGAAEAAAAQAA4AAAAAAAAAAAAQAA0AAAAGAAAAAAAQAAwAAAAGAAAAAAAQAAsAAAAGAAAAAAAQAAoAAAAGAAAAAAAQAAkAAAAGAAAAAAAQAAgAAAAAAAAAAAAQAAcAAAAGAAEAAAAQAAYAAAAAAAAAAAAQAAUAAAAGAAEAAAAQAAQAAAAGAAEAAAAQAAMAAAAAAAAAAAAQAAIAAAAAAAAAAAAQAAEAAAAAAAAAAAAQAAAAAAAAAAAAAAARABgAAAAAAAAAAAARABcAAAAAAAAAAAARABYAAAAAAAAAAAARABUAAAAAAAAAAAARABQAAAAAAAAAAAARABMAAAAAAAAAAAARABIAAAAGAAEAAAARABEAAAAGAAEAAAARABAAAAAGAAEAAAARAA8AAAAGAAEAAAARAA4AAAAAAAAAAAARAA0AAAAGAAEAAAARAAwAAAAAAAAAAAARAAsAAAAAAAAAAAARAAoAAAAAAAAAAAARAAkAAAAGAAEAAAARAAgAAAAGAAEAAAARAAcAAAAGAAEAAAARAAYAAAAGAAEAAAARAAUAAAAGAAEAAAARAAQAAAAAAAAAAAARAAMAAAAAAAAAAAARAAIAAAAAAAAAAAARAAEAAAAAAAAAAAARAAAAAAAAAAAAAAASABgAAAAAAAAAAAASABcAAAAAAAAAAAASABYAAAAAAAAAAAASABUAAAAAAAAAAAASABQAAAAAAAAAAAASABMAAAAAAAAAAAASABIAAAAAAAAAAAASABEAAAAAAAAAAAASABAAAAAGAAEAAAASAA8AAAAAAAAAAAASAA4AAAAAAAAAAAASAA0AAAAGAAEAAAASAAwAAAAGAAEAAAASAAsAAAAGAAEAAAASAAoAAAAGAAEAAAASAAkAAAAGAAEAAAASAAgAAAAAAAAAAAASAAcAAAAGAAEAAAASAAYAAAAAAAAAAAASAAUAAAAAAAAAAAASAAQAAAAAAAAAAAASAAMAAAAAAAAAAAASAAIAAAAAAAAAAAASAAEAAAAAAAAAAAASAAAAAAAAAAAAAAATABgAAAAAAAAAAAATABcAAAAAAAAAAAATABYAAAAAAAAAAAATABUAAAAAAAAAAAATABQAAAAAAAAAAAATABMAAAAAAAAAAAATABIAAAAAAAAAAAATABEAAAAGAAEAAAATABAAAAAGAAEAAAATAA8AAAAAAAAAAAATAA4AAAAAAAAAAAATAA0AAAAAAAAAAAATAAwAAAAAAAAAAAATAAsAAAAAAAAAAAATAAoAAAAAAAAAAAATAAkAAAAAAAAAAAATAAgAAAAAAAAAAAATAAcAAAAGAAEAAAATAAYAAAAAAAAAAAATAAUAAAAAAAAAAAATAAQAAAAAAAAAAAATAAMAAAAAAAAAAAATAAIAAAAAAAAAAAATAAEAAAAAAAAAAAATAAAAAAAAAAAAAAAUABgAAAAAAAAAAAAUABcAAAAAAAAAAAAUABYAAAAAAAAAAAAUABUAAAAAAAAAAAAUABQAAAAAAAAAAAAUABMAAAAAAAAAAAAUABIAAAAAAAAAAAAUABEAAAAGAAEAAAAUABAAAAAAAAAAAAAUAA8AAAAAAAAAAAAUAA4AAAAAAAAAAAAUAA0AAAAAAAAAAAAUAAwAAAAAAAAAAAAUAAsAAAAAAAAAAAAUAAoAAAAAAAAAAAAUAAkAAAAAAAAAAAAUAAgAAAAGAAEAAAAUAAcAAAAGAAEAAAAUAAYAAAAAAAAAAAAUAAUAAAAAAAAAAAAUAAQAAAAAAAAAAAAUAAMAAAAAAAAAAAAUAAIAAAAAAAAAAAAUAAEAAAAAAAAAAAAUAAAAAAAAAAAAAAAVABgAAAAAAAAAAAAVABcAAAAAAAAAAAAVABYAAAAAAAAAAAAVABUAAAAAAAAAAAAVABQAAAAAAAAAAAAVABMAAAAAAAAAAAAVABIAAAAAAAAAAAAVABEAAAAGAAEAAAAVABAAAAAAAAAAAAAVAA8AAAAAAAAAAAAVAA4AAAAAAAAAAAAVAA0AAAAAAAAAAAAVAAwAAAAAAAAAAAAVAAsAAAAAAAAAAAAVAAoAAAAAAAAAAAAVAAkAAAAAAAAAAAAVAAgAAAAGAAEAAAAVAAcAAAAAAAAAAAAVAAYAAAAAAAAAAAAVAAUAAAAAAAAAAAAVAAQAAAAAAAAAAAAVAAMAAAAAAAAAAAAVAAIAAAAAAAAAAAAVAAEAAAAAAAAAAAAVAAAAAAAAAAAAAAAWABgAAAAAAAAAAAAWABcAAAAAAAAAAAAWABYAAAAAAAAAAAAWABUAAAAAAAAAAAAWABQAAAAAAAAAAAAWABMAAAAAAAAAAAAWABIAAAAAAAAAAAAWABEAAAAGAAEAAAAWABAAAAAGAAEAAAAWAA8AAAAAAAAAAAAWAA4AAAAAAAAAAAAWAA0AAAAAAAAAAAAWAAwAAAAAAAAAAAAWAAsAAAAAAAAAAAAWAAoAAAAAAAAAAAAWAAkAAAAAAAAAAAAWAAgAAAAGAAEAAAAWAAcAAAAAAAAAAAAWAAYAAAAAAAAAAAAWAAUAAAAAAAAAAAAWAAQAAAAAAAAAAAAWAAMAAAAAAAAAAAAWAAIAAAAAAAAAAAAWAAEAAAAAAAAAAAAWAAAAAAAAAAAAAAAXABgAAAAAAAAAAAAXABcAAAAAAAAAAAAXABYAAAAAAAAAAAAXABUAAAAAAAAAAAAXABQAAAAAAAAAAAAXABMAAAAAAAAAAAAXABIAAAAAAAAAAAAXABEAAAAAAAAAAAAXABAAAAAGAAEAAAAXAA8AAAAAAAAAAAAXAA4AAAAAAAAAAAAXAA0AAAAAAAAAAAAXAAwAAAAAAAAAAAAXAAsAAAAAAAAAAAAXAAoAAAAAAAAAAAAXAAkAAAAAAAAAAAAXAAgAAAAGAAEAAAAXAAcAAAAAAAAAAAAXAAYAAAAAAAAAAAAXAAUAAAAAAAAAAAAXAAQAAAAAAAAAAAAXAAMAAAAAAAAAAAAXAAIAAAAAAAAAAAAXAAEAAAAAAAAAAAAXAAAAAAAAAAAAAAAYABgAAAAAAAAAAAAYABcAAAAAAAAAAAAYABYAAAAAAAAAAAAYABUAAAAAAAAAAAAYABQAAAAAAAAAAAAYABMAAAAAAAAAAAAYABIAAAAAAAAAAAAYABEAAAAAAAAAAAAYABAAAAAGAAEAAAAYAA8AAAAAAAAAAAAYAA4AAAAAAAAAAAAYAA0AAAAAAAAAAAAYAAwAAAAAAAAAAAAYAAsAAAAAAAAAAAAYAAoAAAAAAAAAAAAYAAkAAAAAAAAAAAAYAAgAAAAGAAEAAAAYAAcAAAAAAAAAAAAYAAYAAAAAAAAAAAAYAAUAAAAAAAAAAAAYAAQAAAAAAAAAAAAYAAMAAAAAAAAAAAAYAAIAAAAAAAAAAAAYAAEAAAAAAAAAAAAYAAAAAAAAAAAAAAAIAA0AAAAAAAAAAAAHAA4AAAAGAAEAAAALAAYAAAAGAAAAAAA=")
+
+[node name="ObjectLayer" parent="MapRoot" index="2"]
+tile_map_data = PackedByteArray("AAAOABYAAgAAAAAAAAAOABQAAwACAAAAAAAPAAIAAgABAAAAAAAWAA4AAgAAAAAAAAABABcABQACAAAAAAABABYABQADAAAAAAABAAUABQAAAAAAAAABAAQABQABAAAAAAACABUABQABAAAAAAACABQABQACAAAAAAACABIAAgAAAAAAAAACABEAAgABAAAAAAACAA4AAgAAAAAAAAACAAsAAgADAAAAAAACAAYAAgAAAAAAAAACAAMABQADAAAAAAADABcABQAAAAAAAAADABYABQABAAAAAAADABQAAgADAAAAAAADABMAAgAAAAAAAAADAA0AAgACAAAAAAADAAsAAgAAAAAAAAADAAoAAgABAAAAAAADAAUAAgACAAAAAAADAAQABQADAAAAAAAEABcAAgABAAAAAAAEABYAAgACAAAAAAAEABUAAgADAAAAAAAEAAMAAgABAAAAAAAFABQAAgABAAAAAAAFAAIAAgADAAAAAAAFAAEAAgAAAAAAAAAGABYAAgAAAAAAAAAGABUAAgABAAAAAAAGAAQAAgACAAAAAAAGAAEAAgABAAAAAAAGAAAAAgACAAAAAAAHABgAAgADAAAAAAAHABcAAgAAAAAAAAAHABUAAQABAAAAAAAHABMAAgAAAAAAAAAHAAMAAgAAAAAAAAAIABMAAwABAAAAAAAIAAgAAQAAAAAAAAAJABIAAQAAAAAAAAAJAA4AAwADAAAAAAAJAAwAAwABAAAAAAAJAAgAAwABAAAAAAAJAAEAAwAAAAAAAAAMABYAAwACAAAAAAANAAMAAwACAAAAAAAOABUAAgABAAAAAAAOAAEAAgABAAAAAAAPABcAAgAAAAAAAAAPABIAAwABAAAAAAAPAAYAAwABAAAAAAAPAAUAAQABAAAAAAAPAAAAAgADAAAAAAAQABYAAgACAAAAAAAQABQAAgAAAAAAAAAQAAMAAQABAAAAAAAQAAEAAgADAAAAAAARABMAAgACAAAAAAARAA4AAQAAAAAAAAASABIAAgAAAAAAAAASAAIAAgAAAAAAAAATABgABQADAAAAAAATABcABQAAAAAAAAATABUAAgACAAAAAAATAAoAAgABAAAAAAATAAQAAgADAAAAAAATAAMAAgAAAAAAAAAUABQAAgAAAAAAAAAUAAMAAgABAAAAAAAVABMAAgACAAAAAAAVABIAAgADAAAAAAAVAAoAAgADAAAAAAAVAAUAAgAAAAAAAAAVAAIABQADAAAAAAAVAAAABQABAAAAAAAWAA0AAgABAAAAAAAWAAwAAgACAAAAAAAWAAYAAgAAAAAAAAAWAAUAAgABAAAAAAAWAAEABQABAAAAAAA=")
+
+[node name="OverlayLayer" parent="MapRoot" index="8"]
+tile_map_data = PackedByteArray("AAAUABAAAAAAAAAAAAAUAAcAAAAAAAAAAAATAAwAAAAAAAAAAAAUAAgAAAAAAAAAAAATAA8AAAAAAAAAAAATAAkAAAAAAAAAAAAVAA4AAAAAAAAAAAATAAgAAAAAAAAAAAATAAsAAAAAAAAAAAAUAAwAAAAAAAAAAAAUAA8AAAAAAAAAAAAUABEAAAAAAAAAAAAFABAAAAABAAAAAAAFAAcAAAABAAAAAAAGAAwAAAABAAAAAAAEAAkAAAABAAAAAAAFAA8AAAABAAAAAAAFAAYAAAABAAAAAAAFAAgAAAABAAAAAAAFAAkAAAABAAAAAAAFAA4AAAABAAAAAAAFABEAAAABAAAAAAAGAAsAAAABAAAAAAAGAA0AAAABAAAAAAA=")
+
+[node name="LuoyangPlain" parent="MapRoot" index="15"]
+metadata/west = true
+
+[node name="LuoValley" parent="MapRoot/LuoyangPlain" index="1"]
+instance_shader_parameters/quarter_turn = true
+
+[node name="ShadowLanding0" parent="MapRoot/LuoyangPlain" index="2"]
+material = SubResource("FootShadow")
+position = Vector2(-498.5100, 896.0000)
+
+[node name="Landing0" parent="MapRoot/LuoyangPlain" index="3"]
+metadata/building = Vector2i(9, 18)
+material = SubResource("Daylight")
+flip_h = true
+position = Vector2(-512.0000, 874.0000)
+
+[node name="ShadowLanding1" parent="MapRoot/LuoyangPlain" index="4"]
+material = SubResource("FootShadow")
+position = Vector2(269.4900, 1024.0000)
+
+[node name="Landing1" parent="MapRoot/LuoyangPlain" index="5"]
+metadata/building = Vector2i(17, 14)
+material = SubResource("Daylight")
+flip_h = false
+position = Vector2(256.0000, 1002.0000)
+
+[node name="ShadowLanding2" parent="MapRoot/LuoyangPlain" index="6"]
+material = SubResource("FootShadow")
+position = Vector2(77.4900, 544.0000)
+
+[node name="Landing2" parent="MapRoot/LuoyangPlain" index="7"]
+metadata/building = Vector2i(8, 8)
+material = SubResource("Daylight")
+flip_h = true
+position = Vector2(64.0000, 522.0000)
+
+[node name="ShadowLanding3" parent="MapRoot/LuoyangPlain" index="8"]
+material = SubResource("FootShadow")
+position = Vector2(717.4900, 672.0000)
+
+[node name="Landing3" parent="MapRoot/LuoyangPlain" index="9"]
+metadata/building = Vector2i(15, 5)
+material = SubResource("Daylight")
+flip_h = false
+position = Vector2(704.0000, 650.0000)
+
+[node name="ShadowHamlet4" parent="MapRoot/LuoyangPlain" index="10"]
+material = SubResource("FootShadow")
+position = Vector2(-815.2800, 928.0000)
+
+[node name="Hamlet4" parent="MapRoot/LuoyangPlain" index="11"]
+metadata/building = Vector2i(7, 21)
+material = SubResource("Daylight")
+flip_h = true
+position = Vector2(-832.0000, 906.0000)
+
+[node name="ShadowHamlet5" parent="MapRoot/LuoyangPlain" index="12"]
+material = SubResource("FootShadow")
+position = Vector2(912.7200, 640.0000)
+
+[node name="Hamlet5" parent="MapRoot/LuoyangPlain" index="13"]
+metadata/building = Vector2i(16, 3)
+material = SubResource("Daylight")
+flip_h = false
+position = Vector2(896.0000, 618.0000)
+
+[node name="ShadowFerry0" parent="MapRoot/LuoyangPlain" index="14"]
+material = SubResource("FootShadow")
+position = Vector2(-498.0350, 960.0000)
+
+[node name="Ferry0" parent="MapRoot/LuoyangPlain" index="15"]
+metadata/jetty = Vector2i(10, 19)
+material = SubResource("Daylight")
+flip_h = true
+position = Vector2(-512.0000, 938.0000)
+
+[node name="ShadowFerry1" parent="MapRoot/LuoyangPlain" index="16"]
+material = SubResource("FootShadow")
+position = Vector2(203.3050, 928.0000)
+
+[node name="Ferry1" parent="MapRoot/LuoyangPlain" index="17"]
+metadata/jetty = Vector2i(15, 13)
+material = SubResource("Daylight")
+flip_h = true
+position = Vector2(192.0000, 906.0000)
+
+[node name="ShadowFerry2" parent="MapRoot/LuoyangPlain" index="18"]
+material = SubResource("FootShadow")
+position = Vector2(205.9650, 672.0000)
+
+[node name="Ferry2" parent="MapRoot/LuoyangPlain" index="19"]
+metadata/jetty = Vector2i(11, 9)
+material = SubResource("Daylight")
+flip_h = true
+position = Vector2(192.0000, 650.0000)
+
+[node name="ShadowFerry3" parent="MapRoot/LuoyangPlain" index="20"]
+material = SubResource("FootShadow")
+position = Vector2(587.3050, 544.0000)
+
+[node name="Ferry3" parent="MapRoot/LuoyangPlain" index="21"]
+metadata/jetty = Vector2i(12, 4)
+material = SubResource("Daylight")
+flip_h = true
+position = Vector2(576.0000, 522.0000)
+
+[node name="Grove0" parent="MapRoot/LuoyangPlain/Relief" index="0"]
+material = SubResource("Daylight")
+flip_h = true
+position = Vector2(-1216.0000, 96.0000)
+
+[node name="Grove1" parent="MapRoot/LuoyangPlain/Relief" index="1"]
+material = SubResource("Daylight")
+flip_h = false
+position = Vector2(-1152.0000, 64.0000)
+
+[node name="Grove2" parent="MapRoot/LuoyangPlain/Relief" index="2"]
+material = SubResource("Daylight")
+flip_h = true
+position = Vector2(-1088.0000, 32.0000)
+
+[node name="Grove3" parent="MapRoot/LuoyangPlain/Relief" index="3"]
+material = SubResource("Daylight")
+flip_h = true
+position = Vector2(-1088.0000, -32.0000)
+
+[node name="Grove4" parent="MapRoot/LuoyangPlain/Relief" index="4"]
+material = SubResource("Daylight")
+flip_h = false
+position = Vector2(-1024.0000, -64.0000)
+
+[node name="Grove5" parent="MapRoot/LuoyangPlain/Relief" index="5"]
+material = SubResource("Daylight")
+flip_h = true
+position = Vector2(-960.0000, 32.0000)
+
+[node name="Grove6" parent="MapRoot/LuoyangPlain/Relief" index="6"]
+material = SubResource("Daylight")
+flip_h = true
+position = Vector2(-1024.0000, 128.0000)
+
+[node name="Grove7" parent="MapRoot/LuoyangPlain/Relief" index="7"]
+material = SubResource("Daylight")
+flip_h = false
+position = Vector2(-960.0000, 96.0000)
+
+[node name="Grove8" parent="MapRoot/LuoyangPlain/Relief" index="8"]
+material = SubResource("Daylight")
+flip_h = true
+position = Vector2(-1088.0000, 224.0000)
+
+[node name="Grove9" parent="MapRoot/LuoyangPlain/Relief" index="9"]
+material = SubResource("Daylight")
+flip_h = true
+position = Vector2(-1024.0000, 192.0000)
+
+[node name="Grove10" parent="MapRoot/LuoyangPlain/Relief" index="10"]
+material = SubResource("Daylight")
+flip_h = false
+position = Vector2(-768.0000, 64.0000)
+
+[node name="Grove11" parent="MapRoot/LuoyangPlain/Relief" index="11"]
+material = SubResource("Daylight")
+flip_h = true
+position = Vector2(-1024.0000, -128.0000)
+
+[node name="Grove12" parent="MapRoot/LuoyangPlain/Relief" index="12"]
+material = SubResource("Daylight")
+flip_h = true
+position = Vector2(-960.0000, -160.0000)
+
+[node name="Grove13" parent="MapRoot/LuoyangPlain/Relief" index="13"]
+material = SubResource("Daylight")
+flip_h = false
+position = Vector2(-768.0000, -256.0000)
+
+[node name="Grove14" parent="MapRoot/LuoyangPlain/Relief" index="14"]
+material = SubResource("Daylight")
+flip_h = true
+position = Vector2(-640.0000, -256.0000)
+
+[node name="Grove15" parent="MapRoot/LuoyangPlain/Relief" index="15"]
+material = SubResource("Daylight")
+flip_h = true
+position = Vector2(-576.0000, -352.0000)
+
+[node name="Grove16" parent="MapRoot/LuoyangPlain/Relief" index="16"]
+material = SubResource("Daylight")
+flip_h = false
+position = Vector2(-512.0000, -320.0000)
+
+[node name="Grove17" parent="MapRoot/LuoyangPlain/Relief" index="17"]
+material = SubResource("Daylight")
+flip_h = true
+position = Vector2(-448.0000, -352.0000)
+
+[node name="Grove18" parent="MapRoot/LuoyangPlain/Relief" index="18"]
+material = SubResource("Daylight")
+flip_h = true
+position = Vector2(-256.0000, -512.0000)
+
+[node name="Grove19" parent="MapRoot/LuoyangPlain/Relief" index="19"]
+material = SubResource("Daylight")
+flip_h = false
+position = Vector2(-128.0000, -512.0000)
+
+[node name="Grove20" parent="MapRoot/LuoyangPlain/Relief" index="20"]
+material = SubResource("Daylight")
+flip_h = true
+position = Vector2(64.0000, -544.0000)
+
+[node name="Grove21" parent="MapRoot/LuoyangPlain/Relief" index="21"]
+material = SubResource("Daylight")
+flip_h = true
+position = Vector2(192.0000, -544.0000)
+
+[node name="Grove22" parent="MapRoot/LuoyangPlain/Relief" index="22"]
+material = SubResource("Daylight")
+flip_h = false
+position = Vector2(256.0000, -576.0000)
+
+[node name="Grove23" parent="MapRoot/LuoyangPlain/Relief" index="23"]
+material = SubResource("Daylight")
+flip_h = true
+position = Vector2(320.0000, -544.0000)
+
+[node name="Grove24" parent="MapRoot/LuoyangPlain/Relief" index="24"]
+material = SubResource("Daylight")
+flip_h = true
+position = Vector2(384.0000, -576.0000)
+
+[node name="Grove25" parent="MapRoot/LuoyangPlain/Relief" index="25"]
+material = SubResource("Daylight")
+flip_h = false
+position = Vector2(128.0000, -448.0000)
+
+[node name="Grove26" parent="MapRoot/LuoyangPlain/Relief" index="26"]
+material = SubResource("Daylight")
+flip_h = true
+position = Vector2(256.0000, -448.0000)
+
+[node name="Grove27" parent="MapRoot/LuoyangPlain/Relief" index="27"]
+material = SubResource("Daylight")
+flip_h = true
+position = Vector2(-512.0000, 384.0000)
+
+[node name="Grove28" parent="MapRoot/LuoyangPlain/Relief" index="28"]
+material = SubResource("Daylight")
+flip_h = false
+position = Vector2(-448.0000, 352.0000)
+
+[node name="Grove29" parent="MapRoot/LuoyangPlain/Relief" index="29"]
+material = SubResource("Daylight")
+flip_h = true
+position = Vector2(-512.0000, 448.0000)
+
+[node name="Grove30" parent="MapRoot/LuoyangPlain/Relief" index="30"]
+material = SubResource("Daylight")
+flip_h = true
+position = Vector2(-384.0000, 448.0000)
+
+[node name="Grove31" parent="MapRoot/LuoyangPlain/Relief" index="31"]
+material = SubResource("Daylight")
+flip_h = false
+position = Vector2(-256.0000, 384.0000)
+
+[node name="Grove32" parent="MapRoot/LuoyangPlain/Relief" index="32"]
+material = SubResource("Daylight")
+flip_h = true
+position = Vector2(-128.0000, 384.0000)
+
+[node name="Grove33" parent="MapRoot/LuoyangPlain/Relief" index="33"]
+material = SubResource("Daylight")
+flip_h = true
+position = Vector2(0.0000, 384.0000)
+
+[node name="Grove34" parent="MapRoot/LuoyangPlain/Relief" index="34"]
+material = SubResource("Daylight")
+flip_h = false
+position = Vector2(-128.0000, 512.0000)
+
+[node name="Grove35" parent="MapRoot/LuoyangPlain/Relief" index="35"]
+material = SubResource("Daylight")
+flip_h = true
+position = Vector2(0.0000, 512.0000)
+
+[node name="Grove36" parent="MapRoot/LuoyangPlain/Relief" index="36"]
+material = SubResource("Daylight")
+flip_h = true
+position = Vector2(128.0000, 512.0000)
+
+[node name="Grove37" parent="MapRoot/LuoyangPlain/Relief" index="37"]
+material = SubResource("Daylight")
+flip_h = false
+position = Vector2(192.0000, 480.0000)
+
+[node name="Grove38" parent="MapRoot/LuoyangPlain/Relief" index="38"]
+material = SubResource("Daylight")
+flip_h = true
+position = Vector2(512.0000, 384.0000)
+
+[node name="Grove39" parent="MapRoot/LuoyangPlain/Relief" index="39"]
+material = SubResource("Daylight")
+flip_h = true
+position = Vector2(576.0000, 352.0000)
+
+[node name="Grove40" parent="MapRoot/LuoyangPlain/Relief" index="40"]
+material = SubResource("Daylight")
+flip_h = false
+position = Vector2(640.0000, 320.0000)
+
+[node name="Grove41" parent="MapRoot/LuoyangPlain/Relief" index="41"]
+material = SubResource("Daylight")
+flip_h = true
+position = Vector2(576.0000, 160.0000)
+
+[node name="Grove42" parent="MapRoot/LuoyangPlain/Relief" index="42"]
+material = SubResource("Daylight")
+flip_h = true
+position = Vector2(704.0000, 224.0000)
+
+[node name="Grove43" parent="MapRoot/LuoyangPlain/Relief" index="43"]
+material = SubResource("Daylight")
+flip_h = false
+position = Vector2(1024.0000, 128.0000)
+
+[node name="Grove44" parent="MapRoot/LuoyangPlain/Relief" index="44"]
+material = SubResource("Daylight")
+flip_h = true
+position = Vector2(1088.0000, 96.0000)
+
+[node name="Grove45" parent="MapRoot/LuoyangPlain/Relief" index="45"]
+material = SubResource("Daylight")
+flip_h = true
+position = Vector2(1024.0000, 64.0000)
+
+[node name="Grove46" parent="MapRoot/LuoyangPlain/Relief" index="46"]
+material = SubResource("Daylight")
+flip_h = false
+position = Vector2(960.0000, -32.0000)
+
+[node name="Grove47" parent="MapRoot/LuoyangPlain/Relief" index="47"]
+material = SubResource("Daylight")
+flip_h = true
+position = Vector2(1024.0000, -64.0000)
+
+[node name="Grove48" parent="MapRoot/LuoyangPlain/Relief" index="48"]
+material = SubResource("Daylight")
+flip_h = true
+position = Vector2(1088.0000, -32.0000)
+
+[node name="Grove49" parent="MapRoot/LuoyangPlain/Relief" index="49"]
+material = SubResource("Daylight")
+flip_h = false
+position = Vector2(1024.0000, -128.0000)
+
+[node name="Grove50" parent="MapRoot/LuoyangPlain/Relief" index="50"]
+material = SubResource("Daylight")
+flip_h = true
+position = Vector2(960.0000, -224.0000)
+
+[node name="Grove51" parent="MapRoot/LuoyangPlain/Relief" index="51"]
+material = SubResource("Daylight")
+flip_h = true
+position = Vector2(960.0000, -288.0000)
+
+[node name="Grove52" parent="MapRoot/LuoyangPlain/Relief" index="52"]
+material = SubResource("Daylight")
+flip_h = false
+position = Vector2(832.0000, -224.0000)
+
+[node name="Grove53" parent="MapRoot/LuoyangPlain/Relief" index="53"]
+material = SubResource("Daylight")
+flip_h = true
+position = Vector2(832.0000, -288.0000)
+
+[node name="Crag0" parent="MapRoot/LuoyangPlain/Relief" index="54"]
+material = SubResource("Daylight")
+flip_h = true
+position = Vector2(-1408.0000, -0.0000)
+
+[node name="Crag1" parent="MapRoot/LuoyangPlain/Relief" index="55"]
+material = SubResource("Daylight")
+flip_h = false
+position = Vector2(-1344.0000, -32.0000)
+
+[node name="Crag2" parent="MapRoot/LuoyangPlain/Relief" index="56"]
+material = SubResource("Daylight")
+flip_h = true
+position = Vector2(-1216.0000, -32.0000)
+
+[node name="Crag3" parent="MapRoot/LuoyangPlain/Relief" index="57"]
+material = SubResource("Daylight")
+flip_h = true
+position = Vector2(-1152.0000, -64.0000)
+
+[node name="Crag4" parent="MapRoot/LuoyangPlain/Relief" index="58"]
+material = SubResource("Daylight")
+flip_h = false
+position = Vector2(-1280.0000, 64.0000)
+
+[node name="Crag5" parent="MapRoot/LuoyangPlain/Relief" index="59"]
+material = SubResource("Daylight")
+flip_h = true
+position = Vector2(-1216.0000, 32.0000)
+
+[node name="Crag6" parent="MapRoot/LuoyangPlain/Relief" index="60"]
+material = SubResource("Daylight")
+flip_h = true
+position = Vector2(-256.0000, -576.0000)
+
+[node name="Crag7" parent="MapRoot/LuoyangPlain/Relief" index="61"]
+material = SubResource("Daylight")
+flip_h = false
+position = Vector2(-192.0000, -608.0000)
+
+[node name="Crag8" parent="MapRoot/LuoyangPlain/Relief" index="62"]
+material = SubResource("Daylight")
+flip_h = true
+position = Vector2(-64.0000, -608.0000)
+
+[node name="Crag9" parent="MapRoot/LuoyangPlain/Relief" index="63"]
+material = SubResource("Daylight")
+flip_h = true
+position = Vector2(-64.0000, -544.0000)
+
+[node name="Crag10" parent="MapRoot/LuoyangPlain/Relief" index="64"]
+material = SubResource("Daylight")
+flip_h = false
+position = Vector2(-320.0000, 608.0000)
+
+[node name="Crag11" parent="MapRoot/LuoyangPlain/Relief" index="65"]
+material = SubResource("Daylight")
+flip_h = true
+position = Vector2(-256.0000, 576.0000)
+
+[node name="Crag12" parent="MapRoot/LuoyangPlain/Relief" index="66"]
+material = SubResource("Daylight")
+flip_h = true
+position = Vector2(1216.0000, -32.0000)
+
+[node name="Crag13" parent="MapRoot/LuoyangPlain/Relief" index="67"]
+material = SubResource("Daylight")
+flip_h = false
+position = Vector2(1344.0000, -32.0000)
+
+[node name="Crag14" parent="MapRoot/LuoyangPlain/Relief" index="68"]
+material = SubResource("Daylight")
+flip_h = true
+position = Vector2(1344.0000, -96.0000)
+
+[node name="Willow0" parent="MapRoot/LuoyangPlain/Relief" index="69"]
+material = SubResource("Daylight")
+flip_h = false
+position = Vector2(-640.0000, 320.0000)
+
+[node name="Willow1" parent="MapRoot/LuoyangPlain/Relief" index="70"]
+material = SubResource("Daylight")
+flip_h = true
+position = Vector2(-384.0000, 320.0000)
+
+[node name="Willow2" parent="MapRoot/LuoyangPlain/Relief" index="71"]
+material = SubResource("Daylight")
+flip_h = false
+position = Vector2(-192.0000, 288.0000)
+
+[node name="Willow3" parent="MapRoot/LuoyangPlain/Relief" index="72"]
+material = SubResource("Daylight")
+flip_h = true
+position = Vector2(-320.0000, -32.0000)
+
+[node name="Willow4" parent="MapRoot/LuoyangPlain/Relief" index="73"]
+material = SubResource("Daylight")
+flip_h = false
+position = Vector2(-192.0000, -96.0000)
+
+[node name="Willow5" parent="MapRoot/LuoyangPlain/Relief" index="74"]
+material = SubResource("Daylight")
+flip_h = true
+position = Vector2(64.0000, -224.0000)
+
+[node name="Willow6" parent="MapRoot/LuoyangPlain/Relief" index="75"]
+material = SubResource("Daylight")
+flip_h = false
+position = Vector2(576.0000, -96.0000)
+
+[node name="Willow7" parent="MapRoot/LuoyangPlain/Relief" index="76"]
+material = SubResource("Daylight")
+flip_h = true
+position = Vector2(640.0000, -256.0000)
+
+[node name="Willow8" parent="MapRoot/LuoyangPlain/Relief" index="77"]
+material = SubResource("Daylight")
+flip_h = false
+position = Vector2(512.0000, -448.0000)
+
+[node name="Willow9" parent="MapRoot/LuoyangPlain/Relief" index="78"]
+material = SubResource("Daylight")
+flip_h = true
+position = Vector2(-704.0000, 96.0000)
+
+[node name="Pier0" parent="MapRoot/LuoyangPlain/Relief" index="79"]
+material = SubResource("Daylight")
+flip_h = true
+position = Vector2(-512.0000, 140.8000)
+
+[node name="Pier1" parent="MapRoot/LuoyangPlain/Relief" index="80"]
+material = SubResource("Daylight")
+flip_h = true
+position = Vector2(235.5200, 143.3600)
+
+[node name="Pier2" parent="MapRoot/LuoyangPlain/Relief" index="81"]
+material = SubResource("Daylight")
+flip_h = true
+position = Vector2(83.2000, -163.2000)
+
+[node name="Pier3" parent="MapRoot/LuoyangPlain/Relief" index="82"]
+material = SubResource("Daylight")
+flip_h = true
+position = Vector2(589.4400, -182.7200)
+
+[node name="Cargo0" parent="MapRoot/LuoyangPlain/Relief" index="83"]
+material = SubResource("Daylight")
+flip_h = false
+position = Vector2(-664.3200, 110.7200)
+
+[node name="Cargo1" parent="MapRoot/LuoyangPlain/Relief" index="84"]
+material = SubResource("Daylight")
+flip_h = true
+position = Vector2(263.0400, 203.2000)
+
+[node name="Cargo2" parent="MapRoot/LuoyangPlain/Relief" index="85"]
+material = SubResource("Daylight")
+flip_h = false
+position = Vector2(-6.4000, -195.2000)
+
+[node name="Cargo3" parent="MapRoot/LuoyangPlain/Relief" index="86"]
+material = SubResource("Daylight")
+flip_h = true
+position = Vector2(627.2000, -96.0000)
+
+[node name="Cargo4" parent="MapRoot/LuoyangPlain/Relief" index="87"]
+material = SubResource("Daylight")
+flip_h = false
+position = Vector2(794.8800, -117.7600)
+
+[node name="RiverWillow0" parent="MapRoot/LuoyangPlain/Relief" index="88"]
+material = SubResource("Daylight")
+flip_h = true
+position = Vector2(-716.8000, 128.0000)
+
+[node name="RiverWillow1" parent="MapRoot/LuoyangPlain/Relief" index="89"]
+material = SubResource("Daylight")
+flip_h = false
+position = Vector2(-505.6000, 73.6000)
+
+[node name="RiverWillow2" parent="MapRoot/LuoyangPlain/Relief" index="90"]
+material = SubResource("Daylight")
+flip_h = true
+position = Vector2(160.0000, -9.6000)
+
+[node name="RiverWillow3" parent="MapRoot/LuoyangPlain/Relief" index="91"]
+material = SubResource("Daylight")
+flip_h = false
+position = Vector2(-16.0000, -168.0000)
+
+[node name="RiverWillow4" parent="MapRoot/LuoyangPlain/Relief" index="92"]
+material = SubResource("Daylight")
+flip_h = true
+position = Vector2(329.6000, -376.0000)
+
+[node name="RiverWillow5" parent="MapRoot/LuoyangPlain/Relief" index="93"]
+material = SubResource("Daylight")
+flip_h = false
+position = Vector2(-470.4000, 321.6000)
+
+[node name="RiverWillow6" parent="MapRoot/LuoyangPlain/Relief" index="94"]
+material = SubResource("Daylight")
+flip_h = true
+position = Vector2(345.6000, 179.2000)
+
+[node name="RiverWillow7" parent="MapRoot/LuoyangPlain/Relief" index="95"]
+material = SubResource("Daylight")
+flip_h = false
+position = Vector2(684.8000, -73.6000)
+
+[node name="RiverWillow8" parent="MapRoot/LuoyangPlain/Relief" index="96"]
+material = SubResource("Daylight")
+flip_h = true
+position = Vector2(726.4000, -276.8000)
+
+[node name="Reeds0_1" parent="MapRoot/LuoyangPlain/Relief" index="97"]
+material = SubResource("Daylight")
+flip_h = false
+position = Vector2(-789.1200, 373.4400)
+
+[node name="Reeds1_0" parent="MapRoot/LuoyangPlain/Relief" index="98"]
+material = SubResource("Daylight")
+flip_h = true
+position = Vector2(-928.1092, 229.1746)
+
+[node name="Reeds1_1" parent="MapRoot/LuoyangPlain/Relief" index="99"]
+material = SubResource("Daylight")
+flip_h = false
+position = Vector2(-714.3492, 336.0546)
+
+[node name="Reeds2_0" parent="MapRoot/LuoyangPlain/Relief" index="100"]
+material = SubResource("Daylight")
+flip_h = true
+position = Vector2(-863.2410, 196.7405)
+
+[node name="Reeds3_1" parent="MapRoot/LuoyangPlain/Relief" index="101"]
+material = SubResource("Daylight")
+flip_h = false
+position = Vector2(-531.3137, 308.5368)
+
+[node name="Reeds4_0" parent="MapRoot/LuoyangPlain/Relief" index="102"]
+material = SubResource("Daylight")
+flip_h = true
+position = Vector2(-756.5671, 143.4035)
+
+[node name="Reeds4_1" parent="MapRoot/LuoyangPlain/Relief" index="103"]
+material = SubResource("Daylight")
+flip_h = false
+position = Vector2(-414.8071, 314.2835)
+
+[node name="Reeds7_0" parent="MapRoot/LuoyangPlain/Relief" index="104"]
+material = SubResource("Daylight")
+flip_h = true
+position = Vector2(-482.4706, 70.3553)
+
+[node name="Reeds7_1" parent="MapRoot/LuoyangPlain/Relief" index="105"]
+material = SubResource("Daylight")
+flip_h = false
+position = Vector2(-140.7106, 241.2353)
+
+[node name="Reeds10_0" parent="MapRoot/LuoyangPlain/Relief" index="106"]
+material = SubResource("Daylight")
+flip_h = true
+position = Vector2(-305.8435, -17.9583)
+
+[node name="Reeds10_1" parent="MapRoot/LuoyangPlain/Relief" index="107"]
+material = SubResource("Daylight")
+flip_h = false
+position = Vector2(35.9165, 152.9217)
+
+[node name="Reeds12_1" parent="MapRoot/LuoyangPlain/Relief" index="108"]
+material = SubResource("Daylight")
+flip_h = false
+position = Vector2(292.0119, 152.8741)
+
+[node name="Reeds13_0" parent="MapRoot/LuoyangPlain/Relief" index="109"]
+material = SubResource("Daylight")
+flip_h = true
+position = Vector2(-101.5019, -120.1291)
+
+[node name="Reeds13_1" parent="MapRoot/LuoyangPlain/Relief" index="110"]
+material = SubResource("Daylight")
+flip_h = false
+position = Vector2(368.2581, 114.7509)
+
+[node name="Reeds14_0" parent="MapRoot/LuoyangPlain/Relief" index="111"]
+material = SubResource("Daylight")
+flip_h = true
+position = Vector2(-30.2002, -155.7799)
+
+[node name="Reeds16_0" parent="MapRoot/LuoyangPlain/Relief" index="112"]
+material = SubResource("Daylight")
+flip_h = true
+position = Vector2(81.4348, -211.5974)
+
+[node name="Reeds16_1" parent="MapRoot/LuoyangPlain/Relief" index="113"]
+material = SubResource("Daylight")
+flip_h = false
+position = Vector2(423.1949, -40.7174)
+
+[node name="Reeds18_1" parent="MapRoot/LuoyangPlain/Relief" index="114"]
+material = SubResource("Daylight")
+flip_h = false
+position = Vector2(545.2673, -101.7537)
+
+[node name="Reeds20_0" parent="MapRoot/LuoyangPlain/Relief" index="115"]
+material = SubResource("Daylight")
+flip_h = true
+position = Vector2(288.8057, -379.2828)
+
+[node name="Reeds21_1" parent="MapRoot/LuoyangPlain/Relief" index="116"]
+material = SubResource("Daylight")
+flip_h = false
+position = Vector2(629.5892, -271.9146)
+
+[node name="Reeds22_0" parent="MapRoot/LuoyangPlain/Relief" index="117"]
+material = SubResource("Daylight")
+flip_h = true
+position = Vector2(469.0067, -405.3834)
+
+[node name="Reeds22_1" parent="MapRoot/LuoyangPlain/Relief" index="118"]
+material = SubResource("Daylight")
+flip_h = false
+position = Vector2(682.7667, -298.5034)
+
+[node name="Reeds23_0" parent="MapRoot/LuoyangPlain/Relief" index="119"]
+material = SubResource("Daylight")
+flip_h = true
+position = Vector2(522.2884, -432.0242)
+
+[node name="Reeds24_1" parent="MapRoot/LuoyangPlain/Relief" index="120"]
+material = SubResource("Daylight")
+flip_h = false
+position = Vector2(799.2886, -356.7643)

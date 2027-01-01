@@ -8,17 +8,19 @@ namespace ThreeKingdom.Battle;
 
 public partial class BattleSceneController
 {
-    private const string LuoArt = "res://assets/battle/remake/luoyang/";
+    private const string LuoArt = "res://assets/battle/cities/09_Luoyang/";
+    private const string SharedWalls = "res://assets/battle/shared/walls/";
+    private const string SharedBuildings = "res://assets/battle/shared/buildings/";
     private Node2D? _luoLandscape;
     private LuoyangRampart? _luoWall;
 
     // The campaign also uses this scene as a fallback for cities without a bespoke field.
     private bool UsesLuoyangArt() =>
         ((ScenarioType == BattleScenarioType.FieldBattle &&
-          FieldAtlas.Original(SceneFilePath) == FieldAtlas.LuoyangEast) ||
+          FieldAtlas.SceneCity(SceneFilePath) == 9) ||
          (ScenarioType == BattleScenarioType.SiegeAssault && UseEditorAuthoredLayout &&
-          SceneFilePath is FieldAtlas.CapitalEast or FieldAtlas.CapitalWest or
-              "res://scenes/battle/BattleScene.tscn" or "res://scenes/battle/BattleSceneNorthWest.tscn")) &&
+          (FieldAtlas.IsCapital(SceneFilePath) || SceneFilePath is
+              "res://scenes/battle/BattleScene.tscn" or "res://scenes/battle/BattleSceneNorthWest.tscn"))) &&
         (_activeCampaign == null || string.Equals(CampaignRuntimeContext.World?.GetCity(_activeCampaign.TargetCityId)?.NameEn.Trim(),
             "Luoyang", StringComparison.OrdinalIgnoreCase)) &&
         !OS.GetCmdlineUserArgs().Contains("--classic-luoyang");
@@ -37,7 +39,7 @@ public partial class BattleSceneController
         {
             if (ScenarioType is BattleScenarioType.SiegeAssault or BattleScenarioType.MoatSiegeBattle &&
                 !OS.GetCmdlineUserArgs().Contains("--classic-luoyang") &&
-                LuoyangRampart.Create(_mapData,_groundLayer,LuoArt) is { } shared)
+                LuoyangRampart.Create(_mapData,_groundLayer,SharedWalls) is { } shared)
             {
                 _luoWall?.Free();
                 _luoWall=shared;
@@ -50,10 +52,10 @@ public partial class BattleSceneController
         var soil = GD.Load<Texture2D>(LuoArt + "soil.png");
         var atlas = GD.Load<Texture2D>(LuoArt + "settlements.png");
         var plain = GD.Load<Shader>(LuoArt + "plain.gdshader");
-        var foliage = GD.Load<Shader>(LuoArt + "foliage.gdshader");
+        var foliage = GD.Load<Shader>("res://assets/battle/shared/shaders/foliage.gdshader");
         if (soil == null || atlas == null || plain == null || foliage == null) return;
         bool siege = ScenarioType == BattleScenarioType.SiegeAssault;
-        var wall = siege ? LuoyangRampart.Create(_mapData, _groundLayer, LuoArt) : null;
+        var wall = siege ? LuoyangRampart.Create(_mapData, _groundLayer, SharedWalls) : null;
         if (siege && wall == null) return;
         _luoLandscape?.Free();
         _luoWall = wall;
@@ -153,7 +155,7 @@ public partial class BattleSceneController
             bridges.Populate(BattleSurfaceLibrary.ForCity(9)!,(_,_)=>BattleTerrainType.Grass,BridgeSpans(_mapData));
             // Keep the urban backdrop beyond the playable boundary. No decorative
             // building occupies a free deployment or movement cell.
-            var wards = GD.Load<Texture2D>(LuoArt+"wards.png");
+            var wards = GD.Load<Texture2D>(SharedBuildings+"wards.png");
             if (wards == null) return;
             var block = wards.GetSize()/2;
             int[] types = [1,2,0,3,0,1,2,3];

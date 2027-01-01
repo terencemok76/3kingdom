@@ -2,21 +2,15 @@
 
 從主選單的洛陽野戰演練進入。滑鼠停在頂欄「洛陽南郊」可查看史料提示和渡河方式。從大地圖進入洛陽野戰時也使用這組素材。仍共用洛陽場景的其他城市沿用舊版美術。
 
-![洛水渡口](ford.jpg)
-
 ## 地貌的依據
 
 - 陳壽記孫堅進入雒陽、修復陵墓，裴松之注引《吳書》又記其軍在城南。取「城南」為本場視角。演練保留原有曹操軍與董卓軍，沒有把孫堅事蹟移植到其他武將身上。[《三國志》卷四十六〈孫破虜討逆傳〉](https://zh.wikisource.org/zh-hant/三國志/卷46#孫堅)
 - 漢魏洛陽城南臨洛河、北望邙山。取河谷、灘岸和北方高地作為方向參照，壓縮到原來的 25 × 25 格。考古報告研究的是北魏宮城，本圖只參照其地理描述。[奈良文化財研究所與中國社會科學院考古研究所聯合調查報告，第 22 頁](https://repository.nabunken.go.jp/dspace/bitstream/11177/522/1/BA67898227_2009_022_023.pdf#page=1)
 - 以砂礫淺灘表現原有中央通道，兩側深水可以架橋。以土路旁的夯土闕、灰瓦院落、河柳、茅舍和曬穀場區分近城與鄉野。道路、田畦、闕與村舍的位置為遊戲設計，未主張特定古渡口、建築遺址或真實戰役的精確位置。各年代共用同一張圖，未模擬董卓焚城前後的變化。
 
-## 畫面對照
-
-[原版同位置](original.jpg) · [新版同位置](ford.jpg) · [田畦近景](farms.jpg) · [聚落與部隊](village.jpg) · [北側丘陵及林帶](ridge.jpg) · [英文介面](english.jpg)
-
 ## 實作與驗收
 
-[洛陽繪製程式](../../scripts/battle/BattleSceneController.Luoyang.cs)以原有戰場資料生成地形遮罩。[新圖及著色器](../../assets/battle/remake/luoyang/)分別處理地表過渡、水紋和物件。工程物件反映原始圖層的變化。建築沿用原深度排序。原始地圖、士兵動畫、出兵、勝敗和行動規則均保留。啟動時在 Godot 的 `--` 後加入 `--classic-luoyang` 可比較舊版。
+[洛陽繪製程式](../../scripts/battle/BattleSceneController.Luoyang.cs)以原有戰場資料生成地形遮罩。[新圖及著色器](../../assets/battle/cities/09_Luoyang/)分別處理地表過渡、水紋和物件。工程物件反映原始圖層的變化。建築沿用原深度排序。原始地圖、士兵動畫、出兵、勝敗和行動規則均保留。啟動時在 Godot 的 `--` 後加入 `--classic-luoyang` 可比較舊版。
 
 Debug 建置後執行 [LuoyangWindow.tscn](../../tests/LuoyangWindow.tscn)。使用獨立 APPDATA 與 LOCALAPPDATA。測試會在 user 資料夾寫出截圖及 luo-cells.json。
 

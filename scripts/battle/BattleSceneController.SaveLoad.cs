@@ -383,7 +383,7 @@ public partial class BattleSceneController
             ? BattleScenarioType.FieldBattle
             : BattleScenarioType.SiegeAssault;
         PendingLaunchOptions = new LaunchOptions(scenarioType, true, campaign.Id);
-        GetTree().ChangeSceneToFile(FieldAtlas.Resolve(targetCity.Id, scenarioType, campaign.BattleSnapshotJson));
+        GetTree().ChangeSceneToFile(FieldAtlas.CampaignPath(campaign));
     }
 
     private static string BuildCampaignSaveSlotPath(int slot) => SaveSlotSettings.GetPath(slot);
@@ -416,6 +416,7 @@ public partial class BattleSceneController
         var saveData = new BattleSaveData
         {
             FieldCityId = FieldAtlas.IdFromScene(SceneFilePath),
+            FieldMapId = FieldAtlas.MapId(SceneFilePath),
             FieldWest = FieldAtlas.IsWest(SceneFilePath),
             FieldQuarterTurn = FieldAtlas.IsWest(SceneFilePath),
             Drawbridge = _drawbridge?.Copy(),
@@ -740,7 +741,7 @@ public partial class BattleSceneController
     {
         // Pre-BF9K regional NW maps used (y,x). Luoyang already switched in BF9J1.
         if (save.ScenarioType != BattleScenarioType.FieldBattle || !save.FieldWest || save.FieldQuarterTurn ||
-            !FieldAtlas.IsWest(SceneFilePath) || SceneFilePath == FieldAtlas.LuoyangWest) return;
+            !FieldAtlas.IsWest(SceneFilePath) || FieldAtlas.SceneCity(SceneFilePath) == 9) return;
         const int last = BattleMapData.Height - 1;
         foreach (var cell in save.Cells)
         {
@@ -985,6 +986,7 @@ public partial class BattleSceneController
     {
         public int Version { get; set; } = 2;
         public int FieldCityId { get; set; }
+        public string FieldMapId { get; set; } = "";
         public bool FieldWest { get; set; }
         public bool FieldQuarterTurn { get; set; }
         public DrawbridgeState? Drawbridge { get; set; }

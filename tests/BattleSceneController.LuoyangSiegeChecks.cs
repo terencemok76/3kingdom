@@ -268,7 +268,7 @@ public partial class BattleSceneController
         GD.Print($"BF9B PASS {id} length {length}");
     }
 
-    internal string CheckRegion(int city,int tier,bool west)
+    internal string CheckRegion(int city,int tier,bool west,Action? verifyReload=null)
     {
         var map=_mapData!;
         var gate=GetConnectedGateGroup(west?new(7,12):new(11,7));
@@ -341,6 +341,7 @@ public partial class BattleSceneController
             _mapRoot!.GetChildren().Count(n=>n.Name=="RegionalSiege" || n.Name=="LuoyangPlain")!=1 ||
             _luoWall!.Arms.Tier!=tier)
             throw new Exception("Reload "+city);
+        verifyReload?.Invoke();
         if(city!=9)
         {
             // Rebuild from a campaign city, independent of the drill selection.
@@ -433,7 +434,7 @@ public partial class BattleSceneController
                 throw new Exception($"Unexpected gate open={open}, broken={broken}");
         }
         Check(false);
-        bool capital=SceneFilePath is FieldAtlas.CapitalEast or FieldAtlas.CapitalWest;
+        bool capital=FieldAtlas.IsCapital(SceneFilePath);
         if(capital)
         {
             // Both officers speak before the turn banner. Use elapsed time, not frame count.
@@ -476,6 +477,9 @@ public partial class BattleSceneController
         await shot("closed",1,0);
         if(capital)
         {
+            await shot("avenue",.88f,-7);
+            await shot("residential",1.18f,-8);
+            await shot("wards",.64f,-6);
             CheckDeckAnchors(west);
             var deck=ToWallWalkGridKey(west ? new Vector2I(7,19) : new Vector2I(19,7));
             var behind=ToGroundGridKey(west ? new Vector2I(5,17) : new Vector2I(17,5));

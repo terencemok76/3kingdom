@@ -156,12 +156,118 @@ internal partial class LuoyangRampart : BattleCanvas
     }
 
     private Node2D? StaticFront;
+    internal const string Finishes = "res://assets/battle/shared/walls/fortress-m.png";
+    private bool _detailedFront;
+
+    internal void FinishFront(Node2D front)
+    {
+        _detailedFront=true;
+        if(front.HasMeta("finished_front")) return;
+        // The authored panels batch the deck and wall in one polygon. Their atlas
+        // quadrants identify the material, including the folded leaves in Opened.
+        var finish=new ShaderMaterial { Shader=GD.Load<Shader>("res://assets/battle/shared/walls/fortress.gdshader") };
+        finish.SetShaderParameter("finishes",GD.Load<Texture2D>(Finishes));
+        foreach(var part in front.GetChildren().OfType<Node2D>())
+        foreach(var surface in part.GetChildren().OfType<Node2D>())
+        {
+            if(surface is Sprite2D tower && tower.Texture==_hall)
+            {
+                tower.Material=finish;
+                tower.SetInstanceShaderParameter("gallery",true);
+            }
+            else if(surface is Polygon2D panel && panel.Texture==Masonry)
+            {
+                panel.Material=finish;
+                panel.SetInstanceShaderParameter("origin_x",part.Position.X+panel.Position.X);
+            }
+        }
+        front.SetMeta("finished_front",true);
+    }
+
+    // Wrap the footing and alternating stone quoins around the projecting NW bastions.
+    private void PlatformTrim()
+    {
+        const int end=86, d=-26;
+        void ReturnCourse(float bottom,float top,float width,Color tint,int surface=-1) =>
+            Quad(P(end,d,top),P(end,d+width,top),P(end,d+width,bottom),P(end,d,bottom),tint,surface);
+        ReturnCourse(0,23,26,new Color("907969"),1);
+        foreach(int z in new[]{23,117})
+        {
+            Face(0,end,z-2,z+1,new Color("493126"),-1,d);
+            Face(0,end,z+1,z+2,new Color("cfac80"),-1,d);
+            ReturnCourse(z-2,z+2,26,new Color("402a20"));
+        }
+        for(int i=0;i<8;i++)
+        {
+            int z=25+i*11, w=i%2==0?13:8;
+            Face(end-w,end,z,z+11,new Color("c2a27e"),1,d);
+            Face(end-w,end,z,z+1,new Color("563b2c99"),-1,d);
+            ReturnCourse(z,z+11,21-w,new Color("94745b"),1);
+            ReturnCourse(z,z+1,21-w,new Color("34231d99"));
+        }
+        Quad(P(end,0,0),P(end+12,0,0),P(end+12,0,Deck),P(end,0,Deck),new Color("26130339"));
+        Quad(P(0,d,0),P(end,d,0),P(end,d-8,0),P(0,d-8,0),new Color("27180855"));
+    }
+
+    private void GateFittings(bool open)
+    {
+        foreach(int side in new[]{-1,1})
+        {
+            int post=side*65;
+            Face(post-4,post-2,20,123,new Color("ffc27066"));
+            Face(post+3,post+5,20,123,new Color("2d120b88"));
+            foreach(int z in new[]{23,105,120})
+            {
+                Face(post-7,post+7,z-3,z+3,new Color("382821"));
+                Face(post-7,post+7,z+2,z+3,new Color("b88a50"));
+                InkCircle(P(post,0,z),1.6f,new Color("daab69"));
+            }
+            if(open) continue;
+            for(int z=11;z<120;z+=26)
+            {
+                int a=side<0?-54:1;
+                Face(a,a+53,z+2,z+3,new Color("e9b36c80"));
+                Face(a,a+53,z-5,z-3,new Color("1e0c098c"));
+            }
+            var boss=P(side*14,0,53);
+            var bronze=new Color("b68140");
+            var glint=new Color("ffdc88");
+            for(int i=0;i<8;i++)
+                InkCircle(boss+Vector2.FromAngle(i*Mathf.Tau/8)*6,2,bronze);
+            InkCircle(boss,5,new Color("5d3921"));
+            InkCircle(boss-Vector2.One,3,glint);
+            var ring=boss+Vector2.Down*7;
+            InkArc(ring+Vector2.Down,5,0,Mathf.Tau,24,new Color("28160e"),4,true);
+            InkArc(ring,5,0,Mathf.Tau,24,bronze,2.5f,true);
+            InkArc(ring,5,2.9f,4.8f,12,glint,1.3f,true);
+        }
+    }
     private Node2D? _opened;
     internal void AttachFront(Node2D front)
     {
         StaticFront=front;
-        // Older regional kits omit Wall(first-1) and Wall(first).
-        _origin = front.HasNode("Wall"+(_first-1)) ? _first+1 : _first;
+        // Older regional kits begin one cell late. Reuse the surplus end panel
+        // at the far end, preserving the gate, towers and the two wall runs.
+        if(!front.HasNode("Wall"+(_first-1)))
+        {
+            var step=P(Step,0,0);
+            var last=front.GetNode<Node2D>("Wall24");
+            last.Name="FarEnd";
+            for(int i=23;i>=0;i--)
+                if(front.GetNodeOrNull<Node2D>("Wall"+i) is {} panel)
+                    panel.Name="Wall"+(i+1);
+            last.Name="Wall0";
+            last.Position=P(FaceStart(0),0,0);
+            front.MoveChild(last,front.GetNode("Wall1").GetIndex());
+            front.GetNode<Node2D>("Return").Position-=step;
+            foreach(var shadow in front.GetNode("Shadow").GetChildren().OfType<Polygon2D>())
+            {
+                var points=shadow.Polygon;
+                for(int i=0;i<points.Length;i++)
+                    if(Mathf.Abs(points[i].X)>Step*2) points[i]-=step;
+                shadow.Polygon=points;
+            }
+        }
         var passage=front.GetNode<Node2D>("Passage");
         // The folded doors sit between the two wall runs, below the near jamb.
         _opened=front.GetNodeOrNull<Node2D>("Opened");
@@ -205,8 +311,14 @@ internal partial class LuoyangRampart : BattleCanvas
             if(!label.StartsWith("Platform") || !int.TryParse(label[8..],out int pos)) continue;
             int start=pos-900-FaceStart(0);
             part.Visible=!_front.Skip(start/Step).Take((start+85)/Step-start/Step+1).Any(c=>c.IsBroken);
+            if(_detailedFront && part.Visible)
+            {
+                InkSetTransformMatrix(part.Transform);
+                PlatformTrim();
+            }
         }
         InkSetTransformMatrix(arch.Transform);
+        if(_detailedFront && GateStage<4) GateFittings(open);
         if(GateStage==4) RuinedGate();
         else if(GateStage>0 && !open)
             foreach(int side in new[]{-1,1}) Scars(side*30,GateStage);

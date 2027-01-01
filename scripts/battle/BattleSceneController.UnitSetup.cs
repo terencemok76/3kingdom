@@ -40,6 +40,11 @@ public partial class BattleSceneController
         {
             CreateMarker("MapRoot/UnitLayer/DefenderSupplyCart", ResolveUnitSpawnGrid("DefenderSupplyCart", new Vector2I(18, 4)), CartMarkerKey, "Defender Supply Cart", CategorySiegeEngine, BattleTeamIdentity.DefenderName, string.Empty, TroopSupplyCart, SupplyCartMaxHitPoints, new Color("485f72"), new Color("d8ecff"), 21.0f, moveRange: 3, attackRange: 0);
         }
+        else
+        {
+            // The shared field-only cart otherwise draws a blank marker at the map origin.
+            GetNodeOrNull<BattlePieceMarker>("MapRoot/UnitLayer/DefenderSupplyCart")?.Hide();
+        }
     }
 
     private Vector2I ResolveUnitSpawnGrid(string unitKey, Vector2I fallbackGrid)

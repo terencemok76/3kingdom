@@ -6,9 +6,9 @@ import {readFileSync, writeFileSync, mkdirSync} from 'node:fs';
 import assert from 'node:assert/strict';
 const read = file => readFileSync(file,'utf8').replace(/^\uFEFF/,'');
 const cities = JSON.parse(read('data/scenarios/map_locations.json')).locations;
-const locale = {'ui.field.atlas.start':{zhHant:'進入所選野戰',en:'Start selected field'}};
+const locale = JSON.parse(read('data/localization/28-field-atlas.locale.json'));
 const maps = new Set(), ids = new Set();
-let guide = '# BF8 四十城野戰圖錄\n\n主選單 → 獨立戰鬥 · AI 演練 → 野戰下拉選城 → 進入所選野戰。戰役依目標城自動選圖。\n\n卷次連到《三國志》相關人物、地區或戰事。地圖取材地方地貌，方位、村寨與通路均經戰術設計。西涼、山越沿用遊戲地域名，北夷城、南夷城屬遊戲設定，卷四十七僅作渡海背景。\n\n| 城市 | 戰場 | 取材 | 地形與打法 |\n|---|---|---|---|\n';
+let guide = '# BF8 四十城野戰配置與取材\n\n主選單 → 獨立戰鬥 · AI 演練 → 野戰下拉選城 → 進入所選野戰。戰役依目標城自動選圖。\n\n卷次連到《三國志》相關人物、地區或戰事。地圖取材地方地貌，方位、村寨與通路均經戰術設計。西涼、山越沿用遊戲地域名，北夷城、南夷城屬遊戲設定，卷四十七僅作渡海背景。\n\n| 城市 | 戰場 | 取材 | 地形與打法 |\n|---|---|---|---|\n';
 
 // Godot TileMapLayer format 0, then x,y,source,atlas x,atlas y,alternative.
 import {setLayerData} from './FieldSceneLayers.mjs';
@@ -102,7 +102,14 @@ for(const row of read('tools/FieldAtlas.txt').trim().split(/\r?\n/)) {
         if(sources[c]) objects.push([x,y,sources[c],(x*3+y+id)%(c==='B'?1:c==='T'?2:c==='V'?3:4)]);
     }));
     maps.add(grid.flat().join(''));
-    const resource='data/scenarios/battle/field_'+key.toLowerCase()+'.tres';
+    const cityDir=String(id).padStart(2,'0')+'_'+city.nameEn.replaceAll(' ','')+'/';
+    const folder='scenes/battle/maps/cities/'+cityDir;
+    const catalog=JSON.parse(read(folder+'battlefield.json'));
+    assert.equal(catalog.sceneKey,key);
+    assert(catalog.fieldMaps.some(m=>m.id==='01_Default' && m.enabled));
+    const scenarioDir='data/scenarios/battle/cities/'+cityDir+'field/01_Default/';
+    mkdirSync(scenarioDir,{recursive:true});
+    const resource=scenarioDir+'NE.tres';
     writeFileSync(resource,`[gd_resource type="Resource" script_class="BattleScenarioDefinition" format=3]
 
 [ext_resource type="Script" path="res://scripts/battle/BattleScenarioDefinition.cs" id="1_def"]
@@ -119,14 +126,14 @@ UnitSpawnGrids = Dictionary[String, Vector2i]({
 ${Object.entries(starts).map(([name,[x,y]])=>`"${name}": Vector2i(${x}, ${y})`).join(',\n')}
 })
 `);
-    const file='scenes/battle/maps/field/NE/'+key+'.tscn';
+    const file=folder+'field/01_Default/NE.tscn';
     let scene=read(file);
     for(const [name,cells] of Object.entries({GroundLayer:ground,ObjectLayer:objects,CastleLayer:[],OverlayLayer:[...zones.values()]}))
         scene=setLayerData(scene,name,encodeLayer(cells));
     writeFileSync(file,scene);
     locale['ui.field.'+key+'.title']={zhHant:title,en:city.nameEn};
     locale['ui.field.'+key+'.hint']={zhHant,en};
-    guide+=`| ${id} ${city.nameChi} | [${title}](${key}.jpg) | [卷${vol}](https://zh.wikisource.org/zh-hant/三國志/卷${vol}) | ${zhHant} |\n`;
+    guide+=`| ${id} ${city.nameChi} | ${title} | [卷${vol}](https://zh.wikisource.org/zh-hant/三國志/卷${vol}) | ${zhHant} |\n`;
 }
 assert.equal(maps.size,40);
 mkdirSync('docs/bf8',{recursive:true});

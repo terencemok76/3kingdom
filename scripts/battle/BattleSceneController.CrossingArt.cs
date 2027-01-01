@@ -10,12 +10,11 @@ public partial class BattleSceneController
         {
             var node=new Node2D {Name="Crossing"+site.Lane,ZIndex=5,Position=_groundLayer!.MapToLocal(site.Grid(0))};
             root.AddChild(node);
-            bool capital = SceneFilePath is FieldAtlas.CapitalEast or FieldAtlas.CapitalWest;
-            node.Draw+=()=>PaintCrossing(node,site,capital);
+            node.Draw+=()=>PaintCrossing(node,site);
         }
     }
 
-    private static void PaintCrossing(Node2D node,Crossing s,bool capital)
+    private static void PaintCrossing(Node2D node,Crossing s)
     {
         var axis=new Vector2(s.West?64:-64,32);
         var cross=new Vector2(-axis.X,32);
@@ -23,9 +22,8 @@ public partial class BattleSceneController
         var edge=new Color("49331e");
         var sand=new Color("c3a06b");
         float end=s.Length*s.Done/(float)s.Steps;
-        bool timber=capital && !s.Fill;
         var iron=new Color("382720");
-        if(timber)
+        if(!s.Fill)
         {
             var shade=new Vector2(4,7);
             node.DrawColoredPolygon([P(0,-.44f)+shade,P(end,-.44f)+shade,P(end,.44f)+shade,P(0,.44f)+shade],
@@ -50,7 +48,7 @@ public partial class BattleSceneController
                     node.DrawCircle(pos,4+(i+j+3)%3,sand.Darkened(.026f*((i*7+j*3+12)%8)));
                 }
             }
-            else if(timber)
+            else
             {
                 // Keep the grain fixed to each plank during construction and reload.
                 var wood=new Color("c18b53").Darkened((i*7%11)*.018f);
@@ -62,7 +60,6 @@ public partial class BattleSceneController
                 node.DrawCircle(Board(-.33f),1.2f,iron);
                 node.DrawCircle(Board(.33f),1.2f,iron);
             }
-            else Beam(P(u,-.43f),P(u,.43f),5,sand.Darkened(.07f*(i%4)));
         }
         foreach(float side in new[]{-.43f,.43f})
         {
@@ -71,13 +68,12 @@ public partial class BattleSceneController
             {
                 var foot=P(j,side);
                 if(s.Fill) node.DrawCircle(foot,6,new Color("88745c"));
-                else if(timber)
+                else
                 {
                     Beam(foot,foot+Vector2.Up*16,6,new Color("875836"));
                     node.DrawLine(foot+new Vector2(-3,-12),foot+new Vector2(3,-12),iron,3,true);
                     node.DrawCircle(foot+Vector2.Up*18,3,sand);
                 }
-                else Beam(foot,foot+Vector2.Up*16,5,sand);
             }
         }
         if(!s.Complete)

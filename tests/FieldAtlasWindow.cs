@@ -5,43 +5,178 @@ using System.Threading.Tasks;
 using Godot;
 using ThreeKingdom.Battle;
 using ThreeKingdom.Core;
+using ThreeKingdom.Data;
 using ThreeKingdom.UI;
 
 public partial class FieldAtlasWindow : Node
 {
     private async Task CheckDrills(bool west)
     {
+        FieldAtlas.FieldMap[] sample = [new("retired",false,100),new("drill",true,0),
+            new("river",true,3),new(FieldAtlas.DefaultMap,true)];
+        var picks=Enumerable.Range(0,1024).Select(seed=>FieldAtlas.PickWeighted(sample,seed)).ToArray();
+        if(picks.Any(m=>m!="river" && m!=FieldAtlas.DefaultMap) ||
+           picks.Count(m=>m=="river") is <650 or >900 ||
+           FieldAtlas.PickWeighted(sample[..2],0)!=FieldAtlas.DefaultMap)
+            throw new Exception("Field weights");
+        GD.Print("Field weights PASS ",picks.Count(m=>m=="river"),"/1024");
         var t=new LocalizationService();
         t.Load();
-        t.SetLanguage(OptionSettingsStore.LoadOrDefault().Language);
+        t.SetLanguage(OS.GetCmdlineUserArgs().Contains("--english") ? GameLanguage.English : OptionSettingsStore.LoadOrDefault().Language);
         var menu=GD.Load<PackedScene>("res://scenes/ui/system/GameStartMenu.tscn").Instantiate<GameStartMenuController>();
         AddChild(menu);
         menu.Initialize(t,new WorldRepository(localization:t),[]);
         menu.ShowMainMenu();
         var picker=(OptionButton)menu.FindChild("AtlasCity",true,false);
         var direction=(OptionButton)menu.FindChild("FieldDirection",true,false);
+        var maps=(OptionButton)menu.FindChild("FieldMap",true,false);
+        var history=(PanelContainer)menu.FindChild("FieldHistory",true,false);
+        var body=(Label)menu.FindChild("FieldHistoryBody",true,false);
+        bool review=OS.GetCmdlineUserArgs().Contains("--histories");
+        var seen=new System.Collections.Generic.HashSet<string>();
+        async Task CheckHistory(int city,FieldAtlas.FieldMap option)
+        {
+            var key=option.HistoryKey;
+            if (key==null || !seen.Add(key) || !history.IsVisibleInTree() ||
+                body.Text!=t.T(key+".body")) throw new Exception($"Missing or stale history {city} {option.Id}");
+            if (!review) return;
+            for(int i=0;i<4;i++) await ToSignal(RenderingServer.Singleton,RenderingServer.SignalName.FramePostDraw);
+            var panel=history.GetParent().GetParent<Control>();
+            var labels=history.FindChildren("*","Label",true,false).Cast<Label>().ToArray();
+            if (labels.Length!=4 || !GetViewport().GetVisibleRect().Encloses(panel.GetGlobalRect()) ||
+                labels.Any(l=>!history.GetGlobalRect().Encloses(l.GetGlobalRect()) ||
+                    l.GetVisibleLineCount()<l.GetLineCount()) ||
+                new[]{"title","source","body","design"}.Any(part=>{
+                    string value=t.T(key+"."+part);
+                    return string.IsNullOrWhiteSpace(value) || value.StartsWith("ui.") || !labels.Any(l=>l.Text==value);
+                })) throw new Exception($"History text or bounds {key} {panel.GetGlobalRect()}");
+            using var shot=GetViewport().GetTexture().GetImage();
+            if(shot.SaveJpg($"user://history-{city:00}-{option.Id}.jpg",.92f)!=Error.Ok) throw new Exception(key);
+        }
         direction.Select(west?1:0);
         var start=(Button)menu.FindChild("AtlasStart",true,false);
         var open=(Button)menu.FindChild("BattlePrototypeButton",true,false);
         int requested=0;
-        menu.BattleRequested+=variant=>requested=variant.EndsWith(west?"_NW":"_NE")?FieldAtlas.DrillCity(variant):0;
+        string path="";
+        menu.BattleRequested+=variant=>{
+            requested=variant.EndsWith(west?"_NW":"_NE")?FieldAtlas.DrillCity(variant):0;
+            path=FieldAtlas.DrillScene(requested,variant);
+        };
         if(picker.ItemCount!=48 || start.Text.StartsWith("ui.")) throw new Exception("Atlas labels");
         foreach(int id in Enumerable.Range(1,48))
         {
             open.EmitSignal(Button.SignalName.Pressed);
             picker.Select(picker.GetItemIndex(id));
+            picker.EmitSignal(OptionButton.SignalName.ItemSelected,picker.Selected);
+            var choices=FieldAtlas.Options(id).ToArray();
+            await CheckHistory(id,choices.Single(m=>m.Id==FieldAtlas.DefaultMap));
+            if(maps.ItemCount!=choices.Length || maps.Visible!=(choices.Length>1) ||
+               maps.GetItemMetadata(maps.Selected).AsString()!=FieldAtlas.DefaultMap)
+                throw new Exception("Map list "+id);
+            var campaign=new ActiveBattleCampaignData {TargetCityId=id,StartedYear=191,StartedMonth=4,SourceCityId=3};
+            for(int seed=1;seed<=64;seed++)
+            {
+                campaign.Id=seed;
+                string pick=FieldAtlas.PickMap(campaign);
+                if(pick!=FieldAtlas.PickMap(campaign) ||
+                   !choices.Any(m=>m.Id==pick && (m.Weight>0 || choices.All(c=>c.Weight==0))) ||
+                   FieldAtlas.MapId(FieldAtlas.Resolve(id,BattleScenarioType.FieldBattle,null,pick))!=pick)
+                    throw new Exception("Campaign selection "+id);
+            }
             if(!picker.Text.StartsWith($"{id:00}  ") || picker.Text.Contains("ui.") || !picker.IsVisibleInTree()) throw new Exception("Picker "+id);
-            if(id==23)
+            if(id==23 || choices.Length>1)
             {
                 for(int i=0;i<5;i++) await ToSignal(RenderingServer.Singleton,RenderingServer.SignalName.FramePostDraw);
                 using var image=GetViewport().GetTexture().GetImage();
-                image.SaveJpg("user://atlas-menu.jpg");
+                image.SaveJpg(choices.Length>1?$"user://maps-{id}.jpg":"user://atlas-menu.jpg");
             }
             start.EmitSignal(Button.SignalName.Pressed);
-            if(requested!=id) throw new Exception("Selection "+id);
+            if(requested!=id || path!=FieldAtlas.DrillPath(id,west)) throw new Exception("Selection "+id);
+            foreach(var option in choices.Where(m=>m.Id!=FieldAtlas.DefaultMap))
+            {
+                menu.ReopenDrills();
+                maps.Select(Array.IndexOf(choices,option));
+                maps.EmitSignal(OptionButton.SignalName.ItemSelected,maps.Selected);
+                await CheckHistory(id,option);
+                if(id==9 && option.Id=="02_Ferry")
+                {
+                    for(int i=0;i<6;i++) await ToSignal(RenderingServer.Singleton,RenderingServer.SignalName.FramePostDraw);
+                    if(!history.IsVisibleInTree() || !body.Text.Contains(t.IsTraditionalChinese ? "洛水浮橋" : "pontoon bridge") ||
+                        !history.GetGlobalRect().Encloses(body.GetGlobalRect()) ||
+                        !menu.GetViewport().GetVisibleRect().Encloses(history.GetGlobalRect()))
+                        throw new Exception("Ferry history missing or clipped");
+                    GD.Print("Ferry history PASS ",west?"NW":"NE"," ",body.Text);
+                    using var selected=GetViewport().GetTexture().GetImage();
+                    selected.SaveJpg("user://ferry-menu.jpg",.95f);
+                }
+                start.EmitSignal(Button.SignalName.Pressed);
+                if(path!=FieldAtlas.DrillPath(id,west,option.Id) || FieldAtlas.SceneCity(path)!=id ||
+                   FieldAtlas.MapId(path)!=option.Id) throw new Exception("Map route "+path);
+                menu.ReopenDrills();
+                if(!history.Visible || body.Text!=t.T(option.HistoryKey+".body")) throw new Exception("History not restored");
+                if(maps.GetItemMetadata(maps.Selected).AsString()!=option.Id || direction.Selected!=(west?1:0))
+                    throw new Exception("Map return "+path);
+                var battle=GD.Load<PackedScene>(path).Instantiate<BattleSceneController>();
+                AddChild(battle);
+                battle.CheckMapSnapshot(id,option.Id);
+                battle.QueueFree();
+                await ToSignal(GetTree(),SceneTree.SignalName.ProcessFrame);
+                GD.Print("MAP PASS ",path);
+            }
         }
+        GD.Print("History PASS ",seen.Count," ",west?"NW":"NE"," ",t.IsTraditionalChinese?"zh":"en");
         menu.QueueFree();
         await ToSignal(GetTree(),SceneTree.SignalName.ProcessFrame);
+    }
+
+    private async Task CheckTooltips(bool west)
+    {
+        var tree = GetTree();
+        var t = new LocalizationService();
+        t.Load();
+        int count = 0;
+        foreach (int city in Enumerable.Range(1,48).OrderBy(i => i != 9))
+        foreach (var map in FieldAtlas.Options(city))
+        {
+            var battle = GD.Load<PackedScene>(FieldAtlas.DrillPath(city,west,map.Id)).Instantiate<BattleSceneController>();
+            tree.CurrentScene = null;
+            tree.Root.AddChild(battle);
+            tree.CurrentScene = battle;
+            await ToSignal(tree,SceneTree.SignalName.ProcessFrame);
+            foreach (var language in new[] { GameLanguage.TraditionalChinese, GameLanguage.English })
+            {
+                t.SetLanguage(language);
+                battle.PreviewHeaderLanguage(language);
+                await ToSignal(tree,SceneTree.SignalName.ProcessFrame);
+                foreach (string name in new[] { "BattleTypeLabel", "BattlePlaceLabel" })
+                {
+                    var label = battle.GetNode<Label>("UiLayer/TopBar/TopBorder/TopHeaderRow/"+name);
+                    if (label.MouseFilter != Control.MouseFilterEnum.Stop || map.HistoryKey == null ||
+                        new[] { ".title", ".source", ".body", ".design" }.Any(s => !label.TooltipText.Contains(t.T(map.HistoryKey+s))))
+                        throw new Exception($"Incorrect tooltip {city} {map.Id} {language} {name}");
+                    if (city != 9 || map.Id != "02_Ferry" || DisplayServer.GetName()=="headless") continue;
+                    for (int i=0; i<5; i++) await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
+                    var blocker = battle.GetNode<Control>("UiLayer/TurnInputBlocker");
+                    var deadline = Time.GetTicksMsec()+20000;
+                    while (blocker.Visible && Time.GetTicksMsec()<deadline)
+                        await ToSignal(tree,SceneTree.SignalName.ProcessFrame);
+                    var pos = label.GetGlobalRect().GetCenter();
+                    GetViewport().PushInput(new InputEventMouseMotion { Position=pos, GlobalPosition=pos, Relative=Vector2.One },true);
+                    await ToSignal(tree.CreateTimer(0.85),SceneTreeTimer.SignalName.Timeout);
+                    await ToSignal(RenderingServer.Singleton,RenderingServer.SignalName.FramePostDraw);
+                    var hovered = GetViewport().GuiGetHoveredControl();
+                    GD.Print("Hover ",name," ",pos," ",hovered?.GetPath()," ",GetViewport().GetMousePosition());
+                    using var image = GetViewport().GetTexture().GetImage();
+                    image.SaveJpg($"user://{language}-{name}.jpg",.96f);
+                    if (hovered != label) throw new Exception("Hover missed "+name);
+                }
+            }
+            count++;
+            tree.CurrentScene = null;
+            battle.QueueFree();
+            await ToSignal(tree,SceneTree.SignalName.ProcessFrame);
+        }
+        GD.Print("Tooltip PASS ",count,west?" NW":" NE"," zh/en");
     }
 
     public override async void _Ready()
@@ -56,18 +191,33 @@ public partial class FieldAtlasWindow : Node
                 new[]{"Luoyang","Hanzhong","Ye","Jinyang","Xiapi","Jianye","Xiangyang","Jiangling"};
             if(atlas && names.Length!=40) throw new Exception("Field count");
             bool west=OS.GetCmdlineUserArgs().Contains("--west");
-            if(atlas || west) await CheckDrills(west);
+            bool ferry=OS.GetCmdlineUserArgs().Contains("--ferry");
+            if(OS.GetCmdlineUserArgs().Contains("--tips"))
+            {
+                await CheckTooltips(west);
+                tree.Quit();
+                return;
+            }
+            if(OS.GetCmdlineUserArgs().Contains("--histories"))
+            {
+                await CheckDrills(west);
+                tree.Quit();
+                return;
+            }
+            if(atlas || west || ferry) await CheckDrills(west);
             if(west) names=Enumerable.Range(1,48).Select(FieldAtlas.Key).ToArray();
+            if(ferry) names=["Luoyang"];
             foreach(var name in names)
             {
                 int id=Enumerable.Range(1,48).Single(i=>FieldAtlas.Key(i)==name);
-                var battle=GD.Load<PackedScene>(FieldAtlas.DrillPath(id,west)).Instantiate<BattleSceneController>();
+                string? mapId=ferry?"02_Ferry":null;
+                var battle=GD.Load<PackedScene>(FieldAtlas.DrillPath(id,west,mapId)).Instantiate<BattleSceneController>();
                 tree.CurrentScene=null;
                 tree.Root.AddChild(battle);
                 tree.CurrentScene=battle;
                 if(west)
                 {
-                    var east=GD.Load<PackedScene>(FieldAtlas.PathFor(id)).Instantiate<BattleSceneController>();
+                    var east=GD.Load<PackedScene>(FieldAtlas.DrillPath(id,false,mapId)).Instantiate<BattleSceneController>();
                     try { battle.CheckWestField(east); }
                     finally { east.Free(); }
                 }
@@ -84,6 +234,18 @@ public partial class FieldAtlasWindow : Node
                     }
                     using var image=GetViewport().GetTexture().GetImage();
                     if(image.SaveJpg($"user://{name}{suffix}.jpg",.94f)!=Error.Ok) throw new Exception(name);
+                }
+                if(ferry)
+                {
+                    battle.CheckFerry();
+                    await Shot("-full",12,12,.39f);
+                    foreach(int x in new[]{8,13,17})
+                        await Shot("-"+x,west?12:x,west?24-x:12,1f);
+                    tree.CurrentScene=null;
+                    battle.QueueFree();
+                    await ToSignal(tree,SceneTree.SignalName.ProcessFrame);
+                    tree.Quit();
+                    return;
                 }
                 if(!atlas) await Shot("-full",12,12,.4f);
                 await Shot("",12,12,west ? .35f : atlas ? .40f : .75f);

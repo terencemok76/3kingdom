@@ -1,9 +1,9 @@
 # Offline authoring only. NE owns all artwork, NW overrides transforms and tactical data.
 extends SceneTree
 
-const BASE := "res://scenes/battle/maps/field/"
+const BASE := "res://scenes/battle/maps/cities/"
 const ART := "MapRoot/RegionalField"
-const LIGHT := "res://assets/battle/remake/luoyang/northwest.gdshader"
+const LIGHT := "res://assets/battle/shared/shaders/northwest.gdshader"
 
 func turn(g: Vector2i) -> Vector2i:
     return Vector2i(g.y,24-g.x)
@@ -17,9 +17,9 @@ func node_header(n: Node, parent: String) -> String:
 func position_line(p: Vector2) -> String:
     return "position = Vector2(%.5f, %.5f)\n" % [p.x,p.y]
 
-func bake(file: String) -> bool:
-    var path := BASE+"NE/"+file
-    var scenario := "res://data/scenarios/battle/west/"+file.get_basename()+".tres"
+func bake(file: String, folder: String) -> bool:
+    var path := folder+"NE.tscn"
+    var scenario := "res://data/scenarios/battle/cities/"+folder.trim_prefix(BASE)+"NW.tres"
     var battle: Node = load(path).instantiate()
     var map := battle.get_node("MapRoot")
     var plain := battle.get_node(ART)
@@ -87,7 +87,7 @@ func bake(file: String) -> bool:
         data += "flip_h = %s\n" % str(not sprite.flip_h)
     battle.free()
     if ResourceSaver.save(definition,scenario)!=OK: return false
-    var out := FileAccess.open(BASE+"NW/"+file,FileAccess.WRITE)
+    var out := FileAccess.open(folder+"NW.tscn",FileAccess.WRITE)
     if not out: return false
     out.store_string(data)
     out.close()
@@ -98,9 +98,13 @@ func _initialize() -> void:
         quit(1)
         return
     var count := 0
-    for file in DirAccess.get_files_at(BASE+"NE"):
-        if not file.ends_with(".tscn") or file=="Luoyang.tscn": continue
-        if not bake(file):
+    for city in DirAccess.get_directories_at(BASE):
+        var folder := BASE+city+"/"
+        var entry: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(folder+"battlefield.json"))
+        if entry.cityId == 9: continue
+        var file: String = entry.sceneKey+".tscn"
+        # The original deployment files belong only to the original layout.
+        if not bake(file,folder+"field/01_Default/"):
             push_error("Cannot bake "+file)
             quit(1)
             return

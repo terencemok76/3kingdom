@@ -1,11 +1,10 @@
 # Offline only. Regenerate the combined NW scene and deployment from Luoyang NE.
 extends SceneTree
 
-const EAST := "res://scenes/battle/maps/field/NE/Luoyang.tscn"
-const WEST := "res://scenes/battle/maps/field/NW/Luoyang.tscn"
-const SCENARIO := "res://data/scenarios/battle/west/Luoyang.tres"
+const EAST := "res://scenes/battle/maps/cities/09_Luoyang/field/01_Default/NE.tscn"
+const WEST := "res://scenes/battle/maps/cities/09_Luoyang/field/01_Default/NW.tscn"
 const PLAIN := "MapRoot/LuoyangPlain"
-const LIGHT := "res://assets/battle/remake/luoyang/northwest.gdshader"
+const LIGHT := "res://assets/battle/shared/shaders/northwest.gdshader"
 
 # Each annex and its shadow form one group with an NE house. Their image
 # centres are deliberately off-grid and cannot be rounded to separate cells.
@@ -18,6 +17,7 @@ const ANNEXES := {
 
 func annex_positions(art: Node, ground: TileMapLayer) -> Dictionary:
     var placements := {}
+    if art.has_meta("ferry"): return placements
     for name in ANNEXES:
         var spec: Array = ANNEXES[name]
         var shadow: Sprite2D = art.get_node(spec[0])
@@ -38,8 +38,10 @@ func facing_material(sprite: Sprite2D) -> String:
     if str(sprite.name).begins_with("Shadow"): return "FootShadow"
     if sprite.has_meta("jetty"): return "Daylight"
     match sprite.texture.resource_path:
-        "res://assets/battle/remake/luoyang/settlements.png": return "Painted"
-        "res://assets/battle/remake/regions/peaks.png", "res://assets/battle/remake/regions/groves.png": return "Daylight"
+        "res://assets/battle/cities/09_Luoyang/quay.png": return "Daylight"
+        "res://assets/battle/cities/09_Luoyang/ferry.png": return "Daylight"
+        "res://assets/battle/cities/09_Luoyang/settlements.png": return "Painted"
+        "res://assets/battle/regions/peaks.png", "res://assets/battle/regions/groves.png": return "Daylight"
     return ""
 
 func turn(g: Vector2i) -> Vector2i:
@@ -49,10 +51,14 @@ func override_node(node: Node, parent: String) -> String:
     return '\n[node name="%s" parent="%s" index="%d"]\n' % [node.name,parent,node.get_index()]
 
 func _initialize():
-    if not "--write-luoyang-nw" in OS.get_cmdline_user_args():
+    var ferry := "--write-ferry-nw" in OS.get_cmdline_user_args()
+    if not ferry and not "--write-luoyang-nw" in OS.get_cmdline_user_args():
         quit(1)
         return
-    var battle: Node = load(EAST).instantiate()
+    var east := EAST.replace("01_Default","02_Ferry") if ferry else EAST
+    var west := WEST.replace("01_Default","02_Ferry") if ferry else WEST
+    var scenario := west.replace("scenes/battle/maps/cities/", "data/scenarios/battle/cities/").get_basename()+".tres"
+    var battle: Node = load(east).instantiate()
     var map := battle.get_node("MapRoot")
     var ground: TileMapLayer = map.get_node("GroundLayer")
     var overlay := TileMapLayer.new()
@@ -62,8 +68,8 @@ func _initialize():
         push_error("Invalid Luoyang deployment")
         quit(1)
         return
-    var data := '[gd_scene format=4]\n\n[ext_resource type="PackedScene" path="%s" id="1_base"]\n' % EAST
-    data += '[ext_resource type="Resource" path="%s" id="2_west"]\n' % SCENARIO
+    var data := '[gd_scene format=4]\n\n[ext_resource type="PackedScene" path="%s" id="1_base"]\n' % east
+    data += '[ext_resource type="Resource" path="%s" id="2_west"]\n' % scenario
     data += '[ext_resource type="Shader" path="%s" id="3_light"]\n' % LIGHT
     for style in ["Painted","Daylight","FootShadow"]:
         data += '\n[sub_resource type="ShaderMaterial" id="%s"]\nshader = ExtResource("3_light")\n' % style
@@ -113,7 +119,7 @@ func _initialize():
                     cell = sprite.get_meta(tag)
                     data += "metadata/%s = Vector2i(%d, %d)\n" % [tag,turn(cell).x,turn(cell).y]
             pos += ground.map_to_local(turn(cell))-ground.map_to_local(cell)
-            if sprite.has_meta("jetty"):
+            if sprite.has_meta("jetty") and not ferry:
                 # Put the pier end on the upper bank, keeping the boats on the river cell.
                 pos = ground.map_to_local(turn(sprite.get_meta("jetty"))) + Vector2(-21,-10.5)
         var style := facing_material(sprite)
@@ -124,10 +130,10 @@ func _initialize():
         data += "position = Vector2(%.4f, %.4f)\n" % [pos.x,pos.y]
         count += 1
     battle.free()
-    if ResourceSaver.save(definition,SCENARIO)!=OK:
+    if ResourceSaver.save(definition,scenario)!=OK:
         quit(1)
         return
-    var out := FileAccess.open(WEST,FileAccess.WRITE)
+    var out := FileAccess.open(west,FileAccess.WRITE)
     out.store_string(data)
     out.close()
     print("Luoyang NW authored: ",count," upright sprites")

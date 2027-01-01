@@ -1,0 +1,551 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/battle/BattleSceneNorthWest.tscn" id="1_base"]
+
+[ext_resource type="TileSet" path="res://scenes/battle/maps/shared/components/Engineering.tres" id="1_t0xmf"]
+[ext_resource type="PackedScene" path="res://scenes/battle/maps/shared/walls/capitalWest4.tscn" id="2_fagsp"]
+[ext_resource type="Shader" path="res://assets/battle/cities/09_Luoyang/plain.gdshader" id="3_m687c"]
+[ext_resource type="Texture2D" path="res://assets/battle/shared/walls/rampart.png" id="4_7lfi3"]
+[ext_resource type="Texture2D" path="res://assets/battle/cities/09_Luoyang/soil.png" id="5_0jjuc"]
+[ext_resource type="Shader" path="res://assets/battle/shared/shaders/foliage.gdshader" id="6_gija0"]
+[ext_resource type="Texture2D" path="res://assets/battle/cities/09_Luoyang/settlements.png" id="7_0h74n"]
+[ext_resource type="Texture2D" path="res://assets/battle/shared/buildings/wards-n.png" id="8_8tvhq"]
+[ext_resource type="Texture2D" path="res://assets/battle/shared/terrain/streets-n.png" id="9_street"]
+[ext_resource type="Texture2D" path="res://assets/battle/shared/buildings/district-n.png" id="10_district"]
+
+[sub_resource type="Image" id="Image_ff3o0"]
+data = {
+"data": PackedByteArray(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
+"format": "RGBA8",
+"height": 25,
+"mipmaps": false,
+"width": 25
+}
+
+[sub_resource type="ImageTexture" id="ImageTexture_nk8s6"]
+image = SubResource("Image_ff3o0")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_a2v7u"]
+shader = ExtResource("3_m687c")
+shader_parameter/soil = ExtResource("5_0jjuc")
+shader_parameter/masonry = ExtResource("4_7lfi3")
+shader_parameter/streets = ExtResource("9_street")
+shader_parameter/siege = true
+shader_parameter/capital_detail = true
+shader_parameter/west = true
+shader_parameter/land = SubResource("ImageTexture_nk8s6")
+shader_parameter/dimensions = Vector2(25, 25)
+shader_parameter/cell = Vector2(128, 64)
+shader_parameter/extent = Vector2(6400, 3200)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_c7lh7"]
+shader = ExtResource("6_gija0")
+
+[sub_resource type="Gradient" id="Gradient_y2pjw"]
+colors = PackedColorArray(0.14509805, 0.09019608, 0.03529412, 0.627451, 0.14509805, 0.09019608, 0.03529412, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_4ekmy"]
+gradient = SubResource("Gradient_y2pjw")
+width = 96
+height = 48
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[node name="LuoyangSiegeNW" instance=ExtResource("1_base")]
+
+[node name="GroundLayer" parent="MapRoot" index="0"]
+tile_map_data = PackedByteArray("AAAAAAAAAAACAAAAAAABAAAAAAACAAAAAAACAAAAAAACAAAAAAADAAAAAAACAAAAAAAEAAAAAAACAAAAAAAFAAAAAAACAAAAAAAGAAAAAAACAAAAAAAHAAAAAAAAAAAAAAAIAAAAAAAAAAAAAAAJAAAAAAAAAAAAAAAKAAAAAAAAAAAAAAALAAAAAAAAAAAAAAAMAAAAAAAAAAAAAAANAAAAAAAAAAAAAAAOAAAAAAAAAAAAAAAPAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAARAAAAAAAAAAAAAAASAAAAAAAAAAAAAAATAAAAAAAAAAAAAAAUAAAAAAAAAAAAAAAVAAAAAAAAAAAAAAAWAAAAAAAAAAAAAAAXAAAAAAAAAAAAAAAYAAAAAAAAAAAAAAAAAAEAAAACAAAAAAABAAEAAAACAAAAAAACAAEAAAACAAAAAAADAAEAAAACAAAAAAAEAAEAAAACAAAAAAAFAAEAAAACAAAAAAAGAAEAAAACAAAAAAAHAAEAAAAAAAAAAAAIAAEAAAAAAAAAAAAJAAEAAAAAAAAAAAAKAAEAAAAAAAAAAAALAAEAAAAAAAAAAAAMAAEAAAAAAAAAAAANAAEAAAAAAAAAAAAOAAEAAAAAAAAAAAAPAAEAAAAAAAAAAAAQAAEAAAAAAAAAAAARAAEAAAAAAAAAAAASAAEAAAAAAAAAAAATAAEAAAAAAAAAAAAUAAEAAAAAAAAAAAAVAAEAAAAAAAAAAAAWAAEAAAAAAAAAAAAXAAEAAAAAAAAAAAAYAAEAAAAAAAAAAAAAAAIAAAACAAAAAAABAAIAAAACAAAAAAACAAIAAAACAAAAAAADAAIAAAACAAAAAAAEAAIAAAACAAAAAAAFAAIAAAACAAAAAAAGAAIAAAACAAAAAAAHAAIAAAAAAAAAAAAIAAIAAAAAAAAAAAAJAAIAAAAAAAAAAAAKAAIAAAAAAAAAAAALAAIAAAAAAAAAAAAMAAIAAAAAAAAAAAANAAIAAAAEAAAAAAAOAAIAAAAEAAAAAAAPAAIAAAAAAAAAAAAQAAIAAAAEAAAAAAARAAIAAAAEAAAAAAASAAIAAAAEAAAAAAATAAIAAAAAAAAAAAAUAAIAAAAAAAAAAAAVAAIAAAAAAAAAAAAWAAIAAAAAAAAAAAAXAAIAAAAAAAAAAAAYAAIAAAAAAAAAAAAAAAMAAAACAAAAAAABAAMAAAACAAAAAAACAAMAAAACAAAAAAADAAMAAAACAAAAAAAEAAMAAAACAAAAAAAFAAMAAAACAAAAAAAGAAMAAAACAAAAAAAHAAMAAAAAAAAAAAAIAAMAAAAAAAAAAAAJAAMAAAAAAAAAAAAKAAMAAAAAAAAAAAALAAMAAAAAAAAAAAAMAAMAAAAAAAAAAAANAAMAAAAEAAAAAAAOAAMAAAAEAAAAAAAPAAMAAAAEAAAAAAAQAAMAAAAEAAAAAAARAAMAAAAAAAAAAAASAAMAAAAEAAAAAAATAAMAAAAAAAAAAAAUAAMAAAAAAAAAAAAVAAMAAAAAAAAAAAAWAAMAAAAAAAAAAAAXAAMAAAAAAAAAAAAYAAMAAAAAAAAAAAAAAAQAAAACAAAAAAABAAQAAAACAAAAAAACAAQAAAACAAAAAAADAAQAAAACAAAAAAAEAAQAAAACAAAAAAAFAAQAAAACAAAAAAAGAAQAAAACAAAAAAAHAAQAAAAAAAAAAAAIAAQAAAAAAAAAAAAJAAQAAAAAAAAAAAAKAAQAAAAAAAAAAAALAAQAAAAAAAAAAAAMAAQAAAAAAAAAAAANAAQAAAAEAAAAAAAOAAQAAAAEAAAAAAAPAAQAAAAEAAAAAAAQAAQAAAAAAAAAAAARAAQAAAAEAAAAAAASAAQAAAAEAAAAAAATAAQAAAAAAAAAAAAUAAQAAAAAAAAAAAAVAAQAAAAAAAAAAAAWAAQAAAAAAAAAAAAXAAQAAAAAAAAAAAAYAAQAAAAAAAAAAAAAAAUAAAACAAAAAAABAAUAAAACAAAAAAACAAUAAAACAAAAAAADAAUAAAACAAAAAAAEAAUAAAACAAAAAAAFAAUAAAACAAAAAAAGAAUAAAACAAAAAAAHAAUAAAAAAAAAAAAIAAUAAAAAAAAAAAAJAAUAAAAAAAAAAAAKAAUAAAAAAAAAAAALAAUAAAAAAAAAAAAMAAUAAAAAAAAAAAANAAUAAAAEAAAAAAAOAAUAAAAEAAAAAAAPAAUAAAAEAAAAAAAQAAUAAAAEAAAAAAARAAUAAAAAAAAAAAASAAUAAAAEAAAAAAATAAUAAAAAAAAAAAAUAAUAAAAAAAAAAAAVAAUAAAAAAAAAAAAWAAUAAAAAAAAAAAAXAAUAAAAAAAAAAAAYAAUAAAAAAAAAAAAAAAYAAAACAAAAAAABAAYAAAACAAAAAAACAAYAAAACAAAAAAADAAYAAAACAAAAAAAEAAYAAAACAAAAAAAFAAYAAAACAAAAAAAGAAYAAAACAAAAAAAHAAYAAAAAAAAAAAAIAAYAAAAAAAAAAAAJAAYAAAAAAAAAAAAKAAYAAAAAAAAAAAALAAYAAAAAAAAAAAAMAAYAAAAAAAAAAAANAAYAAAAEAAAAAAAOAAYAAAAEAAAAAAAPAAYAAAAEAAAAAAAQAAYAAAAAAAAAAAARAAYAAAAEAAAAAAASAAYAAAAEAAAAAAATAAYAAAAAAAAAAAAUAAYAAAAAAAAAAAAVAAYAAAAAAAAAAAAWAAYAAAAAAAAAAAAXAAYAAAAAAAAAAAAYAAYAAAAAAAAAAAAAAAcAAAACAAAAAAABAAcAAAACAAAAAAACAAcAAAACAAAAAAADAAcAAAACAAAAAAAEAAcAAAACAAAAAAAFAAcAAAACAAAAAAAGAAcAAAACAAAAAAAHAAcAAAAAAAAAAAAIAAcAAAAAAAAAAAAJAAcAAAAAAAAAAAALAAcAAAAAAAAAAAAMAAcAAAAAAAAAAAANAAcAAAAAAAAAAAAOAAcAAAAAAAAAAAAPAAcAAAAAAAAAAAAQAAcAAAAAAAAAAAARAAcAAAAAAAAAAAASAAcAAAAAAAAAAAATAAcAAAAAAAAAAAAUAAcAAAAAAAAAAAAVAAcAAAAAAAAAAAAWAAcAAAAAAAAAAAAXAAcAAAAAAAAAAAAYAAcAAAAAAAAAAAAAAAgAAAACAAAAAAABAAgAAAACAAAAAAACAAgAAAACAAAAAAADAAgAAAACAAAAAAAEAAgAAAACAAAAAAAFAAgAAAACAAAAAAAGAAgAAAACAAAAAAAHAAgAAAAAAAAAAAAIAAgAAAAAAAAAAAAJAAgAAAAAAAAAAAAKAAgAAAAAAAAAAAAMAAgAAAAAAAAAAAANAAgAAAAAAAAAAAAOAAgAAAAAAAAAAAAPAAgAAAAAAAAAAAAQAAgAAAAAAAAAAAARAAgAAAAAAAAAAAASAAgAAAAAAAAAAAATAAgAAAAAAAAAAAAUAAgAAAAAAAAAAAAVAAgAAAAAAAAAAAAWAAgAAAAAAAAAAAAXAAgAAAAAAAAAAAAYAAgAAAAAAAAAAAAAAAkAAAACAAAAAAABAAkAAAACAAAAAAACAAkAAAACAAAAAAADAAkAAAACAAAAAAAEAAkAAAACAAAAAAAFAAkAAAACAAAAAAAGAAkAAAACAAAAAAAHAAkAAAAAAAAAAAAIAAkAAAAAAAAAAAAJAAkAAAAAAAAAAAAKAAkAAAAAAAAAAAALAAkAAAAAAAAAAAAMAAkAAAAAAAAAAAANAAkAAAAAAAAAAAAOAAkAAAAAAAAAAAAPAAkAAAAAAAAAAAAQAAkAAAAAAAAAAAARAAkAAAAAAAAAAAASAAkAAAAAAAAAAAATAAkAAAAAAAAAAAAUAAkAAAAAAAAAAAAVAAkAAAAAAAAAAAAWAAkAAAAAAAAAAAAXAAkAAAAAAAAAAAAYAAkAAAAAAAAAAAAAAAoAAAACAAAAAAABAAoAAAACAAAAAAACAAoAAAACAAAAAAADAAoAAAACAAAAAAAEAAoAAAACAAAAAAAFAAoAAAACAAAAAAAGAAoAAAACAAAAAAAHAAoAAAAAAAAAAAAIAAoAAAAAAAAAAAAJAAoAAAAAAAAAAAAKAAoAAAABAAAAAAALAAoAAAAAAAAAAAAMAAoAAAAAAAAAAAANAAoAAAAAAAAAAAAOAAoAAAAAAAAAAAAPAAoAAAAAAAAAAAAQAAoAAAAAAAAAAAARAAoAAAAAAAAAAAASAAoAAAAAAAAAAAATAAoAAAAAAAAAAAAUAAoAAAAAAAAAAAAVAAoAAAAAAAAAAAAWAAoAAAAAAAAAAAAXAAoAAAAAAAAAAAAYAAoAAAAAAAAAAAAAAAsAAAACAAAAAAABAAsAAAACAAAAAAACAAsAAAACAAAAAAADAAsAAAACAAAAAAAEAAsAAAACAAAAAAAFAAsAAAACAAAAAAAGAAsAAAACAAAAAAAHAAsAAAACAAAAAAAIAAsAAAABAAAAAAAJAAsAAAABAAAAAAAKAAsAAAABAAAAAAALAAsAAAAAAAAAAAAMAAsAAAAAAAAAAAANAAsAAAAAAAAAAAAOAAsAAAAAAAAAAAAPAAsAAAAAAAAAAAAQAAsAAAAAAAAAAAARAAsAAAAAAAAAAAATAAsAAAAAAAAAAAAUAAsAAAAAAAAAAAAVAAsAAAAAAAAAAAAWAAsAAAAAAAAAAAAXAAsAAAAAAAAAAAAYAAsAAAAAAAAAAAAAAAwAAAACAAAAAAABAAwAAAACAAAAAAACAAwAAAACAAAAAAADAAwAAAACAAAAAAAEAAwAAAACAAAAAAAFAAwAAAACAAAAAAAGAAwAAAACAAAAAAAHAAwAAAACAAAAAAAIAAwAAAABAAAAAAAJAAwAAAABAAAAAAAKAAwAAAABAAAAAAALAAwAAAABAAAAAAAMAAwAAAABAAAAAAANAAwAAAABAAAAAAAOAAwAAAABAAAAAAAPAAwAAAABAAAAAAAQAAwAAAABAAAAAAARAAwAAAABAAAAAAASAAwAAAABAAAAAAATAAwAAAABAAAAAAAUAAwAAAABAAAAAAAVAAwAAAABAAAAAAAWAAwAAAABAAAAAAAXAAwAAAABAAAAAAAYAAwAAAABAAAAAAAAAA0AAAACAAAAAAABAA0AAAACAAAAAAACAA0AAAACAAAAAAADAA0AAAACAAAAAAAEAA0AAAACAAAAAAAFAA0AAAACAAAAAAAGAA0AAAACAAAAAAAHAA0AAAACAAAAAAAIAA0AAAABAAAAAAAJAA0AAAABAAAAAAAKAA0AAAABAAAAAAALAA0AAAAAAAAAAAAMAA0AAAAAAAAAAAANAA0AAAAAAAAAAAAOAA0AAAAAAAAAAAAPAA0AAAAAAAAAAAAQAA0AAAAAAAAAAAARAA0AAAAAAAAAAAASAA0AAAAAAAAAAAATAA0AAAAAAAAAAAAUAA0AAAAAAAAAAAAVAA0AAAAAAAAAAAAWAA0AAAAAAAAAAAAXAA0AAAAAAAAAAAAYAA0AAAAAAAAAAAAAAA4AAAACAAAAAAABAA4AAAACAAAAAAACAA4AAAACAAAAAAADAA4AAAACAAAAAAAEAA4AAAACAAAAAAAFAA4AAAACAAAAAAAGAA4AAAACAAAAAAAHAA4AAAACAAAAAAAIAA4AAAABAAAAAAAJAA4AAAABAAAAAAAKAA4AAAABAAAAAAALAA4AAAAAAAAAAAAMAA4AAAAAAAAAAAANAA4AAAAAAAAAAAAOAA4AAAAAAAAAAAAPAA4AAAAAAAAAAAAQAA4AAAAAAAAAAAARAA4AAAAAAAAAAAASAA4AAAAAAAAAAAATAA4AAAAAAAAAAAAUAA4AAAAAAAAAAAAVAA4AAAAAAAAAAAAWAA4AAAAAAAAAAAAXAA4AAAAAAAAAAAAYAA4AAAAAAAAAAAAAAA8AAAACAAAAAAABAA8AAAACAAAAAAACAA8AAAACAAAAAAADAA8AAAACAAAAAAAEAA8AAAACAAAAAAAFAA8AAAACAAAAAAAGAA8AAAACAAAAAAAHAA8AAAAAAAAAAAAIAA8AAAAAAAAAAAAJAA8AAAAAAAAAAAAKAA8AAAABAAAAAAALAA8AAAAAAAAAAAAMAA8AAAAAAAAAAAANAA8AAAAAAAAAAAAOAA8AAAAAAAAAAAAPAA8AAAAAAAAAAAAQAA8AAAAAAAAAAAARAA8AAAAAAAAAAAASAA8AAAAEAAAAAAATAA8AAAAEAAAAAAAUAA8AAAAEAAAAAAAVAA8AAAAAAAAAAAAWAA8AAAAAAAAAAAAXAA8AAAAAAAAAAAAYAA8AAAAAAAAAAAAAABAAAAACAAAAAAABABAAAAACAAAAAAACABAAAAACAAAAAAADABAAAAACAAAAAAAEABAAAAACAAAAAAAFABAAAAACAAAAAAAGABAAAAACAAAAAAAHABAAAAAAAAAAAAAIABAAAAAAAAAAAAAJABAAAAAAAAAAAAAKABAAAAAAAAAAAAALABAAAAAAAAAAAAAMABAAAAAAAAAAAAANABAAAAAAAAAAAAAOABAAAAAAAAAAAAAPABAAAAAAAAAAAAAQABAAAAAAAAAAAAARABAAAAAAAAAAAAASABAAAAAEAAAAAAATABAAAAAEAAAAAAAUABAAAAAAAAAAAAAVABAAAAAEAAAAAAAWABAAAAAAAAAAAAAXABAAAAAAAAAAAAAYABAAAAAAAAAAAAAAABEAAAACAAAAAAABABEAAAACAAAAAAACABEAAAACAAAAAAADABEAAAACAAAAAAAEABEAAAACAAAAAAAFABEAAAACAAAAAAAGABEAAAACAAAAAAAHABEAAAAAAAAAAAAIABEAAAAAAAAAAAAJABEAAAAAAAAAAAAKABEAAAAAAAAAAAALABEAAAAAAAAAAAAMABEAAAAAAAAAAAANABEAAAAAAAAAAAAOABEAAAAAAAAAAAAPABEAAAAAAAAAAAAQABEAAAAAAAAAAAARABEAAAAAAAAAAAASABEAAAAEAAAAAAATABEAAAAEAAAAAAAUABEAAAAEAAAAAAAVABEAAAAAAAAAAAAWABEAAAAAAAAAAAAXABEAAAAAAAAAAAAYABEAAAAAAAAAAAAAABIAAAACAAAAAAABABIAAAACAAAAAAACABIAAAACAAAAAAADABIAAAACAAAAAAAEABIAAAACAAAAAAAFABIAAAACAAAAAAAGABIAAAACAAAAAAAHABIAAAAAAAAAAAAIABIAAAAAAAAAAAAJABIAAAAAAAAAAAAKABIAAAAAAAAAAAALABIAAAAAAAAAAAAMABIAAAAAAAAAAAANABIAAAAAAAAAAAAOABIAAAAAAAAAAAAPABIAAAAAAAAAAAAQABIAAAAAAAAAAAARABIAAAAAAAAAAAASABIAAAAEAAAAAAATABIAAAAEAAAAAAAUABIAAAAEAAAAAAAVABIAAAAEAAAAAAAWABIAAAAAAAAAAAAXABIAAAAAAAAAAAAYABIAAAAAAAAAAAAAABMAAAACAAAAAAABABMAAAACAAAAAAACABMAAAACAAAAAAADABMAAAACAAAAAAAEABMAAAACAAAAAAAFABMAAAACAAAAAAAGABMAAAACAAAAAAAHABMAAAAAAAAAAAAIABMAAAAAAAAAAAAJABMAAAAAAAAAAAAKABMAAAAAAAAAAAALABMAAAAAAAAAAAAMABMAAAAAAAAAAAANABMAAAAAAAAAAAAOABMAAAAAAAAAAAAPABMAAAAAAAAAAAAQABMAAAAAAAAAAAARABMAAAAAAAAAAAASABMAAAAAAAAAAAATABMAAAAAAAAAAAAUABMAAAAAAAAAAAAVABMAAAAAAAAAAAAWABMAAAAAAAAAAAAXABMAAAAAAAAAAAAYABMAAAAAAAAAAAAAABQAAAACAAAAAAABABQAAAACAAAAAAACABQAAAACAAAAAAADABQAAAACAAAAAAAEABQAAAACAAAAAAAFABQAAAACAAAAAAAGABQAAAACAAAAAAAHABQAAAAAAAAAAAAIABQAAAAAAAAAAAAJABQAAAAAAAAAAAAKABQAAAAAAAAAAAALABQAAAAAAAAAAAAMABQAAAAAAAAAAAANABQAAAAAAAAAAAAOABQAAAAAAAAAAAAPABQAAAAAAAAAAAAQABQAAAAAAAAAAAARABQAAAAAAAAAAAASABQAAAAAAAAAAAATABQAAAAAAAAAAAAUABQAAAAAAAAAAAAVABQAAAAAAAAAAAAWABQAAAAAAAAAAAAXABQAAAAAAAAAAAAYABQAAAAAAAAAAAAAABUAAAACAAAAAAABABUAAAACAAAAAAACABUAAAACAAAAAAADABUAAAACAAAAAAAEABUAAAACAAAAAAAFABUAAAACAAAAAAAGABUAAAACAAAAAAAHABUAAAAAAAAAAAAIABUAAAAAAAAAAAAJABUAAAAAAAAAAAAKABUAAAAAAAAAAAALABUAAAAEAAAAAAAMABUAAAAEAAAAAAANABUAAAAEAAAAAAAOABUAAAAEAAAAAAAPABUAAAAAAAAAAAAQABUAAAAEAAAAAAARABUAAAAAAAAAAAASABUAAAAAAAAAAAATABUAAAAAAAAAAAAUABUAAAAAAAAAAAAVABUAAAAAAAAAAAAWABUAAAAAAAAAAAAXABUAAAAAAAAAAAAYABUAAAAAAAAAAAAAABYAAAACAAAAAAABABYAAAACAAAAAAACABYAAAACAAAAAAADABYAAAACAAAAAAAEABYAAAACAAAAAAAFABYAAAACAAAAAAAGABYAAAACAAAAAAAHABYAAAAAAAAAAAAIABYAAAAAAAAAAAAJABYAAAAAAAAAAAAKABYAAAAAAAAAAAALABYAAAAEAAAAAAAMABYAAAAEAAAAAAANABYAAAAEAAAAAAAOABYAAAAAAAAAAAAPABYAAAAEAAAAAAAQABYAAAAEAAAAAAARABYAAAAAAAAAAAASABYAAAAAAAAAAAATABYAAAAAAAAAAAAUABYAAAAAAAAAAAAVABYAAAAAAAAAAAAWABYAAAAAAAAAAAAXABYAAAAAAAAAAAAYABYAAAAAAAAAAAAAABcAAAACAAAAAAABABcAAAACAAAAAAACABcAAAACAAAAAAADABcAAAACAAAAAAAEABcAAAACAAAAAAAFABcAAAACAAAAAAAGABcAAAACAAAAAAAHABcAAAAAAAAAAAAIABcAAAAAAAAAAAAJABcAAAAAAAAAAAAKABcAAAAAAAAAAAALABcAAAAEAAAAAAAMABcAAAAEAAAAAAANABcAAAAEAAAAAAAOABcAAAAEAAAAAAAPABcAAAAEAAAAAAAQABcAAAAEAAAAAAARABcAAAAAAAAAAAASABcAAAAAAAAAAAATABcAAAAAAAAAAAAUABcAAAAAAAAAAAAVABcAAAAAAAAAAAAWABcAAAAAAAAAAAAXABcAAAAAAAAAAAAYABcAAAAAAAAAAAAAABgAAAACAAAAAAABABgAAAACAAAAAAACABgAAAACAAAAAAADABgAAAACAAAAAAAEABgAAAACAAAAAAAFABgAAAACAAAAAAAGABgAAAACAAAAAAAHABgAAAAAAAAAAAAIABgAAAAAAAAAAAAJABgAAAAAAAAAAAAKABgAAAAAAAAAAAALABgAAAAEAAAAAAAMABgAAAAEAAAAAAANABgAAAAEAAAAAAAOABgAAAAEAAAAAAAPABgAAAAEAAAAAAAQABgAAAAEAAAAAAARABgAAAAAAAAAAAASABgAAAAAAAAAAAATABgAAAAAAAAAAAAUABgAAAAAAAAAAAAVABgAAAAAAAAAAAAWABgAAAAAAAAAAAAXABgAAAAAAAAAAAAYABgAAAAAAAAAAAALAAgAAAAAAAAAAAAKAAcAAAAAAAAAAAASAAsAAAAAAAAAAAA=")
+visible = false
+
+[node name="MoatLayer" parent="MapRoot" index="1"]
+visible = false
+
+[node name="ObjectLayer" parent="MapRoot" index="2"]
+visible = false
+
+[node name="RiverObjectLayer" parent="MapRoot" index="3"]
+visible = false
+
+[node name="FarmObjectLayer" parent="MapRoot" index="4"]
+visible = false
+
+[node name="WorkerFenceLayer" parent="MapRoot" index="5"]
+visible = false
+
+[node name="ForestEdgeObjectLayer" parent="MapRoot" index="6"]
+visible = false
+
+[node name="CastleLayer" parent="MapRoot" index="7"]
+visible = false
+
+[node name="OverlayLayer" parent="MapRoot" index="8"]
+visible = false
+
+[node name="LuoyangPlain" parent="MapRoot" type="Node2D" unique_id=811340769]
+metadata/west = true
+metadata/approach = PackedVector3Array()
+metadata/ditch = PackedVector3Array(0, 10, 6, 0, 11, 6, 1, 10, 6, 1, 11, 6, 2, 10, 6, 2, 11, 6, 3, 10, 6, 3, 11, 6, 4, 10, 6, 4, 11, 6, 5, 10, 6, 5, 11, 6, 6, 10, 6, 6, 11, 6, 7, 10, 6, 7, 11, 6, 8, 10, 6, 8, 11, 6, 9, 10, 6, 9, 11, 6, 10, 10, 6, 10, 11, 6, 11, 10, 6, 11, 11, 6, 12, 10, 10, 12, 11, 10, 13, 10, 6, 13, 11, 6, 14, 10, 6, 14, 11, 6, 15, 10, 6, 15, 11, 6, 16, 10, 6, 16, 11, 6, 17, 10, 6, 17, 11, 6, 18, 10, 6, 18, 11, 6, 19, 10, 6, 19, 11, 6, 20, 10, 6, 20, 11, 6, 21, 10, 6, 21, 11, 6, 22, 10, 6, 22, 11, 6, 23, 10, 6, 23, 11, 6, 24, 10, 6, 24, 11, 6)
+
+[node name="Engineering" type="TileMapLayer" parent="MapRoot/LuoyangPlain" unique_id=1115829220]
+z_index = 5
+tile_set = ExtResource("1_t0xmf")
+
+[node name="Rampart" type="Node2D" parent="MapRoot/LuoyangPlain" unique_id=1750837249 instance=ExtResource("2_fagsp")]
+z_index = 10
+texture_filter = 4
+position = Vector2(-256, 672)
+
+[node name="LuoValley" type="ColorRect" parent="MapRoot/LuoyangPlain" unique_id=955255214]
+material = SubResource("ShaderMaterial_a2v7u")
+offset_left = -3136.0
+offset_top = -800.0
+offset_right = 3264.0
+offset_bottom = 2400.0
+mouse_filter = 2
+
+[node name="settlements1" type="Sprite2D" parent="MapRoot/LuoyangPlain" unique_id=1584792634]
+z_index = 4
+texture_filter = 4
+material = SubResource("ShaderMaterial_c7lh7")
+position = Vector2(896, 561.05)
+scale = Vector2(0.1555024, 0.1555024)
+texture = ExtResource("7_0h74n")
+region_enabled = true
+region_rect = Rect2(838, 838, 414, 414)
+region_filter_clip_enabled = true
+
+[node name="Shadow2" type="Sprite2D" parent="MapRoot/LuoyangPlain" unique_id=560950241]
+z_index = 2
+position = Vector2(903.8, 576)
+scale = Vector2(0.78313255, 0.6372549)
+texture = SubResource("GradientTexture2D_4ekmy")
+
+[node name="settlements3" type="Sprite2D" parent="MapRoot/LuoyangPlain" unique_id=2107233753]
+z_index = 4
+texture_filter = 4
+material = SubResource("ShaderMaterial_c7lh7")
+position = Vector2(832, 640.65)
+scale = Vector2(0.22727273, 0.22727273)
+texture = ExtResource("7_0h74n")
+region_enabled = true
+region_rect = Rect2(420, 2, 414, 414)
+region_filter_clip_enabled = true
+
+[node name="Shadow4" type="Sprite2D" parent="MapRoot/LuoyangPlain" unique_id=653274108]
+z_index = 2
+position = Vector2(843.4, 672)
+scale = Vector2(1.1445783, 0.9313725)
+texture = SubResource("GradientTexture2D_4ekmy")
+
+[node name="settlements5" type="Sprite2D" parent="MapRoot/LuoyangPlain" unique_id=1264997026]
+z_index = 4
+texture_filter = 4
+material = SubResource("ShaderMaterial_c7lh7")
+position = Vector2(960, 642.96)
+scale = Vector2(0.21052632, 0.21052632)
+texture = ExtResource("7_0h74n")
+region_enabled = true
+region_rect = Rect2(2, 2, 414, 414)
+region_filter_clip_enabled = true
+
+[node name="Shadow6" type="Sprite2D" parent="MapRoot/LuoyangPlain" unique_id=911234681]
+z_index = 2
+position = Vector2(970.56, 672)
+scale = Vector2(1.060241, 0.8627451)
+texture = SubResource("GradientTexture2D_4ekmy")
+
+[node name="settlements7" type="Sprite2D" parent="MapRoot/LuoyangPlain" unique_id=192959451]
+z_index = 4
+texture_filter = 4
+material = SubResource("ShaderMaterial_c7lh7")
+position = Vector2(704, 703.33)
+scale = Vector2(0.23684211, 0.23684211)
+texture = ExtResource("7_0h74n")
+region_enabled = true
+region_rect = Rect2(420, 2, 414, 414)
+region_filter_clip_enabled = true
+
+[node name="Shadow8" type="Sprite2D" parent="MapRoot/LuoyangPlain" unique_id=326424462]
+z_index = 2
+position = Vector2(715.88, 736)
+scale = Vector2(1.1927711, 0.9705882)
+texture = SubResource("GradientTexture2D_4ekmy")
+
+[node name="settlements9" type="Sprite2D" parent="MapRoot/LuoyangPlain" unique_id=304106469]
+z_index = 4
+texture_filter = 4
+material = SubResource("ShaderMaterial_c7lh7")
+position = Vector2(832, 702.34)
+scale = Vector2(0.24401914, 0.24401914)
+texture = ExtResource("7_0h74n")
+region_enabled = true
+region_rect = Rect2(2, 2, 414, 414)
+region_filter_clip_enabled = true
+
+[node name="Shadow10" type="Sprite2D" parent="MapRoot/LuoyangPlain" unique_id=2044893625]
+z_index = 2
+position = Vector2(844.24, 736)
+scale = Vector2(1.2289157, 1)
+texture = SubResource("GradientTexture2D_4ekmy")
+
+[node name="settlements11" type="Sprite2D" parent="MapRoot/LuoyangPlain" unique_id=686013123]
+z_index = 4
+texture_filter = 4
+material = SubResource("ShaderMaterial_c7lh7")
+position = Vector2(-320, 1087)
+scale = Vector2(0.23923445, 0.23923445)
+texture = ExtResource("7_0h74n")
+region_enabled = true
+region_rect = Rect2(2, 2, 414, 414)
+region_filter_clip_enabled = true
+
+[node name="Shadow12" type="Sprite2D" parent="MapRoot/LuoyangPlain" unique_id=2143709080]
+z_index = 2
+position = Vector2(-308, 1120)
+scale = Vector2(1.2048193, 0.98039216)
+texture = SubResource("GradientTexture2D_4ekmy")
+
+[node name="settlements13" type="Sprite2D" parent="MapRoot/LuoyangPlain" unique_id=815751204]
+z_index = 4
+texture_filter = 4
+material = SubResource("ShaderMaterial_c7lh7")
+position = Vector2(-448, 1156.28)
+scale = Vector2(0.20095694, 0.20095694)
+texture = ExtResource("7_0h74n")
+region_enabled = true
+region_rect = Rect2(2, 2, 414, 414)
+region_filter_clip_enabled = true
+
+[node name="Shadow14" type="Sprite2D" parent="MapRoot/LuoyangPlain" unique_id=877726734]
+z_index = 2
+position = Vector2(-437.92, 1184)
+scale = Vector2(1.0120482, 0.8235294)
+texture = SubResource("GradientTexture2D_4ekmy")
+
+[node name="settlements15" type="Sprite2D" parent="MapRoot/LuoyangPlain" unique_id=390549407]
+z_index = 4
+texture_filter = 4
+material = SubResource("ShaderMaterial_c7lh7")
+position = Vector2(-320, 1150.67)
+scale = Vector2(0.2416268, 0.2416268)
+texture = ExtResource("7_0h74n")
+region_enabled = true
+region_rect = Rect2(420, 2, 414, 414)
+region_filter_clip_enabled = true
+
+[node name="Shadow16" type="Sprite2D" parent="MapRoot/LuoyangPlain" unique_id=1268268343]
+z_index = 2
+position = Vector2(-307.88, 1184)
+scale = Vector2(1.2168674, 0.99019605)
+texture = SubResource("GradientTexture2D_4ekmy")
+
+[node name="settlements17" type="Sprite2D" parent="MapRoot/LuoyangPlain" unique_id=2014743535]
+z_index = 4
+texture_filter = 4
+material = SubResource("ShaderMaterial_c7lh7")
+position = Vector2(320, 1153.31)
+scale = Vector2(0.22248805, 0.22248805)
+texture = ExtResource("7_0h74n")
+region_enabled = true
+region_rect = Rect2(420, 2, 414, 414)
+region_filter_clip_enabled = true
+
+[node name="Shadow18" type="Sprite2D" parent="MapRoot/LuoyangPlain" unique_id=1314842454]
+z_index = 2
+position = Vector2(331.16, 1184)
+scale = Vector2(1.120482, 0.9117647)
+texture = SubResource("GradientTexture2D_4ekmy")
+
+[node name="settlements19" type="Sprite2D" parent="MapRoot/LuoyangPlain" unique_id=460303679]
+z_index = 4
+texture_filter = 4
+material = SubResource("ShaderMaterial_c7lh7")
+position = Vector2(448, 1154.96)
+scale = Vector2(0.21052632, 0.21052632)
+texture = ExtResource("7_0h74n")
+region_enabled = true
+region_rect = Rect2(2, 2, 414, 414)
+region_filter_clip_enabled = true
+
+[node name="Shadow20" type="Sprite2D" parent="MapRoot/LuoyangPlain" unique_id=1637955828]
+z_index = 2
+position = Vector2(458.56, 1184)
+scale = Vector2(1.060241, 0.8627451)
+texture = SubResource("GradientTexture2D_4ekmy")
+
+[node name="settlements21" type="Sprite2D" parent="MapRoot/LuoyangPlain" unique_id=1745324356]
+z_index = 4
+texture_filter = 4
+material = SubResource("ShaderMaterial_c7lh7")
+position = Vector2(576, 1169.05)
+scale = Vector2(0.1555024, 0.1555024)
+texture = ExtResource("7_0h74n")
+region_enabled = true
+region_rect = Rect2(838, 838, 414, 414)
+region_filter_clip_enabled = true
+
+[node name="Shadow22" type="Sprite2D" parent="MapRoot/LuoyangPlain" unique_id=312047445]
+z_index = 2
+position = Vector2(583.8, 1184)
+scale = Vector2(0.78313255, 0.6372549)
+texture = SubResource("GradientTexture2D_4ekmy")
+
+[node name="settlements23" type="Sprite2D" parent="MapRoot/LuoyangPlain" unique_id=526461647]
+z_index = 4
+texture_filter = 4
+material = SubResource("ShaderMaterial_c7lh7")
+position = Vector2(0, 1193.46)
+scale = Vector2(0.23444976, 0.23444976)
+texture = ExtResource("7_0h74n")
+region_enabled = true
+region_rect = Rect2(838, 838, 414, 414)
+region_filter_clip_enabled = true
+
+[node name="Shadow24" type="Sprite2D" parent="MapRoot/LuoyangPlain" unique_id=1653657471]
+z_index = 2
+position = Vector2(11.759999, 1216)
+scale = Vector2(1.1807228, 0.9607843)
+texture = SubResource("GradientTexture2D_4ekmy")
+
+[node name="settlements25" type="Sprite2D" parent="MapRoot/LuoyangPlain" unique_id=852407836]
+z_index = 4
+texture_filter = 4
+material = SubResource("ShaderMaterial_c7lh7")
+position = Vector2(320, 1219.95)
+scale = Vector2(0.20334928, 0.20334928)
+texture = ExtResource("7_0h74n")
+region_enabled = true
+region_rect = Rect2(420, 2, 414, 414)
+region_filter_clip_enabled = true
+
+[node name="Shadow26" type="Sprite2D" parent="MapRoot/LuoyangPlain" unique_id=161568785]
+z_index = 2
+position = Vector2(330.2, 1248)
+scale = Vector2(1.0240964, 0.8333333)
+texture = SubResource("GradientTexture2D_4ekmy")
+
+[node name="Relief" type="Node2D" parent="MapRoot/LuoyangPlain" unique_id=423205901]
+z_index = 3
+y_sort_enabled = true
+texture_filter = 4
+position = Vector2(64, 800)
+
+[node name="District0" type="Sprite2D" parent="MapRoot/LuoyangPlain"]
+modulate = Color(0.73, 0.70, 0.66, 1)
+z_index = 1
+texture_filter = 4
+material = SubResource("ShaderMaterial_c7lh7")
+position = Vector2(-195, -188)
+scale = Vector2(0.619, 0.426)
+texture = ExtResource("10_district")
+region_enabled = true
+region_rect = Rect2(631, 4, 619, 619)
+region_filter_clip_enabled = true
+
+[node name="District1" type="Sprite2D" parent="MapRoot/LuoyangPlain"]
+modulate = Color(0.73, 0.70, 0.66, 1)
+z_index = 1
+texture_filter = 4
+material = SubResource("ShaderMaterial_c7lh7")
+position = Vector2(-408, -74)
+scale = Vector2(0.619, 0.426)
+texture = ExtResource("10_district")
+region_enabled = true
+region_rect = Rect2(4, 4, 619, 619)
+region_filter_clip_enabled = true
+
+[node name="District2" type="Sprite2D" parent="MapRoot/LuoyangPlain"]
+modulate = Color(0.73, 0.70, 0.66, 1)
+z_index = 1
+texture_filter = 4
+material = SubResource("ShaderMaterial_c7lh7")
+position = Vector2(-637, 33)
+scale = Vector2(0.619, 0.426)
+texture = ExtResource("10_district")
+region_enabled = true
+region_rect = Rect2(4, 631, 619, 619)
+region_filter_clip_enabled = true
+
+[node name="District3" type="Sprite2D" parent="MapRoot/LuoyangPlain"]
+modulate = Color(0.73, 0.70, 0.66, 1)
+z_index = 1
+texture_filter = 4
+material = SubResource("ShaderMaterial_c7lh7")
+position = Vector2(-850, 147)
+scale = Vector2(0.619, 0.426)
+texture = ExtResource("10_district")
+region_enabled = true
+region_rect = Rect2(631, 631, 619, 619)
+region_filter_clip_enabled = true
+
+[node name="District4" type="Sprite2D" parent="MapRoot/LuoyangPlain"]
+modulate = Color(0.73, 0.70, 0.66, 1)
+z_index = 1
+texture_filter = 4
+material = SubResource("ShaderMaterial_c7lh7")
+position = Vector2(-1274, 351)
+scale = Vector2(0.619, 0.426)
+texture = ExtResource("10_district")
+region_enabled = true
+region_rect = Rect2(631, 4, 619, 619)
+region_filter_clip_enabled = true
+
+[node name="District5" type="Sprite2D" parent="MapRoot/LuoyangPlain"]
+modulate = Color(0.73, 0.70, 0.66, 1)
+z_index = 1
+texture_filter = 4
+material = SubResource("ShaderMaterial_c7lh7")
+position = Vector2(-1487, 465)
+scale = Vector2(0.619, 0.426)
+texture = ExtResource("10_district")
+region_enabled = true
+region_rect = Rect2(631, 631, 619, 619)
+region_filter_clip_enabled = true
+
+[node name="District6" type="Sprite2D" parent="MapRoot/LuoyangPlain"]
+modulate = Color(0.73, 0.70, 0.66, 1)
+z_index = 1
+texture_filter = 4
+material = SubResource("ShaderMaterial_c7lh7")
+position = Vector2(-1715, 572)
+scale = Vector2(0.619, 0.426)
+texture = ExtResource("10_district")
+region_enabled = true
+region_rect = Rect2(4, 4, 619, 619)
+region_filter_clip_enabled = true
+
+[node name="District7" type="Sprite2D" parent="MapRoot/LuoyangPlain"]
+modulate = Color(0.73, 0.70, 0.66, 1)
+z_index = 1
+texture_filter = 4
+material = SubResource("ShaderMaterial_c7lh7")
+position = Vector2(-1928, 686)
+scale = Vector2(0.619, 0.426)
+texture = ExtResource("10_district")
+region_enabled = true
+region_rect = Rect2(4, 631, 619, 619)
+region_filter_clip_enabled = true
+
+[node name="wards27" type="Sprite2D" parent="MapRoot/LuoyangPlain" unique_id=497956358]
+modulate = Color(0.87, 0.84, 0.78, 1)
+z_index = 1
+texture_filter = 4
+material = SubResource("ShaderMaterial_c7lh7")
+position = Vector2(64, -108)
+scale = Vector2(0.515, 0.346)
+texture = ExtResource("8_8tvhq")
+region_enabled = true
+region_rect = Rect2(631, 4, 619, 619)
+region_filter_clip_enabled = true
+
+[node name="wards28" type="Sprite2D" parent="MapRoot/LuoyangPlain" unique_id=1339924290]
+modulate = Color(0.87, 0.84, 0.78, 1)
+z_index = 1
+texture_filter = 4
+material = SubResource("ShaderMaterial_c7lh7")
+position = Vector2(-128, -12)
+scale = Vector2(0.515, 0.346)
+texture = ExtResource("8_8tvhq")
+region_enabled = true
+region_rect = Rect2(4, 631, 619, 619)
+region_filter_clip_enabled = true
+
+[node name="wards29" type="Sprite2D" parent="MapRoot/LuoyangPlain" unique_id=1448464803]
+modulate = Color(0.87, 0.84, 0.78, 1)
+z_index = 1
+texture_filter = 4
+material = SubResource("ShaderMaterial_c7lh7")
+position = Vector2(-320, 84)
+scale = Vector2(0.515, 0.346)
+texture = ExtResource("8_8tvhq")
+region_enabled = true
+region_rect = Rect2(4, 4, 619, 619)
+region_filter_clip_enabled = true
+
+[node name="wards30" type="Sprite2D" parent="MapRoot/LuoyangPlain" unique_id=1819218035]
+modulate = Color(0.87, 0.84, 0.78, 1)
+z_index = 1
+texture_filter = 4
+material = SubResource("ShaderMaterial_c7lh7")
+position = Vector2(-512, 180)
+scale = Vector2(0.515, 0.346)
+texture = ExtResource("8_8tvhq")
+region_enabled = true
+region_rect = Rect2(631, 631, 619, 619)
+region_filter_clip_enabled = true
+
+[node name="wardsMarket" type="Sprite2D" parent="MapRoot/LuoyangPlain"]
+modulate = Color(0.87, 0.84, 0.78, 1)
+z_index = 1
+texture_filter = 4
+material = SubResource("ShaderMaterial_c7lh7")
+position = Vector2(-682, 267)
+scale = Vector2(0.394, 0.264)
+texture = ExtResource("8_8tvhq")
+region_enabled = true
+region_rect = Rect2(631, 4, 619, 619)
+region_filter_clip_enabled = true
+
+[node name="wardsCourtyard" type="Sprite2D" parent="MapRoot/LuoyangPlain"]
+modulate = Color(0.87, 0.84, 0.78, 1)
+z_index = 1
+texture_filter = 4
+material = SubResource("ShaderMaterial_c7lh7")
+position = Vector2(-1046, 449)
+scale = Vector2(0.394, 0.264)
+texture = ExtResource("8_8tvhq")
+region_enabled = true
+region_rect = Rect2(4, 631, 619, 619)
+region_filter_clip_enabled = true
+
+[node name="wards31" type="Sprite2D" parent="MapRoot/LuoyangPlain" unique_id=1578000973]
+modulate = Color(0.87, 0.84, 0.78, 1)
+z_index = 1
+texture_filter = 4
+material = SubResource("ShaderMaterial_c7lh7")
+position = Vector2(-1216, 532)
+scale = Vector2(0.515, 0.346)
+texture = ExtResource("8_8tvhq")
+region_enabled = true
+region_rect = Rect2(4, 4, 619, 619)
+region_filter_clip_enabled = true
+
+[node name="wards32" type="Sprite2D" parent="MapRoot/LuoyangPlain" unique_id=231765451]
+modulate = Color(0.87, 0.84, 0.78, 1)
+z_index = 1
+texture_filter = 4
+material = SubResource("ShaderMaterial_c7lh7")
+position = Vector2(-1408, 628)
+scale = Vector2(0.515, 0.346)
+texture = ExtResource("8_8tvhq")
+region_enabled = true
+region_rect = Rect2(631, 4, 619, 619)
+region_filter_clip_enabled = true
+
+[node name="wards33" type="Sprite2D" parent="MapRoot/LuoyangPlain" unique_id=979506811]
+modulate = Color(0.87, 0.84, 0.78, 1)
+z_index = 1
+texture_filter = 4
+material = SubResource("ShaderMaterial_c7lh7")
+position = Vector2(-1600, 724)
+scale = Vector2(0.515, 0.346)
+texture = ExtResource("8_8tvhq")
+region_enabled = true
+region_rect = Rect2(4, 631, 619, 619)
+region_filter_clip_enabled = true
+
+[node name="wards34" type="Sprite2D" parent="MapRoot/LuoyangPlain" unique_id=1594906325]
+modulate = Color(0.87, 0.84, 0.78, 1)
+z_index = 1
+texture_filter = 4
+material = SubResource("ShaderMaterial_c7lh7")
+position = Vector2(-1792, 820)
+scale = Vector2(0.515, 0.346)
+texture = ExtResource("8_8tvhq")
+region_enabled = true
+region_rect = Rect2(631, 631, 619, 619)
+region_filter_clip_enabled = true
+
+[node name="UiLayer" parent="." index="2"]
+visible = false

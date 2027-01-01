@@ -1,0 +1,983 @@
+[gd_scene format=4]
+
+[ext_resource type="PackedScene" path="res://scenes/battle/maps/cities/46_Jianning/field/01_Default/NE.tscn" id="1_base"]
+[ext_resource type="Resource" path="res://data/scenarios/battle/cities/46_Jianning/field/01_Default/NW.tres" id="2_west"]
+[ext_resource type="Shader" path="res://assets/battle/shared/shaders/northwest.gdshader" id="3_light"]
+
+[sub_resource type="ShaderMaterial" id="Daylight"]
+shader = ExtResource("3_light")
+
+[node name="FieldBattleCity46" instance=ExtResource("1_base")]
+ScenarioDefinition = ExtResource("2_west")
+
+[node name="GroundLayer" parent="MapRoot" index="0"]
+tile_map_data = PackedByteArray("AAAAABgAAAAAAAAAAAAAABcAAAAAAAAAAAAAABYAAAAAAAAAAAAAABUAAAAAAAAAAAAAABQAAAAAAAAAAAAAABMAAAAAAAAAAAAAABIAAAAAAAAAAAAAABEAAAAAAAAAAAAAABAAAAAAAAAAAAAAAA8AAAAAAAAAAAAAAA4AAAAAAAAAAAAAAA0AAAAAAAAAAAAAAAwAAAAAAAAAAAAAAAsAAAAAAAAAAAAAAAoAAAAAAAAAAAAAAAkAAAAAAAAAAAAAAAgAAAAAAAAAAAAAAAcAAAAAAAAAAAAAAAYAAAAAAAAAAAAAAAUAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAMAAAAAAAAAAAAAAAIAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAABABgAAAAAAAAAAAABABcAAAAAAAAAAAABABYAAAAAAAAAAAABABUAAAAAAAAAAAABABQAAAAAAAAAAAABABMAAAAAAAAAAAABABIAAAAAAAAAAAABABEAAAAAAAAAAAABABAAAAAAAAAAAAABAA8AAAAAAAAAAAABAA4AAAAAAAAAAAABAA0AAAAAAAAAAAABAAwAAAAAAAAAAAABAAsAAAAAAAAAAAABAAoAAAAAAAAAAAABAAkAAAAAAAAAAAABAAgAAAAAAAAAAAABAAcAAAAAAAAAAAABAAYAAAAAAAAAAAABAAUAAAAAAAAAAAABAAQAAAAAAAAAAAABAAMAAAAAAAAAAAABAAIAAAAAAAAAAAABAAEAAAAAAAAAAAABAAAAAAAAAAAAAAACABgAAAAAAAAAAAACABcAAAAAAAAAAAACABYAAAAAAAAAAAACABUAAAAAAAAAAAACABQAAAAAAAAAAAACABMAAAAAAAAAAAACABIAAAAAAAAAAAACABEAAAAAAAAAAAACABAAAAAAAAAAAAACAA8AAAAAAAAAAAACAA4AAAAAAAAAAAACAA0AAAAAAAAAAAACAAwAAAAAAAAAAAACAAsAAAAAAAAAAAACAAoAAAAAAAAAAAACAAkAAAAAAAAAAAACAAgAAAAAAAAAAAACAAcAAAAAAAAAAAACAAYAAAAAAAAAAAACAAUAAAAAAAAAAAACAAQAAAAAAAAAAAACAAMAAAAAAAAAAAACAAIAAAAAAAAAAAACAAEAAAAAAAAAAAACAAAAAAAAAAAAAAADABgAAAAAAAAAAAADABcAAAAAAAAAAAADABYAAAAAAAAAAAADABUAAAAAAAAAAAADABQAAAAAAAAAAAADABMAAAAGAAEAAAADABIAAAAAAAAAAAADABEAAAAAAAAAAAADABAAAAAAAAAAAAADAA8AAAAAAAAAAAADAA4AAAAAAAAAAAADAA0AAAAAAAAAAAADAAwAAAAGAAEAAAADAAsAAAAAAAAAAAADAAoAAAAAAAAAAAADAAkAAAAAAAAAAAADAAgAAAAAAAAAAAADAAcAAAAAAAAAAAADAAYAAAAGAAEAAAADAAUAAAAAAAAAAAADAAQAAAAAAAAAAAADAAMAAAAAAAAAAAADAAIAAAAAAAAAAAADAAEAAAAAAAAAAAADAAAAAAAAAAAAAAAEABgAAAAAAAAAAAAEABcAAAAAAAAAAAAEABYAAAAAAAAAAAAEABUAAAAAAAAAAAAEABQAAAAAAAAAAAAEABMAAAAGAAEAAAAEABIAAAAAAAAAAAAEABEAAAAAAAAAAAAEABAAAAAAAAAAAAAEAA8AAAAAAAAAAAAEAA4AAAAAAAAAAAAEAA0AAAAAAAAAAAAEAAwAAAAGAAEAAAAEAAsAAAAAAAAAAAAEAAoAAAAAAAAAAAAEAAkAAAAAAAAAAAAEAAgAAAAAAAAAAAAEAAcAAAAAAAAAAAAEAAYAAAAGAAEAAAAEAAUAAAAAAAAAAAAEAAQAAAAAAAAAAAAEAAMAAAAAAAAAAAAEAAIAAAAAAAAAAAAEAAEAAAAAAAAAAAAEAAAAAAAAAAAAAAAFABgAAAAAAAAAAAAFABcAAAAAAAAAAAAFABYAAAAAAAAAAAAFABUAAAAAAAAAAAAFABQAAAAAAAAAAAAFABMAAAAAAAAAAAAFABIAAAAAAAAAAAAFABEAAAAAAAAAAAAFABAAAAAAAAAAAAAFAA8AAAAAAAAAAAAFAA4AAAAAAAAAAAAFAA0AAAAAAAAAAAAFAAwAAAAAAAAAAAAFAAsAAAAAAAAAAAAFAAoAAAAAAAAAAAAFAAkAAAAAAAAAAAAFAAgAAAAAAAAAAAAFAAcAAAAAAAAAAAAFAAYAAAAAAAAAAAAFAAUAAAAAAAAAAAAFAAQAAAAAAAAAAAAFAAMAAAAAAAAAAAAFAAIAAAAAAAAAAAAFAAEAAAAAAAAAAAAFAAAAAAAAAAAAAAAGABgAAAAAAAAAAAAGABcAAAAAAAAAAAAGABYAAAAAAAAAAAAGABUAAAAAAAAAAAAGABQAAAAGAAEAAAAGABMAAAAGAAEAAAAGABIAAAAAAAAAAAAGABEAAAAAAAAAAAAGABAAAAAAAAAAAAAGAA8AAAAAAAAAAAAGAA4AAAAAAAAAAAAGAA0AAAAAAAAAAAAGAAwAAAAGAAEAAAAGAAsAAAAAAAAAAAAGAAoAAAAAAAAAAAAGAAkAAAAAAAAAAAAGAAgAAAAAAAAAAAAGAAcAAAAAAAAAAAAGAAYAAAAGAAEAAAAGAAUAAAAGAAEAAAAGAAQAAAAGAAEAAAAGAAMAAAAAAAAAAAAGAAIAAAAAAAAAAAAGAAEAAAAAAAAAAAAGAAAAAAAAAAAAAAAHABgAAAAAAAAAAAAHABcAAAAAAAAAAAAHABYAAAAAAAAAAAAHABUAAAAAAAAAAAAHABQAAAAGAAEAAAAHABMAAAAAAAAAAAAHABIAAAAAAAAAAAAHABEAAAAAAAAAAAAHABAAAAAAAAAAAAAHAA8AAAAAAAAAAAAHAA0AAAAGAAEAAAAHAAwAAAAGAAEAAAAHAAsAAAAGAAEAAAAHAAoAAAAGAAEAAAAHAAkAAAAGAAEAAAAHAAgAAAAGAAEAAAAHAAcAAAAGAAEAAAAHAAYAAAAAAAAAAAAHAAUAAAAAAAAAAAAHAAQAAAAGAAEAAAAHAAMAAAAAAAAAAAAHAAIAAAAAAAAAAAAHAAEAAAAAAAAAAAAHAAAAAAAAAAAAAAAIABgAAAAAAAAAAAAIABcAAAAAAAAAAAAIABYAAAAAAAAAAAAIABUAAAAAAAAAAAAIABQAAAAGAAEAAAAIABMAAAAAAAAAAAAIABIAAAAAAAAAAAAIABEAAAAAAAAAAAAIABAAAAAAAAAAAAAIAA8AAAAAAAAAAAAIAA4AAAAAAAAAAAAIAAwAAAAGAAEAAAAIAAsAAAAGAAEAAAAIAAoAAAAAAAAAAAAIAAkAAAAAAAAAAAAIAAgAAAAAAAAAAAAIAAcAAAAAAAAAAAAIAAYAAAAAAAAAAAAIAAUAAAAAAAAAAAAIAAQAAAAGAAEAAAAIAAMAAAAAAAAAAAAIAAIAAAAAAAAAAAAIAAEAAAAAAAAAAAAIAAAAAAAAAAAAAAAJABgAAAAAAAAAAAAJABcAAAAAAAAAAAAJABYAAAAAAAAAAAAJABUAAAAAAAAAAAAJABQAAAAGAAEAAAAJABMAAAAAAAAAAAAJABIAAAAAAAAAAAAJABEAAAAAAAAAAAAJABAAAAAAAAAAAAAJAA8AAAAAAAAAAAAJAA4AAAAAAAAAAAAJAA0AAAAGAAEAAAAJAAwAAAAGAAEAAAAJAAsAAAAAAAAAAAAJAAoAAAAAAAAAAAAJAAkAAAAAAAAAAAAJAAgAAAAAAAAAAAAJAAcAAAAAAAAAAAAJAAYAAAAAAAAAAAAJAAUAAAAAAAAAAAAJAAQAAAAGAAEAAAAJAAMAAAAAAAAAAAAJAAIAAAAAAAAAAAAJAAEAAAAAAAAAAAAJAAAAAAAAAAAAAAAKABgAAAAAAAAAAAAKABcAAAAAAAAAAAAKABYAAAAAAAAAAAAKABUAAAAAAAAAAAAKABQAAAAGAAEAAAAKABMAAAAAAAAAAAAKABIAAAAAAAAAAAAKABEAAAAAAAAAAAAKABAAAAAAAAAAAAAKAA8AAAAAAAAAAAAKAA4AAAAAAAAAAAAKAA0AAAAGAAEAAAAKAAwAAAAAAAAAAAAKAAsAAAAAAAAAAAAKAAoAAAAAAAAAAAAKAAkAAAAAAAAAAAAKAAgAAAAAAAAAAAAKAAcAAAAAAAAAAAAKAAYAAAAAAAAAAAAKAAUAAAAAAAAAAAAKAAQAAAAGAAEAAAAKAAMAAAAAAAAAAAAKAAIAAAAAAAAAAAAKAAEAAAAAAAAAAAAKAAAAAAAAAAAAAAALABgAAAAAAAAAAAALABcAAAAAAAAAAAALABYAAAAAAAAAAAALABUAAAAAAAAAAAALABQAAAAGAAEAAAALABMAAAAAAAAAAAALABIAAAAAAAAAAAALABEAAAAAAAAAAAALABAAAAAAAAAAAAALAA8AAAAAAAAAAAALAA4AAAAAAAAAAAALAA0AAAAGAAEAAAALAAwAAAAAAAAAAAALAAsAAAAAAAAAAAALAAoAAAAAAAAAAAALAAkAAAAAAAAAAAALAAgAAAAAAAAAAAALAAcAAAAAAAAAAAALAAUAAAAAAAAAAAALAAQAAAAGAAEAAAALAAMAAAAAAAAAAAALAAIAAAAAAAAAAAALAAEAAAAAAAAAAAALAAAAAAAAAAAAAAAMABgAAAAAAAAAAAAMABcAAAAAAAAAAAAMABYAAAAAAAAAAAAMABUAAAAAAAAAAAAMABQAAAAGAAEAAAAMABMAAAAAAAAAAAAMABIAAAAAAAAAAAAMABEAAAAAAAAAAAAMABAAAAAAAAAAAAAMAA8AAAAAAAAAAAAMAA4AAAAEAAEAAAAMAA0AAAAEAAEAAAAMAAwAAAAEAAEAAAAMAAsAAAAEAAEAAAAMAAoAAAAAAAAAAAAMAAkAAAAAAAAAAAAMAAgAAAAAAAAAAAAMAAcAAAAAAAAAAAAMAAYAAAAAAAAAAAAMAAUAAAAAAAAAAAAMAAQAAAAGAAEAAAAMAAMAAAAAAAAAAAAMAAIAAAAAAAAAAAAMAAEAAAAAAAAAAAAMAAAAAAAAAAAAAAANABgAAAAAAAAAAAANABcAAAAAAAAAAAANABYAAAAAAAAAAAANABUAAAAAAAAAAAANABQAAAAGAAEAAAANABMAAAAAAAAAAAANABIAAAAAAAAAAAANABEAAAAEAAEAAAANABAAAAAEAAEAAAANAA8AAAAEAAEAAAANAA4AAAAAAAAAAAANAA0AAAAGAAEAAAANAAwAAAAAAAAAAAANAAsAAAAAAAAAAAANAAoAAAAEAAEAAAANAAkAAAAEAAEAAAANAAgAAAAEAAEAAAANAAcAAAAEAAEAAAANAAYAAAAEAAEAAAANAAUAAAAEAAEAAAANAAQAAAAGAAEAAAANAAMAAAAAAAAAAAANAAIAAAAAAAAAAAANAAEAAAAAAAAAAAANAAAAAAAAAAAAAAAOABgAAAAAAAAAAAAOABcAAAAAAAAAAAAOABYAAAAAAAAAAAAOABUAAAAEAAEAAAAOABQAAAAEAAEAAAAOABMAAAAEAAEAAAAOABIAAAAEAAEAAAAOABEAAAAAAAAAAAAOABAAAAAAAAAAAAAOAA8AAAAAAAAAAAAOAA4AAAAAAAAAAAAOAA0AAAAGAAEAAAAOAAwAAAAAAAAAAAAOAAsAAAAAAAAAAAAOAAoAAAAAAAAAAAAOAAkAAAAAAAAAAAAOAAgAAAAAAAAAAAAOAAcAAAAAAAAAAAAOAAYAAAAAAAAAAAAOAAUAAAAAAAAAAAAOAAQAAAAEAAEAAAAOAAMAAAAEAAEAAAAOAAIAAAAEAAEAAAAOAAEAAAAAAAAAAAAOAAAAAAAAAAAAAAAPABgAAAAAAAAAAAAPABcAAAAEAAEAAAAPABYAAAAEAAEAAAAPABUAAAAAAAAAAAAPABQAAAAGAAEAAAAPABMAAAAAAAAAAAAPABIAAAAAAAAAAAAPABEAAAAAAAAAAAAPABAAAAAAAAAAAAAPAA8AAAAAAAAAAAAPAA4AAAAAAAAAAAAPAA0AAAAGAAEAAAAPAAwAAAAAAAAAAAAPAAsAAAAAAAAAAAAPAAoAAAAAAAAAAAAPAAkAAAAAAAAAAAAPAAgAAAAAAAAAAAAPAAcAAAAAAAAAAAAPAAYAAAAAAAAAAAAPAAUAAAAAAAAAAAAPAAQAAAAGAAEAAAAPAAMAAAAAAAAAAAAPAAIAAAAAAAAAAAAPAAEAAAAAAAAAAAAPAAAAAAAAAAAAAAAQABgAAAAAAAAAAAAQABcAAAAAAAAAAAAQABYAAAAAAAAAAAAQABUAAAAAAAAAAAAQABQAAAAGAAEAAAAQABMAAAAAAAAAAAAQABIAAAAAAAAAAAAQABEAAAAAAAAAAAAQABAAAAAAAAAAAAAQAA8AAAAAAAAAAAAQAA4AAAAAAAAAAAAQAA0AAAAGAAEAAAAQAAwAAAAAAAAAAAAQAAsAAAAAAAAAAAAQAAoAAAAAAAAAAAAQAAkAAAAAAAAAAAAQAAgAAAAAAAAAAAAQAAcAAAAAAAAAAAAQAAYAAAAAAAAAAAAQAAUAAAAAAAAAAAAQAAQAAAAGAAEAAAAQAAMAAAAAAAAAAAAQAAIAAAAAAAAAAAAQAAEAAAAAAAAAAAAQAAAAAAAAAAAAAAARABgAAAAAAAAAAAARABcAAAAAAAAAAAARABYAAAAAAAAAAAARABUAAAAAAAAAAAARABQAAAAGAAEAAAARABMAAAAAAAAAAAARABIAAAAAAAAAAAARABEAAAAAAAAAAAARABAAAAAAAAAAAAARAA8AAAAAAAAAAAARAA4AAAAAAAAAAAARAA0AAAAGAAEAAAARAAwAAAAGAAEAAAARAAsAAAAAAAAAAAARAAoAAAAAAAAAAAARAAkAAAAAAAAAAAARAAgAAAAAAAAAAAARAAcAAAAAAAAAAAARAAYAAAAAAAAAAAARAAUAAAAAAAAAAAARAAQAAAAGAAEAAAARAAMAAAAAAAAAAAARAAIAAAAAAAAAAAARAAEAAAAAAAAAAAARAAAAAAAAAAAAAAASABgAAAAAAAAAAAASABcAAAAAAAAAAAASABYAAAAAAAAAAAASABUAAAAAAAAAAAASABQAAAAGAAEAAAASABMAAAAGAAEAAAASABIAAAAGAAEAAAASABEAAAAAAAAAAAASABAAAAAAAAAAAAASAA8AAAAAAAAAAAASAA4AAAAAAAAAAAASAA0AAAAAAAAAAAASAAwAAAAGAAEAAAASAAsAAAAAAAAAAAASAAoAAAAAAAAAAAASAAkAAAAAAAAAAAASAAgAAAAAAAAAAAASAAcAAAAAAAAAAAASAAYAAAAGAAEAAAASAAUAAAAGAAEAAAASAAQAAAAGAAEAAAASAAMAAAAAAAAAAAASAAIAAAAAAAAAAAASAAEAAAAAAAAAAAASAAAAAAAAAAAAAAATABgAAAAAAAAAAAATABcAAAAAAAAAAAATABYAAAAAAAAAAAATABUAAAAAAAAAAAATABQAAAAAAAAAAAATABMAAAAAAAAAAAATABIAAAAGAAEAAAATABEAAAAAAAAAAAATABAAAAAAAAAAAAATAA8AAAAAAAAAAAATAA4AAAAAAAAAAAATAA0AAAAAAAAAAAATAAwAAAAGAAEAAAATAAsAAAAAAAAAAAATAAoAAAAAAAAAAAATAAkAAAAAAAAAAAATAAgAAAAAAAAAAAATAAcAAAAAAAAAAAATAAYAAAAGAAEAAAATAAUAAAAAAAAAAAATAAQAAAAAAAAAAAATAAMAAAAAAAAAAAATAAIAAAAAAAAAAAATAAEAAAAAAAAAAAATAAAAAAAAAAAAAAAUABgAAAAAAAAAAAAUABcAAAAAAAAAAAAUABYAAAAAAAAAAAAUABUAAAAAAAAAAAAUABQAAAAAAAAAAAAUABMAAAAAAAAAAAAUABIAAAAGAAEAAAAUABEAAAAAAAAAAAAUABAAAAAAAAAAAAAUAA8AAAAAAAAAAAAUAA4AAAAAAAAAAAAUAA0AAAAAAAAAAAAUAAwAAAAGAAEAAAAUAAsAAAAAAAAAAAAUAAoAAAAAAAAAAAAUAAkAAAAAAAAAAAAUAAgAAAAAAAAAAAAUAAcAAAAAAAAAAAAUAAYAAAAGAAEAAAAUAAUAAAAAAAAAAAAUAAQAAAAAAAAAAAAUAAMAAAAAAAAAAAAUAAIAAAAAAAAAAAAUAAEAAAAAAAAAAAAUAAAAAAAAAAAAAAAVABgAAAAAAAAAAAAVABcAAAAAAAAAAAAVABYAAAAAAAAAAAAVABUAAAAAAAAAAAAVABQAAAAAAAAAAAAVABMAAAAAAAAAAAAVABIAAAAGAAEAAAAVABEAAAAAAAAAAAAVABAAAAAAAAAAAAAVAA8AAAAAAAAAAAAVAA4AAAAAAAAAAAAVAA0AAAAAAAAAAAAVAAwAAAAGAAEAAAAVAAsAAAAAAAAAAAAVAAoAAAAAAAAAAAAVAAkAAAAAAAAAAAAVAAgAAAAAAAAAAAAVAAcAAAAAAAAAAAAVAAYAAAAGAAEAAAAVAAUAAAAAAAAAAAAVAAQAAAAAAAAAAAAVAAMAAAAAAAAAAAAVAAIAAAAAAAAAAAAVAAEAAAAAAAAAAAAVAAAAAAAAAAAAAAAWABgAAAAAAAAAAAAWABcAAAAAAAAAAAAWABYAAAAAAAAAAAAWABUAAAAAAAAAAAAWABQAAAAAAAAAAAAWABMAAAAAAAAAAAAWABIAAAAAAAAAAAAWABEAAAAAAAAAAAAWABAAAAAAAAAAAAAWAA8AAAAAAAAAAAAWAA4AAAAAAAAAAAAWAA0AAAAAAAAAAAAWAAwAAAAAAAAAAAAWAAsAAAAAAAAAAAAWAAoAAAAAAAAAAAAWAAkAAAAAAAAAAAAWAAgAAAAAAAAAAAAWAAcAAAAAAAAAAAAWAAYAAAAAAAAAAAAWAAUAAAAAAAAAAAAWAAQAAAAAAAAAAAAWAAMAAAAAAAAAAAAWAAIAAAAAAAAAAAAWAAEAAAAAAAAAAAAWAAAAAAAAAAAAAAAXABgAAAAAAAAAAAAXABcAAAAAAAAAAAAXABYAAAAAAAAAAAAXABUAAAAAAAAAAAAXABQAAAAAAAAAAAAXABMAAAAAAAAAAAAXABIAAAAAAAAAAAAXABEAAAAAAAAAAAAXABAAAAAAAAAAAAAXAA8AAAAAAAAAAAAXAA4AAAAAAAAAAAAXAA0AAAAAAAAAAAAXAAwAAAAAAAAAAAAXAAsAAAAAAAAAAAAXAAoAAAAAAAAAAAAXAAkAAAAAAAAAAAAXAAgAAAAAAAAAAAAXAAcAAAAAAAAAAAAXAAYAAAAAAAAAAAAXAAUAAAAAAAAAAAAXAAQAAAAAAAAAAAAXAAMAAAAAAAAAAAAXAAIAAAAAAAAAAAAXAAEAAAAAAAAAAAAXAAAAAAAAAAAAAAAYABgAAAAAAAAAAAAYABcAAAAAAAAAAAAYABYAAAAAAAAAAAAYABUAAAAAAAAAAAAYABQAAAAAAAAAAAAYABMAAAAAAAAAAAAYABIAAAAAAAAAAAAYABEAAAAAAAAAAAAYABAAAAAAAAAAAAAYAA8AAAAAAAAAAAAYAA4AAAAAAAAAAAAYAA0AAAAAAAAAAAAYAAwAAAAAAAAAAAAYAAsAAAAAAAAAAAAYAAoAAAAAAAAAAAAYAAkAAAAAAAAAAAAYAAgAAAAAAAAAAAAYAAcAAAAAAAAAAAAYAAYAAAAAAAAAAAAYAAUAAAAAAAAAAAAYAAQAAAAAAAAAAAAYAAMAAAAAAAAAAAAYAAIAAAAAAAAAAAAYAAEAAAAAAAAAAAAYAAAAAAAAAAAAAAAIAA0AAAAGAAEAAAAHAA4AAAAAAAAAAAALAAYAAAAAAAAAAAA=")
+
+[node name="ObjectLayer" parent="MapRoot" index="2"]
+tile_map_data = PackedByteArray("AAAOABYAAgACAAAAAAAPABUAAgACAAAAAAAQAAYABQAAAAAAAAAMABIAAgAAAAAAAAAEABUAAQACAAAAAAAEAAoAAQACAAAAAAAEAAkAAgADAAAAAAAEAAQAAQACAAAAAAAFABMADAAAAAAAAAAFAAwADAABAAAAAAAFAAkAAgAAAAAAAAAFAAYADAABAAAAAAAGABIABAACAAAAAAAGABEABQABAAAAAAAGABAABQAAAAAAAAAGAAoAAgACAAAAAAAGAAkAAgABAAAAAAAGAAgAAgAAAAAAAAAGAAcAAgADAAAAAAAHABMABAAAAAAAAAAHABIABQADAAAAAAAHABEABQACAAAAAAAHABAABQABAAAAAAAHAAYAAQACAAAAAAAHAAUAAgACAAAAAAAHAAMAAgAAAAAAAAAHAAIAAgADAAAAAAAIABMABAABAAAAAAAIABIABQAAAAAAAAAIABEABQADAAAAAAAIABAABQACAAAAAAAIAA8ABQABAAAAAAAIAAkAAgADAAAAAAAIAAgAAgACAAAAAAAIAAcAAgABAAAAAAAIAAYAAgAAAAAAAAAIAAUAAgADAAAAAAAIAAMAAgABAAAAAAAIAAIAAgAAAAAAAAAIAAEAAgADAAAAAAAJABMABAACAAAAAAAJABIABQABAAAAAAAJABEABQAAAAAAAAAJABAABQADAAAAAAAJAA8ABQACAAAAAAAJAAkABQAAAAAAAAAJAAgAAgADAAAAAAAJAAcAAgACAAAAAAAJAAYAAgABAAAAAAAJAAUAAgAAAAAAAAAJAAMAAgACAAAAAAAJAAIAAgABAAAAAAAJAAEAAgAAAAAAAAAJAAAAAgADAAAAAAAKABMABAADAAAAAAAKABIABQACAAAAAAAKABEABQABAAAAAAAKABAABQAAAAAAAAAKAA8ABQADAAAAAAAKAAkABQABAAAAAAAKAAgABQAAAAAAAAAKAAcABQADAAAAAAAKAAYAAgACAAAAAAAKAAUAAgABAAAAAAAKAAMAAgADAAAAAAAKAAIAAgACAAAAAAAKAAEAAgABAAAAAAAKAAAAAgAAAAAAAAALABcAAgAAAAAAAAALABYAAgADAAAAAAALABUAAgACAAAAAAALABMAAgAAAAAAAAALABIABQADAAAAAAALABEABQACAAAAAAALABAABQABAAAAAAALAA8ABQAAAAAAAAALAA4ABQADAAAAAAALAAoABQADAAAAAAALAAkABQACAAAAAAALAAgABQABAAAAAAALAAcABQAAAAAAAAALAAYABQADAAAAAAALAAUAAgACAAAAAAALAAMAAgAAAAAAAAALAAIAAgADAAAAAAALAAEAAgACAAAAAAALAAAAAgABAAAAAAAMABgAAgACAAAAAAAMABcAAgABAAAAAAAMABYAAgAAAAAAAAAMABUAAgADAAAAAAAMABMAAgABAAAAAAAMABEAAgADAAAAAAAMABAAAgACAAAAAAAMAA8AAgABAAAAAAAMAAoABQAAAAAAAAAMAAkABQADAAAAAAAMAAgABQACAAAAAAAMAAcABQABAAAAAAAMAAYABQAAAAAAAAAMAAUABQADAAAAAAAMAAMAAgABAAAAAAAMAAIAAgAAAAAAAAAMAAEAAgADAAAAAAANABgAAgADAAAAAAANABcAAgACAAAAAAANABYAAgABAAAAAAANABUAAgAAAAAAAAANABMAAgACAAAAAAANABIAAgABAAAAAAANAA4AAgABAAAAAAANAAwAAgADAAAAAAANAAsAAgACAAAAAAAOABgAAgAAAAAAAAAOABcAAgADAAAAAAAOABEAAgABAAAAAAAOABAAAgAAAAAAAAAOAA8AAgADAAAAAAAOAA4AAgACAAAAAAAOAAwAAgAAAAAAAAAOAAsAAgADAAAAAAAOAAoAAgACAAAAAAAOAAkABQABAAAAAAAOAAgABQAAAAAAAAAOAAcABQADAAAAAAAOAAYABQACAAAAAAAPABgAAgABAAAAAAAPABMAAgAAAAAAAAAPABIAAgADAAAAAAAPABEAAgACAAAAAAAPABAAAgABAAAAAAAPAA8AAgAAAAAAAAAPAA4AAgADAAAAAAAPAAwAAgABAAAAAAAPAAsAAgAAAAAAAAAPAAoAAgADAAAAAAAPAAkAAgACAAAAAAAPAAgABQABAAAAAAAPAAcABQAAAAAAAAAPAAYABQADAAAAAAAQABgAAgACAAAAAAAQABcAAgABAAAAAAAQABYAAgAAAAAAAAAQABUAAgADAAAAAAAQABMAAgABAAAAAAAQABIAAgAAAAAAAAAQABEAAgADAAAAAAAQABAAAgACAAAAAAAQAA8AAgABAAAAAAAQAA4AAgAAAAAAAAAQAAwAAgACAAAAAAAQAAsAAgABAAAAAAAQAAoAAgAAAAAAAAAQAAkAAgADAAAAAAAQAAgABQACAAAAAAAQAAcABQABAAAAAAARABcAAgACAAAAAAARABYAAgABAAAAAAARABUAAgAAAAAAAAARABMAAgACAAAAAAARABIAAgABAAAAAAARABEAAgAAAAAAAAARABAAAgADAAAAAAARAA8AAgACAAAAAAARAA4AAgABAAAAAAARAAsAAgACAAAAAAARAAoAAgABAAAAAAARAAkAAgAAAAAAAAARAAgABQADAAAAAAARAAcABQACAAAAAAASABEAAgABAAAAAAASABAAAgAAAAAAAAASAA8AAgADAAAAAAASAA4AAgACAAAAAAASAA0AAgABAAAAAAASAAsAAgADAAAAAAASAAoAAgACAAAAAAASAAkABQABAAAAAAASAAgABQAAAAAAAAASAAcABQADAAAAAAATAA8AAgAAAAAAAAATAAkABQACAAAAAAA=")
+
+[node name="OverlayLayer" parent="MapRoot" index="8"]
+tile_map_data = PackedByteArray("AAAVABIAAAAAAAAAAAAVAAYAAAAAAAAAAAAVAAwAAAAAAAAAAAAWAAcAAAAAAAAAAAAUABIAAAAAAAAAAAAUAAYAAAAAAAAAAAAWABEAAAAAAAAAAAATAAYAAAAAAAAAAAATABIAAAAAAAAAAAAUAAUAAAAAAAAAAAAUAAcAAAAAAAAAAAAUAAwAAAAAAAAAAAADAAcAAAABAAAAAAADABMAAAABAAAAAAAFABIAAAABAAAAAAAFAAUAAAABAAAAAAAFAAsAAAABAAAAAAACAAcAAAABAAAAAAACABMAAAABAAAAAAADAAYAAAABAAAAAAADAAgAAAABAAAAAAADABIAAAABAAAAAAADABQAAAABAAAAAAAEAAUAAAABAAAAAAA=")
+
+[node name="RegionalField" parent="MapRoot" index="15"]
+metadata/west = true
+
+[node name="Land" parent="MapRoot/RegionalField" index="4"]
+instance_shader_parameters/quarter_turn = true
+
+[node name="landmarks1" parent="MapRoot/RegionalField" index="1"]
+metadata/outpost = Vector2i(5, 19)
+position = Vector2(-832.00000, 800.00000)
+material = SubResource("Daylight")
+flip_h = true
+
+[node name="landmarks2" parent="MapRoot/RegionalField" index="2"]
+metadata/outpost = Vector2i(5, 12)
+position = Vector2(-384.00000, 576.00000)
+material = SubResource("Daylight")
+flip_h = true
+
+[node name="landmarks3" parent="MapRoot/RegionalField" index="3"]
+metadata/outpost = Vector2i(5, 6)
+position = Vector2(0.00000, 384.00000)
+material = SubResource("Daylight")
+flip_h = true
+
+[node name="groves4" parent="MapRoot/RegionalField/Relief" index="0"]
+position = Vector2(-324.00000, -346.50000)
+material = SubResource("Daylight")
+flip_h = false
+
+[node name="groves5" parent="MapRoot/RegionalField/Relief" index="1"]
+position = Vector2(-244.00000, -327.00000)
+material = SubResource("Daylight")
+flip_h = true
+
+[node name="peaks6" parent="MapRoot/RegionalField/Relief" index="2"]
+position = Vector2(-698.00000, -30.00000)
+material = SubResource("Daylight")
+flip_h = true
+
+[node name="peaks7" parent="MapRoot/RegionalField/Relief" index="3"]
+position = Vector2(-634.00000, -70.50000)
+material = SubResource("Daylight")
+flip_h = false
+
+[node name="groves8" parent="MapRoot/RegionalField/Relief" index="4"]
+position = Vector2(-616.00000, -75.00000)
+material = SubResource("Daylight")
+flip_h = true
+
+[node name="groves9" parent="MapRoot/RegionalField/Relief" index="5"]
+position = Vector2(-256.00000, -251.50000)
+material = SubResource("Daylight")
+flip_h = false
+
+[node name="groves10" parent="MapRoot/RegionalField/Relief" index="6"]
+position = Vector2(-192.00000, -292.00000)
+material = SubResource("Daylight")
+flip_h = true
+
+[node name="groves11" parent="MapRoot/RegionalField/Relief" index="7"]
+position = Vector2(-122.00000, -317.00000)
+material = SubResource("Daylight")
+flip_h = true
+
+[node name="groves12" parent="MapRoot/RegionalField/Relief" index="8"]
+position = Vector2(-58.00000, -357.50000)
+material = SubResource("Daylight")
+flip_h = false
+
+[node name="peaks13" parent="MapRoot/RegionalField/Relief" index="9"]
+position = Vector2(-718.00000, 30.50000)
+material = SubResource("Daylight")
+flip_h = false
+
+[node name="peaks14" parent="MapRoot/RegionalField/Relief" index="10"]
+position = Vector2(-634.00000, 2.00000)
+material = SubResource("Daylight")
+flip_h = true
+
+[node name="peaks15" parent="MapRoot/RegionalField/Relief" index="11"]
+position = Vector2(-584.00000, -26.50000)
+material = SubResource("Daylight")
+flip_h = false
+
+[node name="groves16" parent="MapRoot/RegionalField/Relief" index="12"]
+position = Vector2(-552.00000, -43.00000)
+material = SubResource("Daylight")
+flip_h = true
+
+[node name="groves17" parent="MapRoot/RegionalField/Relief" index="13"]
+position = Vector2(122.00000, -386.50000)
+material = SubResource("Daylight")
+flip_h = false
+
+[node name="groves18" parent="MapRoot/RegionalField/Relief" index="14"]
+position = Vector2(256.00000, -443.50000)
+material = SubResource("Daylight")
+flip_h = false
+
+[node name="groves19" parent="MapRoot/RegionalField/Relief" index="15"]
+position = Vector2(334.00000, -487.50000)
+material = SubResource("Daylight")
+flip_h = false
+
+[node name="peaks20" parent="MapRoot/RegionalField/Relief" index="16"]
+position = Vector2(-634.00000, 66.00000)
+material = SubResource("Daylight")
+flip_h = true
+
+[node name="peaks21" parent="MapRoot/RegionalField/Relief" index="17"]
+position = Vector2(-570.00000, 34.00000)
+material = SubResource("Daylight")
+flip_h = true
+
+[node name="peaks22" parent="MapRoot/RegionalField/Relief" index="18"]
+position = Vector2(-506.00000, 2.00000)
+material = SubResource("Daylight")
+flip_h = true
+
+[node name="peaks23" parent="MapRoot/RegionalField/Relief" index="19"]
+position = Vector2(-442.00000, -30.00000)
+material = SubResource("Daylight")
+flip_h = true
+
+[node name="groves24" parent="MapRoot/RegionalField/Relief" index="20"]
+position = Vector2(-54.00000, -222.00000)
+material = SubResource("Daylight")
+flip_h = true
+
+[node name="groves25" parent="MapRoot/RegionalField/Relief" index="21"]
+position = Vector2(10.00000, -254.00000)
+material = SubResource("Daylight")
+flip_h = true
+
+[node name="groves26" parent="MapRoot/RegionalField/Relief" index="22"]
+position = Vector2(74.00000, -286.00000)
+material = SubResource("Daylight")
+flip_h = true
+
+[node name="groves27" parent="MapRoot/RegionalField/Relief" index="23"]
+position = Vector2(138.00000, -318.00000)
+material = SubResource("Daylight")
+flip_h = true
+
+[node name="groves28" parent="MapRoot/RegionalField/Relief" index="24"]
+position = Vector2(202.00000, -350.00000)
+material = SubResource("Daylight")
+flip_h = true
+
+[node name="groves29" parent="MapRoot/RegionalField/Relief" index="25"]
+position = Vector2(330.00000, -414.00000)
+material = SubResource("Daylight")
+flip_h = true
+
+[node name="groves30" parent="MapRoot/RegionalField/Relief" index="26"]
+position = Vector2(394.00000, -446.00000)
+material = SubResource("Daylight")
+flip_h = true
+
+[node name="groves31" parent="MapRoot/RegionalField/Relief" index="27"]
+position = Vector2(458.00000, -478.00000)
+material = SubResource("Daylight")
+flip_h = true
+
+[node name="peaks32" parent="MapRoot/RegionalField/Relief" index="28"]
+position = Vector2(-620.00000, 121.50000)
+material = SubResource("Daylight")
+flip_h = true
+
+[node name="peaks33" parent="MapRoot/RegionalField/Relief" index="29"]
+position = Vector2(-584.00000, 101.50000)
+material = SubResource("Daylight")
+flip_h = false
+
+[node name="groves34" parent="MapRoot/RegionalField/Relief" index="30"]
+position = Vector2(-552.00000, 85.00000)
+material = SubResource("Daylight")
+flip_h = true
+
+[node name="peaks35" parent="MapRoot/RegionalField/Relief" index="31"]
+position = Vector2(-506.00000, 66.00000)
+material = SubResource("Daylight")
+flip_h = true
+
+[node name="peaks36" parent="MapRoot/RegionalField/Relief" index="32"]
+position = Vector2(-462.00000, 30.50000)
+material = SubResource("Daylight")
+flip_h = false
+
+[node name="peaks37" parent="MapRoot/RegionalField/Relief" index="33"]
+position = Vector2(-384.00000, -5.00000)
+material = SubResource("Daylight")
+flip_h = true
+
+[node name="peaks38" parent="MapRoot/RegionalField/Relief" index="34"]
+position = Vector2(-6.00000, -187.00000)
+material = SubResource("Daylight")
+flip_h = true
+
+[node name="groves39" parent="MapRoot/RegionalField/Relief" index="35"]
+position = Vector2(76.00000, -222.50000)
+material = SubResource("Daylight")
+flip_h = false
+
+[node name="groves40" parent="MapRoot/RegionalField/Relief" index="36"]
+position = Vector2(120.00000, -258.00000)
+material = SubResource("Daylight")
+flip_h = true
+
+[node name="groves41" parent="MapRoot/RegionalField/Relief" index="37"]
+position = Vector2(198.00000, -293.50000)
+material = SubResource("Daylight")
+flip_h = false
+
+[node name="groves42" parent="MapRoot/RegionalField/Relief" index="38"]
+position = Vector2(248.00000, -313.50000)
+material = SubResource("Daylight")
+flip_h = false
+
+[node name="groves43" parent="MapRoot/RegionalField/Relief" index="39"]
+position = Vector2(404.00000, -384.50000)
+material = SubResource("Daylight")
+flip_h = false
+
+[node name="groves44" parent="MapRoot/RegionalField/Relief" index="40"]
+position = Vector2(448.00000, -420.00000)
+material = SubResource("Daylight")
+flip_h = true
+
+[node name="groves45" parent="MapRoot/RegionalField/Relief" index="41"]
+position = Vector2(526.00000, -455.50000)
+material = SubResource("Daylight")
+flip_h = false
+
+[node name="groves46" parent="MapRoot/RegionalField/Relief" index="42"]
+position = Vector2(576.00000, -475.50000)
+material = SubResource("Daylight")
+flip_h = false
+
+[node name="peaks47" parent="MapRoot/RegionalField/Relief" index="43"]
+position = Vector2(-506.00000, 121.50000)
+material = SubResource("Daylight")
+flip_h = false
+
+[node name="groves48" parent="MapRoot/RegionalField/Relief" index="44"]
+position = Vector2(-488.00000, 117.00000)
+material = SubResource("Daylight")
+flip_h = true
+
+[node name="peaks49" parent="MapRoot/RegionalField/Relief" index="45"]
+position = Vector2(-442.00000, 98.00000)
+material = SubResource("Daylight")
+flip_h = true
+
+[node name="peaks50" parent="MapRoot/RegionalField/Relief" index="46"]
+position = Vector2(-384.00000, 59.00000)
+material = SubResource("Daylight")
+flip_h = true
+
+[node name="peaks51" parent="MapRoot/RegionalField/Relief" index="47"]
+position = Vector2(-320.00000, 35.50000)
+material = SubResource("Daylight")
+flip_h = false
+
+[node name="groves52" parent="MapRoot/RegionalField/Relief" index="48"]
+position = Vector2(-296.00000, 21.00000)
+material = SubResource("Daylight")
+flip_h = false
+
+[node name="peaks53" parent="MapRoot/RegionalField/Relief" index="49"]
+position = Vector2(74.00000, -167.50000)
+material = SubResource("Daylight")
+flip_h = false
+
+[node name="peaks54" parent="MapRoot/RegionalField/Relief" index="50"]
+position = Vector2(138.00000, -191.00000)
+material = SubResource("Daylight")
+flip_h = true
+
+[node name="peaks55" parent="MapRoot/RegionalField/Relief" index="51"]
+position = Vector2(196.00000, -230.00000)
+material = SubResource("Daylight")
+flip_h = true
+
+[node name="groves56" parent="MapRoot/RegionalField/Relief" index="52"]
+position = Vector2(264.00000, -253.50000)
+material = SubResource("Daylight")
+flip_h = false
+
+[node name="groves57" parent="MapRoot/RegionalField/Relief" index="53"]
+position = Vector2(322.00000, -292.50000)
+material = SubResource("Daylight")
+flip_h = false
+
+[node name="groves58" parent="MapRoot/RegionalField/Relief" index="54"]
+position = Vector2(444.00000, -355.00000)
+material = SubResource("Daylight")
+flip_h = true
+
+[node name="groves59" parent="MapRoot/RegionalField/Relief" index="55"]
+position = Vector2(508.00000, -378.50000)
+material = SubResource("Daylight")
+flip_h = false
+
+[node name="groves60" parent="MapRoot/RegionalField/Relief" index="56"]
+position = Vector2(566.00000, -417.50000)
+material = SubResource("Daylight")
+flip_h = false
+
+[node name="groves61" parent="MapRoot/RegionalField/Relief" index="57"]
+position = Vector2(630.00000, -441.00000)
+material = SubResource("Daylight")
+flip_h = true
+
+[node name="groves62" parent="MapRoot/RegionalField/Relief" index="58"]
+position = Vector2(-762.00000, 323.00000)
+material = SubResource("Daylight")
+flip_h = true
+
+[node name="groves63" parent="MapRoot/RegionalField/Relief" index="59"]
+position = Vector2(-690.00000, 280.50000)
+material = SubResource("Daylight")
+flip_h = false
+
+[node name="groves64" parent="MapRoot/RegionalField/Relief" index="60"]
+position = Vector2(-646.00000, 253.50000)
+material = SubResource("Daylight")
+flip_h = false
+
+[node name="groves65" parent="MapRoot/RegionalField/Relief" index="61"]
+position = Vector2(-524.00000, 199.50000)
+material = SubResource("Daylight")
+flip_h = false
+
+[node name="peaks66" parent="MapRoot/RegionalField/Relief" index="62"]
+position = Vector2(-456.00000, 157.00000)
+material = SubResource("Daylight")
+flip_h = true
+
+[node name="peaks67" parent="MapRoot/RegionalField/Relief" index="63"]
+position = Vector2(-378.00000, 130.00000)
+material = SubResource("Daylight")
+flip_h = true
+
+[node name="peaks68" parent="MapRoot/RegionalField/Relief" index="64"]
+position = Vector2(-334.00000, 103.00000)
+material = SubResource("Daylight")
+flip_h = true
+
+[node name="peaks69" parent="MapRoot/RegionalField/Relief" index="65"]
+position = Vector2(-262.00000, 60.50000)
+material = SubResource("Daylight")
+flip_h = false
+
+[node name="peaks70" parent="MapRoot/RegionalField/Relief" index="66"]
+position = Vector2(-184.00000, 33.50000)
+material = SubResource("Daylight")
+flip_h = false
+
+[node name="groves71" parent="MapRoot/RegionalField/Relief" index="67"]
+position = Vector2(-168.00000, 21.00000)
+material = SubResource("Daylight")
+flip_h = true
+
+[node name="peaks72" parent="MapRoot/RegionalField/Relief" index="68"]
+position = Vector2(54.00000, -90.00000)
+material = SubResource("Daylight")
+flip_h = true
+
+[node name="peaks73" parent="MapRoot/RegionalField/Relief" index="69"]
+position = Vector2(126.00000, -132.50000)
+material = SubResource("Daylight")
+flip_h = false
+
+[node name="groves74" parent="MapRoot/RegionalField/Relief" index="70"]
+position = Vector2(152.00000, -139.00000)
+material = SubResource("Daylight")
+flip_h = false
+
+[node name="peaks75" parent="MapRoot/RegionalField/Relief" index="71"]
+position = Vector2(204.00000, -159.50000)
+material = SubResource("Daylight")
+flip_h = false
+
+[node name="peaks76" parent="MapRoot/RegionalField/Relief" index="72"]
+position = Vector2(248.00000, -186.50000)
+material = SubResource("Daylight")
+flip_h = false
+
+[node name="groves77" parent="MapRoot/RegionalField/Relief" index="73"]
+position = Vector2(280.00000, -203.00000)
+material = SubResource("Daylight")
+flip_h = true
+
+[node name="peaks78" parent="MapRoot/RegionalField/Relief" index="74"]
+position = Vector2(320.00000, -229.00000)
+material = SubResource("Daylight")
+flip_h = true
+
+[node name="groves79" parent="MapRoot/RegionalField/Relief" index="75"]
+position = Vector2(402.00000, -256.00000)
+material = SubResource("Daylight")
+flip_h = true
+
+[node name="groves80" parent="MapRoot/RegionalField/Relief" index="76"]
+position = Vector2(518.00000, -325.50000)
+material = SubResource("Daylight")
+flip_h = false
+
+[node name="groves81" parent="MapRoot/RegionalField/Relief" index="77"]
+position = Vector2(596.00000, -352.50000)
+material = SubResource("Daylight")
+flip_h = false
+
+[node name="groves82" parent="MapRoot/RegionalField/Relief" index="78"]
+position = Vector2(640.00000, -379.50000)
+material = SubResource("Daylight")
+flip_h = false
+
+[node name="groves83" parent="MapRoot/RegionalField/Relief" index="79"]
+position = Vector2(712.00000, -422.00000)
+material = SubResource("Daylight")
+flip_h = true
+
+[node name="groves84" parent="MapRoot/RegionalField/Relief" index="80"]
+position = Vector2(-778.00000, 391.00000)
+material = SubResource("Daylight")
+flip_h = true
+
+[node name="groves85" parent="MapRoot/RegionalField/Relief" index="81"]
+position = Vector2(-692.00000, 345.00000)
+material = SubResource("Daylight")
+flip_h = true
+
+[node name="groves86" parent="MapRoot/RegionalField/Relief" index="82"]
+position = Vector2(-634.00000, 314.50000)
+material = SubResource("Daylight")
+flip_h = false
+
+[node name="groves87" parent="MapRoot/RegionalField/Relief" index="83"]
+position = Vector2(-576.00000, 284.00000)
+material = SubResource("Daylight")
+flip_h = true
+
+[node name="groves88" parent="MapRoot/RegionalField/Relief" index="84"]
+position = Vector2(-460.00000, 223.00000)
+material = SubResource("Daylight")
+flip_h = true
+
+[node name="groves89" parent="MapRoot/RegionalField/Relief" index="85"]
+position = Vector2(-368.00000, 192.50000)
+material = SubResource("Daylight")
+flip_h = false
+
+[node name="groves90" parent="MapRoot/RegionalField/Relief" index="86"]
+position = Vector2(-310.00000, 162.00000)
+material = SubResource("Daylight")
+flip_h = true
+
+[node name="groves91" parent="MapRoot/RegionalField/Relief" index="87"]
+position = Vector2(-252.00000, 131.50000)
+material = SubResource("Daylight")
+flip_h = false
+
+[node name="groves92" parent="MapRoot/RegionalField/Relief" index="88"]
+position = Vector2(-194.00000, 101.00000)
+material = SubResource("Daylight")
+flip_h = true
+
+[node name="peaks93" parent="MapRoot/RegionalField/Relief" index="89"]
+position = Vector2(120.00000, -67.00000)
+material = SubResource("Daylight")
+flip_h = true
+
+[node name="peaks94" parent="MapRoot/RegionalField/Relief" index="90"]
+position = Vector2(178.00000, -97.50000)
+material = SubResource("Daylight")
+flip_h = false
+
+[node name="peaks95" parent="MapRoot/RegionalField/Relief" index="91"]
+position = Vector2(270.00000, -128.00000)
+material = SubResource("Daylight")
+flip_h = true
+
+[node name="peaks96" parent="MapRoot/RegionalField/Relief" index="92"]
+position = Vector2(328.00000, -158.50000)
+material = SubResource("Daylight")
+flip_h = false
+
+[node name="groves97" parent="MapRoot/RegionalField/Relief" index="93"]
+position = Vector2(344.00000, -171.00000)
+material = SubResource("Daylight")
+flip_h = true
+
+[node name="peaks98" parent="MapRoot/RegionalField/Relief" index="94"]
+position = Vector2(386.00000, -189.00000)
+material = SubResource("Daylight")
+flip_h = true
+
+[node name="peaks99" parent="MapRoot/RegionalField/Relief" index="95"]
+position = Vector2(444.00000, -219.50000)
+material = SubResource("Daylight")
+flip_h = false
+
+[node name="groves100" parent="MapRoot/RegionalField/Relief" index="96"]
+position = Vector2(564.00000, -280.50000)
+material = SubResource("Daylight")
+flip_h = false
+
+[node name="groves101" parent="MapRoot/RegionalField/Relief" index="97"]
+position = Vector2(650.00000, -326.50000)
+material = SubResource("Daylight")
+flip_h = false
+
+[node name="groves102" parent="MapRoot/RegionalField/Relief" index="98"]
+position = Vector2(708.00000, -357.00000)
+material = SubResource("Daylight")
+flip_h = true
+
+[node name="groves103" parent="MapRoot/RegionalField/Relief" index="99"]
+position = Vector2(-688.00000, 416.50000)
+material = SubResource("Daylight")
+flip_h = false
+
+[node name="groves104" parent="MapRoot/RegionalField/Relief" index="100"]
+position = Vector2(-650.00000, 382.50000)
+material = SubResource("Daylight")
+flip_h = false
+
+[node name="groves105" parent="MapRoot/RegionalField/Relief" index="101"]
+position = Vector2(-578.00000, 348.50000)
+material = SubResource("Daylight")
+flip_h = false
+
+[node name="groves106" parent="MapRoot/RegionalField/Relief" index="102"]
+position = Vector2(-506.00000, 314.50000)
+material = SubResource("Daylight")
+flip_h = false
+
+[node name="groves107" parent="MapRoot/RegionalField/Relief" index="103"]
+position = Vector2(-390.00000, 262.00000)
+material = SubResource("Daylight")
+flip_h = true
+
+[node name="groves108" parent="MapRoot/RegionalField/Relief" index="104"]
+position = Vector2(-318.00000, 228.00000)
+material = SubResource("Daylight")
+flip_h = true
+
+[node name="groves109" parent="MapRoot/RegionalField/Relief" index="105"]
+position = Vector2(-64.00000, 92.00000)
+material = SubResource("Daylight")
+flip_h = true
+
+[node name="groves110" parent="MapRoot/RegionalField/Relief" index="106"]
+position = Vector2(52.00000, 39.50000)
+material = SubResource("Daylight")
+flip_h = false
+
+[node name="groves111" parent="MapRoot/RegionalField/Relief" index="107"]
+position = Vector2(124.00000, 5.50000)
+material = SubResource("Daylight")
+flip_h = false
+
+[node name="groves112" parent="MapRoot/RegionalField/Relief" index="108"]
+position = Vector2(-632.00000, 442.00000)
+material = SubResource("Daylight")
+flip_h = true
+
+[node name="groves113" parent="MapRoot/RegionalField/Relief" index="109"]
+position = Vector2(-574.00000, 420.00000)
+material = SubResource("Daylight")
+flip_h = true
+
+[node name="groves114" parent="MapRoot/RegionalField/Relief" index="110"]
+position = Vector2(-522.00000, 382.50000)
+material = SubResource("Daylight")
+flip_h = false
+
+[node name="groves115" parent="MapRoot/RegionalField/Relief" index="111"]
+position = Vector2(-182.00000, 226.00000)
+material = SubResource("Daylight")
+flip_h = true
+
+[node name="groves116" parent="MapRoot/RegionalField/Relief" index="112"]
+position = Vector2(-130.00000, 188.50000)
+material = SubResource("Daylight")
+flip_h = false
+
+[node name="groves117" parent="MapRoot/RegionalField/Relief" index="113"]
+position = Vector2(-72.00000, 166.50000)
+material = SubResource("Daylight")
+flip_h = false
+
+[node name="groves118" parent="MapRoot/RegionalField/Relief" index="114"]
+position = Vector2(14.00000, 129.00000)
+material = SubResource("Daylight")
+flip_h = true
+
+[node name="groves119" parent="MapRoot/RegionalField/Relief" index="115"]
+position = Vector2(124.00000, 69.50000)
+material = SubResource("Daylight")
+flip_h = false
+
+[node name="groves120" parent="MapRoot/RegionalField/Relief" index="116"]
+position = Vector2(210.00000, 32.00000)
+material = SubResource("Daylight")
+flip_h = true
+
+[node name="groves121" parent="MapRoot/RegionalField/Relief" index="117"]
+position = Vector2(262.00000, -5.50000)
+material = SubResource("Daylight")
+flip_h = false
+
+[node name="peaks122" parent="MapRoot/RegionalField/Relief" index="118"]
+position = Vector2(316.00000, -27.50000)
+material = SubResource("Daylight")
+flip_h = false
+
+[node name="peaks123" parent="MapRoot/RegionalField/Relief" index="119"]
+position = Vector2(368.00000, -65.00000)
+material = SubResource("Daylight")
+flip_h = true
+
+[node name="peaks124" parent="MapRoot/RegionalField/Relief" index="120"]
+position = Vector2(454.00000, -102.50000)
+material = SubResource("Daylight")
+flip_h = false
+
+[node name="groves125" parent="MapRoot/RegionalField/Relief" index="121"]
+position = Vector2(472.00000, -107.00000)
+material = SubResource("Daylight")
+flip_h = true
+
+[node name="peaks126" parent="MapRoot/RegionalField/Relief" index="122"]
+position = Vector2(512.00000, -124.50000)
+material = SubResource("Daylight")
+flip_h = false
+
+[node name="groves127" parent="MapRoot/RegionalField/Relief" index="123"]
+position = Vector2(536.00000, -139.00000)
+material = SubResource("Daylight")
+flip_h = false
+
+[node name="groves128" parent="MapRoot/RegionalField/Relief" index="124"]
+position = Vector2(-570.00000, 483.00000)
+material = SubResource("Daylight")
+flip_h = true
+
+[node name="groves129" parent="MapRoot/RegionalField/Relief" index="125"]
+position = Vector2(-394.00000, 391.00000)
+material = SubResource("Daylight")
+flip_h = true
+
+[node name="groves130" parent="MapRoot/RegionalField/Relief" index="126"]
+position = Vector2(-256.00000, 324.50000)
+material = SubResource("Daylight")
+flip_h = false
+
+[node name="groves131" parent="MapRoot/RegionalField/Relief" index="127"]
+position = Vector2(-190.00000, 283.50000)
+material = SubResource("Daylight")
+flip_h = false
+
+[node name="groves132" parent="MapRoot/RegionalField/Relief" index="128"]
+position = Vector2(-118.00000, 258.00000)
+material = SubResource("Daylight")
+flip_h = true
+
+[node name="groves133" parent="MapRoot/RegionalField/Relief" index="129"]
+position = Vector2(-52.00000, 217.00000)
+material = SubResource("Daylight")
+flip_h = true
+
+[node name="groves134" parent="MapRoot/RegionalField/Relief" index="130"]
+position = Vector2(20.00000, 191.50000)
+material = SubResource("Daylight")
+flip_h = false
+
+[node name="groves135" parent="MapRoot/RegionalField/Relief" index="131"]
+position = Vector2(58.00000, 166.00000)
+material = SubResource("Daylight")
+flip_h = true
+
+[node name="groves136" parent="MapRoot/RegionalField/Relief" index="132"]
+position = Vector2(196.00000, 99.50000)
+material = SubResource("Daylight")
+flip_h = false
+
+[node name="groves137" parent="MapRoot/RegionalField/Relief" index="133"]
+position = Vector2(262.00000, 58.50000)
+material = SubResource("Daylight")
+flip_h = false
+
+[node name="groves138" parent="MapRoot/RegionalField/Relief" index="134"]
+position = Vector2(334.00000, 33.00000)
+material = SubResource("Daylight")
+flip_h = true
+
+[node name="groves139" parent="MapRoot/RegionalField/Relief" index="135"]
+position = Vector2(372.00000, 7.50000)
+material = SubResource("Daylight")
+flip_h = false
+
+[node name="peaks140" parent="MapRoot/RegionalField/Relief" index="136"]
+position = Vector2(434.00000, -33.50000)
+material = SubResource("Daylight")
+flip_h = false
+
+[node name="peaks141" parent="MapRoot/RegionalField/Relief" index="137"]
+position = Vector2(506.00000, -59.00000)
+material = SubResource("Daylight")
+flip_h = true
+
+[node name="peaks142" parent="MapRoot/RegionalField/Relief" index="138"]
+position = Vector2(572.00000, -100.00000)
+material = SubResource("Daylight")
+flip_h = true
+
+[node name="groves143" parent="MapRoot/RegionalField/Relief" index="139"]
+position = Vector2(-514.00000, 508.50000)
+material = SubResource("Daylight")
+flip_h = false
+
+[node name="groves144" parent="MapRoot/RegionalField/Relief" index="140"]
+position = Vector2(-428.00000, 479.50000)
+material = SubResource("Daylight")
+flip_h = false
+
+[node name="groves145" parent="MapRoot/RegionalField/Relief" index="141"]
+position = Vector2(-376.00000, 450.50000)
+material = SubResource("Daylight")
+flip_h = false
+
+[node name="groves146" parent="MapRoot/RegionalField/Relief" index="142"]
+position = Vector2(-324.00000, 421.50000)
+material = SubResource("Daylight")
+flip_h = false
+
+[node name="groves147" parent="MapRoot/RegionalField/Relief" index="143"]
+position = Vector2(-192.00000, 348.00000)
+material = SubResource("Daylight")
+flip_h = true
+
+[node name="groves148" parent="MapRoot/RegionalField/Relief" index="144"]
+position = Vector2(-140.00000, 319.00000)
+material = SubResource("Daylight")
+flip_h = true
+
+[node name="groves149" parent="MapRoot/RegionalField/Relief" index="145"]
+position = Vector2(-54.00000, 290.00000)
+material = SubResource("Daylight")
+flip_h = true
+
+[node name="groves150" parent="MapRoot/RegionalField/Relief" index="146"]
+position = Vector2(-2.00000, 261.00000)
+material = SubResource("Daylight")
+flip_h = true
+
+[node name="groves151" parent="MapRoot/RegionalField/Relief" index="147"]
+position = Vector2(78.00000, 216.50000)
+material = SubResource("Daylight")
+flip_h = false
+
+[node name="groves152" parent="MapRoot/RegionalField/Relief" index="148"]
+position = Vector2(130.00000, 187.50000)
+material = SubResource("Daylight")
+flip_h = false
+
+[node name="groves153" parent="MapRoot/RegionalField/Relief" index="149"]
+position = Vector2(268.00000, 129.50000)
+material = SubResource("Daylight")
+flip_h = false
+
+[node name="groves154" parent="MapRoot/RegionalField/Relief" index="150"]
+position = Vector2(320.00000, 100.50000)
+material = SubResource("Daylight")
+flip_h = false
+
+[node name="groves155" parent="MapRoot/RegionalField/Relief" index="151"]
+position = Vector2(372.00000, 71.50000)
+material = SubResource("Daylight")
+flip_h = false
+
+[node name="groves156" parent="MapRoot/RegionalField/Relief" index="152"]
+position = Vector2(452.00000, 27.00000)
+material = SubResource("Daylight")
+flip_h = true
+
+[node name="peaks157" parent="MapRoot/RegionalField/Relief" index="153"]
+position = Vector2(500.00000, -2.00000)
+material = SubResource("Daylight")
+flip_h = true
+
+[node name="peaks158" parent="MapRoot/RegionalField/Relief" index="154"]
+position = Vector2(586.00000, -31.00000)
+material = SubResource("Daylight")
+flip_h = true
+
+[node name="peaks159" parent="MapRoot/RegionalField/Relief" index="155"]
+position = Vector2(638.00000, -60.00000)
+material = SubResource("Daylight")
+flip_h = true
+
+[node name="groves160" parent="MapRoot/RegionalField/Relief" index="156"]
+position = Vector2(-386.00000, 517.00000)
+material = SubResource("Daylight")
+flip_h = true
+
+[node name="groves161" parent="MapRoot/RegionalField/Relief" index="157"]
+position = Vector2(-320.00000, 484.50000)
+material = SubResource("Daylight")
+flip_h = false
+
+[node name="groves162" parent="MapRoot/RegionalField/Relief" index="158"]
+position = Vector2(-254.00000, 452.00000)
+material = SubResource("Daylight")
+flip_h = true
+
+[node name="groves163" parent="MapRoot/RegionalField/Relief" index="159"]
+position = Vector2(-122.00000, 387.00000)
+material = SubResource("Daylight")
+flip_h = true
+
+[node name="groves164" parent="MapRoot/RegionalField/Relief" index="160"]
+position = Vector2(-56.00000, 354.50000)
+material = SubResource("Daylight")
+flip_h = false
+
+[node name="groves165" parent="MapRoot/RegionalField/Relief" index="161"]
+position = Vector2(10.00000, 322.00000)
+material = SubResource("Daylight")
+flip_h = true
+
+[node name="groves166" parent="MapRoot/RegionalField/Relief" index="162"]
+position = Vector2(76.00000, 289.50000)
+material = SubResource("Daylight")
+flip_h = false
+
+[node name="groves167" parent="MapRoot/RegionalField/Relief" index="163"]
+position = Vector2(142.00000, 257.00000)
+material = SubResource("Daylight")
+flip_h = true
+
+[node name="groves168" parent="MapRoot/RegionalField/Relief" index="164"]
+position = Vector2(208.00000, 224.50000)
+material = SubResource("Daylight")
+flip_h = false
+
+[node name="groves169" parent="MapRoot/RegionalField/Relief" index="165"]
+position = Vector2(372.00000, 127.00000)
+material = SubResource("Daylight")
+flip_h = true
+
+[node name="groves170" parent="MapRoot/RegionalField/Relief" index="166"]
+position = Vector2(438.00000, 94.50000)
+material = SubResource("Daylight")
+flip_h = false
+
+[node name="groves171" parent="MapRoot/RegionalField/Relief" index="167"]
+position = Vector2(504.00000, 62.00000)
+material = SubResource("Daylight")
+flip_h = true
+
+[node name="peaks172" parent="MapRoot/RegionalField/Relief" index="168"]
+position = Vector2(566.00000, 29.50000)
+material = SubResource("Daylight")
+flip_h = false
+
+[node name="groves173" parent="MapRoot/RegionalField/Relief" index="169"]
+position = Vector2(600.00000, 21.00000)
+material = SubResource("Daylight")
+flip_h = true
+
+[node name="peaks174" parent="MapRoot/RegionalField/Relief" index="170"]
+position = Vector2(632.00000, -3.00000)
+material = SubResource("Daylight")
+flip_h = true
+
+[node name="groves175" parent="MapRoot/RegionalField/Relief" index="171"]
+position = Vector2(74.00000, 354.00000)
+material = SubResource("Daylight")
+flip_h = true
+
+[node name="groves176" parent="MapRoot/RegionalField/Relief" index="172"]
+position = Vector2(120.00000, 318.00000)
+material = SubResource("Daylight")
+flip_h = true
+
+[node name="groves177" parent="MapRoot/RegionalField/Relief" index="173"]
+position = Vector2(200.00000, 282.00000)
+material = SubResource("Daylight")
+flip_h = true
+
+[node name="groves178" parent="MapRoot/RegionalField/Relief" index="174"]
+position = Vector2(252.00000, 261.50000)
+material = SubResource("Daylight")
+flip_h = false
+
+[node name="groves179" parent="MapRoot/RegionalField/Relief" index="175"]
+position = Vector2(332.00000, 225.50000)
+material = SubResource("Daylight")
+flip_h = false
+
+[node name="groves180" parent="MapRoot/RegionalField/Relief" index="176"]
+position = Vector2(458.00000, 153.50000)
+material = SubResource("Daylight")
+flip_h = false
+
+[node name="groves181" parent="MapRoot/RegionalField/Relief" index="177"]
+position = Vector2(510.00000, 133.00000)
+material = SubResource("Daylight")
+flip_h = true
+
+[node name="peaks182" parent="MapRoot/RegionalField/Relief" index="178"]
+position = Vector2(586.00000, 97.00000)
+material = SubResource("Daylight")
+flip_h = true
+
+[node name="peaks183" parent="MapRoot/RegionalField/Relief" index="179"]
+position = Vector2(632.00000, 61.00000)
+material = SubResource("Daylight")
+flip_h = true
+
+[node name="peaks184" parent="MapRoot/RegionalField/Relief" index="180"]
+position = Vector2(712.00000, 25.00000)
+material = SubResource("Daylight")
+flip_h = true
+
+[node name="groves185" parent="MapRoot/RegionalField/Relief" index="181"]
+position = Vector2(264.00000, 322.50000)
+material = SubResource("Daylight")
+flip_h = false
+
+[node name="peaks186" parent="MapRoot/RegionalField/Relief" index="182"]
+position = Vector2(638.00000, 132.00000)
+material = SubResource("Daylight")
+flip_h = true
+
+[node name="Building_3_4" parent="MapRoot/RegionalField" index="6"]
+metadata/building = Vector2i(4, 21)
+position = Vector2(-1024.00000, 832.00000)
+material = SubResource("Daylight")
+flip_h = true
+
+[node name="Building_14_4" parent="MapRoot/RegionalField" index="7"]
+metadata/building = Vector2i(4, 10)
+position = Vector2(-320.00000, 480.00000)
+material = SubResource("Daylight")
+flip_h = true
+
+[node name="Building_20_4" parent="MapRoot/RegionalField" index="8"]
+metadata/building = Vector2i(4, 4)
+position = Vector2(64.00000, 288.00000)
+material = SubResource("Daylight")
+flip_h = true
+
+[node name="Building_18_7" parent="MapRoot/RegionalField" index="9"]
+metadata/building = Vector2i(7, 6)
+position = Vector2(128.00000, 448.00000)
+material = SubResource("Daylight")
+flip_h = true

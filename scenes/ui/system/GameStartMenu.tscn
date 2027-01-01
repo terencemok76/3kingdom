@@ -390,26 +390,6 @@ layout_mode = 2
 theme_override_colors/font_color = Color(0.94, 0.78, 0.47, 1)
 theme_override_font_sizes/font_size = 20
 
-[node name="Sieges" type="GridContainer" parent="Root/BattlePrototypeDialogCenter/BattlePrototypeDialogPanel/BattlePrototypeDialogRoot"]
-layout_mode = 2
-columns = 2
-theme_override_constants/h_separation = 16
-theme_override_constants/v_separation = 10
-
-[node name="BattlePrototypeNorthEastMoatButton" type="Button" parent="Root/BattlePrototypeDialogCenter/BattlePrototypeDialogPanel/BattlePrototypeDialogRoot/Sieges"]
-custom_minimum_size = Vector2(0, 50)
-layout_mode = 2
-size_flags_horizontal = 3
-focus_mode = 0
-text = "NE MoatSiegeBattle"
-
-[node name="BattlePrototypeNorthWestMoatButton" type="Button" parent="Root/BattlePrototypeDialogCenter/BattlePrototypeDialogPanel/BattlePrototypeDialogRoot/Sieges"]
-custom_minimum_size = Vector2(0, 50)
-layout_mode = 2
-size_flags_horizontal = 3
-focus_mode = 0
-text = "NW MoatSiegeBattle"
-
 [node name="BattlePrototypeDialogCloseButton" type="Button" parent="Root/BattlePrototypeDialogCenter/BattlePrototypeDialogPanel/BattlePrototypeDialogRoot"]
 custom_minimum_size = Vector2(0, 42)
 layout_mode = 2

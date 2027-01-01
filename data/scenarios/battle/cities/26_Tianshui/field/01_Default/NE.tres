@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="BattleScenarioDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/battle/BattleScenarioDefinition.cs" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+DisplayName = "Field Battle (Tianshui)"
+ScenarioType = 1
+Weather = 0
+WindDirection = 2
+WindPower = 1
+TimeOfDay = 1
+UnitSpawnGrids = Dictionary[String, Vector2i]({
+"AttackerA": Vector2i(5, 21),
+"AttackerB": Vector2i(19, 21),
+"AttackerC": Vector2i(12, 21),
+"AttackerWorker": Vector2i(18, 22),
+"Catapult": Vector2i(5, 20),
+"Spearman": Vector2i(19, 20),
+"SupplyCart": Vector2i(6, 22),
+"DefenderA": Vector2i(6, 5),
+"DefenderB": Vector2i(18, 5),
+"DefenderC": Vector2i(12, 5),
+"DefenderSupplyCart": Vector2i(17, 3),
+"Worker": Vector2i(6, 3)
+})

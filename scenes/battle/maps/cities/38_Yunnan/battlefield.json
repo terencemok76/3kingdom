@@ -1,0 +1,20 @@
+{
+  "cityId": 38,
+  "cityKey": "Yunnan",
+  "sceneKey": "City38",
+  "region": "south",
+  "fieldMaps": [
+    {
+      "id": "01_Default",
+      "enabled": true,
+      "historyKey": "ui.field.City38.history"
+    }
+  ],
+  "siegeSizes": [
+    "01_Small",
+    "02_Medium",
+    "03_Large",
+    "04_Major",
+    "05_Capital"
+  ]
+}

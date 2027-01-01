@@ -144,10 +144,61 @@ public partial class BattleSceneController
         }
     }
 
+    private void FinishRegionalStreets(Node2D root,bool west,int tier,string region)
+    {
+        if(root.HasMeta("regional_streets")) return;
+        var land=root.GetNode<ColorRect>("Land");
+        // Never mutate the material shared by cached scenes or another battle.
+        var surface=(ShaderMaterial)land.Material.Duplicate();
+        land.Material=surface;
+        surface.SetShaderParameter("streets",GD.Load<Texture2D>("res://assets/battle/shared/terrain/streets-n.png"));
+        surface.SetShaderParameter("town_tier",tier);
+        var (localTile,tint)=region switch {
+            "hebei"=>(0,"d1cfca"), "west"=>(1,"efc491"), "pass"=>(1,"dfc4a4"),
+            "jing"=>(2,"b7ccbd"), "wu"=>(2,"c2d5da"),
+            "shu"=>(3,"c4c5a1"), "south"=>(3,"b9ca9f"), _=>(0,"dfd3be")
+        };
+        var local=GD.Load<Texture2D>("res://assets/battle/regions/quarters.png");
+        var homes=GD.Load<Texture2D>(SharedBuildings+"wards-n.png");
+        var courts=GD.Load<Texture2D>(SharedBuildings+"district-n.png");
+        var paint=new ShaderMaterial { Shader=GD.Load<Shader>("res://assets/battle/shared/shaders/foliage.gdshader") };
+        void Place(Sprite2D house,Texture2D atlas,int tile,bool rear)
+        {
+            var size=atlas.GetSize()/2;
+            house.Texture=atlas;
+            house.Material=paint;
+            house.RegionEnabled=house.RegionFilterClipEnabled=true;
+            house.TextureFilter=TextureFilterEnum.LinearWithMipmaps;
+            house.RegionRect=new Rect2(new Vector2(tile%2,tile/2)*size+Vector2.One*5,size-Vector2.One*10);
+            house.Scale=new Vector2(272+13*tier,187+10*tier)/size;
+            house.Modulate=new Color(tint).Darkened(rear ? .19f : 0);
+            house.ZIndex=1;
+        }
+        var row=root.GetChildren().OfType<Sprite2D>().Where(s=>s.Name.ToString().StartsWith("wards")).ToArray();
+        for(int i=0;i<row.Length;i++)
+        {
+            int pair=i/2;
+            bool native=(i+pair+SiegeCity)%2==0;
+            Place(row[i],native?local:homes,native?localTile:(SiegeCity+pair)%4,false);
+        }
+        // A second street behind the walls of larger settlements. Leave the
+        // gate axis clear and keep all building footprints beyond deployment.
+        for(int i=0;i<2*(tier-1);i++)
+        {
+            int along=12+(i%2==0?-1:1)*(3+3*(i/2));
+            var grid=west ? new Vector2I(-5,along) : new Vector2I(along,-5);
+            var house=new Sprite2D {Name="District"+i,Position=_groundLayer!.MapToLocal(grid)};
+            Place(house,courts,(i+SiegeCity)%4,true);
+            root.AddChild(house);
+            root.MoveChild(house,row[0].GetIndex());
+        }
+        root.SetMeta("regional_streets",true);
+    }
+
     private bool RefreshSiegeRegion()
     {
         if(!HasRegionalSiege || BattleSurfaceLibrary.ForCity(SiegeCity) is not {} surface ||
-            LuoyangRampart.Create(_mapData!,_groundLayer!,LuoArt) is not {} wall) return false;
+            LuoyangRampart.Create(_mapData!,_groundLayer!,SharedWalls) is not {} wall) return false;
         var art=new FieldArt("Siege",SiegeCity,surface.Key,surface.Track,surface.Crop,surface.Water);
         var root=DrawRegionalTerrain(art,SiegeCity);
         AddDrawbridge(root);
@@ -162,7 +213,7 @@ public partial class BattleSceneController
         wall.Bind(GetSiegeHeraldry);
         foreach(var sprite in _castleDepthSpritesByGrid.Values) sprite.Hide();
         int tier=wall.Arms.Tier;
-        var wards=GD.Load<Texture2D>(LuoArt+"wards.png");
+        var wards=GD.Load<Texture2D>(SharedBuildings+"wards.png");
         var block=wards.GetSize()/2;
         for(int i=0;i<2+tier*2;i++)
         {

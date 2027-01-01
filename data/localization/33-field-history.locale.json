@@ -1,0 +1,770 @@
+{
+	"ui.field.City01.history.title": {
+		"zhHant": "薊城外的兩座軍城",
+		"en": "Rival camps at Ji"
+	},
+	"ui.field.City01.history.source": {
+		"zhHant": "《三國志》卷八〈公孫瓚傳〉",
+		"en": "Sanguozhi 8 · Gongsun Zan"
+	},
+	"ui.field.City01.history.body": {
+		"zhHant": "公孫瓚兵敗後退回薊，在大城東南另築小城。\n兩城相近，他與幽州牧劉虞的嫌隙卻日益加深。",
+		"en": "After a defeat, Gongsun Zan returned to Ji and built a smaller fort southeast of the city. His rivalry with nearby Liu Yu deepened."
+	},
+	"ui.field.City01.history.design": {
+		"zhHant": "地圖設計　山脊分隔兩條進軍路，穿林可在兩路之間調兵。",
+		"en": "Map · Woodland paths link the two passes across the ridge."
+	},
+	"ui.field.City02.history.title": {
+		"zhHant": "越遼隧，趨襄平",
+		"en": "The race to Xiangping"
+	},
+	"ui.field.City02.history.source": {
+		"zhHant": "《三國志》卷八〈公孫淵傳〉",
+		"en": "Sanguozhi 8 · Gongsun Yuan"
+	},
+	"ui.field.City02.history.body": {
+		"zhHant": "公孫淵派卑衍、楊祚等在遼隧築起長壕。\n司馬懿先向東南佯動，再急轉東北直逼襄平，迫使守軍回援。",
+		"en": "Gongsun Yuan’s men dug long trenches at Liaosui. Sima Yi feinted southeast, then raced northeast to Xiangping, drawing the defenders back."
+	},
+	"ui.field.City02.history.design": {
+		"zhHant": "地圖設計　泥灘旁有淺渡，另一翼的橋頭緊鄰高地。",
+		"en": "Map · A muddy ford and a bridge below the heights offer separate crossings."
+	},
+	"ui.field.City03.history.title": {
+		"zhHant": "萬人守邊",
+		"en": "Guarding the frontier"
+	},
+	"ui.field.City03.history.source": {
+		"zhHant": "《三國志》卷八〈公孫瓚傳〉",
+		"en": "Sanguozhi 8 · Gongsun Zan"
+	},
+	"ui.field.City03.history.body": {
+		"zhHant": "幽州牧劉虞裁撤各處屯兵，留下公孫瓚率領步騎萬人駐守右北平。",
+		"en": "Liu Yu disbanded the other garrisons in You Province but kept Gongsun Zan at Youbeiping with ten thousand infantry and cavalry."
+	},
+	"ui.field.City03.history.design": {
+		"zhHant": "地圖設計　北平取材自右北平郡。山道狹窄，草地可展開騎隊。",
+		"en": "Map · The map draws on Youbeiping. Open grass beside the pass gives cavalry room."
+	},
+	"ui.field.Jinyang.history.title": {
+		"zhHant": "魯昔單騎入晉陽",
+		"en": "A lone rider at Jinyang"
+	},
+	"ui.field.Jinyang.history.source": {
+		"zhHant": "《三國志》卷十五〈梁習傳〉裴注引《魏略》",
+		"en": "Sanguozhi 15 · Liang Xi · Pei cites Weilüe"
+	},
+	"ui.field.Jinyang.history.body": {
+		"zhHant": "烏丸首領魯昔率五百騎返回并州。\n他把騎兵留在山谷，獨自進入晉陽接走妻子，出城後官府才發覺。",
+		"en": "Luxi led five hundred Wuhuan riders back to Bing Province. He left them in the valleys and rode alone into Jinyang to fetch his wife."
+	},
+	"ui.field.Jinyang.history.design": {
+		"zhHant": "地圖設計　兩側丘陵夾住谷地，中央橋通往守軍據點。",
+		"en": "Map · Hills flank a central bridge leading to the defenders’ outpost."
+	},
+	"ui.field.Ye.history.title": {
+		"zhHant": "引淇水，通糧道",
+		"en": "A supply canal for Ye"
+	},
+	"ui.field.Ye.history.source": {
+		"zhHant": "《三國志》卷一〈武帝紀〉",
+		"en": "Sanguozhi 1 · Cao Cao"
+	},
+	"ui.field.Ye.history.body": {
+		"zhHant": "曹操渡過黃河後，引淇水流入白溝，打通運糧水道。\n次月，他進軍洹水，開始圍攻鄴城。",
+		"en": "After crossing the Yellow River, Cao Cao diverted the Qi into the White Canal to supply his army. The next month he advanced on Ye."
+	},
+	"ui.field.Ye.history.design": {
+		"zhHant": "地圖設計　中路直通糧倉附近，兩側田野可供迂迴。",
+		"en": "Map · The main road leads toward the granary. Fields offer flanking routes."
+	},
+	"ui.field.City06.history.title": {
+		"zhHant": "袁譚退保南皮",
+		"en": "Yuan Tan falls back"
+	},
+	"ui.field.City06.history.source": {
+		"zhHant": "《三國志》卷一〈武帝紀〉",
+		"en": "Sanguozhi 1 · Cao Cao"
+	},
+	"ui.field.City06.history.body": {
+		"zhHant": "袁譚兼併袁尚的部眾後，曹操責他背約，\n解除兩家婚約並出兵。袁譚放棄平原，退守南皮。",
+		"en": "Yuan Tan absorbed Yuan Shang’s men. Cao Cao broke their marriage alliance and advanced, forcing Yuan Tan to abandon Pingyuan for Nanpi."
+	},
+	"ui.field.City06.history.design": {
+		"zhHant": "地圖設計　兩座田莊之間有窄道，繞行時須留意積水。",
+		"en": "Map · A lane runs between two farms. Standing water slows a detour."
+	},
+	"ui.field.City07.history.title": {
+		"zhHant": "平原求援",
+		"en": "A plea from Pingyuan"
+	},
+	"ui.field.City07.history.source": {
+		"zhHant": "《三國志》卷一〈武帝紀〉",
+		"en": "Sanguozhi 1 · Cao Cao"
+	},
+	"ui.field.City07.history.body": {
+		"zhHant": "袁譚與袁尚爭奪冀州，戰敗後退守平原。\n袁尚緊追不捨，袁譚派辛毗向曹操求援，荀攸勸曹操答應。",
+		"en": "Defeated by his brother Yuan Shang, Yuan Tan took refuge in Pingyuan. He sent Xin Pi to seek Cao Cao’s aid, and Xun You advised accepting."
+	},
+	"ui.field.City07.history.design": {
+		"zhHant": "地圖設計　兩岸田野開闊，遠處的淺灘可繞過橋頭。",
+		"en": "Map · Cross the open fields to reach a ford beyond the bridge."
+	},
+	"ui.field.City08.history.title": {
+		"zhHant": "太史慈突圍",
+		"en": "Taishi Ci rides for help"
+	},
+	"ui.field.City08.history.source": {
+		"zhHant": "《三國志》卷四十九〈太史慈傳〉",
+		"en": "Sanguozhi 49 · Taishi Ci"
+	},
+	"ui.field.City08.history.body": {
+		"zhHant": "北海相孔融被管亥圍困在都昌。太史慈連日出城練射，\n待圍兵鬆懈，突然策馬突圍，趕往平原向劉備求救。",
+		"en": "Guan Hai besieged Kong Rong at Duchang. Taishi Ci practised archery outside the walls until the besiegers relaxed, then rode to Liu Bei for help."
+	},
+	"ui.field.City08.history.design": {
+		"zhHant": "地圖設計　村道與林間小徑相連，可避開丘陵正面。",
+		"en": "Map · Village lanes join woodland trails behind the hills."
+	},
+	"ui.field.Luoyang.plain.history.title": {
+		"zhHant": "孫堅入洛",
+		"en": "Sun Jian enters Luoyang"
+	},
+	"ui.field.Luoyang.plain.history.source": {
+		"zhHant": "《三國志》卷四十六〈孫堅傳〉裴注引《吳書》",
+		"en": "Sanguozhi 46 · Sun Jian · Pei cites Wu Shu"
+	},
+	"ui.field.Luoyang.plain.history.body": {
+		"zhHant": "孫堅進入洛陽後，修復遭董卓掘毀的陵墓。\n裴松之注引《吳書》記載，孫堅的軍隊駐在城南甄官井一帶。",
+		"en": "Sun Jian repaired the imperial tombs damaged by Dong Zhuo. The Book of Wu places his troops by the Zhenguan Well south of Luoyang."
+	},
+	"ui.field.Luoyang.plain.history.design": {
+		"zhHant": "地圖設計　南郊圖以村田和洛水為背景，中央砂灘可通行。",
+		"en": "Map · The southern plain has farms and a sandy ford across the Luo."
+	},
+	"ui.field.City10.history.title": {
+		"zhHant": "渭南夜營",
+		"en": "A night camp on the Wei"
+	},
+	"ui.field.City10.history.source": {
+		"zhHant": "《三國志》卷一〈武帝紀〉",
+		"en": "Sanguozhi 1 · Cao Cao"
+	},
+	"ui.field.City10.history.body": {
+		"zhHant": "曹操與馬超等相持時，派兵乘船進入渭水，\n架設浮橋，趁夜在南岸扎營。敵軍夜襲，中了伏兵。",
+		"en": "Facing Ma Chao, Cao Cao built a pontoon bridge on the Wei. His troops camped south of the river and ambushed the night raiders."
+	},
+	"ui.field.City10.history.design": {
+		"zhHant": "地圖設計　橋外緊接石隘，另有淺渡可繞過山嘴。",
+		"en": "Map · A rocky pass guards the bridge. A ford skirts the spur."
+	},
+	"ui.field.City11.history.title": {
+		"zhHant": "許下屯田",
+		"en": "Farming around Xu"
+	},
+	"ui.field.City11.history.source": {
+		"zhHant": "《三國志》卷一〈武帝紀〉裴注引《魏書》",
+		"en": "Sanguozhi 1 · Cao Cao · Pei cites Wei Shu"
+	},
+	"ui.field.City11.history.body": {
+		"zhHant": "曹操採納棗祗、韓浩等人的建議推行屯田。\n據《魏書》記載，許城附近招募百姓耕作，收穫穀物百萬斛。",
+		"en": "Cao Cao adopted a farming plan proposed by Zao Zhi and Han Hao. The Book of Wei reports a harvest of a million hu of grain near Xu."
+	},
+	"ui.field.City11.history.design": {
+		"zhHant": "地圖設計　大道正對糧倉，田間支路可從兩翼接近。",
+		"en": "Map · The main road faces the granary. Farm tracks approach from both flanks."
+	},
+	"ui.field.City12.history.title": {
+		"zhHant": "酸棗會師",
+		"en": "The coalition at Suanzao"
+	},
+	"ui.field.City12.history.source": {
+		"zhHant": "《三國志》卷一〈武帝紀〉",
+		"en": "Sanguozhi 1 · Cao Cao"
+	},
+	"ui.field.City12.history.body": {
+		"zhHant": "關東諸軍起兵討董卓，陳留太守張邈等人駐軍酸棗。\n曹操回到營地，見諸軍遲遲不進，當面提出進兵之策。",
+		"en": "Zhang Miao and his allies gathered at Suanzao to fight Dong Zhuo. Returning to find them idle, Cao Cao pressed for a joint advance."
+	},
+	"ui.field.City12.history.design": {
+		"zhHant": "地圖設計　林帶圍住集結地，兩路在營前會合。",
+		"en": "Map · Two roads converge before a clearing ringed by trees."
+	},
+	"ui.field.City13.history.title": {
+		"zhHant": "于禁破兩營",
+		"en": "Two camps at Puyang"
+	},
+	"ui.field.City13.history.source": {
+		"zhHant": "《三國志》卷十七〈于禁傳〉",
+		"en": "Sanguozhi 17 · Yu Jin"
+	},
+	"ui.field.City13.history.body": {
+		"zhHant": "于禁隨曹操在濮陽對抗呂布。他另領一軍，在城南攻破呂布的兩座營寨。",
+		"en": "Yu Jin fought Lü Bu at Puyang under Cao Cao. Leading a separate force south of the city, he overran two of Lü Bu’s camps."
+	},
+	"ui.field.City13.history.design": {
+		"zhHant": "地圖設計　堤路逼近營寨，林後還有側道。",
+		"en": "Map · A raised road leads to camp. A side path skirts the woods."
+	},
+	"ui.field.City14.history.title": {
+		"zhHant": "曹操還鄉",
+		"en": "Cao Cao returns to Qiao"
+	},
+	"ui.field.City14.history.source": {
+		"zhHant": "《三國志》卷一〈武帝紀〉",
+		"en": "Sanguozhi 1 · Cao Cao"
+	},
+	"ui.field.City14.history.body": {
+		"zhHant": "曹操回到故鄉譙，感慨整日走在鄉里也難遇故人。\n他下令照顧陣亡將士的繼嗣，給田地、耕牛並安排師長。",
+		"en": "Back in Qiao, Cao Cao lamented how few familiar faces remained. He ordered land, oxen and schooling for the heirs of fallen soldiers."
+	},
+	"ui.field.City14.history.design": {
+		"zhHant": "地圖設計　村外田畦與林帶交錯，中間留有開闊地。",
+		"en": "Map · Fields and woods surround open ground outside the village."
+	},
+	"ui.field.City15.history.title": {
+		"zhHant": "汝南黃巾",
+		"en": "Yellow Turbans of Runan"
+	},
+	"ui.field.City15.history.source": {
+		"zhHant": "《三國志》卷一〈武帝紀〉",
+		"en": "Sanguozhi 1 · Cao Cao"
+	},
+	"ui.field.City15.history.body": {
+		"zhHant": "何儀、劉辟等黃巾首領活躍於汝南、潁川，\n起初響應袁術，後來依附孫堅。曹操進兵，何儀率眾投降。",
+		"en": "Yellow Turban leaders in Runan and Yingchuan first backed Yuan Shu, then Sun Jian. When Cao Cao advanced, He Yi surrendered with his followers."
+	},
+	"ui.field.City15.history.design": {
+		"zhHant": "地圖設計　陂澤把戰場分成三路，密林掩護側翼。",
+		"en": "Map · Wetlands divide three approaches. Woods shelter the flank."
+	},
+	"ui.field.City16.history.title": {
+		"zhHant": "典韋守營門",
+		"en": "Dian Wei at the gate"
+	},
+	"ui.field.City16.history.source": {
+		"zhHant": "《三國志》卷十八〈典韋傳〉",
+		"en": "Sanguozhi 18 · Dian Wei"
+	},
+	"ui.field.City16.history.body": {
+		"zhHant": "張繡在宛迎降，十多天後突然襲擊曹營。\n曹操輕騎撤走，典韋守住營門，敵兵只得分從其他門攻入。",
+		"en": "Zhang Xiu surrendered at Wan but soon raided Cao Cao’s camp. Dian Wei held the gate as Cao Cao escaped, forcing the raiders to find another way in."
+	},
+	"ui.field.City16.history.design": {
+		"zhHant": "地圖設計　營外有淺灘，林間小路可避開橋頭。",
+		"en": "Map · A ford lies outside camp. A woodland path bypasses the bridge."
+	},
+	"ui.field.Xiapi.history.title": {
+		"zhHant": "決水圍下邳",
+		"en": "Flooding Xiapi"
+	},
+	"ui.field.Xiapi.history.source": {
+		"zhHant": "《三國志》卷一〈武帝紀〉",
+		"en": "Sanguozhi 1 · Cao Cao"
+	},
+	"ui.field.Xiapi.history.body": {
+		"zhHant": "曹軍久攻下邳不下，曹操一度想撤軍。\n荀攸、郭嘉獻策引泗水、沂水灌城。一個多月後，呂布部將舉城投降。",
+		"en": "On Xun You and Guo Jia’s advice, Cao Cao flooded Xiapi with the Si and Yi rivers. Over a month later, Lü Bu’s men surrendered the city."
+	},
+	"ui.field.Xiapi.history.design": {
+		"zhHant": "地圖設計　兩座橋分跨河道，沿岸可見積水與沼澤。",
+		"en": "Map · Two bridges span the channels. Marshes line the banks."
+	},
+	"ui.field.City18.history.title": {
+		"zhHant": "劉備援徐州",
+		"en": "Relief for Xu Province"
+	},
+	"ui.field.City18.history.source": {
+		"zhHant": "《三國志》卷三十二〈先主傳〉",
+		"en": "Sanguozhi 32 · Liu Bei"
+	},
+	"ui.field.City18.history.body": {
+		"zhHant": "曹操進攻徐州，陶謙派人向田楷告急。\n劉備隨田楷來援，陶謙撥給他四千丹楊兵，劉備遂轉投陶謙。",
+		"en": "Liu Bei joined Tian Kai to relieve Tao Qian during Cao Cao’s invasion. Tao gave him four thousand Danyang troops, and Liu Bei joined him."
+	},
+	"ui.field.City18.history.design": {
+		"zhHant": "地圖設計　中央丘地隔開兩翼，田間大道通往守軍後方。",
+		"en": "Map · Hills split the approaches. A farm road leads behind the defenders."
+	},
+	"ui.field.City19.history.title": {
+		"zhHant": "漢津會船",
+		"en": "A fleet at Hanjin"
+	},
+	"ui.field.City19.history.source": {
+		"zhHant": "《三國志》卷三十二〈先主傳〉",
+		"en": "Sanguozhi 32 · Liu Bei"
+	},
+	"ui.field.City19.history.body": {
+		"zhHant": "長坂失利後，劉備趕到漢津，恰好遇上關羽的船隊。\n他渡過沔水，與江夏太守劉琦的部眾一同前往夏口。",
+		"en": "After Changban, Liu Bei met Guan Yu’s boats at Hanjin. He crossed the Mian River and reached Xiakou with Liu Qi, administrator of Jiangxia."
+	},
+	"ui.field.City19.history.design": {
+		"zhHant": "地圖設計　一翼臨水，另一翼有橋連接兩岸。",
+		"en": "Map · Open water bounds one flank. A bridge links the banks on the other."
+	},
+	"ui.field.City20.history.title": {
+		"zhHant": "壽春誓師",
+		"en": "An oath at Shouchun"
+	},
+	"ui.field.City20.history.source": {
+		"zhHant": "《三國志》卷二十八〈毌丘儉傳〉",
+		"en": "Sanguozhi 28 · Guanqiu Jian"
+	},
+	"ui.field.City20.history.body": {
+		"zhHant": "毌丘儉、文欽起兵反對司馬師，在壽春城西築壇盟誓。\n他們留下老弱守城，親率主力渡淮西進。",
+		"en": "Guanqiu Jian and Wen Qin swore an oath west of Shouchun against Sima Shi. Leaving a garrison behind, they led their main force across the Huai."
+	},
+	"ui.field.City20.history.design": {
+		"zhHant": "地圖設計　橋、堤與淺灘相接，過河後仍須穿越濕地。",
+		"en": "Map · A bridge, embankment and ford lead into more wetlands."
+	},
+	"ui.field.City21.history.title": {
+		"zhHant": "皖地邊警",
+		"en": "Raids near Wan"
+	},
+	"ui.field.City21.history.source": {
+		"zhHant": "《三國志》卷五十四〈呂蒙傳〉",
+		"en": "Sanguozhi 54 · Lü Meng"
+	},
+	"ui.field.City21.history.body": {
+		"zhHant": "謝奇屯駐皖田鄉，屢次侵擾邊境。呂蒙勸降不成，\n便伺機出擊。謝奇退縮，部下帶著家眷投奔呂蒙。",
+		"en": "Xie Qi raided the frontier from Wantian. When talks failed, Lü Meng attacked. Xie withdrew, and some of his men defected with their families."
+	},
+	"ui.field.City21.history.design": {
+		"zhHant": "地圖設計　林間谷道通往軍儲院，水田可供迂迴。",
+		"en": "Map · A wooded valley leads to the depot. Paddies offer another approach."
+	},
+	"ui.field.Jianye.history.title": {
+		"zhHant": "秣陵改名建業",
+		"en": "Moling becomes Jianye"
+	},
+	"ui.field.Jianye.history.source": {
+		"zhHant": "《三國志》卷四十七〈吳主傳〉",
+		"en": "Sanguozhi 47 · Sun Quan"
+	},
+	"ui.field.Jianye.history.body": {
+		"zhHant": "孫權把治所移到秣陵。次年，他修築石頭城，將秣陵改名建業。\n得知曹操將要進攻，又在濡須設防。",
+		"en": "Sun Quan moved his seat to Moling. A year later he fortified Shitou and renamed Moling Jianye. He then prepared Ruxu for Cao Cao’s attack."
+	},
+	"ui.field.Jianye.history.design": {
+		"zhHant": "地圖設計　江邊大道串起村舍與稻田，另一側是山林。",
+		"en": "Map · A riverside road links hamlets and paddies opposite wooded hills."
+	},
+	"ui.field.City23.history.title": {
+		"zhHant": "孫策先取會稽",
+		"en": "Sun Ce’s choice"
+	},
+	"ui.field.City23.history.source": {
+		"zhHant": "《三國志》卷四十六〈孫策傳〉",
+		"en": "Sanguozhi 46 · Sun Ce"
+	},
+	"ui.field.City23.history.body": {
+		"zhHant": "吳地的嚴白虎等人各自聚兵。吳景主張先平嚴白虎，\n孫策卻率軍渡過浙江，先據會稽，再回頭擊破嚴白虎等人。",
+		"en": "Wu Jing urged Sun Ce to attack Yan Baihu first. Sun Ce instead crossed the Zhe River, secured Kuaiji and then defeated the forces gathered in Wu."
+	},
+	"ui.field.City23.history.design": {
+		"zhHant": "地圖設計　兩道水流夾著長堤，兩翼都有橋與淺灘。",
+		"en": "Map · A narrow dike runs between channels. Both flanks have a bridge and a ford."
+	},
+	"ui.field.City24.history.title": {
+		"zhHant": "一錢太守",
+		"en": "The one-coin governor"
+	},
+	"ui.field.City24.history.source": {
+		"zhHant": "《三國志》卷四十九〈劉繇傳〉裴注引《續漢書》",
+		"en": "Sanguozhi 49 · Liu Yao · Pei cites Xu Han Shu"
+	},
+	"ui.field.City24.history.body": {
+		"zhHant": "會稽太守劉寵離任時，山陰若邪谷的老人遠道相送，每人帶來百錢。\n劉寵只從中收下一枚，當地人便稱他為一錢太守。",
+		"en": "Elders from Ruoye each offered Liu Chong a hundred coins as he left office in Kuaiji. He accepted just one, earning his nickname."
+	},
+	"ui.field.City24.history.design": {
+		"zhHant": "地圖設計　山麓分成兩道，溪畔小徑通向林後。",
+		"en": "Map · Two paths skirt the foothills. A streamside trail leads behind the woods."
+	},
+	"ui.field.City25.history.title": {
+		"zhHant": "周瑜追擊鄧龍",
+		"en": "Pursuit at Chaisang"
+	},
+	"ui.field.City25.history.source": {
+		"zhHant": "《三國志》卷五十四〈周瑜傳〉",
+		"en": "Sanguozhi 54 · Zhou Yu"
+	},
+	"ui.field.City25.history.body": {
+		"zhHant": "江夏太守黃祖派鄧龍率數千人進入柴桑。周瑜率軍追擊，生擒鄧龍，將他押往吳地。",
+		"en": "Huang Zu sent Deng Long into Chaisang with several thousand men. Zhou Yu pursued him, took him alive and sent him to Wu."
+	},
+	"ui.field.City25.history.design": {
+		"zhHant": "地圖設計　支流切入江岸，內側山道可繞行。",
+		"en": "Map · A tributary cuts into the bank. A mountain track offers a detour."
+	},
+	"ui.field.City26.history.title": {
+		"zhHant": "姜維叩城不入",
+		"en": "Gates closed to Jiang Wei"
+	},
+	"ui.field.City26.history.source": {
+		"zhHant": "《三國志》卷四十四〈姜維傳〉",
+		"en": "Sanguozhi 44 · Jiang Wei"
+	},
+	"ui.field.City26.history.body": {
+		"zhHant": "諸葛亮進軍祁山，天水太守懷疑姜維等人有異心，連夜退往上邽。\n姜維先後被上邽和冀縣拒於門外，轉而投奔諸葛亮。",
+		"en": "As Zhuge Liang approached Mount Qi, the governor of Tianshui fled. Denied entry to Shanggui and Ji, Jiang Wei joined Zhuge Liang."
+	},
+	"ui.field.City26.history.design": {
+		"zhHant": "地圖設計　黃土坡上三路分進，中路較短也較窄。",
+		"en": "Map · Three routes cross the slopes. The shortest is also the narrowest."
+	},
+	"ui.field.City27.history.title": {
+		"zhHant": "馬超失冀城",
+		"en": "Ma Chao loses Ji"
+	},
+	"ui.field.City27.history.source": {
+		"zhHant": "《三國志》卷三十六〈馬超傳〉",
+		"en": "Sanguozhi 36 · Ma Chao"
+	},
+	"ui.field.City27.history.body": {
+		"zhHant": "馬超據守冀城，楊阜、姜敘等人在鹵城起兵。\n馬超出擊未能攻下鹵城，回師時冀城城門已閉，只得投奔漢中的張魯。",
+		"en": "Ma Chao left Ji to attack Yang Fu and Jiang Xu at Lu. Finding Ji’s gates barred on his return, he fled to Zhang Lu in Hanzhong."
+	},
+	"ui.field.City27.history.design": {
+		"zhHant": "地圖設計　西涼是遊戲地域名。中路可展開騎兵，兩翼有乾溝和高坡。",
+		"en": "Map · Xiliang is a regional label. A central riding lane runs between gullies and slopes."
+	},
+	"ui.field.City28.history.title": {
+		"zhHant": "武都、陰平易手",
+		"en": "Wudu and Yinping"
+	},
+	"ui.field.City28.history.source": {
+		"zhHant": "《三國志》卷三十五〈諸葛亮傳〉",
+		"en": "Sanguozhi 35 · Zhuge Liang"
+	},
+	"ui.field.City28.history.body": {
+		"zhHant": "諸葛亮派陳式攻取武都、陰平。郭淮準備迎擊，\n諸葛亮親自進軍建威，迫使郭淮撤回，蜀軍遂取得兩郡。",
+		"en": "Guo Huai moved to stop Chen Shi’s attack on Wudu and Yinping. Zhuge Liang advanced to Jianwei, forcing Guo back and securing both commanderies."
+	},
+	"ui.field.City28.history.design": {
+		"zhHant": "地圖設計　山脊分隔兩路，溪谷可走短橋或涉過淺水。",
+		"en": "Map · A ridge divides the roads. Cross the stream by bridge or ford."
+	},
+	"ui.field.Hanzhong.history.title": {
+		"zhHant": "定軍山爭高",
+		"en": "High ground at Dingjun"
+	},
+	"ui.field.Hanzhong.history.source": {
+		"zhHant": "《三國志》卷三十二〈先主傳〉",
+		"en": "Sanguozhi 32 · Liu Bei"
+	},
+	"ui.field.Hanzhong.history.body": {
+		"zhHant": "劉備從陽平南渡沔水，沿山推進，在定軍山扎營。\n夏侯淵率軍來爭，黃忠奉命從高處出擊，夏侯淵戰死。",
+		"en": "Liu Bei crossed the Mian and camped at Mount Dingjun. When Xiahou Yuan contested the heights, Huang Zhong attacked from above and killed him."
+	},
+	"ui.field.Hanzhong.history.design": {
+		"zhHant": "地圖設計　橋梁連接兩側谷道，涉過淺水較慢。",
+		"en": "Map · A bridge links the valley roads. Wading takes longer."
+	},
+	"ui.field.Xiangyang.history.title": {
+		"zhHant": "漢水淹七軍",
+		"en": "The Han River rises"
+	},
+	"ui.field.Xiangyang.history.source": {
+		"zhHant": "《三國志》卷三十六〈關羽傳〉",
+		"en": "Sanguozhi 36 · Guan Yu"
+	},
+	"ui.field.Xiangyang.history.body": {
+		"zhHant": "關羽圍攻樊城，曹操派于禁救援曹仁。\n秋雨連綿，漢水暴漲，于禁所率七軍遭洪水淹沒，于禁向關羽投降。",
+		"en": "Guan Yu attacked Fan near Xiangyang. Autumn rains swelled the Han River, flooding Yu Jin’s seven armies and forcing his surrender."
+	},
+	"ui.field.Xiangyang.history.design": {
+		"zhHant": "地圖設計　襄陽圖取材自樊城戰事，橋後是丘陵，深水處可架橋。",
+		"en": "Map · Inspired by the siege of Fan. Hills rise beyond the bridge across the plain."
+	},
+	"ui.field.Jiangling.history.title": {
+		"zhHant": "爭奪江陵軍資",
+		"en": "The stores at Jiangling"
+	},
+	"ui.field.Jiangling.history.source": {
+		"zhHant": "《三國志》卷三十二〈先主傳〉",
+		"en": "Sanguozhi 32 · Liu Bei"
+	},
+	"ui.field.Jiangling.history.body": {
+		"zhHant": "曹操擔心劉備先取得江陵的軍資，留下輜重輕裝南下。\n得知劉備已過襄陽，又率五千精騎追至當陽長坂。",
+		"en": "To keep Liu Bei from reaching Jiangling’s stores, Cao Cao left his baggage behind. He caught up at Changban with five thousand cavalry."
+	},
+	"ui.field.Jiangling.history.design": {
+		"zhHant": "地圖設計　兩條堤路穿越濕地，分別通往兩處守軍據點。",
+		"en": "Map · Two causeways cross the marshes to separate defensive posts."
+	},
+	"ui.field.City32.history.title": {
+		"zhHant": "荊南四郡",
+		"en": "Four southern commanderies"
+	},
+	"ui.field.City32.history.source": {
+		"zhHant": "《三國志》卷三十二〈先主傳〉",
+		"en": "Sanguozhi 32 · Liu Bei"
+	},
+	"ui.field.City32.history.body": {
+		"zhHant": "劉備南征荊州四郡。據〈先主傳〉正文，\n武陵太守金旋與長沙、桂陽、零陵三郡太守皆歸降。",
+		"en": "Liu Bei marched into southern Jing Province. His biography lists Jin Xuan of Wuling among the four administrators who surrendered."
+	},
+	"ui.field.City32.history.design": {
+		"zhHant": "地圖設計　溪水穿過林地，林間小路接近淺渡。",
+		"en": "Map · A stream winds through the woods. A forest trail approaches the ford."
+	},
+	"ui.field.City33.history.title": {
+		"zhHant": "黃忠守攸縣",
+		"en": "Huang Zhong at You"
+	},
+	"ui.field.City33.history.source": {
+		"zhHant": "《三國志》卷三十六〈黃忠傳〉",
+		"en": "Sanguozhi 36 · Huang Zhong"
+	},
+	"ui.field.City33.history.body": {
+		"zhHant": "劉表任命黃忠為中郎將，讓他與劉磐共守長沙郡攸縣。\n曹操取得荊州後，黃忠仍守舊地，改受韓玄節制。",
+		"en": "Liu Biao sent Huang Zhong and Liu Pan to guard You County. Huang kept his post under Han Xuan when Cao Cao took Jing Province."
+	},
+	"ui.field.City33.history.design": {
+		"zhHant": "地圖設計　沿江大道之外，另有小路穿過丘陵。",
+		"en": "Map · A hillside trail offers an alternative to the river road."
+	},
+	"ui.field.City34.history.title": {
+		"zhHant": "呂蒙計取零陵",
+		"en": "A ruse at Lingling"
+	},
+	"ui.field.City34.history.source": {
+		"zhHant": "《三國志》卷五十四〈呂蒙傳〉",
+		"en": "Sanguozhi 54 · Lü Meng"
+	},
+	"ui.field.City34.history.body": {
+		"zhHant": "長沙、桂陽歸附孫權後，零陵太守郝普仍堅守。\n呂蒙隱瞞奉命撤兵的消息，請郝普的舊友鄧玄之前往勸降。",
+		"en": "Hao Pu held out at Lingling. Concealing orders to withdraw, Lü Meng sent Hao’s old friend Deng Xuanzhi to persuade him to surrender."
+	},
+	"ui.field.City34.history.design": {
+		"zhHant": "地圖設計　兩水之間的田地可供集結，林帶掩護側翼。",
+		"en": "Map · Fields between the waterways offer room to muster under cover of the woods."
+	},
+	"ui.field.City35.history.title": {
+		"zhHant": "趙雲接掌桂陽",
+		"en": "Zhao Yun takes office"
+	},
+	"ui.field.City35.history.source": {
+		"zhHant": "《三國志》卷三十六〈趙雲傳〉裴注引《雲別傳》",
+		"en": "Sanguozhi 36 · Zhao Yun · Pei cites Zhao Yun biography"
+	},
+	"ui.field.City35.history.body": {
+		"zhHant": "趙雲接替趙範領桂陽太守。趙範有意與他結親，\n趙雲認為趙範迫於形勢才降，難測其心，婉拒了這門婚事。",
+		"en": "Zhao Yun succeeded Zhao Fan at Guiyang. Unsure of his predecessor’s loyalty, he declined a marriage alliance with Zhao Fan’s family."
+	},
+	"ui.field.City35.history.design": {
+		"zhHant": "地圖設計　山嶺間兩路分行，一路穿林，一路沿谷。",
+		"en": "Map · Two routes cross the foothills, one through forest and one along the valley."
+	},
+	"ui.field.City36.history.title": {
+		"zhHant": "成都開城",
+		"en": "Chengdu yields"
+	},
+	"ui.field.City36.history.source": {
+		"zhHant": "《三國志》卷三十二〈先主傳〉",
+		"en": "Sanguozhi 32 · Liu Bei"
+	},
+	"ui.field.City36.history.body": {
+		"zhHant": "劉備攻下雒城後進圍成都。城池被圍數十日，\n益州牧劉璋出城投降，劉備由此取得成都。",
+		"en": "After taking Luo, Liu Bei surrounded Chengdu. The siege lasted several weeks before Liu Zhang, governor of Yi Province, came out to surrender."
+	},
+	"ui.field.City36.history.design": {
+		"zhHant": "地圖設計　三路穿過水田，中路有橋，兩翼均有淺渡。",
+		"en": "Map · Three routes cross the paddies, with a central bridge and two flanking fords."
+	},
+	"ui.field.City37.history.title": {
+		"zhHant": "張飛義釋嚴顏",
+		"en": "Zhang Fei spares Yan Yan"
+	},
+	"ui.field.City37.history.source": {
+		"zhHant": "《三國志》卷三十六〈張飛傳〉",
+		"en": "Sanguozhi 36 · Zhang Fei"
+	},
+	"ui.field.City37.history.body": {
+		"zhHant": "張飛溯江而上，在江州擊敗巴郡太守嚴顏。\n嚴顏被俘後寧死不降，張飛敬佩他的膽氣，親自釋放，待為賓客。",
+		"en": "Zhang Fei sailed upstream and captured Yan Yan at Jiangzhou. He admired Yan’s defiance in the face of death, freed him and made him a guest."
+	},
+	"ui.field.City37.history.design": {
+		"zhHant": "地圖設計　支流在此匯入大江，橋頭旁有高地。",
+		"en": "Map · A tributary joins the main river beneath heights overlooking the bridge."
+	},
+	"ui.field.City38.history.title": {
+		"zhHant": "呂凱守永昌",
+		"en": "Lü Kai holds Yongchang"
+	},
+	"ui.field.City38.history.source": {
+		"zhHant": "《三國志》卷四十三〈呂凱傳〉",
+		"en": "Sanguozhi 43 · Lü Kai"
+	},
+	"ui.field.City38.history.body": {
+		"zhHant": "南中動亂，呂凱與王伉堅守永昌，拒絕與雍闓等人往來。\n諸葛亮上表稱許兩人，呂凱隨後出任雲南太守。",
+		"en": "Lü Kai and Wang Kang held Yongchang against Yong Kai. Zhuge Liang praised them in a memorial, and Lü Kai became administrator of Yunnan."
+	},
+	"ui.field.City38.history.design": {
+		"zhHant": "地圖設計　以雲南郡為背景，山路通向臨水的開闊谷地。",
+		"en": "Map · The Yunnan map opens from hill trails into a valley beside the water."
+	},
+	"ui.field.City39.history.title": {
+		"zhHant": "南海郡界的兵亂",
+		"en": "On the Nanhai frontier"
+	},
+	"ui.field.City39.history.source": {
+		"zhHant": "《三國志》卷六十〈呂岱傳〉",
+		"en": "Sanguozhi 60 · Lü Dai"
+	},
+	"ui.field.City39.history.body": {
+		"zhHant": "王金在南海郡邊界聚眾起兵。\n孫權命呂岱前往征討，呂岱生擒王金，將他押送到都城。",
+		"en": "Wang Jin gathered an armed force on the border of Nanhai. Sun Quan sent Lü Dai, who took Wang Jin alive and had him escorted to the capital."
+	},
+	"ui.field.City39.history.design": {
+		"zhHant": "地圖設計　舟埠旁有橋，另一條路穿過林蔭高地。",
+		"en": "Map · A bridge stands near the landing. Another route crosses wooded heights."
+	},
+	"ui.field.City40.history.title": {
+		"zhHant": "士燮治交趾",
+		"en": "Shi Xie governs Jiaozhi"
+	},
+	"ui.field.City40.history.source": {
+		"zhHant": "《三國志》卷四十九〈士燮傳〉",
+		"en": "Sanguozhi 49 · Shi Xie"
+	},
+	"ui.field.City40.history.body": {
+		"zhHant": "袁徽寫信給荀彧，稱士燮在亂世保全交趾，二十多年來邊境安定。\n當地百姓得以安生，遠來寄居的人也受他庇護。",
+		"en": "Yuan Hui wrote to Xun Yu that Shi Xie had kept Jiaozhi secure for over twenty years. Residents and travellers alike benefited from the peace."
+	},
+	"ui.field.City40.history.design": {
+		"zhHant": "地圖設計　兩河夾著低洲，橋邊有蘆葦灘。",
+		"en": "Map · Two channels enclose a low island. Reeds grow beside the bridge."
+	},
+	"ui.field.City41.history.title": {
+		"zhHant": "衛溫、諸葛直出海",
+		"en": "A fleet sets sail"
+	},
+	"ui.field.City41.history.source": {
+		"zhHant": "《三國志》卷四十七〈吳主傳〉",
+		"en": "Sanguozhi 47 · Sun Quan"
+	},
+	"ui.field.City41.history.body": {
+		"zhHant": "孫權派衛溫、諸葛直率一萬甲士出海，尋訪夷洲和亶洲。\n這次遠航為遊戲中的海岸戰場提供了背景。",
+		"en": "Sun Quan sent Wei Wen and Zhuge Zhi to sea with ten thousand soldiers in search of Yizhou and Danzhou. Their voyage inspired this coastal map."
+	},
+	"ui.field.City41.history.design": {
+		"zhHant": "地圖設計　北夷城為虛構城名。狹長海岸緊鄰山林。",
+		"en": "Map · Beiyi is a fictional city. A narrow coast lies below wooded hills."
+	},
+	"ui.field.City42.history.title": {
+		"zhHant": "劍閣受阻，另尋蜀道",
+		"en": "A way around Jiange"
+	},
+	"ui.field.City42.history.source": {
+		"zhHant": "《三國志》卷二十八〈鄧艾傳〉",
+		"en": "Sanguozhi 28 · Deng Ai"
+	},
+	"ui.field.City42.history.body": {
+		"zhHant": "姜維退守劍閣，鍾會進攻未能突破。\n鄧艾提出從陰平走小路直趨涪城，迫使蜀軍分兵回援。",
+		"en": "Jiang Wei held Jiange against Zhong Hui. Deng Ai proposed taking a side trail from Yinping to Fu to draw defenders away from the pass."
+	},
+	"ui.field.City42.history.design": {
+		"zhHant": "地圖設計　梓潼圖取材自入蜀戰事。兩重山口之外另有林間小徑。",
+		"en": "Map · This approach to Shu has two passes and a trail through the trees."
+	},
+	"ui.field.City43.history.title": {
+		"zhHant": "安定響應北伐",
+		"en": "Anding answers the advance"
+	},
+	"ui.field.City43.history.source": {
+		"zhHant": "《三國志》卷三十五〈諸葛亮傳〉",
+		"en": "Sanguozhi 35 · Zhuge Liang"
+	},
+	"ui.field.City43.history.body": {
+		"zhHant": "諸葛亮率主力攻祁山，南安、天水、安定三郡響應，關中震動。\n魏明帝親赴長安，命張郃迎戰。",
+		"en": "As Zhuge Liang advanced on Mount Qi, Nan’an, Tianshui and Anding rose in support. The Wei emperor went to Chang’an and sent Zhang He to meet him."
+	},
+	"ui.field.City43.history.design": {
+		"zhHant": "地圖設計　塬上道路繞過溝壑，一翼坡勢較緩。",
+		"en": "Map · Roads wind around ravines on the plateau. One flank has a gentler slope."
+	},
+	"ui.field.City44.history.title": {
+		"zhHant": "夜退白帝城",
+		"en": "Retreat to Baidi"
+	},
+	"ui.field.City44.history.source": {
+		"zhHant": "《三國志》卷五十八〈陸遜傳〉",
+		"en": "Sanguozhi 58 · Lu Xun"
+	},
+	"ui.field.City44.history.body": {
+		"zhHant": "陸遜在夷陵擊破劉備。劉備退上馬鞍山，又遭四面進逼，\n趁夜撤往白帝城，沿途損失了大批船隻和軍資。",
+		"en": "Defeated at Yiling, Liu Bei withdrew to Mount Ma’an. Pressed from all sides, he escaped by night to Baidi, losing much of his fleet and supplies."
+	},
+	"ui.field.City44.history.design": {
+		"zhHant": "地圖設計　永安圖取白帝城一帶的峽江地貌，橋後有營寨。",
+		"en": "Map · Inspired by the gorges near Baidi. A camp stands beyond the bridge."
+	},
+	"ui.field.City45.history.title": {
+		"zhHant": "沔水會師",
+		"en": "A rendezvous on the Mian"
+	},
+	"ui.field.City45.history.source": {
+		"zhHant": "《三國志》卷四十〈劉封傳〉",
+		"en": "Sanguozhi 40 · Liu Feng"
+	},
+	"ui.field.City45.history.body": {
+		"zhHant": "孟達將要進攻上庸，劉備擔心他難以獨任，派劉封從漢中順沔水而下。\n兩軍在上庸會合，太守申耽率眾歸降。",
+		"en": "Liu Feng sailed down the Mian from Hanzhong to join Meng Da at Shangyong. When the armies met, Shen Dan surrendered with his men."
+	},
+	"ui.field.City45.history.design": {
+		"zhHant": "地圖設計　支谷與河道並行，林間小路可隱蔽接近。",
+		"en": "Map · A side valley follows the river. A forest trail offers a concealed approach."
+	},
+	"ui.field.City46.history.title": {
+		"zhHant": "李恢解圍",
+		"en": "Li Hui breaks the siege"
+	},
+	"ui.field.City46.history.source": {
+		"zhHant": "《三國志》卷四十三〈李恢傳〉",
+		"en": "Sanguozhi 43 · Li Hui"
+	},
+	"ui.field.City46.history.body": {
+		"zhHant": "李恢向建寧進軍，途中在昆明被圍。他假稱軍糧已盡，\n願留下與當地人共謀。圍兵鬆懈，李恢趁機突擊解圍。",
+		"en": "Surrounded at Kunming on his way to Jianning, Li Hui offered to join his foes, claiming his food was gone. He struck when they relaxed."
+	},
+	"ui.field.City46.history.design": {
+		"zhHant": "地圖設計　谷口分成三路，密林裡藏有淺溪。",
+		"en": "Map · Three paths fan out at the valley mouth. A shallow stream runs through the forest."
+	},
+	"ui.field.City47.history.title": {
+		"zhHant": "山谷疑兵",
+		"en": "Drums in the valley"
+	},
+	"ui.field.City47.history.source": {
+		"zhHant": "《三國志》卷五十八〈陸遜傳〉",
+		"en": "Sanguozhi 58 · Lu Xun"
+	},
+	"ui.field.City47.history.body": {
+		"zhHant": "費棧鼓動山越起兵，陸遜奉命迎擊。\n兵力不足的陸遜增設旗幟，分置鼓角，乘夜潛入山谷，鼓譟進軍，擊散對手。",
+		"en": "Outnumbered by Fei Zhan’s men, Lu Xun raised extra banners and spread drums and horns through the valleys. His night advance scattered them."
+	},
+	"ui.field.City47.history.design": {
+		"zhHant": "地圖設計　山越是遊戲地域名。山脊有兩處缺口，林後可側擊。",
+		"en": "Map · Shanyue is a regional label. Two gaps in the ridge allow flanking moves."
+	},
+	"ui.field.City48.history.title": {
+		"zhHant": "海路與風浪",
+		"en": "Carried out to sea"
+	},
+	"ui.field.City48.history.source": {
+		"zhHant": "《三國志》卷四十七〈吳主傳〉",
+		"en": "Sanguozhi 47 · Sun Quan"
+	},
+	"ui.field.City48.history.body": {
+		"zhHant": "〈吳主傳〉記述海上傳聞，會稽東部有人出海遇風，\n被吹到遙遠的亶洲。後來孫權派出的船隊也未能抵達那裡。",
+		"en": "Sun Quan’s biography tells of sailors from Kuaiji blown to distant Danzhou. Sun Quan’s own expedition failed to reach it."
+	},
+	"ui.field.City48.history.design": {
+		"zhHant": "地圖設計　南夷城為虛構城名。溪口低地與山路各通一營。",
+		"en": "Map · Nanyi is a fictional city. The estuary and the hill road lead to separate camps."
+	}
+}

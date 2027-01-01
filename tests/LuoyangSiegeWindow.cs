@@ -6,9 +6,138 @@ using System.Threading.Tasks;
 using ThreeKingdom.Battle;
 using ThreeKingdom.Core;
 using ThreeKingdom.UI;
+using ThreeKingdom.Data;
+using System.Text.Json;
 
 public partial class LuoyangSiegeWindow : Node
 {
+    private static void CheckCampaignFacing()
+    {
+        var locale = new LocalizationService();
+        locale.Load();
+        var world = new WorldRepository(localization:locale)
+            .LoadScenario("res://data/scenarios/story1_scenario.json", applyWorkshop:false)!;
+        int east=0, westCount=0, random=0;
+        foreach (var target in world.Cities)
+        foreach (int sourceId in target.ConnectedCityIds)
+        {
+            var source=world.GetCity(sourceId)!;
+            bool? direction=BattleCampaignCreationService.GeographicWest(source,target);
+            if (target.ConnectedCityIds.Count==1 || source.MapX==target.MapX)
+            {
+                if (direction.HasValue) throw new Exception("Expected random approach "+target.Id);
+                random++;
+            }
+            else if (source.MapX<target.MapX && direction==false) east++;
+            else if (source.MapX>target.MapX && direction==true) westCount++;
+            else throw new Exception($"Wrong approach {sourceId} to {target.Id}");
+        }
+        if (east==0 || westCount==0 || random<4) throw new Exception("Missing route coverage");
+        GD.Print($"Campaign routes PASS NE={east} NW={westCount} random={random}");
+        int count = 0;
+        foreach (int city in Enumerable.Range(1,48))
+        {
+            var direct = new ActiveBattleCampaignData { TargetCityId=city, Stage=CampaignStage.CityBattle };
+            if (FieldAtlas.CampaignPath(direct)!=FieldAtlas.SiegePath(city%2==0,city))
+                throw new Exception("Direct siege "+city);
+            foreach (bool west in new[]{false,true})
+            foreach (var decision in new[]{PostFieldBattleDecision.ImmediateAssault,PostFieldBattleDecision.PrepareNextMonthSiege})
+            {
+                var campaign = new ActiveBattleCampaignData { TargetCityId=city, Stage=CampaignStage.FieldBattle,
+                    BattleSnapshotJson=JsonSerializer.Serialize(new {FieldCityId=city,FieldWest=west}) };
+                var path=FieldAtlas.CampaignPath(campaign);
+                if(path!=FieldAtlas.DrillPath(city,west)) throw new Exception("Field "+city);
+                FieldAtlas.RememberFieldFacing(campaign,path);
+                campaign.AttackerWonFieldBattle=true;
+                campaign.BattleSnapshotJson="";
+                BattleCampaignService.ApplyPostFieldDecision(campaign,decision);
+                campaign=JsonSerializer.Deserialize<ActiveBattleCampaignData>(JsonSerializer.Serialize(campaign))!;
+                if(decision==PostFieldBattleDecision.PrepareNextMonthSiege)
+                    BattleCampaignService.BeginNextCampaignMonth(campaign,191,5);
+                var siege=FieldAtlas.SiegePath(west,city);
+                if(campaign.Stage!=CampaignStage.CityBattle || FieldAtlas.CampaignPath(campaign)!=siege)
+                    throw new Exception($"Siege {city} {west} {decision}");
+                campaign.BattleSnapshotJson="{\"FieldWest\":false}";
+                if(FieldAtlas.CampaignPath(campaign)!=siege) throw new Exception("Resume "+city);
+                count++;
+            }
+        }
+        GD.Print("Campaign facing PASS ",count," transitions, 48 direct");
+    }
+    private async Task CheckRegionalFronts(SceneTree tree,bool art)
+    {
+        int count=0;
+        int[] samples=[1,10,11,22,26,30,36,46];
+        // Keep the two shared C# Resource instances alive across scene teardown.
+        // The stress run otherwise races cache lookups against .NET finalizers.
+        var definitions=new[]{
+            GD.Load<BattleScenarioDefinition>(BattleResourcePaths.NorthEastSiegeScenarioPath),
+            GD.Load<BattleScenarioDefinition>(BattleResourcePaths.NorthWestSiegeScenarioPath)
+        };
+        var scenes=new[]{GD.Load<PackedScene>(FieldAtlas.SiegePath(false)),
+                         GD.Load<PackedScene>(FieldAtlas.SiegePath(true))};
+        var region=OS.GetCmdlineUserArgs().FirstOrDefault(a=>a.StartsWith("--region="))?.Substring(9);
+        foreach(int id in Enumerable.Range(1,48).Where(id=>id!=9))
+        foreach(bool west in new[]{false,true})
+        foreach(int tier in Enumerable.Range(0,5))
+        {
+            if(region!=null && BattleSurfaceLibrary.ForCity(id)?.Key!=region) continue;
+            if(art && !(id==22 || tier==2 && samples.Contains(id))) continue;
+            string key=$"{id:00}-{tier}-{(west?"NW":"NE")}";
+            var battle=scenes[west?1:0].Instantiate<BattleSceneController>();
+            BattleSceneController.PendingLaunchOptions=new(BattleScenarioType.SiegeAssault,true,
+                DrillCity:id,DrillTier:tier,DrillWest:west);
+            tree.CurrentScene=null;
+            tree.Root.AddChild(battle);
+            tree.CurrentScene=battle;
+            var map=battle.GetNode<Node2D>("MapRoot");
+            var ground=map.GetNode<TileMapLayer>("GroundLayer");
+            void Verify()
+            {
+                var city=map.GetNode<Node2D>("RegionalSiege");
+                var front=city.GetNode<Node2D>("Rampart");
+                if(!city.HasMeta("regional_streets") || !front.HasMeta("finished_front") ||
+                    city.GetChildren().Count(n=>n.Name.ToString().StartsWith("wards"))!=2+tier*2 ||
+                    city.GetChildren().Count(n=>n.Name.ToString().StartsWith("District"))!=2*Math.Max(0,tier-1))
+                    throw new Exception("Regional finish "+key);
+                var along=new Vector2(west?-64:64,32);
+                for(int i=0;i<=25;i++)
+                {
+                    int leaf=i-(west?12:11);
+                    var panel=front.GetNodeOrNull<Node2D>(i==25?"Return":"Wall"+i);
+                    if((leaf is 0 or 1)!=(panel==null)) throw new Exception($"Gate {key} {i}");
+                    var actual=panel?.Position ?? along*(leaf-1);
+                    var start=ground.MapToLocal(west?new(7,i):new(i,7))-new Vector2(along.X,0);
+                    if(!(city.Transform*(front.Transform*actual)).IsEqualApprox(start))
+                        throw new Exception($"Wall {key} {i} at {front.Transform*actual} expected {start}");
+                }
+            }
+            Verify();
+            if(art)
+            {
+                battle.GetNode<CanvasLayer>("UiLayer").Hide();
+                var camera=battle.GetNode<Camera2D>("Camera2D");
+                camera.Zoom=Vector2.One*.69f;
+                for(int i=0;i<4;i++)
+                {
+                    map.Position=camera.GlobalPosition-ground.MapToLocal(west?new(6,13):new(12,6))+new Vector2(0,54);
+                    await ToSignal(RenderingServer.Singleton,RenderingServer.SignalName.FramePostDraw);
+                }
+                using var image=GetViewport().GetTexture().GetImage();
+                if(image.SaveJpg($"user://{key}.jpg",.96f)!=Error.Ok) throw new Exception(key);
+            }
+            battle.CheckRegion(id,tier,west,Verify);
+            tree.CurrentScene=null;
+            battle.QueueFree();
+            await ToSignal(tree,SceneTree.SignalName.ProcessFrame);
+            GD.Print("BF10 ",key," ",++count);
+        }
+        GC.KeepAlive(definitions);
+        if(count==0) throw new Exception("No regional scenes matched");
+        GD.Print("BF10 PASS ",count);
+        tree.Quit();
+    }
+
     private async Task CheckRegions(SceneTree tree)
     {
         var t=new LocalizationService();
@@ -103,15 +232,34 @@ public partial class LuoyangSiegeWindow : Node
         tree.Quit();
     }
 
+    // Load directly so the built-in scenario fallback cannot hide a broken path.
+    private static void CheckScenarioResources()
+    {
+        static void Check(string path, BattleScenarioType type, BattleStructureFacing? facing = null)
+        {
+            var scenario = GD.Load<BattleScenarioDefinition>(path);
+            if (scenario == null || scenario.ResourcePath != path || scenario.ScenarioType != type ||
+                (facing.HasValue && scenario.DefaultStructureFacing != facing.Value))
+                throw new Exception("Incorrect battle scenario " + path);
+        }
+        Check(BattleResourcePaths.NorthEastSiegeScenarioPath, BattleScenarioType.SiegeAssault, BattleStructureFacing.NorthEast);
+        Check(BattleResourcePaths.NorthWestSiegeScenarioPath, BattleScenarioType.SiegeAssault, BattleStructureFacing.NorthWest);
+        Check(BattleResourcePaths.PalaceDefenseScenarioPath, BattleScenarioType.PalaceDefense);
+        GD.Print("Shared battle scenarios PASS 3");
+    }
+
     public override async void _Ready()
     {
         try
         {
             var args = OS.GetCmdlineUserArgs();
+            CheckScenarioResources();
+            if(args.Contains("--campaign-facing")) { CheckCampaignFacing(); GetTree().Quit(); return; }
             bool west = args.Contains("--west");
             var tree = GetTree();
             await ToSignal(tree,SceneTree.SignalName.ProcessFrame);
             if(args.Contains("--regions")) { await CheckRegions(tree); return; }
+            if(args.Contains("--bf10")) { await CheckRegionalFronts(tree,args.Contains("--art-review")); return; }
             var scene = GD.Load<PackedScene>(FieldAtlas.SiegePath(west,args.Contains("--moat") ? 0 : 9));
             var battle = scene.Instantiate<BattleSceneController>();
             if(args.Contains("--moat")) battle.ScenarioType=BattleScenarioType.MoatSiegeBattle;
@@ -122,6 +270,10 @@ public partial class LuoyangSiegeWindow : Node
             var camera = battle.GetNode<Camera2D>("Camera2D");
             var map = battle.GetNode<Node2D>("MapRoot");
             var ground = map.GetNode<TileMapLayer>("GroundLayer");
+            var hud=battle.GetNode<CanvasLayer>("UiLayer");
+            bool review=args.Contains("--art-review");
+            if(map.GetNodeOrNull<BattlePieceMarker>("UnitLayer/DefenderSupplyCart") is {Visible:true})
+                throw new Exception("Unused defender cart visible in siege");
             async Task Shot(string name,float zoom,int distance)
             {
                 camera.Zoom = Vector2.One*zoom;
@@ -134,6 +286,22 @@ public partial class LuoyangSiegeWindow : Node
                 }
                 using var image = GetViewport().GetTexture().GetImage();
                 if (image.SaveJpg($"user://{name}.jpg",.96f) != Error.Ok) throw new Exception(name);
+                if(!review || name is not ("closed" or "avenue" or "residential" or "wards" or "overview" or "open" or "stage3" or "Raised"))
+                    return;
+                var visible=hud.Visible;
+                try
+                {
+                    hud.Hide();
+                    if(name=="overview")
+                    {
+                        camera.Zoom=Vector2.One*.445f;
+                        map.Position=camera.GlobalPosition-ground.MapToLocal(new Vector2I(12,12))+new Vector2(0,95);
+                    }
+                    await ToSignal(RenderingServer.Singleton,RenderingServer.SignalName.FramePostDraw);
+                    using var plate=GetViewport().GetTexture().GetImage();
+                    if(plate.SaveJpg($"user://art-{name}.jpg",.97f)!=Error.Ok) throw new Exception("Art "+name);
+                }
+                finally { hud.Visible=visible; }
             }
             await battle.CheckLuoSiege(west,args.Contains("--classic-luoyang"),Shot);
             if (!args.Contains("--moat") && !args.Contains("--classic-luoyang"))
@@ -141,6 +309,22 @@ public partial class LuoyangSiegeWindow : Node
                 var art = map.GetNode<Node2D>("LuoyangPlain");
                 var tower = art.GetNode<Sprite2D>("Rampart/Gatehouse/Tower");
                 var front = art.GetNode<Node2D>("Rampart");
+                var wards=art.GetChildren().OfType<Sprite2D>().Where(s=>s.Name.ToString().StartsWith("wards") ||
+                    s.Name.ToString().StartsWith("District")).ToArray();
+                var street=art.GetNode<ColorRect>("LuoValley").Material as ShaderMaterial;
+                if(wards.Length!=18 || wards.Any(s=>!s.Texture.ResourcePath.EndsWith(
+                    s.Name.ToString().StartsWith("District") ? "/district-n.png" : "/wards-n.png") ||
+                    !s.RegionEnabled || s.RegionRect.End.X>s.Texture.GetWidth() || s.RegionRect.End.Y>s.Texture.GetHeight() ||
+                    (west ? ground.LocalToMap(s.Position).X : ground.LocalToMap(s.Position).Y)>=0) ||
+                    street?.GetShaderParameter("streets").AsGodotObject() is not Texture2D paving ||
+                    !paving.ResourcePath.EndsWith("/streets-n.png"))
+                    throw new Exception("Missing Luoyang street textures or misplaced ward");
+                if(tower.Material is not ShaderMaterial finish ||
+                    finish.GetShaderParameter("finishes").AsGodotObject() is not Texture2D { } atlas ||
+                    atlas.ResourcePath!=LuoyangRampart.Finishes ||
+                    front.GetNode<Polygon2D>("Passage/Polygon2D3").Material!=finish ||
+                    front.GetNode<Polygon2D>("Wall0/Surface").Material!=finish)
+                    throw new Exception("Missing Luoyang fortress finish");
                 var along = new Vector2(west ? -64 : 64,32);
                 var outside = new Vector2(-along.X,along.Y);
                 Vector2I WallCell(int i) => west ? new(7,i) : new(i,7);

@@ -12,6 +12,7 @@ internal partial class SiegeDrawbridge : Node2D
     private Vector2 _axis, _cross;
     private Color _wood;
     internal float Lift => _lift;
+    internal Texture2D? Planks {get;set;}
 
     internal void Configure(bool west,int length,string region)
     {
@@ -78,6 +79,15 @@ internal partial class SiegeDrawbridge : Node2D
             Vector2[] cable=[a,a.Lerp(b,.5f)+Vector2.Down*(3+6*(1-_lift)),b];
             DrawPolyline(cable,dark,4,true);
             DrawPolyline(cable,hemp,1.7f,true);
+            if(Planks!=null)
+            {
+                foreach(var end in new[]{a,b})
+                {
+                    DrawCircle(end,3.6f,iron);
+                    DrawCircle(end,2.1f,hemp);
+                    DrawCircle(end-Vector2.One*.6f,1,dark);
+                }
+            }
         }
 
         Post(-.49f);
@@ -107,6 +117,16 @@ internal partial class SiegeDrawbridge : Node2D
                 var a=Deck(u,-.43f);
                 var b=Deck(u,split ? .16f : .43f);
                 Beam(a,b,_wood.Darkened((i*7%5)*.042f+(_health<900 ? .14f : 0)),6);
+                // The deck passes edge-on during rotation. Avoid a degenerate textured quad there.
+                if(Planks!=null && Mathf.Abs(64*run-rise)>3)
+                {
+                    float wEnd=split ? .16f : .43f;
+                    float v=.506f+(i%10)*.049f;
+                    float xEnd=split ? .84f : .99f;
+                    DrawPolygon([Deck(u-.049f,-.43f),Deck(u-.049f,wEnd),Deck(u+.049f,wEnd),Deck(u+.049f,-.43f)],
+                        [Colors.White.Darkened((_health<900 ? .25f : 0)+_lift*.13f)],
+                        [new(.51f,v),new(xEnd,v),new(xEnd,v+.04f),new(.51f,v+.04f)],Planks);
+                }
                 foreach(float w in new[]{-.32f,.32f})
                     if(!split || w<0) DrawCircle(Deck(u,w),1.45f,iron);
             }

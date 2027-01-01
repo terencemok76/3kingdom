@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="BattleScenarioDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/battle/BattleScenarioDefinition.cs" id="1_156pc"]
+
+[resource]
+script = ExtResource("1_156pc")
+DisplayName = "Field Battle (Jinyang)"
+ScenarioType = 1
+Weather = 1
+UnitSpawnGrids = Dictionary[String, Vector2i]({
+"AttackerA": Vector2i(21, 14),
+"AttackerB": Vector2i(21, 12),
+"AttackerC": Vector2i(21, 10),
+"AttackerWorker": Vector2i(22, 11),
+"Catapult": Vector2i(20, 11),
+"DefenderA": Vector2i(7, 13),
+"DefenderB": Vector2i(6, 8),
+"DefenderC": Vector2i(9, 12),
+"DefenderSupplyCart": Vector2i(5, 7),
+"Spearman": Vector2i(20, 15),
+"SupplyCart": Vector2i(22, 9),
+"Worker": Vector2i(5, 9)
+})
+AttackerReinforcementEntranceGrids = Array[Vector2i]([Vector2i(24, 24), Vector2i(24, 23), Vector2i(24, 22), Vector2i(24, 21), Vector2i(24, 20), Vector2i(24, 19), Vector2i(23, 19), Vector2i(24, 18)])
+DefenderReinforcementEntranceGrids = Array[Vector2i]([Vector2i(0, 0), Vector2i(0, 1), Vector2i(0, 2), Vector2i(0, 3), Vector2i(0, 4), Vector2i(0, 5), Vector2i(1, 5), Vector2i(0, 6)])
+AttackerRetreatExitGrids = Array[Vector2i]([Vector2i(24, 24), Vector2i(24, 23), Vector2i(24, 22), Vector2i(24, 21), Vector2i(24, 20), Vector2i(24, 19), Vector2i(23, 19), Vector2i(24, 18)])
+DefenderRetreatExitGrids = Array[Vector2i]([Vector2i(0, 0), Vector2i(0, 1), Vector2i(0, 2), Vector2i(0, 3), Vector2i(0, 4), Vector2i(0, 5), Vector2i(1, 5), Vector2i(0, 6)])

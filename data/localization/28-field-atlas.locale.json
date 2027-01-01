@@ -1,4 +1,32 @@
 {
+	"ui.field.Luoyang.plain": { "zhHant": "洛陽郊野", "en": "Luoyang Plain" },
+	"ui.field.Luoyang.ferry": { "zhHant": "河岸渡口", "en": "River Ferry" },
+	"ui.field.Luoyang.ferry.history.title": {
+		"zhHant": "高平陵之變　·　公元 249 年",
+		"en": "The Gaoping Tombs Coup  ·  249 CE"
+	},
+	"ui.field.Luoyang.ferry.history.source": {
+		"zhHant": "《三國志》卷九〈曹爽傳〉",
+		"en": "Records of the Three Kingdoms, vol. 9 · Cao Shuang"
+	},
+	"ui.field.Luoyang.ferry.history.body": {
+		"zhHant": "魏帝曹芳出城拜謁高平陵，曹爽兄弟隨行。\n司馬懿趁機控制洛陽武庫，隨後率兵駐守洛水浮橋，扼住回城要道。",
+		"en": "Cao Shuang and his brothers accompanied Cao Fang to the Gaoping tombs.\nSima Yi seized Luoyang’s arsenal and posted troops at the Luo River pontoon bridge."
+	},
+	"ui.field.Luoyang.ferry.history.design": {
+		"zhHant": "地圖取材自洛水渡河的險要形勢，兩處淺灘與沙洲為遊戲設計。",
+		"en": "The map adapts this strategic crossing into two fords and a gravel bar."
+	},
+	"ui.field.Luoyang.plain.hint": { "zhHant": "邙山南麓的村落與田野，官道穿過洛水。", "en": "Villages and fields below Mount Mang, where the main road crosses the Luo River." },
+	"ui.field.Luoyang.ferry.hint": {
+		"zhHant": "洛陽・河岸渡口\n寬灘可並排行軍，並通往沙洲。另一處窄灘只容一隊通過。木棧橋與篷船是渡口景物。",
+		"en": "Luoyang · River Ferry\nThe broad ford leads to the gravel bar and allows two units abreast. The narrow ford is single file. Piers and boats are scenery."
+	},
+	"ui.battle.scenario.luoyang_ferry": { "zhHant": "野戰（洛陽・河岸渡口）", "en": "Field Battle (Luoyang · River Ferry)" },
+	"ui.field.map.default": {
+		"zhHant": "預設戰場",
+		"en": "Default field"
+	},
 	"ui.field.atlas.start": {
 		"zhHant": "進入所選野戰",
 		"en": "Start selected field"

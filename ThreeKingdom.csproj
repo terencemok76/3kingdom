@@ -9,6 +9,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="scenes/battle/maps/cities/*/battlefield.json" />
     <EmbeddedResource Include="data/story/story1/story.json" LogicalName="StoryPack.json" />
     <EmbeddedResource Include="data/story/story2/story.json" LogicalName="StoryPack2.json" />
     <EmbeddedResource Include="data/story/story3/story.json" LogicalName="StoryPack3.json" />

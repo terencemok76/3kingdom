@@ -189,6 +189,8 @@ public partial class BattleSceneController
 
     internal void CheckPalaceMap()
     {
+        if (_staticMap != null || _fieldLayer != null || _luoLandscape != null)
+            throw new InvalidOperationException("Siege landscape retained in palace");
         var guard = GetAllBattlePieces().Single(p => p.Occupant.CampaignTeamId == PalaceGuardId);
         var attack = GetAllBattlePieces().First(p => IsAttackerPiece(p.Occupant));
         if (ScenarioType != BattleScenarioType.PalaceDefense || PalaceStrength() != 2700 ||

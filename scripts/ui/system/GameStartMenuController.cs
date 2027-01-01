@@ -13,6 +13,12 @@ namespace ThreeKingdom.UI;
 public partial class GameStartMenuController : CanvasLayer
 {
     private readonly OptionButton _atlasCity = new() { Name="AtlasCity", SizeFlagsHorizontal=Control.SizeFlags.ExpandFill };
+    private readonly OptionButton _fieldMap = new() { Name="FieldMap", SizeFlagsHorizontal=Control.SizeFlags.ExpandFill, FitToLongestItem=false };
+    private readonly PanelContainer _fieldHistory = new() { Name="FieldHistory", Visible=false };
+    private readonly Label _historyTitle = new() { SizeFlagsHorizontal=Control.SizeFlags.ExpandFill };
+    private readonly Label _historySource = new();
+    private readonly Label _historyBody = new() { Name="FieldHistoryBody", AutowrapMode=TextServer.AutowrapMode.WordSmart };
+    private readonly Label _historyDesign = new() { AutowrapMode=TextServer.AutowrapMode.WordSmart };
     private readonly OptionButton _fieldDirection = new() { Name="FieldDirection", SizeFlagsHorizontal=Control.SizeFlags.ExpandFill };
     private readonly OptionButton _siegeCity = new() { Name="SiegeCity", SizeFlagsHorizontal=Control.SizeFlags.ExpandFill };
     private readonly OptionButton _siegeSize = new() { Name="SiegeSize", SizeFlagsHorizontal=Control.SizeFlags.ExpandFill };
@@ -86,8 +92,6 @@ public partial class GameStartMenuController : CanvasLayer
     private Label _battleGuide = null!;
     private Label _fieldTitle = null!;
     private Label _siegeTitle = null!;
-    private Button? _battlePrototypeNorthEastMoatButton;
-    private Button? _battlePrototypeNorthWestMoatButton;
     private Button? _battlePrototypeDialogCloseButton;
     private Button? _storyConfirmButton;
     private Button? _storyBackButton;
@@ -171,25 +175,32 @@ public partial class GameStartMenuController : CanvasLayer
         _fieldTitle = battleMenu.GetNode<Label>("FieldsTitle");
         _siegeTitle = battleMenu.GetNode<Label>("SiegesTitle");
         _battlePrototypeDialogTitleLabel = battleMenu.GetNode<Label>("BattlePrototypeDialogTitleLabel");
-        _battlePrototypeNorthEastMoatButton = battleMenu.GetNode<Button>("Sieges/BattlePrototypeNorthEastMoatButton");
-        _battlePrototypeNorthWestMoatButton = battleMenu.GetNode<Button>("Sieges/BattlePrototypeNorthWestMoatButton");
         _battlePrototypeDialogCloseButton = battleMenu.GetNode<Button>("BattlePrototypeDialogCloseButton");
         var atlas = new HBoxContainer();
         battleMenu.AddChild(atlas);
         battleMenu.MoveChild(atlas, _siegeTitle.GetIndex());
         atlas.AddChild(_atlasCity);
+        atlas.AddChild(_fieldMap);
         atlas.AddChild(_fieldDirection);
         atlas.AddChild(_atlasStart);
+        BuildFieldHistory(battleMenu);
+        _fieldMap.ItemSelected += _ => UpdateFieldHistory();
         ApplyButtonTheme(_atlasStart);
-        _atlasStart.Pressed += () => OnBattlePrototypeVariantSelected($"FIELD_CITY{_atlasCity.GetSelectedId()}_{(_fieldDirection.Selected == 1 ? "NW" : "NE")}");
+        _atlasCity.ItemSelected += _ => UpdateFieldMaps();
+        _atlasStart.Pressed += () =>
+        {
+            var map = SelectedMap;
+            var suffix = map == FieldAtlas.DefaultMap ? "" : ":" + map;
+            OnBattlePrototypeVariantSelected($"FIELD_CITY{_atlasCity.GetSelectedId()}{suffix}_{(_fieldDirection.Selected == 1 ? "NW" : "NE")}");
+        };
         var siege = new HBoxContainer();
         battleMenu.AddChild(siege);
-        battleMenu.MoveChild(siege, battleMenu.GetNode<Control>("Sieges").GetIndex());
+        battleMenu.MoveChild(siege, _battlePrototypeDialogCloseButton.GetIndex());
         siege.AddChild(_siegeCity);
         siege.AddChild(_siegeSize);
         siege.AddChild(_siegeDirection);
         siege.AddChild(_siegeStart);
-        foreach (var picker in new[] { _atlasCity, _fieldDirection, _siegeCity, _siegeSize, _siegeDirection })
+        foreach (var picker in new[] { _atlasCity, _fieldMap, _fieldDirection, _siegeCity, _siegeSize, _siegeDirection })
         {
             picker.CustomMinimumSize = new Vector2(0, 46);
             picker.GetPopup().MaxSize = new Vector2I(0, 450);
@@ -318,16 +329,6 @@ public partial class GameStartMenuController : CanvasLayer
         if (_battlePrototypeButton != null)
         {
             _battlePrototypeButton.Pressed += OnBattlePrototypePressed;
-        }
-
-        if (_battlePrototypeNorthEastMoatButton != null)
-        {
-            _battlePrototypeNorthEastMoatButton.Pressed += () => OnBattlePrototypeVariantSelected("NE_MOAT");
-        }
-
-        if (_battlePrototypeNorthWestMoatButton != null)
-        {
-            _battlePrototypeNorthWestMoatButton.Pressed += () => OnBattlePrototypeVariantSelected("NW_MOAT");
         }
 
         if (_battlePrototypeDialogCloseButton != null)
@@ -489,7 +490,7 @@ public partial class GameStartMenuController : CanvasLayer
             });
         }
 
-        foreach (var button in new[] { _startGameButton, _loadGameButton, _battlePrototypeButton, _optionButton, _battlePrototypeNorthEastMoatButton, _battlePrototypeNorthWestMoatButton, _battlePrototypeDialogCloseButton, _storyConfirmButton, _storyBackButton, _lordConfirmButton, _lordBackButton, _loadConfirmButton, _loadBackButton, _optionLanguageButton, _bgmToggleButton, _sfxToggleButton, _optionDialogCloseButton })
+        foreach (var button in new[] { _startGameButton, _loadGameButton, _battlePrototypeButton, _optionButton, _battlePrototypeDialogCloseButton, _storyConfirmButton, _storyBackButton, _lordConfirmButton, _lordBackButton, _loadConfirmButton, _loadBackButton, _optionLanguageButton, _bgmToggleButton, _sfxToggleButton, _optionDialogCloseButton })
         {
             ApplyButtonTheme(button);
         }
@@ -607,8 +608,6 @@ public partial class GameStartMenuController : CanvasLayer
         _fieldTitle.Text = _localization.T("ui.drill_fields");
         _siegeTitle.Text = _localization.T("ui.drill_sieges");
 
-        SetBattleButtonText(_battlePrototypeNorthEastMoatButton, "ui.prototype_northeast_moat");
-        SetBattleButtonText(_battlePrototypeNorthWestMoatButton, "ui.prototype_northwest_moat");
         _surfaceButton.Text = _localization.T("ui.surface.title");
         _atlasStart.Text = _localization.T("ui.field.atlas.start");
         var selected = _atlasCity.Selected;
@@ -616,10 +615,12 @@ public partial class GameStartMenuController : CanvasLayer
         for (int id = 1; id <= 48; id++)
         {
             var key = "ui.field." + FieldAtlas.Key(id);
-            _atlasCity.AddItem($"{id:00}  " + _localization.T(key + ".title"), id);
-            _atlasCity.SetItemTooltip(_atlasCity.ItemCount - 1, _localization.T(key + ".hint"));
+            bool multiple = FieldAtlas.Options(id).Skip(1).Any();
+            _atlasCity.AddItem($"{id:00}  " + _localization.T(multiple ? $"ui.siege.city{id}" : key + ".title"), id);
+            if (!multiple) _atlasCity.SetItemTooltip(_atlasCity.ItemCount - 1, _localization.T(key + ".hint"));
         }
         _atlasCity.Select(selected < 0 ? _atlasCity.GetItemIndex(9) : selected);
+        UpdateFieldMaps(SelectedMap);
         int siegeIndex = _siegeCity.Selected, sizeIndex = _siegeSize.Selected;
         _siegeCity.Clear();
         _siegeSize.Clear();
@@ -764,12 +765,6 @@ public partial class GameStartMenuController : CanvasLayer
         RefreshLoadSummary();
     }
 
-    private void SetBattleButtonText(Button? button, string key)
-    {
-        if (button != null && _localization != null)
-            button.Text = _localization.T(key);
-    }
-
     private void OnLanguageChanged()
     {
         // A hidden menu must not activate its cached preview over the live campaign.
@@ -832,13 +827,76 @@ public partial class GameStartMenuController : CanvasLayer
         ShowBattlePrototypeDialog();
     }
 
-    private static (int Field, int FieldDirection, int Siege, int Tier, int Direction)? _lastDrill;
+    private string SelectedMap => _fieldMap.Selected < 0 ? FieldAtlas.DefaultMap :
+        _fieldMap.GetItemMetadata(_fieldMap.Selected).AsString();
+
+    private void UpdateFieldMaps(string preferred = FieldAtlas.DefaultMap)
+    {
+        _fieldMap.Clear();
+        int fallback = 0, selected = -1;
+        foreach (var map in FieldAtlas.Options(_atlasCity.GetSelectedId()))
+        {
+            int index = _fieldMap.ItemCount;
+            var key = map.TitleKey ?? (map.Id == FieldAtlas.DefaultMap ? "ui.field.map.default" : null);
+            var title = key == null ? map.Id : _localization!.T(key);
+            _fieldMap.AddItem(title);
+            _fieldMap.SetItemMetadata(index, map.Id);
+            var hint = map.TitleKey == null ? title : _localization!.T(map.TitleKey+".hint");
+            _fieldMap.SetItemTooltip(index, string.IsNullOrEmpty(hint) || hint==map.TitleKey+".hint" ? title : hint);
+            if (map.Id == FieldAtlas.DefaultMap) fallback = index;
+            if (map.Id == preferred) selected = index;
+        }
+        _fieldMap.Select(selected < 0 ? fallback : selected);
+        _fieldMap.Visible = _fieldMap.ItemCount > 1;
+        UpdateFieldHistory();
+    }
+
+    private void BuildFieldHistory(VBoxContainer menu)
+    {
+        menu.AddChild(_fieldHistory);
+        menu.MoveChild(_fieldHistory, _siegeTitle.GetIndex());
+        _fieldHistory.AddThemeStyleboxOverride("panel", new StyleBoxFlat
+        {
+            BgColor = new Color("252322"), BorderColor = new Color("c99a50"), BorderWidthLeft = 3,
+            ContentMarginLeft = 15, ContentMarginRight = 14, ContentMarginTop = 9, ContentMarginBottom = 9
+        });
+        var text = new VBoxContainer();
+        var heading = new HBoxContainer();
+        _fieldHistory.AddChild(text);
+        text.AddChild(heading);
+        heading.AddChild(_historyTitle);
+        heading.AddChild(_historySource);
+        text.AddChild(_historyBody);
+        text.AddChild(_historyDesign);
+        _historySource.VerticalAlignment = VerticalAlignment.Center;
+        foreach (var (label, size, color) in new[] {
+            (_historyTitle,19,"f3cc83"), (_historySource,15,"d4bc93"),
+            (_historyBody,18,"f1e9d7"), (_historyDesign,16,"cfc4af") })
+        {
+            label.AddThemeFontSizeOverride("font_size",size);
+            label.AddThemeColorOverride("font_color",new Color(color));
+        }
+    }
+
+    private void UpdateFieldHistory()
+    {
+        var key = FieldAtlas.Options(_atlasCity.GetSelectedId()).FirstOrDefault(m => m.Id == SelectedMap)?.HistoryKey;
+        _fieldHistory.Visible = !string.IsNullOrEmpty(key);
+        if (!_fieldHistory.Visible) return;
+        _historyTitle.Text = _localization!.T(key+".title");
+        _historySource.Text = _localization.T(key+".source");
+        _historyBody.Text = _localization.T(key+".body");
+        _historyDesign.Text = _localization.T(key+".design");
+    }
+
+    private static (int Field, string Map, int FieldDirection, int Siege, int Tier, int Direction)? _lastDrill;
 
     internal void ReopenDrills()
     {
         if (_lastDrill is {} last)
         {
             _atlasCity.Select(_atlasCity.GetItemIndex(last.Field));
+            UpdateFieldMaps(last.Map);
             _fieldDirection.Select(last.FieldDirection);
             _siegeCity.Select(_siegeCity.GetItemIndex(last.Siege));
             _regionalTier = last.Tier;
@@ -851,7 +909,7 @@ public partial class GameStartMenuController : CanvasLayer
 
     private void OnBattlePrototypeVariantSelected(string variant)
     {
-        _lastDrill = (_atlasCity.GetSelectedId(), _fieldDirection.Selected, _siegeCity.GetSelectedId(),
+        _lastDrill = (_atlasCity.GetSelectedId(), SelectedMap, _fieldDirection.Selected, _siegeCity.GetSelectedId(),
             _siegeSize.Disabled ? _regionalTier : _siegeSize.Selected, _siegeDirection.Selected);
         HideBattlePrototypeDialog();
         BattleRequested?.Invoke(variant);

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using ThreeKingdom.Data;
+using ThreeKingdom.Battle;
 using static ThreeKingdom.Core.BattleCampaignService;
 using static ThreeKingdom.Core.CampaignDeploymentRules;
 
@@ -10,6 +11,13 @@ namespace ThreeKingdom.Core;
 internal static class BattleCampaignCreationService
 {
     private const int DailyFoodPer100Troops = 5;
+
+    // Only the main attack sets the approach. A single entrance or a vertical
+    // route leaves both layouts available for a one-time draw at creation.
+    internal static bool? GeographicWest(CityData source, CityData target) =>
+        target.ConnectedCityIds.Count == 1 || source.MapX == target.MapX
+            ? null : source.MapX > target.MapX;
+
     internal static ActiveBattleCampaignData CreateCampaign(
         WorldState world,
         PendingCommandData attack,
@@ -56,6 +64,9 @@ internal static class BattleCampaignCreationService
             Stage = defenderPlan == DefenderBattlePlan.FieldIntercept
                 ? CampaignStage.FieldBattle
                 : CampaignStage.CityBattle,
+            FieldBattleWest = defenderPlan == DefenderBattlePlan.FieldIntercept
+                ? GeographicWest(sourceCity, targetCity) ?? (new Random().Next(2) == 1)
+                : null,
             IsPlayerInvolved = sourceCity.OwnerFactionId == playerFactionId || targetCity.OwnerFactionId == playerFactionId,
             AttackerGold = attackingOrders.Sum(order => Math.Max(0, order.GoldToSend)),
             AttackerFood = attackingOrders.Sum(order => Math.Max(0, order.FoodToSend)),
@@ -178,6 +189,7 @@ internal static class BattleCampaignCreationService
             0,
             0,
             campaign.Teams));
+        campaign.FieldMapId = FieldAtlas.PickMap(campaign);
         world.ActiveBattleCampaigns.Add(campaign);
         return campaign;
     }
@@ -295,6 +307,7 @@ internal static class BattleCampaignCreationService
         // to it through the normal battle resource transfer rules.
         campaign.AttackerFood = banditDailyFood * CaravanBanditRationDays;
         campaign.Teams.Add(new CampaignBattleTeamData { Id = nextId, FactionId = 0, Side = CampaignBattleSide.Attacker, ControllerType = CampaignControllerType.Ai, TroopType = TroopType.Infantry, ActiveTroops = banditCount, MaximumTroops = banditCount, OriginCityId = 0, CooperationObjective = "bandits" });
+        campaign.FieldMapId = FieldAtlas.PickMap(campaign);
         world.ActiveBattleCampaigns.Add(campaign);
         return campaign;
     }

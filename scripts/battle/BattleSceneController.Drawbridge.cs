@@ -81,6 +81,11 @@ public partial class BattleSceneController
         _deck=new SiegeDrawbridge {Name="Drawbridge",ZIndex=5,Position=_groundLayer!.MapToLocal(DeckGrid(0))};
         root.AddChild(_deck);
         _deck.Configure(_deckWest,b.Length,art.Key);
+        if(MoatCity is >=1 and <=48)
+        {
+            _deck.Planks=GD.Load<Texture2D>(LuoyangRampart.Finishes);
+            _deck.TextureFilter=CanvasItem.TextureFilterEnum.LinearWithMipmaps;
+        }
         _deck.SetState(b.Raised,b.Health,b.Rebuilding,false);
     }
 

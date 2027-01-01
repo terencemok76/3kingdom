@@ -9,6 +9,12 @@ namespace ThreeKingdom.Battle;
 
 public partial class BattleSceneController
 {
+    internal void PreviewHeaderLanguage(ThreeKingdom.Core.GameLanguage language)
+    {
+        _localization.SetLanguage(language);
+        ConfigureHud();
+    }
+
     private void CheckLuoyangAnnexes()
     {
         if (SceneFilePath != FieldAtlas.LuoyangWest) return;
@@ -39,7 +45,7 @@ public partial class BattleSceneController
             CheckLuoyangAnnexes();
             var art = _staticMap;
             if (!art.Transform.IsEqualApprox(Transform2D.Identity) ||
-                !art.GetNode<ColorRect>(SceneFilePath == FieldAtlas.LuoyangWest ? "LuoValley" : "Land").GetInstanceShaderParameter("quarter_turn").AsBool())
+                !art.GetNode<ColorRect>(FieldAtlas.SceneCity(SceneFilePath)==9 ? "LuoValley" : "Land").GetInstanceShaderParameter("quarter_turn").AsBool())
                 throw new Exception("Expected upright art and rotated land");
             foreach (var sprite in art.GetChildren().OfType<Sprite2D>())
             {
@@ -100,9 +106,54 @@ public partial class BattleSceneController
         }
     }
 
+    internal void CheckFerry()
+    {
+        CheckMapSnapshot(9,"02_Ferry");
+        bool west=FieldAtlas.IsWest(SceneFilePath);
+        Vector2I Project(int x,int y) => west ? WestCell(new(x,y)) : new(x,y);
+        var units=GetAllBattlePieces().ToArray();
+        var cells=_mapData!.Cells.Cast<BattleCellData>().ToArray();
+        if (_staticMap==null || !_staticMap.HasMeta("ferry") || units.Length!=12 ||
+            cells.Count(c=>c.Terrain==BattleTerrainType.River)<60 ||
+            cells.Count(c=>c.DeploymentZone!=BattleDeploymentZone.None)!=24 ||
+            units.Select(u=>_mapData.GetCell(u.Grid.X,u.Grid.Y)).Any(c=>c.BlocksMovement || c.DeploymentZone==BattleDeploymentZone.None))
+            throw new Exception("Ferry terrain or deployment "+SceneFilePath);
+        foreach (int crossing in new[]{8,17})
+        {
+            var reachable=new System.Collections.Generic.HashSet<Vector2I>{Project(crossing,12)};
+            var pending=new System.Collections.Generic.Queue<Vector2I>(reachable);
+            while(pending.TryDequeue(out var g))
+            foreach(var d in new[]{Vector2I.Up,Vector2I.Down,Vector2I.Left,Vector2I.Right})
+            {
+                var next=g+d;
+                if(next.X is <0 or >24 || next.Y is <0 or >24) continue;
+                var cell=_mapData.GetCell(next.X,next.Y);
+                int x=west?24-next.Y:next.X;
+                int y=west?next.X:next.Y;
+                if(y==12 && x!=crossing) continue;
+                if(!cell.BlocksMovement && cell.Terrain!=BattleTerrainType.Forest && reachable.Add(next)) pending.Enqueue(next);
+            }
+            if (units.Any(u=>!reachable.Contains(u.Grid.Grid)) || !reachable.Contains(Project(13,13)) ||
+                new[]{true,false}.Any(side=>!GetRetreatExitGrids(side).Any(reachable.Contains)))
+                throw new Exception("Ferry crossing "+crossing);
+        }
+        GD.Print("Ferry PASS ",SceneFilePath," 625 cells, two crossings, 12 units");
+    }
+
+    internal void CheckMapSnapshot(int city,string map)
+    {
+        var save=CreateBattleSaveData();
+        if (save.FieldMapId!=map || save.Cells.Count!=625 ||
+            FieldAtlas.Resolve(city,ScenarioType,CreateCampaignBattleSnapshot())!=SceneFilePath ||
+            FieldAtlas.Resolve(city,ScenarioType,$"{{\"FieldCityId\":{city},\"FieldWest\":true}}",map)
+                !=FieldAtlas.DrillPath(city,true))
+            throw new Exception("Map snapshot "+SceneFilePath);
+    }
+
     internal void CheckFieldAtlas(string name,bool classic)
     {
         var save=CreateBattleSaveData();
+        CheckMapSnapshot(FieldAtlas.SceneCity(SceneFilePath),FieldAtlas.DefaultMap);
         var snapshot=JsonSerializer.Serialize(save.Cells,BattleSaveJsonOptions);
         System.IO.File.WriteAllText(ProjectSettings.GlobalizePath($"user://{name}.json"),snapshot);
         if(save.Cells.Count!=625 || _groundLayer!.Visible!=classic) throw new Exception(name+" layer");

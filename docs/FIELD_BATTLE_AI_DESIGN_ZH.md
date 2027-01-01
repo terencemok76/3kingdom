@@ -4,7 +4,7 @@
 
 ## 1. 目的與範圍
 
-- 第一個驗證場為 `鄴` 野戰（`FieldBattleYe.tscn`）。
+- 第一個驗證場為鄴野戰（[東北](../scenes/battle/maps/cities/05_Ye/field/01_Default/NE.tscn) · [西北](../scenes/battle/maps/cities/05_Ye/field/01_Default/NW.tscn)）。
 - AI 為所有野戰共用系統；不可為個別城市場地加入專屬決策程式。
 - AI 與玩家必須使用完全相同的有效移動格、攻擊格、地形通行、射程與 A* 路徑規則。
 - 本版不使用火攻、陷阱、Buff 或專屬戰術；特殊 Buff 留待後續版本再接入既有規則計算。

@@ -40,7 +40,7 @@ public partial class BattleSceneController
             bake=false; // Never overwrite hand-authored scenes with the legacy baker.
         }
         var snapshot=JsonSerializer.Serialize(CreateBattleSaveData().Cells,BattleSaveJsonOptions);
-        string baseline=ProjectSettings.GlobalizePath("res://tmpbuild/maps-baseline/"+path.Substring(MapsFolder.Length).Replace("field/NE/","field/")+".txt");
+        string baseline=ProjectSettings.GlobalizePath("res://tmpbuild/maps-baseline/"+path.Substring(MapsFolder.Length)+".txt");
         if(!bake)
         {
             if(live!=_staticMap || live!=EmbeddedArt && live.SceneFilePath!=path) throw new Exception("Fallback "+path);
@@ -69,7 +69,7 @@ public partial class BattleSceneController
             if(child is SiegeDrawbridge) continue;
             if(child is LuoyangRampart wall)
             {
-                string kit=MapsFolder+"components/"+(wall.Region??"capital")+(wall.West?"West":"East")+wall.Arms.Tier+".tscn";
+                string kit=MapsFolder+"shared/walls/"+(wall.Region??"capital")+(wall.West?"West":"East")+wall.Arms.Tier+".tscn";
                 if(!Fronts.TryGetValue(kit,out var packed))
                 {
                     if(!ResourceLoader.Exists(kit) || !OS.GetCmdlineUserArgs().Contains("--opposite"))
@@ -103,7 +103,7 @@ public partial class BattleSceneController
             }
             else if(child is TileMapLayer layer)
             {
-                const string set=MapsFolder+"components/Engineering.tres";
+                const string set=MapsFolder+"shared/components/Engineering.tres";
                 if(!ResourceLoader.Exists(set))
                 {
                     Directory.CreateDirectory(Path.GetDirectoryName(ProjectSettings.GlobalizePath(set))!);

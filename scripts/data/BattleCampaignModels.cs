@@ -273,6 +273,9 @@ public class ActiveBattleCampaignData
     public int DefenderGoldUpkeepRemainder { get; set; }
     public int DefenderFoodUpkeepRemainder { get; set; }
     public string BattleSnapshotJson { get; set; } = string.Empty;
+    public string FieldMapId { get; set; } = string.Empty;
+    // Null for direct sieges and older saves that predate direction inheritance.
+    public bool? FieldBattleWest { get; set; }
     // A road ambush is a self-contained field battle.  It deliberately never
     // advances into the siege/city stages used by normal attack campaigns.
     public bool IsCaravanEscortBattle { get; set; }

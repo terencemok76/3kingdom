@@ -1,7 +1,7 @@
 # Offline final pass for the bake output. Never run when opening a game.
 extends SceneTree
 
-const BASE = "res://scenes/battle/maps/components/"
+const BASE = "res://scenes/battle/maps/shared/walls/"
 var failed := false
 
 func save_scene(root: Node, path: String) -> void:

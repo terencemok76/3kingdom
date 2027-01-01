@@ -16,12 +16,16 @@ func run() -> void:
         var picker: OptionButton = control(pair[0])
         picker.select(picker.get_item_index(pair[1]))
         picker.item_selected.emit(picker.selected)
-    for key in ["AtlasStart","SiegeStart","BattlePrototypeNorthWestMoatButton"]:
+    if control("BattlePrototypeDialogRoot").find_child("*MoatButton", true, false):
+        push_error("Obsolete moat drill still visible")
+        quit(1)
+        return
+    for key in ["AtlasStart","SiegeStart"]:
         control(key).pressed.emit()
         await scene_changed
         for frame in 6: await RenderingServer.frame_post_draw
         var back: Button = control("DrillBack")
-        if key=="AtlasStart" and not current_scene.scene_file_path.ends_with("/NW/Hanzhong.tscn"):
+        if key=="AtlasStart" and not current_scene.scene_file_path.ends_with("/29_Hanzhong/field/01_Default/NW.tscn"):
             push_error("Wrong field direction")
             quit(1)
             return

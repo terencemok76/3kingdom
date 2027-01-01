@@ -1,0 +1,20 @@
+{
+  "cityId": 47,
+  "cityKey": "Shanyue",
+  "sceneKey": "City47",
+  "region": "south",
+  "fieldMaps": [
+    {
+      "id": "01_Default",
+      "enabled": true,
+      "historyKey": "ui.field.City47.history"
+    }
+  ],
+  "siegeSizes": [
+    "01_Small",
+    "02_Medium",
+    "03_Large",
+    "04_Major",
+    "05_Capital"
+  ]
+}

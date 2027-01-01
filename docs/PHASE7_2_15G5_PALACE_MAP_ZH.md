@@ -8,7 +8,7 @@
 
 ## 戰場
 
-- 專用劇本位於 `data/scenarios/battle/palace_defense.tres`，25 × 25 格配置由 `BattleMapData.CreatePalace` 產生。兩側池水不可通行。中央御道直通殿前，另可走池畔側路，利用附屬建築掩護。攻方可從南端撤出。
+- 專用劇本位於 `data/scenarios/battle/palace/01_Imperial/Defense.tres`，25 × 25 格配置由 `BattleMapData.CreatePalace` 產生。兩側池水不可通行。中央御道直通殿前，另可走池畔側路，利用附屬建築掩護。攻方可從南端撤出。
 - 正殿為獨立場景 `scenes/battle/ImperialHall.tscn`，圖像為 `assets/battle/object/imperial_palace.png`。正殿占用 X 10–14、Y 1–5 共 25 格，全數阻擋移動。宮防值沿用朝廷的宮防，提供禁軍減傷。正殿沒有另一條獨立耐久值。
 - 禁軍固定在殿前 (12, 6)。攻方自南廣場展開，普通部隊優先於器械。守方後續援軍從殿前兩側部署。勝負、戰損及戰報沿用 G4。
 

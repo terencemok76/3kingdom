@@ -5,10 +5,10 @@ internal static class BattleResourcePaths
     internal const string OfficerSpeechCatalogPath = "res://data/battle/officer_speeches.json";
     internal const string NorthEastScenePath = "res://scenes/battle/BattleScene.tscn";
     internal const string NorthWestScenePath = "res://scenes/battle/BattleSceneNorthWest.tscn";
-    internal const string NorthEastSiegeScenarioPath = "res://data/scenarios/battle/siege_ne.tres";
-    internal const string NorthEastMoatScenarioPath = "res://data/scenarios/battle/moat_siege.tres";
-    internal const string NorthWestSiegeScenarioPath = "res://data/scenarios/battle/siege_nw.tres";
-    internal const string NorthWestMoatScenarioPath = "res://data/scenarios/battle/moat_siege_nw.tres";
+    private const string ScenarioRoot = "res://data/scenarios/battle/";
+    internal const string NorthEastSiegeScenarioPath = ScenarioRoot + "siege/01_Standard/NE.tres";
+    internal const string NorthWestSiegeScenarioPath = ScenarioRoot + "siege/01_Standard/NW.tres";
+    internal const string PalaceDefenseScenarioPath = ScenarioRoot + "palace/01_Imperial/Defense.tres";
     internal const string InfantryCrossBridgeSfxPath = "res://assets/sfx/battle/infantry_cross_bridge.ogg";
     internal const string CavalryCrossBridgeSfxPath = "res://assets/sfx/battle/cavalry_cross_bridge.ogg";
     internal const string GateCloseSfxPath = "res://assets/sfx/battle/gate_close.ogg";

@@ -1,0 +1,284 @@
+[gd_resource type="TileSet" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/battle/object/object_01.png" id="1_2pd54"]
+[ext_resource type="Texture2D" path="res://assets/battle/object/building_01.png" id="2_80nq7"]
+[ext_resource type="Texture2D" path="res://assets/battle/object/farm_object_01.png" id="3_gqxee"]
+[ext_resource type="Texture2D" path="res://assets/battle/object/forest_object_01.png" id="4_80tbu"]
+[ext_resource type="Texture2D" path="res://assets/battle/object/fortress_01.png" id="5_e53kg"]
+[ext_resource type="Texture2D" path="res://assets/battle/object/forest_01.png" id="6_iw55b"]
+[ext_resource type="Texture2D" path="res://assets/battle/object/swamp_01.png" id="7_yo4ud"]
+[ext_resource type="Texture2D" path="res://assets/battle/object/hill_01.png" id="8_p5fiy"]
+[ext_resource type="Texture2D" path="res://assets/battle/object/mountain_01.png" id="9_ppb4n"]
+[ext_resource type="Texture2D" path="res://assets/battle/object/wood_01.png" id="10_qwyep"]
+[ext_resource type="Texture2D" path="res://assets/battle/object/farm_01.png" id="11_7jfws"]
+[ext_resource type="Texture2D" path="res://assets/battle/object/bridge_01.png" id="12_3vgqg"]
+[ext_resource type="Texture2D" path="res://assets/battle/object/river_object_01.png" id="13_rj240"]
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_legjs"]
+texture = ExtResource("1_2pd54")
+texture_region_size = Vector2i(128, 128)
+use_texture_padding = false
+0:0/0 = 0
+0:0/0/texture_origin = Vector2i(0, 32)
+1:0/0 = 0
+1:0/0/texture_origin = Vector2i(0, 32)
+2:0/0 = 0
+2:0/0/texture_origin = Vector2i(0, 32)
+3:0/0 = 0
+3:0/0/texture_origin = Vector2i(0, 32)
+4:0/0 = 0
+4:0/0/texture_origin = Vector2i(0, 32)
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_hk6t3"]
+texture = ExtResource("2_80nq7")
+texture_region_size = Vector2i(128, 128)
+use_texture_padding = false
+0:0/0 = 0
+0:0/0/texture_origin = Vector2i(0, 32)
+1:0/0 = 0
+1:0/0/texture_origin = Vector2i(0, 32)
+2:0/0 = 0
+2:0/0/texture_origin = Vector2i(0, 32)
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_mkwfv"]
+texture = ExtResource("3_gqxee")
+texture_region_size = Vector2i(128, 96)
+use_texture_padding = false
+0:0/0 = 0
+0:0/0/texture_origin = Vector2i(0, 16)
+1:0/0 = 0
+1:0/0/texture_origin = Vector2i(0, 16)
+2:0/0 = 0
+2:0/0/texture_origin = Vector2i(0, 16)
+3:0/0 = 0
+3:0/0/texture_origin = Vector2i(0, 16)
+0:1/0 = 0
+0:1/0/texture_origin = Vector2i(0, 16)
+1:1/0 = 0
+1:1/0/texture_origin = Vector2i(0, 16)
+2:1/0 = 0
+2:1/0/texture_origin = Vector2i(0, 16)
+3:1/0 = 0
+3:1/0/texture_origin = Vector2i(0, 16)
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_oy8ek"]
+texture = ExtResource("4_80tbu")
+texture_region_size = Vector2i(128, 96)
+use_texture_padding = false
+0:0/0 = 0
+0:0/0/texture_origin = Vector2i(0, 16)
+1:0/0 = 0
+1:0/0/texture_origin = Vector2i(0, 16)
+2:0/0 = 0
+2:0/0/texture_origin = Vector2i(0, 16)
+3:0/0 = 0
+3:0/0/texture_origin = Vector2i(0, 16)
+0:1/0 = 0
+0:1/0/texture_origin = Vector2i(0, 16)
+1:1/0 = 0
+1:1/0/texture_origin = Vector2i(0, 16)
+2:1/0 = 0
+2:1/0/texture_origin = Vector2i(0, 16)
+3:1/0 = 0
+3:1/0/texture_origin = Vector2i(0, 16)
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_fna87"]
+texture = ExtResource("5_e53kg")
+texture_region_size = Vector2i(128, 128)
+use_texture_padding = false
+0:0/0 = 0
+0:0/0/texture_origin = Vector2i(0, 32)
+1:0/0 = 0
+1:0/0/texture_origin = Vector2i(0, 32)
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_qa7hc"]
+texture = ExtResource("6_iw55b")
+texture_region_size = Vector2i(128, 128)
+use_texture_padding = false
+0:0/0 = 0
+0:0/0/texture_origin = Vector2i(0, 32)
+1:0/0 = 0
+1:0/0/texture_origin = Vector2i(0, 32)
+2:0/0 = 0
+2:0/0/texture_origin = Vector2i(0, 32)
+3:0/0 = 0
+3:0/0/texture_origin = Vector2i(0, 32)
+0:1/0 = 0
+0:1/0/texture_origin = Vector2i(0, 32)
+1:1/0 = 0
+1:1/0/texture_origin = Vector2i(0, 32)
+2:1/0 = 0
+2:1/0/texture_origin = Vector2i(0, 32)
+3:1/0 = 0
+3:1/0/texture_origin = Vector2i(0, 32)
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_5rvex"]
+texture = ExtResource("7_yo4ud")
+texture_region_size = Vector2i(128, 128)
+use_texture_padding = false
+0:0/0 = 0
+0:0/0/texture_origin = Vector2i(0, 32)
+1:0/0 = 0
+1:0/0/texture_origin = Vector2i(0, 32)
+2:0/0 = 0
+2:0/0/texture_origin = Vector2i(0, 32)
+3:0/0 = 0
+3:0/0/texture_origin = Vector2i(0, 32)
+0:1/0 = 0
+0:1/0/texture_origin = Vector2i(0, 32)
+1:1/0 = 0
+1:1/0/texture_origin = Vector2i(0, 32)
+2:1/0 = 0
+2:1/0/texture_origin = Vector2i(0, 32)
+3:1/0 = 0
+3:1/0/texture_origin = Vector2i(0, 32)
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_l1los"]
+texture = ExtResource("8_p5fiy")
+texture_region_size = Vector2i(128, 128)
+use_texture_padding = false
+0:0/0 = 0
+0:0/0/texture_origin = Vector2i(0, 32)
+1:0/0 = 0
+1:0/0/texture_origin = Vector2i(0, 32)
+2:0/0 = 0
+2:0/0/texture_origin = Vector2i(0, 32)
+3:0/0 = 0
+3:0/0/texture_origin = Vector2i(0, 32)
+0:1/0 = 0
+0:1/0/texture_origin = Vector2i(0, 32)
+1:1/0 = 0
+1:1/0/texture_origin = Vector2i(0, 32)
+2:1/0 = 0
+2:1/0/texture_origin = Vector2i(0, 32)
+3:1/0 = 0
+3:1/0/texture_origin = Vector2i(0, 32)
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_285mu"]
+texture = ExtResource("9_ppb4n")
+texture_region_size = Vector2i(128, 128)
+use_texture_padding = false
+0:0/0 = 0
+0:0/0/texture_origin = Vector2i(0, 32)
+1:0/0 = 0
+1:0/0/texture_origin = Vector2i(0, 32)
+2:0/0 = 0
+2:0/0/texture_origin = Vector2i(0, 32)
+3:0/0 = 0
+3:0/0/texture_origin = Vector2i(0, 32)
+0:1/0 = 0
+0:1/0/texture_origin = Vector2i(0, 32)
+1:1/0 = 0
+1:1/0/texture_origin = Vector2i(0, 32)
+2:1/0 = 0
+2:1/0/texture_origin = Vector2i(0, 32)
+3:1/0 = 0
+3:1/0/texture_origin = Vector2i(0, 32)
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_xrcae"]
+texture = ExtResource("10_qwyep")
+texture_region_size = Vector2i(128, 128)
+use_texture_padding = false
+0:0/0 = 0
+0:0/0/texture_origin = Vector2i(0, 32)
+1:0/0 = 0
+1:0/0/texture_origin = Vector2i(0, 32)
+2:0/0 = 0
+2:0/0/texture_origin = Vector2i(0, 32)
+3:0/0 = 0
+3:0/0/texture_origin = Vector2i(0, 32)
+0:1/0 = 0
+0:1/0/texture_origin = Vector2i(0, 32)
+1:1/0 = 0
+1:1/0/texture_origin = Vector2i(0, 32)
+2:1/0 = 0
+2:1/0/texture_origin = Vector2i(0, 32)
+3:1/0 = 0
+3:1/0/texture_origin = Vector2i(0, 32)
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_0nrr6"]
+texture = ExtResource("11_7jfws")
+texture_region_size = Vector2i(128, 128)
+use_texture_padding = false
+0:0/0 = 0
+0:0/0/texture_origin = Vector2i(0, 32)
+1:0/0 = 0
+1:0/0/texture_origin = Vector2i(0, 32)
+2:0/0 = 0
+2:0/0/texture_origin = Vector2i(0, 32)
+3:0/0 = 0
+3:0/0/texture_origin = Vector2i(0, 32)
+0:1/0 = 0
+0:1/0/texture_origin = Vector2i(0, 32)
+1:1/0 = 0
+1:1/0/texture_origin = Vector2i(0, 32)
+2:1/0 = 0
+2:1/0/texture_origin = Vector2i(0, 32)
+3:1/0 = 0
+3:1/0/texture_origin = Vector2i(0, 32)
+0:2/0 = 0
+0:2/0/texture_origin = Vector2i(0, 32)
+1:2/0 = 0
+1:2/0/texture_origin = Vector2i(0, 32)
+2:2/0 = 0
+2:2/0/texture_origin = Vector2i(0, 32)
+3:2/0 = 0
+3:2/0/texture_origin = Vector2i(0, 32)
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_62bgr"]
+texture = ExtResource("12_3vgqg")
+texture_region_size = Vector2i(128, 128)
+use_texture_padding = false
+0:0/0 = 0
+0:0/0/texture_origin = Vector2i(0, 32)
+1:0/0 = 0
+1:0/0/texture_origin = Vector2i(0, 32)
+2:0/0 = 0
+2:0/0/texture_origin = Vector2i(0, 32)
+3:0/0 = 0
+3:0/0/texture_origin = Vector2i(0, 32)
+0:1/0 = 0
+0:1/0/texture_origin = Vector2i(0, 32)
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_oa1h8"]
+texture = ExtResource("13_rj240")
+texture_region_size = Vector2i(128, 128)
+use_texture_padding = false
+0:0/0 = 0
+0:0/0/texture_origin = Vector2i(0, 32)
+1:0/0 = 0
+1:0/0/texture_origin = Vector2i(0, 32)
+2:0/0 = 0
+2:0/0/texture_origin = Vector2i(0, 32)
+3:0/0 = 0
+3:0/0/texture_origin = Vector2i(0, 32)
+0:1/0 = 0
+0:1/0/texture_origin = Vector2i(0, 32)
+1:1/0 = 0
+1:1/0/texture_origin = Vector2i(0, 32)
+2:1/0 = 0
+2:1/0/texture_origin = Vector2i(0, 32)
+3:1/0 = 0
+3:1/0/texture_origin = Vector2i(0, 32)
+0:2/0 = 0
+0:2/0/texture_origin = Vector2i(0, 32)
+1:2/0 = 0
+1:2/0/texture_origin = Vector2i(0, 32)
+
+[resource]
+tile_shape = 1
+tile_layout = 5
+tile_size = Vector2i(128, 64)
+sources/0 = SubResource("TileSetAtlasSource_legjs")
+sources/1 = SubResource("TileSetAtlasSource_hk6t3")
+sources/2 = SubResource("TileSetAtlasSource_qa7hc")
+sources/3 = SubResource("TileSetAtlasSource_5rvex")
+sources/4 = SubResource("TileSetAtlasSource_l1los")
+sources/5 = SubResource("TileSetAtlasSource_285mu")
+sources/6 = SubResource("TileSetAtlasSource_xrcae")
+sources/7 = SubResource("TileSetAtlasSource_0nrr6")
+sources/8 = SubResource("TileSetAtlasSource_62bgr")
+sources/9 = SubResource("TileSetAtlasSource_oa1h8")
+sources/10 = SubResource("TileSetAtlasSource_mkwfv")
+sources/11 = SubResource("TileSetAtlasSource_oy8ek")
+sources/12 = SubResource("TileSetAtlasSource_fna87")

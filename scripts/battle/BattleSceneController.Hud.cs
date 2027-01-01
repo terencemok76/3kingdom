@@ -338,34 +338,47 @@ public partial class BattleSceneController
         if (battlePlaceLabel != null)
         {
             battlePlaceLabel.Text = GetBattleHudPlace();
+            string hint = "";
             if (_fieldArt != null)
             {
                 battlePlaceLabel.Text=BattleText($"ui.field.{_fieldArt.Key}.title",_fieldArt.Key);
-                battlePlaceLabel.MouseFilter=Control.MouseFilterEnum.Stop;
-                battlePlaceLabel.TooltipText=BattleText($"ui.field.{_fieldArt.Key}.hint",_fieldArt.Key);
+                hint=BattleText($"ui.field.{_fieldArt.Key}.hint",_fieldArt.Key);
             }
             else if (HasRegionalSiege && _luoWall != null)
             {
                 if(_activeCampaign==null)
                     battlePlaceLabel.Text=BattleText($"ui.siege.city{SiegeCity}",_luoWall.Arms.City);
-                battlePlaceLabel.MouseFilter=Control.MouseFilterEnum.Stop;
-                battlePlaceLabel.TooltipText=BattleText($"ui.siege.tier{_luoWall.Arms.Tier}","")+
+                hint=BattleText($"ui.siege.tier{_luoWall.Arms.Tier}","")+
                     " · "+BattleText($"ui.siege.hint{SiegeCity}","");
             }
             else if (_luoWall != null && _luoLandscape != null)
             {
                 battlePlaceLabel.Text = BattleText("ui.battle.luo_city", "Luoyang");
-                battlePlaceLabel.MouseFilter = Control.MouseFilterEnum.Stop;
-                battlePlaceLabel.TooltipText = BattleText(_luoWall.West ? "ui.battle.luo_west" : "ui.battle.luo_east", "Luoyang");
+                hint = BattleText(_luoWall.West ? "ui.battle.luo_west" : "ui.battle.luo_east", "Luoyang");
             }
             else if (_luoLandscape != null)
             {
-                battlePlaceLabel.Text = BattleText("ui.battle.luo_south", "S. Luoyang");
-                battlePlaceLabel.MouseFilter = Control.MouseFilterEnum.Stop;
-                battlePlaceLabel.TooltipText = BattleText("ui.battle.luo_ford", "Luo River crossing");
+                bool ferry = _luoLandscape.HasMeta("ferry");
+                battlePlaceLabel.Text = ferry ? BattleText("ui.field.Luoyang.ferry", "River Ferry")
+                    : BattleText("ui.battle.luo_south", "S. Luoyang");
+                hint = ferry ? BattleText("ui.field.Luoyang.ferry.hint","Luoyang · River Ferry")
+                    : BattleText("ui.battle.luo_ford", "Luo River crossing");
             }
             if (_ditch is {} ditch && _luoWall!=null)
-                battlePlaceLabel.TooltipText+="\n"+BattleText($"ui.moat.{ditch.Kind}",ditch.Kind.ToString());
+                hint+="\n"+BattleText($"ui.moat.{ditch.Kind}",ditch.Kind.ToString());
+            string[] sections = FieldAtlas.HistoryKey(SceneFilePath) is { } key
+                ? [_localization.T(key+".title"), _localization.T(key+".source"),
+                   _localization.T(key+".body"), _localization.T(key+".design"), hint] : [];
+            string tooltip = sections.Length == 0 ? hint : string.Join("\n", sections).TrimEnd();
+            void SetDetails(Label label)
+            {
+                if (label.TooltipText == tooltip) return;
+                label.Set("history_sections", sections);
+                label.TooltipText = tooltip;
+                label.MouseFilter = tooltip.Length == 0 ? Control.MouseFilterEnum.Ignore : Control.MouseFilterEnum.Stop;
+            }
+            SetDetails(battlePlaceLabel);
+            if (battleTypeLabel != null) SetDetails(battleTypeLabel);
         }
         if (battleDateLabel != null && battleDayLabel != null)
         {
@@ -467,6 +480,7 @@ public partial class BattleSceneController
         return scenarioName switch
         {
             "Field Battle (Luoyang)" => BattleText("ui.battle.scenario.field_luoyang", "Field Battle (Luoyang)"),
+            "Field Battle (Luoyang Ferry)" => BattleText("ui.battle.scenario.luoyang_ferry", "Field Battle (Luoyang · River Ferry)"),
             "Field Battle (Hanzhong)" => BattleText("ui.battle.scenario.field_hanzhong", "Field Battle (Hanzhong)"),
             "Field Battle (Ye)" => BattleText("ui.battle.scenario.field_ye", "Field Battle (Ye)"),
             "Field Battle (Jinyang)" => BattleText("ui.battle.scenario.field_jinyang", "Field Battle (Jinyang)"),

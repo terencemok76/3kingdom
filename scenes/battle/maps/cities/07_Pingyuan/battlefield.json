@@ -1,0 +1,20 @@
+{
+  "cityId": 7,
+  "cityKey": "Pingyuan",
+  "sceneKey": "City07",
+  "region": "plains",
+  "fieldMaps": [
+    {
+      "id": "01_Default",
+      "enabled": true,
+      "historyKey": "ui.field.City07.history"
+    }
+  ],
+  "siegeSizes": [
+    "01_Small",
+    "02_Medium",
+    "03_Large",
+    "04_Major",
+    "05_Capital"
+  ]
+}

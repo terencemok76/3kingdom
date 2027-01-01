@@ -8,6 +8,9 @@ namespace ThreeKingdom.Battle;
 public partial class BattleSceneController
 {
     private Node2D? _staticMap;
+    // Reloads instantiate fresh nodes but can retain the same immutable scene
+    // resource for the lifetime of this battle.
+    private PackedScene? _regionalMapScene;
     private Sprite2D[]? _fieldAnnexes;
     private Node2D? EmbeddedField => ScenarioType == BattleScenarioType.FieldBattle ? EmbeddedArt : null;
     private Node2D? EmbeddedArt => (_mapRoot?.GetNodeOrNull<Node2D>("LuoyangPlain") ??
@@ -24,8 +27,7 @@ public partial class BattleSceneController
         int id=MoatCity;
         if(id==9) return EmbeddedArt == null ? "" : SceneFilePath;
         int tier=GetSiegeHeraldry().Tier;
-        string folder=IsNorthWestSceneVariant()!=(id%2==0)?"reverse/":"";
-        return MapsFolder+"siege/"+folder+(tier==2?"":$"sizes/{tier}/")+FieldAtlas.Key(id)+".tscn";
+        return FieldAtlas.SiegeMap(id,tier,IsNorthWestSceneVariant());
     }
 
     private void SelectStaticMap()
@@ -48,7 +50,7 @@ public partial class BattleSceneController
             {
                 _fieldLayer=art;
                 int city=FieldAtlas.IdFromScene(SceneFilePath);
-                _fieldArt=Fields.FirstOrDefault(f=>FieldAtlas.PathFor(f.City)==FieldAtlas.Original(SceneFilePath));
+                _fieldArt=Fields.FirstOrDefault(f=>f.City==FieldAtlas.SceneCity(SceneFilePath));
                 if(city!=0 && BattleSurfaceLibrary.ForCity(city) is {} surface)
                     _fieldArt=new FieldArt(FieldAtlas.Key(city),city,surface.Key,surface.Track,surface.Crop,surface.Water);
             }
@@ -66,7 +68,9 @@ public partial class BattleSceneController
         if(args.Contains("--reference-maps")) return;
 #endif
         if(!ResourceLoader.Exists(path)) return;
-        var root=GD.Load<PackedScene>(path).Instantiate<Node2D>();
+        if(_regionalMapScene?.ResourcePath!=path)
+            _regionalMapScene=GD.Load<PackedScene>(path);
+        var root=_regionalMapScene.Instantiate<Node2D>();
         bool west=FieldAtlas.IsWest(SceneFilePath) || IsNorthWestSceneVariant();
         if(root.GetMeta("west",false).AsBool()!=west) { root.Free(); return; }
         _staticMap=root;
@@ -168,11 +172,16 @@ public partial class BattleSceneController
             root.GetNodeOrNull<Node2D>("Changes")?.Free();
             var changes=new Node2D{Name="Changes"};
             root.AddChild(changes);
-            _luoWall=LuoyangRampart.Create(_mapData,_groundLayer,LuoArt)!;
+            _luoWall=LuoyangRampart.Create(_mapData,_groundLayer,SharedWalls)!;
             var front=root.GetNode<Node2D>("Rampart");
             _luoWall.AttachFront(front);
+            _luoWall.FinishFront(front);
             _luoWall.Transform=front.Transform;
-            if(!luo) _luoWall.Region=BattleSurfaceLibrary.ForCity(MoatCity)!.Key;
+            if(!luo)
+            {
+                _luoWall.Region=BattleSurfaceLibrary.ForCity(MoatCity)!.Key;
+                FinishRegionalStreets(root,_luoWall.West,GetSiegeHeraldry().Tier,_luoWall.Region);
+            }
             changes.AddChild(_luoWall);
             _luoWall.Bind(GetSiegeHeraldry);
             foreach(var sprite in _castleDepthSpritesByGrid.Values) sprite.Hide();

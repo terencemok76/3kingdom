@@ -1,0 +1,24 @@
+{
+  "cityId": 9,
+  "cityKey": "Luoyang",
+  "sceneKey": "Luoyang",
+  "region": "plains",
+  "fieldMaps": [
+    {
+      "id": "01_Default",
+      "enabled": true,
+      "titleKey": "ui.field.Luoyang.plain",
+      "historyKey": "ui.field.Luoyang.plain.history"
+    },
+    {
+      "id": "02_Ferry",
+      "enabled": true,
+      "weight": 1,
+      "titleKey": "ui.field.Luoyang.ferry",
+      "historyKey": "ui.field.Luoyang.ferry.history"
+    }
+  ],
+  "siegeSizes": [
+    "05_Capital"
+  ]
+}

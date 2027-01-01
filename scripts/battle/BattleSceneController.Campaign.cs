@@ -36,7 +36,7 @@ public partial class BattleSceneController
         state.ActiveFires.Clear();
         state.WallTopAmmo.Clear();
         state.Occupants.RemoveAll(unit => unit.HitPoints <= 0);
-        var map = BattleMapData.Create(GD.Load<BattleScenarioDefinition>("res://data/scenarios/battle/palace_defense.tres"));
+        var map = BattleMapData.Create(GD.Load<BattleScenarioDefinition>(BattleResourcePaths.PalaceDefenseScenarioPath));
         Queue<Vector2I> Formation(BattleDeploymentZone zone) => new(
             map.Cells.Cast<BattleCellData>().Where(c => c.DeploymentZone == zone &&
                 !c.BlocksMovement && !PalacePosts.Contains(c.Grid))
@@ -339,6 +339,8 @@ public partial class BattleSceneController
             return;
         }
 
+        // The field snapshot is cleared on victory, before the siege decision.
+        FieldAtlas.RememberFieldFacing(_activeCampaign,SceneFilePath);
         _battleDateYear = _activeCampaign.CurrentYear;
         _battleDateMonth = _activeCampaign.CurrentMonth;
         _battleDateDay = Math.Clamp(_activeCampaign.BattleDaysThisMonth + 1, 1, DateTime.DaysInMonth(_battleDateYear, _battleDateMonth));
@@ -1623,9 +1625,8 @@ public partial class BattleSceneController
         if (decision == PostFieldBattleDecision.ImmediateAssault)
         {
             _activeCampaign.BattleSnapshotJson = string.Empty;
-            var targetCity = CampaignRuntimeContext.World.GetCity(_activeCampaign.TargetCityId);
             PendingLaunchOptions = new LaunchOptions(BattleScenarioType.SiegeAssault, true, _activeCampaign.Id);
-            var scenePath = FieldAtlas.Resolve(targetCity?.Id ?? 9, BattleScenarioType.SiegeAssault, null);
+            var scenePath = FieldAtlas.CampaignPath(_activeCampaign);
             GetTree().ChangeSceneToFile(scenePath);
             return;
         }

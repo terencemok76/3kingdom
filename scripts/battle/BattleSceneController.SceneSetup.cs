@@ -490,7 +490,7 @@ public partial class BattleSceneController
     private BattleScenarioDefinition ResolveScenarioDefinition()
     {
         if (ScenarioType == BattleScenarioType.PalaceDefense)
-            return GD.Load<BattleScenarioDefinition>("res://data/scenarios/battle/palace_defense.tres");
+            return GD.Load<BattleScenarioDefinition>(PalaceDefenseScenarioPath);
         if (TryResolveSceneScenarioDefinition(out var sceneScenarioDefinition))
         {
             return sceneScenarioDefinition;
@@ -507,40 +507,22 @@ public partial class BattleSceneController
     private bool TryResolveSceneScenarioDefinition(out BattleScenarioDefinition scenarioDefinition)
     {
         scenarioDefinition = null!;
-        var scenarioPath = ResolveSceneScenarioPath();
-        if (string.IsNullOrWhiteSpace(scenarioPath) || !ResourceLoader.Exists(scenarioPath))
-        {
+        if (ScenarioType is not (BattleScenarioType.SiegeAssault or BattleScenarioType.MoatSiegeBattle))
             return false;
-        }
+        var isNorthWest = IsNorthWestSceneVariant();
+        if (!isNorthWest && !IsNorthEastSceneVariant()) return false;
 
-        var loadedScenarioResource = GD.Load<Resource>(scenarioPath);
-        if (loadedScenarioResource is BattleScenarioDefinition loadedScenarioDefinition)
+        // Old standalone moat snapshots retain their scenario ID and orientation.
+        var isMoat = ScenarioType == BattleScenarioType.MoatSiegeBattle;
+        if (!isMoat)
         {
-            scenarioDefinition = loadedScenarioDefinition;
-            return true;
-        }
-
-        if (TryCreateKnownSceneScenarioDefinition(scenarioPath, out scenarioDefinition))
-        {
-            return true;
-        }
-
-        return false;
-    }
-
-    private static bool TryCreateKnownSceneScenarioDefinition(string scenarioPath, out BattleScenarioDefinition scenarioDefinition)
-    {
-        scenarioDefinition = null!;
-        var isNorthWest = scenarioPath.Equals(NorthWestSiegeScenarioPath, StringComparison.OrdinalIgnoreCase) ||
-                          scenarioPath.Equals(NorthWestMoatScenarioPath, StringComparison.OrdinalIgnoreCase);
-        var isMoat = scenarioPath.Equals(NorthEastMoatScenarioPath, StringComparison.OrdinalIgnoreCase) ||
-                     scenarioPath.Equals(NorthWestMoatScenarioPath, StringComparison.OrdinalIgnoreCase);
-
-        if (!isNorthWest &&
-            !scenarioPath.Equals(NorthEastSiegeScenarioPath, StringComparison.OrdinalIgnoreCase) &&
-            !scenarioPath.Equals(NorthEastMoatScenarioPath, StringComparison.OrdinalIgnoreCase))
-        {
-            return false;
+            var path = isNorthWest ? NorthWestSiegeScenarioPath : NorthEastSiegeScenarioPath;
+            if (!ResourceLoader.Exists(path)) return false;
+            if (GD.Load<Resource>(path) is BattleScenarioDefinition loaded)
+            {
+                scenarioDefinition = loaded;
+                return true;
+            }
         }
 
         scenarioDefinition = BattleScenarioDefinition.CreateBuiltIn(isMoat
@@ -603,31 +585,6 @@ public partial class BattleSceneController
             { "SupplyCart", new Vector2I(16, 19) },
             { "Worker", new Vector2I(16, 5) }
         };
-    }
-
-    private string? ResolveSceneScenarioPath()
-    {
-        if (IsNorthWestSceneVariant())
-        {
-            return ScenarioType switch
-            {
-                BattleScenarioType.SiegeAssault => NorthWestSiegeScenarioPath,
-                BattleScenarioType.MoatSiegeBattle => NorthWestMoatScenarioPath,
-                _ => null
-            };
-        }
-
-        if (IsNorthEastSceneVariant())
-        {
-            return ScenarioType switch
-            {
-                BattleScenarioType.SiegeAssault => NorthEastSiegeScenarioPath,
-                BattleScenarioType.MoatSiegeBattle => NorthEastMoatScenarioPath,
-                _ => null
-            };
-        }
-
-        return null;
     }
 
     private bool IsNorthWestSceneVariant()

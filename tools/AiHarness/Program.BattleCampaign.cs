@@ -1456,6 +1456,7 @@ internal static partial class Program
 
     private static void RunBattleCampaignLifecycleTest()
     {
+        CheckFieldApproaches();
         var world = CreateBattleCampaignWorld();
         var attack = CreateBattleCampaignAttack();
         var campaign = BattleCampaignService.CreateCampaign(world, attack, DefenderBattlePlan.FieldIntercept);
@@ -1481,6 +1482,52 @@ internal static partial class Program
             campaign.BattleDaysThisMonth == 0 && attackerAfter < attackerBefore && defenderAfter < defenderBefore,
             "Battle campaign monthly lifecycle",
             $"inner={hasInnerDefense}, ramReserved={ramReserved}, limit={reachedLimit}, wounded={attackerBefore}->{attackerAfter}/{defenderBefore}->{defenderAfter}");
+    }
+
+    private static void CheckFieldApproaches()
+    {
+        static ActiveBattleCampaignData Start(int sourceX, bool oneRoad, bool ai, bool direct=false)
+        {
+            var world=CreateBattleCampaignWorld();
+            world.GetCity(1)!.MapX=sourceX;
+            var target=world.GetCity(2)!;
+            target.MapX=100;
+            if (oneRoad) target.ConnectedCityIds=[1];
+            world.GetFaction(1)!.IsPlayer=!ai;
+            world.GetFaction(2)!.IsPlayer=ai;
+            var campaign=BattleCampaignService.CreateCampaign(world,CreateBattleCampaignAttack(),
+                direct ? DefenderBattlePlan.CityDefense : DefenderBattlePlan.FieldIntercept);
+            var saved=System.Text.Json.JsonSerializer.Serialize(campaign);
+            return System.Text.Json.JsonSerializer.Deserialize<ActiveBattleCampaignData>(saved)!;
+        }
+        foreach(bool ai in new[]{false,true})
+        {
+            var left=Start(80,false,ai);
+            var right=Start(120,false,ai);
+            Assert(left.FieldBattleWest==false && right.FieldBattleWest==true &&
+                FieldAtlas.CampaignPath(left)==FieldAtlas.DrillPath(2,false) &&
+                FieldAtlas.CampaignPath(right)==FieldAtlas.DrillPath(2,true) &&
+                Start(80,false,ai,true).FieldBattleWest==null,
+                "Geographic field approach", $"AI={ai}, left NE, right NW, direct siege unchanged");
+        }
+        foreach(var (x,oneRoad) in new[]{(80,true),(120,true),(100,false)})
+        {
+            int nw=0;
+            bool stable=true;
+            for(int i=0;i<64;i++)
+            {
+                var battle=Start(x,oneRoad,i%2==0);
+                bool west=battle.FieldBattleWest!.Value;
+                if(west) nw++;
+                var field=FieldAtlas.CampaignPath(battle);
+                stable &= field==FieldAtlas.DrillPath(2,west) && field==FieldAtlas.CampaignPath(battle);
+                battle.AttackerWonFieldBattle=true;
+                BattleCampaignService.ApplyPostFieldDecision(battle,PostFieldBattleDecision.ImmediateAssault);
+                stable &= FieldAtlas.CampaignPath(battle)==FieldAtlas.SiegePath(west,2);
+            }
+            Assert(stable && nw is >0 and <64, "Random field approach retained through siege",
+                $"x={x}, single road={oneRoad}, NE={64-nw}, NW={nw}");
+        }
     }
 
     private static void RunBattleCampaignReinforcementTest()

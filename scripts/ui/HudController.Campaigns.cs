@@ -102,7 +102,7 @@ public partial class HudController
         var scenarioType = campaign.Stage == CampaignStage.FieldBattle
             ? BattleScenarioType.FieldBattle
             : BattleScenarioType.SiegeAssault;
-        var scenePath = FieldAtlas.Resolve(targetCity.Id, scenarioType, campaign.BattleSnapshotJson);
+        var scenePath = FieldAtlas.CampaignPath(campaign);
         BattleSceneController.PendingLaunchOptions =
             new BattleSceneController.LaunchOptions(scenarioType, true, campaign.Id);
         LoadCampaignBattleScene(scenePath);

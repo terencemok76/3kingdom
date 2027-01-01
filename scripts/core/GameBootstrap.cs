@@ -11,9 +11,6 @@ public partial class GameBootstrap : Node
 {
     internal static bool ReturnToDrills { get; set; }
     private const string DefaultScenarioPath = "res://data/scenarios/story1_scenario.json";
-    private const string BattleNorthEastScenePath = "res://scenes/battle/BattleScene.tscn";
-    private const string BattleNorthWestScenePath = "res://scenes/battle/BattleSceneNorthWest.tscn";
-
     private readonly WorldRepository _worldRepository;
     private readonly TurnManager _turnManager = new();
     private readonly CommandResolver _commandResolver = new();
@@ -145,11 +142,9 @@ public partial class GameBootstrap : Node
             "FIELD_XIANGYANG" => (FieldAtlas.PathFor(30), BattleScenarioType.FieldBattle, true),
             "FIELD_JIANGLING" => (FieldAtlas.PathFor(31), BattleScenarioType.FieldBattle, true),
             var key when FieldAtlas.DrillCity(key) is > 0 and var id
-                => (FieldAtlas.DrillPath(id, key.EndsWith("_NW", System.StringComparison.Ordinal)), BattleScenarioType.FieldBattle, true),
+                => (FieldAtlas.DrillScene(id, variant), BattleScenarioType.FieldBattle, true),
             "NE_SIEGE" => (FieldAtlas.CapitalEast, BattleScenarioType.SiegeAssault, true),
-            "NE_MOAT" => (BattleNorthEastScenePath, BattleScenarioType.MoatSiegeBattle, true),
             "NW_SIEGE" => (FieldAtlas.CapitalWest, BattleScenarioType.SiegeAssault, true),
-            "NW_MOAT" => (BattleNorthWestScenePath, BattleScenarioType.MoatSiegeBattle, true),
             _ => (FieldAtlas.CapitalEast, BattleScenarioType.SiegeAssault, true)
         };
 

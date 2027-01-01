@@ -9,7 +9,7 @@ namespace ThreeKingdom.Battle;
 
 public partial class BattleSceneController
 {
-    private const string FieldArtPath="res://assets/battle/remake/regions/";
+    private const string FieldArtPath="res://assets/battle/regions/";
     private sealed record FieldArt(string Key,int City,string Palette,int Track,int Crop,string Water);
     private static readonly FieldArt[] Fields=
     [
@@ -62,7 +62,7 @@ public partial class BattleSceneController
 
     private bool RefreshRegionalField()
     {
-        var art=Fields.FirstOrDefault(f=>FieldAtlas.Original(SceneFilePath)==FieldAtlas.PathFor(f.City));
+        var art=Fields.FirstOrDefault(f=>f.City==FieldAtlas.SceneCity(SceneFilePath));
         int city=FieldAtlas.IdFromScene(SceneFilePath);
         if(city!=0 && BattleSurfaceLibrary.ForCity(city) is {} surface)
             art=new FieldArt(FieldAtlas.Key(city),city,surface.Key,surface.Track,surface.Crop,surface.Water);

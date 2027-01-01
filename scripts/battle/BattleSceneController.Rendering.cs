@@ -47,6 +47,9 @@ public partial class BattleSceneController
         _luoWall = null;
         if (ScenarioType == BattleScenarioType.PalaceDefense)
         {
+            // The siege map aliases one of the layers below. Palace rendering
+            // must not try to show that layer again after it has been freed.
+            _staticMap = null;
             _fieldLayer?.Free();
             _fieldLayer = null;
             _luoLandscape?.Free();
