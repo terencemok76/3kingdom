@@ -1,0 +1,98 @@
+{
+  "ui.field.Lingling.NightRide": {
+    "zhHant": "星夜馳道",
+    "en": "Night Ride"
+  },
+  "ui.field.Lingling.NightRide.hint": {
+    "zhHant": "零陵 · 星夜馳道",
+    "en": "Lingling · Night Ride"
+  },
+  "ui.field.Lingling.NightRide.history.title": {
+    "zhHant": "呂岱星夜兼程",
+    "en": "Lü Dai rides through the night"
+  },
+  "ui.field.Lingling.NightRide.history.source": {
+    "zhHant": "《三國志》卷六十〈呂岱傳〉",
+    "en": "Records of the Three Kingdoms, vol. 60, Lü Dai"
+  },
+  "ui.field.Lingling.NightRide.history.body": {
+    "zhHant": "廖式起兵，零陵、蒼梧、鬱林等郡震動。呂岱上表後即兼程趕赴，諸將相繼增援。",
+    "en": "Liao Shi’s revolt shook Lingling, Cangwu and Yulin. Lü Dai sent a report and pressed on through the night. Other generals followed."
+  },
+  "ui.field.Lingling.NightRide.history.design": {
+    "zhHant": "驛道沿坡急轉，短岔繞障即回主路。",
+    "en": "A short detour rejoins the night road just beyond the bend."
+  },
+  "ui.field.Guiyang.RiceWharf": {
+    "zhHant": "賑米空舟",
+    "en": "Rice Wharf"
+  },
+  "ui.field.Guiyang.RiceWharf.hint": {
+    "zhHant": "桂陽 · 賑米空舟",
+    "en": "Guiyang · Rice Wharf"
+  },
+  "ui.field.Guiyang.RiceWharf.history.title": {
+    "zhHant": "全琮分米賑困",
+    "en": "Quan Cong gives away the rice"
+  },
+  "ui.field.Guiyang.RiceWharf.history.source": {
+    "zhHant": "《三國志》卷六十〈全琮傳〉",
+    "en": "Records of the Three Kingdoms, vol. 60, Quan Cong"
+  },
+  "ui.field.Guiyang.RiceWharf.history.body": {
+    "zhHant": "桂陽太守全柔命全琮載米赴吳交易。全琮將米分給困窘者，空船而返。史書未詳出發碼頭。",
+    "en": "Quan Rou, governor of Guiyang, sent Quan Cong to trade rice in Wu. He gave it to the needy and returned empty. The wharf is unknown."
+  },
+  "ui.field.Guiyang.RiceWharf.history.design": {
+    "zhHant": "一埠只接一條卸坡，糧隊由岸向內分散。",
+    "en": "One ramp serves the wharf. Occupy its crest to cut off the rear of the convoy."
+  },
+  "ui.field.Chengdu.Mutiny": {
+    "zhHant": "成都營變",
+    "en": "Camp Mutiny"
+  },
+  "ui.field.Chengdu.Mutiny.hint": {
+    "zhHant": "成都 · 成都營變",
+    "en": "Chengdu · Camp Mutiny"
+  },
+  "ui.field.Chengdu.Mutiny.history.title": {
+    "zhHant": "鍾會困將，成都兵變",
+    "en": "Mutiny in Chengdu"
+  },
+  "ui.field.Chengdu.Mutiny.history.source": {
+    "zhHant": "《三國志》卷二十八〈鍾會傳〉",
+    "en": "Records of the Three Kingdoms, vol. 28, Zhong Hui"
+  },
+  "ui.field.Chengdu.Mutiny.history.body": {
+    "zhHant": "鍾會入成都後拘禁將領，胡烈等被困。城中軍隊起變，鍾會與姜維遇害。",
+    "en": "Zhong Hui detained Hu Lie and other officers in Chengdu. The troops mutinied, killing Zhong Hui and Jiang Wei."
+  },
+  "ui.field.Chengdu.Mutiny.history.design": {
+    "zhHant": "四院短路斜入內庭，沒有穿城直街。",
+    "en": "Four short lanes converge on the inner courtyard from separate corners."
+  },
+  "ui.field.Jiangzhou.Baxi": {
+    "zhHant": "巴西狹道",
+    "en": "Baxi Pass"
+  },
+  "ui.field.Jiangzhou.Baxi.hint": {
+    "zhHant": "江州 · 巴西狹道",
+    "en": "Jiangzhou · Baxi Pass"
+  },
+  "ui.field.Jiangzhou.Baxi.history.title": {
+    "zhHant": "張飛別道截擊",
+    "en": "Zhang Fei outflanks Zhang He"
+  },
+  "ui.field.Jiangzhou.Baxi.history.source": {
+    "zhHant": "《三國志》卷三十六〈張飛傳〉",
+    "en": "Records of the Three Kingdoms, vol. 36, Zhang Fei"
+  },
+  "ui.field.Jiangzhou.Baxi.history.body": {
+    "zhHant": "張飛在巴西與張郃對峙，從另一條路截擊。山道狹窄，張郃部隊前後難以互救。",
+    "en": "Zhang Fei took a side route to strike Zhang He in Baxi. The narrow trail kept the front and rear of Zhang He’s column apart."
+  },
+  "ui.field.Jiangzhou.Baxi.history.design": {
+    "zhHant": "取巴西宕渠。長隊經狹彎時前後難相救，北來截兵只須壓住折點。",
+    "en": "The sharp turn separates the head of the column from its rear."
+  }
+}

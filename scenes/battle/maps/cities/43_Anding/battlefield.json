@@ -8,6 +8,13 @@
       "id": "01_Default",
       "enabled": true,
       "historyKey": "ui.field.City43.history"
+    },
+    {
+      "id": "02_Yangqiu",
+      "enabled": true,
+      "weight": 1,
+      "titleKey": "ui.field.Anding.Yangqiu",
+      "historyKey": "ui.field.Anding.Yangqiu.history"
     }
   ],
   "siegeSizes": [

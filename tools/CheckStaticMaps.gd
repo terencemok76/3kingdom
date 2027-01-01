@@ -114,7 +114,7 @@ func verify() -> void:
         quit(1)
         return
     for pair in fields_by_key["Luoyang"]:
-        if not await verify_luoyang(pair,shots and pair.ends_with("/01_Default/")):
+        if not await verify_region("Luoyang",pair,shots and pair.ends_with("/01_Default/")):
             push_error("Luoyang field "+pair)
             quit(1)
             return
@@ -128,89 +128,6 @@ func verify_field_scenario(battle: Node) -> bool:
     if scenario == null or scenario.resource_path != expected:
         push_error("Expected field scenario "+expected)
         return false
-    return true
-
-func verify_luoyang(folder: String, shots: bool) -> bool:
-    var east_anchors := {}
-    var east_facing := {}
-    var east_textures := {}
-    var east_shadow_offsets := {}
-    for facing in ["NE","NW"]:
-        var path: String = folder+facing+".tscn"
-        var battle: Node = load(path).instantiate()
-        var art: Node2D = battle.get_node("MapRoot/LuoyangPlain")
-        var works: TileMapLayer = art.get_node("Engineering")
-        var mask: Texture2D = art.get_node("LuoValley").material.get_shader_parameter("land")
-        var ok: bool = verify_field_scenario(battle) and art.owner == battle and art.get_meta("west") == (facing == "NW")
-        ok = ok and (art.get_node("LuoValley").get_instance_shader_parameter("quarter_turn") == true) == (facing == "NW")
-        ok = ok and not battle.get_node("MapRoot/GroundLayer").visible and not battle.get_node("UiLayer").visible
-        ok = ok and mask.get_size() == Vector2(25,25) and (art.transform * works.transform).is_equal_approx(Transform2D.IDENTITY)
-        ok = ok and works.tile_set.has_source(8) and works.tile_set.has_source(0)
-        ok = ok and art.transform.is_equal_approx(Transform2D.IDENTITY)
-        var sprites := art.find_children("*","Sprite2D",true,false)
-        var annexes := {}
-        var shadows := {}
-        for sprite in sprites:
-            var key := art.get_path_to(sprite)
-            var anchor: Vector2 = sprite.position
-            var shadow := str(sprite.name).begins_with("Shadow")
-            var center: Vector2 = battle.get_node("MapRoot/GroundLayer").map_to_local(Vector2i(12,12))
-            if sprite.get_parent() == art:
-                var ground: TileMapLayer = battle.get_node("MapRoot/GroundLayer")
-                var lift := Vector2.ZERO if str(sprite.name).begins_with("Shadow") else Vector2(0,22)
-                anchor = ground.map_to_local(ground.local_to_map(anchor+lift))-ground.map_to_local(Vector2i(12,12))
-            if facing == "NE":
-                east_anchors[key] = Vector2(2*anchor.y,-anchor.x/2)
-                east_facing[key] = sprite.flip_h
-                east_textures[key] = sprite.texture.resource_path
-                if shadow: east_shadow_offsets[key] = sprite.position-center-anchor
-            elif not east_anchors.has(key) or (not sprite.has_meta("annex_house") and not anchor.is_equal_approx(east_anchors[key])):
-                push_error("Incorrect NW anchor "+str(key))
-                ok = false
-            else:
-                if sprite.texture.resource_path != east_textures[key]: ok = false
-                if sprite.has_meta("annex_house"):
-                    var house: Vector2i = sprite.get_meta("annex_house")
-                    if shadow:
-                        shadows[house] = sprite.position
-                    else:
-                        var foot: Vector2 = sprite.position + sprite.get_meta("annex_foot")
-                        var yard: Vector2 = foot-battle.get_node("MapRoot/GroundLayer").map_to_local(house)
-                        if absf(yard.x)<100 or (sprite.z_index>20)!=(yard.y>0): ok = false
-                        annexes[house] = foot + Vector2(sprite.scale.x*418*0.12,0)
-                if shadow:
-                    var offset: Vector2 = sprite.position-center-anchor
-                    if not sprite.has_meta("annex_house") and not offset.is_equal_approx(east_shadow_offsets[key]): ok = false
-                    if sprite.flip_h != east_facing[key]: ok = false
-                elif sprite.has_meta("jetty") or sprite.has_meta("building") or sprite.get_parent() == art.get_node("Relief") or str(sprite.name).begins_with("settlements"):
-                    if sprite.flip_h == east_facing[key] or not sprite.texture.resource_path.begins_with("res://assets/battle/"):
-                        push_error("Incorrect NW facing or texture "+str(key))
-                        ok = false
-            if sprite.rotation != 0 or sprite.scale.x <= 0 or sprite.scale.y <= 0: ok = false
-        ok = ok and sprites.size() == east_anchors.size()
-        if facing == "NW":
-            var required := 0 if art.has_meta("ferry") else 4
-            ok = ok and annexes.size()==required and shadows.size()==required
-            for grid in annexes:
-                if not shadows.has(grid) or annexes[grid].distance_to(shadows[grid]) > 0.01: ok = false
-        for node in art.find_children("*","",true,false):
-            if node.get_script() != null: ok = false
-        if shots and ok:
-            for child in art.find_children("*","",true,false):
-                child.owner = art
-            art.owner = null
-            art.get_parent().remove_child(art)
-            root.add_child(art)
-            art.position = root.get_visible_rect().size/2 + (art.position - Vector2(64,800))*0.46
-            art.scale *= 0.46
-            for frame in 5: await RenderingServer.frame_post_draw
-            var suffix := "" if facing == "NE" else "-NW"
-            root.get_texture().get_image().save_jpg("user://field-Luoyang"+suffix+".jpg",0.96)
-            art.free()
-        battle.free()
-        if not ok:
-            push_error(path)
-            return false
     return true
 
 func verify_region(file: String, folder: String, shots: bool) -> bool:
@@ -228,6 +145,40 @@ func verify_region(file: String, folder: String, shots: bool) -> bool:
         var works: TileMapLayer = art.get_node("Engineering")
         ok = ok and art.owner == battle and art.get_meta("west")== (battle==west)
         ok = ok and (land.get_instance_shader_parameter("quarter_turn") == true) == (battle == west)
+        var yongqiu := folder.ends_with("12_Chenliu/field/02_Yongqiu/")
+        if art.has_node("Earthwork") or yongqiu or folder.ends_with("04_Jinyang/field/02_Daling/"):
+            var bank: Polygon2D = art.get_node("Earthwork")
+            ok = ok and bank.scene_file_path == "res://scenes/battle/maps/shared/components/Earthwork.tscn"
+            ok = ok and bank.position == center and bank.material.get_shader_parameter("use_mask") == true
+            ok = ok and (bank.get_instance_shader_parameter("quarter_turn") == true) == (battle == west)
+            var footprint: Image = bank.material.get_shader_parameter("layout_mask").get_image()
+            var objects: TileMapLayer = battle.get_node("MapRoot/ObjectLayer")
+            var total := 0
+            for y in 25:
+                for x in 25:
+                    var cell := Vector2i(x,y) if battle == east else Vector2i(y,24-x)
+                    var filled := footprint.get_pixel(x,y).r > 0.5
+                    if filled: total += 1
+                    ok = ok and filled == (objects.get_cell_source_id(cell) == 5)
+            ok = ok and total > 0
+            if yongqiu or folder.contains("04_Jinyang"): ok = ok and total == (104 if yongqiu else 77)
+        if art.has_meta("turn_exits"):
+            # Validate the actual art mask, including the absence of extra hills.
+            var pixels := mask.get_image()
+            var layer: TileMapLayer = battle.get_node("MapRoot/ObjectLayer")
+            var hills := 0
+            for y in 25:
+                for x in 25:
+                    var cell := Vector2i(x,y) if battle == east else Vector2i(y,24-x)
+                    var mark := pixels.get_pixel(x,y)
+                    var hill := mark.a8 == 255 and mark.b8 == 64
+                    if hill: hills += 1
+                    ok = ok and hill == (layer.get_cell_source_id(cell) == 4)
+            var first := folder.ends_with("01_Default/")
+            var expected_hills := 0
+            if file == "City10": expected_hills = 66 if first else 39
+            if file == "City11" and not first: expected_hills = 182
+            if file in ["City10","City11","City12"]: ok = ok and hills == expected_hills
         for channel in ["land","trail","field"]:
             var atlas: Texture2D = land.material.get_shader_parameter(channel)
             ok = ok and atlas != null and atlas.resource_path.begins_with("res://assets/battle/regions/")
@@ -260,7 +211,7 @@ func verify_region(file: String, folder: String, shots: bool) -> bool:
         for g in span.get_meta("span"):
             if not cells.has(Vector2(g.y,24-g.x)): ok = false
         var anchor: Vector2 = west.get_node("MapRoot/GroundLayer").map_to_local(Vector2i(cells[0]))-center
-        if other.position!=anchor or other.scale!=Vector2(-1,1): ok = false
+        if other.position!=anchor or other.transform.x!= -span.transform.x or other.transform.y!=span.transform.y: ok = false
     if shots and ok and file.get_basename() in ["Xiapi","Ye","Jianye","Hanzhong","Xiangyang","Jiangling","Jinyang","City01","City48","City37","City26"]:
         for art in [original,turned]:
             for child in art.find_children("*","",true,false): child.owner = art

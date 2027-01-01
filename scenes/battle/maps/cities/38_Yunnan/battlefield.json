@@ -8,6 +8,13 @@
       "id": "01_Default",
       "enabled": true,
       "historyKey": "ui.field.City38.history"
+    },
+    {
+      "id": "02_Boundary",
+      "enabled": true,
+      "weight": 1,
+      "titleKey": "ui.field.Yunnan.Boundary",
+      "historyKey": "ui.field.Yunnan.Boundary.history"
     }
   ],
   "siegeSizes": [

@@ -24,6 +24,14 @@ for(const row of read('tools/FieldAtlas.txt').trim().split(/\r?\n/)) {
     const city=cities.find(c=>c.id===id);
     assert(city && !ids.has(id) && ![4,5,9,17,22,29,30,31].includes(id));
     ids.add(id);
+    // These first maps now share their art, paths and deployment authoring
+    // with their second maps. Never replace just their cells with BF8 routes.
+    if(id<=48){
+        const label=locale['ui.field.'+key+'.title'].zhHant;
+        const description=locale['ui.field.'+key+'.hint'].zhHant;
+        guide+=`| ${id} ${city.nameChi} | ${label} | [卷${vol}](https://zh.wikisource.org/zh-hant/三國志/卷${vol}) | ${description} |\n`;
+        continue;
+    }
     const grid=Array.from({length:25},()=>Array(25).fill('.'));
     // Paint relief first. Deep channels take precedence over marsh, fields and streams.
     for(const stroke of strokes.split(';')) {
@@ -135,10 +143,11 @@ ${Object.entries(starts).map(([name,[x,y]])=>`"${name}": Vector2i(${x}, ${y})`).
     locale['ui.field.'+key+'.hint']={zhHant,en};
     guide+=`| ${id} ${city.nameChi} | ${title} | [卷${vol}](https://zh.wikisource.org/zh-hant/三國志/卷${vol}) | ${zhHant} |\n`;
 }
-assert.equal(maps.size,40);
+assert.equal(ids.size,40);
+assert.equal(maps.size,0,'BF13 owns all field scene layers');
 mkdirSync('docs/bf8',{recursive:true});
 writeFileSync('docs/bf8/.gdignore','');
 writeFileSync('docs/bf8/README.md',guide);
 writeFileSync('data/localization/28-field-atlas.locale.json',JSON.stringify(locale,null,'\t')+'\n');
-console.log(maps.size,'distinct fields');
+console.log(ids.size,'atlas entries, BF13 scenes preserved');
 

@@ -8,6 +8,13 @@
       "id": "01_Default",
       "enabled": true,
       "historyKey": "ui.field.City42.history"
+    },
+    {
+      "id": "02_Jiameng",
+      "enabled": true,
+      "weight": 1,
+      "titleKey": "ui.field.Zitong.Jiameng",
+      "historyKey": "ui.field.Zitong.Jiameng.history"
     }
   ],
   "siegeSizes": [

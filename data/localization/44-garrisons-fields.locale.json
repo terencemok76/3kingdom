@@ -1,0 +1,98 @@
+{
+  "ui.field.Zitong.Jiameng": {
+    "zhHant": "葭萌屯道",
+    "en": "Jiameng"
+  },
+  "ui.field.Zitong.Jiameng.hint": {
+    "zhHant": "梓潼 · 葭萌屯道",
+    "en": "Zitong · Jiameng"
+  },
+  "ui.field.Zitong.Jiameng.history.title": {
+    "zhHant": "劉備駐屯葭萌",
+    "en": "Liu Bei at Jiameng"
+  },
+  "ui.field.Zitong.Jiameng.history.source": {
+    "zhHant": "《三國志》卷三十二〈先主傳〉",
+    "en": "Records of the Three Kingdoms, vol. 32, Liu Bei"
+  },
+  "ui.field.Zitong.Jiameng.history.body": {
+    "zhHant": "劉備北至葭萌，暫緩進攻張魯，先施恩收攬人心。地圖取材自入蜀北路的駐屯背景。",
+    "en": "Liu Bei reached Jiameng in the north. He put off attacking Zhang Lu and sought to win the people’s support."
+  },
+  "ui.field.Zitong.Jiameng.history.design": {
+    "zhHant": "市街到民居即停，軍屯另有北道。",
+    "en": "Intercept provisions where the northern garrison road meets the market outskirts."
+  },
+  "ui.field.Anding.Yangqiu": {
+    "zhHant": "楊秋圍外",
+    "en": "Outer Camp"
+  },
+  "ui.field.Anding.Yangqiu.hint": {
+    "zhHant": "安定 · 楊秋圍外",
+    "en": "Anding · Outer Camp"
+  },
+  "ui.field.Anding.Yangqiu.history.title": {
+    "zhHant": "曹操圍安定",
+    "en": "Cao Cao surrounds Anding"
+  },
+  "ui.field.Anding.Yangqiu.history.source": {
+    "zhHant": "《三國志》卷一〈武帝紀〉",
+    "en": "Records of the Three Kingdoms, vol. 1, Cao Cao"
+  },
+  "ui.field.Anding.Yangqiu.history.body": {
+    "zhHant": "曹操自長安北征楊秋，包圍安定。楊秋投降後獲復爵，留下安撫當地。",
+    "en": "Cao Cao marched north from Chang’an and surrounded Anding. Yang Qiu surrendered, regained his title and stayed to pacify the area."
+  },
+  "ui.field.Anding.Yangqiu.history.design": {
+    "zhHant": "圍軍沿連續外弧移動，內側只留一處出談口。",
+    "en": "The outer ring has one opening. Watch the eastern flank when pressing it."
+  },
+  "ui.field.Yongan.Pursuit": {
+    "zhHant": "追舟界岸",
+    "en": "River Chase"
+  },
+  "ui.field.Yongan.Pursuit.hint": {
+    "zhHant": "永安 · 追舟界岸",
+    "en": "Yongan · River Chase"
+  },
+  "ui.field.Yongan.Pursuit.history.title": {
+    "zhHant": "張裔乘舟入永安",
+    "en": "Zhang Yi reaches Yong’an"
+  },
+  "ui.field.Yongan.Pursuit.history.source": {
+    "zhHant": "《三國志》卷四十一〈張裔傳〉",
+    "en": "Records of the Three Kingdoms, vol. 41, Zhang Yi"
+  },
+  "ui.field.Yongan.Pursuit.history.body": {
+    "zhHant": "張裔離吳後乘船兼程。吳方派人追趕時，他已深入永安境內，追者不及。",
+    "en": "Zhang Yi sailed swiftly away from Wu. By the time Wu sent men after him, he was too far inside Yong’an for them to catch him."
+  },
+  "ui.field.Yongan.Pursuit.history.design": {
+    "zhHant": "追隊從遠岸起步，坡上截兵斜下界前。",
+    "en": "Descend from the slope to intercept pursuit at the boundary."
+  },
+  "ui.field.Shangyong.ShenYi": {
+    "zhHant": "申儀易幟",
+    "en": "Changing Flags"
+  },
+  "ui.field.Shangyong.ShenYi.hint": {
+    "zhHant": "上庸 · 申儀易幟",
+    "en": "Shangyong · Changing Flags"
+  },
+  "ui.field.Shangyong.ShenYi.history.title": {
+    "zhHant": "申儀背離劉封",
+    "en": "Shen Yi turns on Liu Feng"
+  },
+  "ui.field.Shangyong.ShenYi.history.source": {
+    "zhHant": "《三國志》卷四十〈劉封傳〉",
+    "en": "Records of the Three Kingdoms, vol. 40, Liu Feng"
+  },
+  "ui.field.Shangyong.ShenYi.history.body": {
+    "zhHant": "孟達降魏後進攻劉封，申儀背離劉封，劉封敗走成都。申耽亦降魏。",
+    "en": "After joining Wei, Meng Da attacked Liu Feng. Shen Yi turned against Liu Feng, who fled to Chengdu. Shen Dan also joined Wei."
+  },
+  "ui.field.Shangyong.ShenYi.history.design": {
+    "zhHant": "退兵穿營最快，卻貼近易幟部隊。",
+    "en": "Cross the camp quickly or withdraw west and take the southern slope."
+  }
+}

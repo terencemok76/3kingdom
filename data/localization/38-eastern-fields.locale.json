@@ -1,0 +1,98 @@
+{
+  "ui.field.Xuzhou.Yuanmen": {
+    "zhHant": "小沛轅門",
+    "en": "Camp Gate"
+  },
+  "ui.field.Xuzhou.Yuanmen.hint": {
+    "zhHant": "徐州 · 小沛轅門",
+    "en": "Xuzhou · Camp Gate"
+  },
+  "ui.field.Xuzhou.Yuanmen.history.title": {
+    "zhHant": "轅門射戟",
+    "en": "The halberd at the gate"
+  },
+  "ui.field.Xuzhou.Yuanmen.history.source": {
+    "zhHant": "《三國志》卷七〈呂布傳〉",
+    "en": "Records of the Three Kingdoms, vol. 7, Lü Bu"
+  },
+  "ui.field.Xuzhou.Yuanmen.history.body": {
+    "zhHant": "紀靈等進攻劉備，呂布赴援。他在營門射中戟支，促使雙方罷兵。",
+    "en": "When Ji Ling attacked Liu Bei, Lü Bu came to his aid. His arrow struck the side blade of a halberd at the camp gate, and both sides withdrew."
+  },
+  "ui.field.Xuzhou.Yuanmen.history.design": {
+    "zhHant": "兩隊分駐場側，營門前留出完整射線。",
+    "en": "The open field exposes the flank of the first force to approach the gate."
+  },
+  "ui.field.Jiangxia.Miankou": {
+    "zhHant": "沔口斷纜",
+    "en": "Miankou"
+  },
+  "ui.field.Jiangxia.Miankou.hint": {
+    "zhHant": "江夏 · 沔口斷纜",
+    "en": "Jiangxia · Miankou"
+  },
+  "ui.field.Jiangxia.Miankou.history.title": {
+    "zhHant": "董襲斷纜",
+    "en": "Dong Xi cuts the cables"
+  },
+  "ui.field.Jiangxia.Miankou.history.source": {
+    "zhHant": "《三國志》卷五十五〈董襲傳〉",
+    "en": "Records of the Three Kingdoms, vol. 55, Dong Xi"
+  },
+  "ui.field.Jiangxia.Miankou.history.body": {
+    "zhHant": "黃祖以兩艘蒙衝封鎖沔口。董襲突入，斬斷兩條繫船粗纜，吳軍得以前進。",
+    "en": "Huang Zu blocked Miankou with two covered warships. Dong Xi broke through and cut both mooring cables, opening the way for the Wu army."
+  },
+  "ui.field.Jiangxia.Miankou.history.design": {
+    "zhHant": "兩樁間只留狹岸，先鋒搶近樁，後隊護退路。",
+    "en": "Hold the narrow bank between two mooring points and cover the retreat."
+  },
+  "ui.field.Shouchun.ReliefGap": {
+    "zhHant": "東北援隙",
+    "en": "Relief Gap"
+  },
+  "ui.field.Shouchun.ReliefGap.hint": {
+    "zhHant": "壽春 · 東北援隙",
+    "en": "Shouchun · Relief Gap"
+  },
+  "ui.field.Shouchun.ReliefGap.history.title": {
+    "zhHant": "文欽突圍入城",
+    "en": "Wen Qin breaks through"
+  },
+  "ui.field.Shouchun.ReliefGap.history.source": {
+    "zhHant": "《三國志》卷二十八〈諸葛誕傳〉",
+    "en": "Records of the Three Kingdoms, vol. 28, Zhuge Dan"
+  },
+  "ui.field.Shouchun.ReliefGap.history.body": {
+    "zhHant": "壽春被圍，包圍尚未合攏。文欽等借城東北的山勢，率援軍突入城中。",
+    "en": "Before the siege ring closed around Shouchun, Wen Qin and his allies used the hills northeast of the city to lead reinforcements through."
+  },
+  "ui.field.Shouchun.ReliefGap.history.design": {
+    "zhHant": "東北兩股援兵沿山隙斜入，圍軍分守隙口和內圈。",
+    "en": "Two columns approach through the northeastern gap. Block them at the foot of the mountain."
+  },
+  "ui.field.Lujiang.WanPaddies": {
+    "zhHant": "皖田秋陣",
+    "en": "Rice Fields"
+  },
+  "ui.field.Lujiang.WanPaddies.hint": {
+    "zhHant": "廬江 · 皖田秋陣",
+    "en": "Lujiang · Rice Fields"
+  },
+  "ui.field.Lujiang.WanPaddies.history.title": {
+    "zhHant": "朱光屯皖",
+    "en": "Zhu Guang at Wan"
+  },
+  "ui.field.Lujiang.WanPaddies.history.source": {
+    "zhHant": "《三國志》卷五十四〈呂蒙傳〉",
+    "en": "Records of the Three Kingdoms, vol. 54, Lü Meng"
+  },
+  "ui.field.Lujiang.WanPaddies.history.body": {
+    "zhHant": "曹操派朱光屯皖，大闢稻田。呂蒙擔心收穫後敵軍勢力壯大，主張及早進擊。",
+    "en": "Cao Cao stationed Zhu Guang at Wan, where he opened up rice fields. Lü Meng urged an early attack before the harvest strengthened the garrison."
+  },
+  "ui.field.Lujiang.WanPaddies.history.design": {
+    "zhHant": "田埂斜穿整片稻田，先鋒爭埂尾，側隊涉濕田抄近。",
+    "en": "Race along the levee or flank it through the wet paddies."
+  }
+}

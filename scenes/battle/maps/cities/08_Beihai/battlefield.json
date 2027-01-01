@@ -8,6 +8,13 @@
       "id": "01_Default",
       "enabled": true,
       "historyKey": "ui.field.City08.history"
+    },
+    {
+      "id": "02_NightMarket",
+      "enabled": true,
+      "weight": 1,
+      "titleKey": "ui.field.Beihai.NightMarket",
+      "historyKey": "ui.field.Beihai.NightMarket.history"
     }
   ],
   "siegeSizes": [

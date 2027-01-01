@@ -1,27 +1,27 @@
 [gd_resource type="Resource" script_class="BattleScenarioDefinition" format=3]
 
-[ext_resource type="Script" path="res://scripts/battle/BattleScenarioDefinition.cs" id="1_51v6v"]
+[ext_resource type="Script" path="res://scripts/battle/BattleScenarioDefinition.cs" id="1_bgo8x"]
 
 [resource]
-script = ExtResource("1_51v6v")
+script = ExtResource("1_bgo8x")
 DisplayName = "Field Battle (Shangyong)"
 ScenarioType = 1
 Weather = 1
 UnitSpawnGrids = Dictionary[String, Vector2i]({
-"AttackerA": Vector2i(21, 17),
-"AttackerB": Vector2i(21, 8),
-"AttackerC": Vector2i(21, 16),
-"AttackerWorker": Vector2i(22, 9),
-"Catapult": Vector2i(20, 17),
-"DefenderA": Vector2i(5, 19),
-"DefenderB": Vector2i(5, 6),
-"DefenderC": Vector2i(5, 17),
-"DefenderSupplyCart": Vector2i(3, 8),
-"Spearman": Vector2i(20, 8),
-"SupplyCart": Vector2i(22, 16),
-"Worker": Vector2i(3, 18)
+"AttackerA": Vector2i(16, 21),
+"AttackerB": Vector2i(24, 16),
+"AttackerC": Vector2i(15, 18),
+"AttackerWorker": Vector2i(24, 17),
+"Catapult": Vector2i(24, 18),
+"DefenderA": Vector2i(11, 6),
+"DefenderB": Vector2i(7, 2),
+"DefenderC": Vector2i(11, 5),
+"DefenderSupplyCart": Vector2i(7, 3),
+"Spearman": Vector2i(20, 13),
+"SupplyCart": Vector2i(24, 19),
+"Worker": Vector2i(8, 4)
 })
-AttackerReinforcementEntranceGrids = Array[Vector2i]([Vector2i(24, 24), Vector2i(23, 24), Vector2i(24, 23), Vector2i(23, 23), Vector2i(22, 24), Vector2i(24, 22), Vector2i(22, 23), Vector2i(23, 22)])
-DefenderReinforcementEntranceGrids = Array[Vector2i]([Vector2i(0, 0), Vector2i(0, 1), Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 2), Vector2i(2, 0), Vector2i(1, 2), Vector2i(2, 1)])
-AttackerRetreatExitGrids = Array[Vector2i]([Vector2i(24, 24), Vector2i(23, 24), Vector2i(24, 23), Vector2i(23, 23), Vector2i(22, 24), Vector2i(24, 22), Vector2i(22, 23), Vector2i(23, 22)])
-DefenderRetreatExitGrids = Array[Vector2i]([Vector2i(0, 0), Vector2i(0, 1), Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 2), Vector2i(2, 0), Vector2i(1, 2), Vector2i(2, 1)])
+AttackerReinforcementEntranceGrids = Array[Vector2i]([Vector2i(24, 24), Vector2i(24, 23), Vector2i(23, 24), Vector2i(23, 23), Vector2i(22, 24), Vector2i(21, 24), Vector2i(20, 24), Vector2i(19, 24)])
+DefenderReinforcementEntranceGrids = Array[Vector2i]([Vector2i(9, 0), Vector2i(10, 0), Vector2i(10, 1), Vector2i(11, 0), Vector2i(11, 1), Vector2i(12, 0), Vector2i(12, 1), Vector2i(13, 0)])
+AttackerRetreatExitGrids = Array[Vector2i]([Vector2i(24, 24), Vector2i(24, 23), Vector2i(23, 24), Vector2i(23, 23), Vector2i(22, 24), Vector2i(21, 24), Vector2i(20, 24), Vector2i(19, 24)])
+DefenderRetreatExitGrids = Array[Vector2i]([Vector2i(9, 0), Vector2i(10, 0), Vector2i(10, 1), Vector2i(11, 0), Vector2i(11, 1), Vector2i(12, 0), Vector2i(12, 1), Vector2i(13, 0)])

@@ -8,6 +8,13 @@
       "id": "01_Default",
       "enabled": true,
       "historyKey": "ui.field.Xiangyang.history"
+    },
+    {
+      "id": "02_Xianshan",
+      "enabled": true,
+      "weight": 1,
+      "titleKey": "ui.field.Xiangyang.Xianshan",
+      "historyKey": "ui.field.Xiangyang.Xianshan.history"
     }
   ],
   "siegeSizes": [

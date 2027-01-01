@@ -8,6 +8,13 @@
       "id": "01_Default",
       "enabled": true,
       "historyKey": "ui.field.City18.history"
+    },
+    {
+      "id": "02_Yuanmen",
+      "enabled": true,
+      "weight": 1,
+      "titleKey": "ui.field.Xuzhou.Yuanmen",
+      "historyKey": "ui.field.Xuzhou.Yuanmen.history"
     }
   ],
   "siegeSizes": [

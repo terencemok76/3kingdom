@@ -8,6 +8,13 @@
       "id": "01_Default",
       "enabled": true,
       "historyKey": "ui.field.City06.history"
+    },
+    {
+      "id": "02_EastGate",
+      "enabled": true,
+      "weight": 1,
+      "titleKey": "ui.field.Nanpi.EastGate",
+      "historyKey": "ui.field.Nanpi.EastGate.history"
     }
   ],
   "siegeSizes": [

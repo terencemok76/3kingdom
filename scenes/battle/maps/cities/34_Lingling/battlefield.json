@@ -8,6 +8,13 @@
       "id": "01_Default",
       "enabled": true,
       "historyKey": "ui.field.City34.history"
+    },
+    {
+      "id": "02_NightRide",
+      "enabled": true,
+      "weight": 1,
+      "titleKey": "ui.field.Lingling.NightRide",
+      "historyKey": "ui.field.Lingling.NightRide.history"
     }
   ],
   "siegeSizes": [

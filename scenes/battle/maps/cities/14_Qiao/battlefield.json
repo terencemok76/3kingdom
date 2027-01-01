@@ -8,6 +8,13 @@
       "id": "01_Default",
       "enabled": true,
       "historyKey": "ui.field.City14.history"
+    },
+    {
+      "id": "02_GuoShipyard",
+      "enabled": true,
+      "weight": 1,
+      "titleKey": "ui.field.Qiao.GuoShipyard",
+      "historyKey": "ui.field.Qiao.GuoShipyard.history"
     }
   ],
   "siegeSizes": [

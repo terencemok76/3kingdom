@@ -1,0 +1,98 @@
+{
+  "ui.field.Qiao.GuoShipyard": {
+    "zhHant": "渦水舟場",
+    "en": "Shipyard"
+  },
+  "ui.field.Qiao.GuoShipyard.hint": {
+    "zhHant": "譙 · 渦水舟場",
+    "en": "Qiao · Shipyard"
+  },
+  "ui.field.Qiao.GuoShipyard.history.title": {
+    "zhHant": "譙縣造舟",
+    "en": "Boatbuilding at Qiao"
+  },
+  "ui.field.Qiao.GuoShipyard.history.source": {
+    "zhHant": "《三國志》卷一〈武帝紀〉",
+    "en": "Records of the Three Kingdoms, vol. 1, Annals of Cao Cao"
+  },
+  "ui.field.Qiao.GuoShipyard.history.body": {
+    "zhHant": "曹操在譙建造輕舟，整訓水軍，後來由渦水進入淮河。",
+    "en": "At Qiao, Cao Cao built light boats and trained his naval forces. He later took the Guo River into the Huai."
+  },
+  "ui.field.Qiao.GuoShipyard.history.design": {
+    "zhHant": "沿河上行的隊伍逐段爭奪作業岸，後隊護舟場。",
+    "en": "Control the riverside yards and watch for a sortie from the hills."
+  },
+  "ui.field.Runan.Rally": {
+    "zhHant": "汝南合兵",
+    "en": "Rally Point"
+  },
+  "ui.field.Runan.Rally.hint": {
+    "zhHant": "汝南 · 汝南合兵",
+    "en": "Runan · Rally Point"
+  },
+  "ui.field.Runan.Rally.history.title": {
+    "zhHant": "劉備與龔都合兵",
+    "en": "Liu Bei joins Gong Du"
+  },
+  "ui.field.Runan.Rally.history.source": {
+    "zhHant": "《三國志》卷三十二〈先主傳〉",
+    "en": "Records of the Three Kingdoms, vol. 32, Liu Bei"
+  },
+  "ui.field.Runan.Rally.history.body": {
+    "zhHant": "劉備再到汝南，與龔都等人合兵，擊敗曹操派來的蔡陽。",
+    "en": "Liu Bei returned to Runan and joined Gong Du and his allies. Together they defeated Cai Yang, sent by Cao Cao."
+  },
+  "ui.field.Runan.Rally.history.design": {
+    "zhHant": "西來、南來部隊各自抵鞍，先到者可等援或搶坡。",
+    "en": "The western and southern columns meet at the saddle below the northern defenders."
+  },
+  "ui.field.Wancheng.Anzhong": {
+    "zhHant": "安眾險徑",
+    "en": "Anzhong"
+  },
+  "ui.field.Wancheng.Anzhong.hint": {
+    "zhHant": "宛 · 安眾險徑",
+    "en": "Wancheng · Anzhong"
+  },
+  "ui.field.Wancheng.Anzhong.history.title": {
+    "zhHant": "安眾撤軍",
+    "en": "Withdrawal at Anzhong"
+  },
+  "ui.field.Wancheng.Anzhong.history.source": {
+    "zhHant": "《三國志》卷一〈武帝紀〉",
+    "en": "Records of the Three Kingdoms, vol. 1, Annals of Cao Cao"
+  },
+  "ui.field.Wancheng.Anzhong.history.body": {
+    "zhHant": "曹操從穰撤軍，在安眾受張繡、劉表夾擊。他連夜開道送走輜重，另設伏兵。",
+    "en": "Zhang Xiu and Liu Biao trapped Cao Cao at Anzhong as he withdrew from Rang. He cut a path at night for the baggage train and set an ambush."
+  },
+  "ui.field.Wancheng.Anzhong.history.design": {
+    "zhHant": "輜重斜穿險道，敵從兩側夾進。",
+    "en": "Guard the baggage train at the bend and hold reserves in the hollow."
+  },
+  "ui.field.Xiapi.SideGate": {
+    "zhHant": "側門迎騎",
+    "en": "Side Gate"
+  },
+  "ui.field.Xiapi.SideGate.hint": {
+    "zhHant": "下邳 · 側門迎騎",
+    "en": "Xiapi · Side Gate"
+  },
+  "ui.field.Xiapi.SideGate.history.title": {
+    "zhHant": "呂布襲下邳",
+    "en": "Lü Bu seizes Xiapi"
+  },
+  "ui.field.Xiapi.SideGate.history.source": {
+    "zhHant": "《三國志》卷三十二〈先主傳〉",
+    "en": "Records of the Three Kingdoms, vol. 32, Liu Bei"
+  },
+  "ui.field.Xiapi.SideGate.history.body": {
+    "zhHant": "劉備與袁術相持，呂布乘虛襲下邳。據〈先主傳〉，守將曹豹暗中迎接呂布。",
+    "en": "While Liu Bei faced Yuan Shu, Lü Bu attacked Xiapi. Liu Bei’s biography says that Cao Bao secretly welcomed Lü Bu into the city."
+  },
+  "ui.field.Xiapi.SideGate.history.design": {
+    "zhHant": "外街向南引離城區，北來騎隊走側門。",
+    "en": "Enter by the side gate while the outer road draws defenders south."
+  }
+}

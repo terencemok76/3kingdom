@@ -8,6 +8,13 @@
       "id": "01_Default",
       "enabled": true,
       "historyKey": "ui.field.City44.history"
+    },
+    {
+      "id": "02_Pursuit",
+      "enabled": true,
+      "weight": 1,
+      "titleKey": "ui.field.Yongan.Pursuit",
+      "historyKey": "ui.field.Yongan.Pursuit.history"
     }
   ],
   "siegeSizes": [

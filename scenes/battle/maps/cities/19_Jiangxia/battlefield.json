@@ -8,6 +8,13 @@
       "id": "01_Default",
       "enabled": true,
       "historyKey": "ui.field.City19.history"
+    },
+    {
+      "id": "02_Miankou",
+      "enabled": true,
+      "weight": 1,
+      "titleKey": "ui.field.Jiangxia.Miankou",
+      "historyKey": "ui.field.Jiangxia.Miankou.history"
     }
   ],
   "siegeSizes": [

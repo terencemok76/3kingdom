@@ -1,0 +1,98 @@
+{
+  "ui.field.Ye.Zhang": {
+    "zhHant": "漳水圍塹",
+    "en": "Zhang Dyke"
+  },
+  "ui.field.Ye.Zhang.hint": {
+    "zhHant": "鄴 · 漳水圍塹",
+    "en": "Ye · Zhang Dyke"
+  },
+  "ui.field.Ye.Zhang.history.title": {
+    "zhHant": "決漳水圍鄴",
+    "en": "Flooding Ye"
+  },
+  "ui.field.Ye.Zhang.history.source": {
+    "zhHant": "《三國志》卷一〈武帝紀〉",
+    "en": "Records of the Three Kingdoms, vol. 1, Annals of Cao Cao"
+  },
+  "ui.field.Ye.Zhang.history.body": {
+    "zhHant": "曹軍圍鄴，拆去土山、地道，開挖圍塹，引漳水灌城。",
+    "en": "Cao Cao’s army dismantled its siege mounds and tunnels at Ye, dug a trench and diverted the Zhang River to flood the city."
+  },
+  "ui.field.Ye.Zhang.history.design": {
+    "zhHant": "沿殘堤涉過淺灘，或繞行外側高田，避開深水與泥沼。",
+    "en": "Ford the shallows by the broken dyke or follow the high fields around the deep water and marsh."
+  },
+  "ui.field.Nanpi.EastGate": {
+    "zhHant": "東門外塹",
+    "en": "East Gate"
+  },
+  "ui.field.Nanpi.EastGate.hint": {
+    "zhHant": "南皮 · 東門外塹",
+    "en": "Nanpi · East Gate"
+  },
+  "ui.field.Nanpi.EastGate.history.title": {
+    "zhHant": "樂進先登",
+    "en": "Yue Jin leads the assault"
+  },
+  "ui.field.Nanpi.EastGate.history.source": {
+    "zhHant": "《三國志》卷十七〈樂進傳〉",
+    "en": "Records of the Three Kingdoms, vol. 17, Yue Jin"
+  },
+  "ui.field.Nanpi.EastGate.history.body": {
+    "zhHant": "樂進隨軍進攻袁譚，率先從南皮東門攻入。",
+    "en": "Yue Jin led the way through Nanpi’s east gate in the attack on Yuan Tan."
+  },
+  "ui.field.Nanpi.EastGate.history.design": {
+    "zhHant": "前鋒沿橫道直逼東門，後隊沿乾溝繞行，在缺口會合。",
+    "en": "Rush the east gate along the crossroad. Bring reserves around the dry ditch to meet at the gap."
+  },
+  "ui.field.Pingyuan.TwinCamps": {
+    "zhHant": "高唐聯屯",
+    "en": "Twin Camps"
+  },
+  "ui.field.Pingyuan.TwinCamps.hint": {
+    "zhHant": "平原 · 高唐聯屯",
+    "en": "Pingyuan · Twin Camps"
+  },
+  "ui.field.Pingyuan.TwinCamps.history.title": {
+    "zhHant": "平原與高唐聯屯",
+    "en": "Garrisons at Pingyuan and Gaotang"
+  },
+  "ui.field.Pingyuan.TwinCamps.history.source": {
+    "zhHant": "《三國志》卷一〈武帝紀〉",
+    "en": "Records of the Three Kingdoms, vol. 1, Annals of Cao Cao"
+  },
+  "ui.field.Pingyuan.TwinCamps.history.body": {
+    "zhHant": "公孫瓚派單經屯平原、劉備屯高唐。曹操與袁紹合兵擊破各軍。",
+    "en": "Gongsun Zan stationed Shan Jing at Pingyuan and Liu Bei at Gaotang. Cao Cao and Yuan Shao joined forces to defeat them."
+  },
+  "ui.field.Pingyuan.TwinCamps.history.design": {
+    "zhHant": "兩營之間是開闊草地，強攻一翼須提防另一營側擊。",
+    "en": "Open grassland separates the camps. Watch the other flank when attacking one camp."
+  },
+  "ui.field.Beihai.NightMarket": {
+    "zhHant": "北海夜援",
+    "en": "Night Relief"
+  },
+  "ui.field.Beihai.NightMarket.hint": {
+    "zhHant": "北海 · 北海夜援",
+    "en": "Beihai · Night Relief"
+  },
+  "ui.field.Beihai.NightMarket.history.title": {
+    "zhHant": "王脩夜援孔融",
+    "en": "Wang Xiu rides to Kong Rong’s aid"
+  },
+  "ui.field.Beihai.NightMarket.history.source": {
+    "zhHant": "《三國志》卷十一〈王脩傳〉",
+    "en": "Records of the Three Kingdoms, vol. 11, Wang Xiu"
+  },
+  "ui.field.Beihai.NightMarket.history.body": {
+    "zhHant": "北海郡內生變，王脩得知孔融遇險，連夜趕去相助。",
+    "en": "When trouble broke out in Beihai, Wang Xiu heard that Kong Rong was in danger and hurried to his aid that night."
+  },
+  "ui.field.Beihai.NightMarket.history.design": {
+    "zhHant": "貨棚截斷直街，可穿燈下窄巷或繞往市集外場。",
+    "en": "Take the narrow lantern-lit lanes or circle the stalls through the open square."
+  }
+}

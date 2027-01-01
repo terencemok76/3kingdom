@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="BattleScenarioDefinition" format=3]
+
+[ext_resource type="Script" uid="uid://ctlxf41bf1vrk" path="res://scripts/battle/BattleScenarioDefinition.cs" id="1_field_north"]
+
+[resource]
+script = ExtResource("1_field_north")
+DisplayName = "Field Battle (Xiapi)"
+ScenarioType = 1
+Weather = 0
+WindDirection = 2
+WindPower = 1
+TimeOfDay = 1
+UnitSpawnGrids = Dictionary[String, Vector2i]({
+"AttackerA": Vector2i(21, 15),
+"AttackerB": Vector2i(20, 4),
+"AttackerC": Vector2i(20, 14),
+"AttackerWorker": Vector2i(20, 3),
+"Catapult": Vector2i(20, 2),
+"Spearman": Vector2i(19, 6),
+"SupplyCart": Vector2i(21, 3),
+"DefenderA": Vector2i(7, 12),
+"DefenderB": Vector2i(5, 18),
+"DefenderC": Vector2i(9, 12),
+"DefenderSupplyCart": Vector2i(4, 18),
+"Worker": Vector2i(9, 18)
+})
+AttackerReinforcementEntranceGrids = Array[Vector2i]([Vector2i(0, 24), Vector2i(1, 24), Vector2i(0, 23), Vector2i(2, 24), Vector2i(1, 23), Vector2i(0, 22), Vector2i(2, 23), Vector2i(1, 22)])
+AttackerRetreatExitGrids = Array[Vector2i]([Vector2i(0, 24), Vector2i(1, 24), Vector2i(0, 23), Vector2i(2, 24), Vector2i(1, 23), Vector2i(0, 22), Vector2i(2, 23), Vector2i(1, 22)])
+DefenderReinforcementEntranceGrids = Array[Vector2i]([Vector2i(24, 0), Vector2i(23, 0), Vector2i(24, 1), Vector2i(22, 0), Vector2i(23, 1), Vector2i(24, 2), Vector2i(24, 4), Vector2i(24, 5)])
+DefenderRetreatExitGrids = Array[Vector2i]([Vector2i(24, 0), Vector2i(23, 0), Vector2i(24, 1), Vector2i(22, 0), Vector2i(23, 1), Vector2i(24, 2), Vector2i(24, 4), Vector2i(24, 5)])

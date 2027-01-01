@@ -8,6 +8,13 @@
       "id": "01_Default",
       "enabled": true,
       "historyKey": "ui.field.City40.history"
+    },
+    {
+      "id": "02_Hepu",
+      "enabled": true,
+      "weight": 1,
+      "titleKey": "ui.field.Jiaozhi.Hepu",
+      "historyKey": "ui.field.Jiaozhi.Hepu.history"
     }
   ],
   "siegeSizes": [

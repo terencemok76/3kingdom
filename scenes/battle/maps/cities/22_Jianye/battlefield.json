@@ -8,6 +8,13 @@
       "id": "01_Default",
       "enabled": true,
       "historyKey": "ui.field.Jianye.history"
+    },
+    {
+      "id": "02_Procession",
+      "enabled": true,
+      "weight": 1,
+      "titleKey": "ui.field.Jianye.Procession",
+      "historyKey": "ui.field.Jianye.Procession.history"
     }
   ],
   "siegeSizes": [

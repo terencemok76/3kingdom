@@ -11,16 +11,20 @@ WindDirection = 2
 WindPower = 1
 TimeOfDay = 2
 UnitSpawnGrids = Dictionary[String, Vector2i]({
-"AttackerA": Vector2i(5, 21),
-"AttackerB": Vector2i(14, 21),
-"AttackerC": Vector2i(6, 21),
-"AttackerWorker": Vector2i(13, 22),
-"Catapult": Vector2i(5, 20),
-"Spearman": Vector2i(14, 20),
-"SupplyCart": Vector2i(6, 22),
-"DefenderA": Vector2i(6, 5),
-"DefenderB": Vector2i(15, 5),
-"DefenderC": Vector2i(7, 5),
-"DefenderSupplyCart": Vector2i(14, 3),
-"Worker": Vector2i(6, 3)
+"AttackerA": Vector2i(5, 19),
+"AttackerB": Vector2i(2, 15),
+"AttackerC": Vector2i(10, 16),
+"AttackerWorker": Vector2i(4, 18),
+"Catapult": Vector2i(0, 16),
+"Spearman": Vector2i(4, 19),
+"SupplyCart": Vector2i(0, 17),
+"DefenderA": Vector2i(12, 13),
+"DefenderB": Vector2i(15, 7),
+"DefenderC": Vector2i(13, 13),
+"DefenderSupplyCart": Vector2i(15, 6),
+"Worker": Vector2i(15, 8)
 })
+AttackerReinforcementEntranceGrids = Array[Vector2i]([Vector2i(0, 24), Vector2i(0, 23), Vector2i(1, 24), Vector2i(0, 22), Vector2i(1, 23), Vector2i(2, 24), Vector2i(0, 21), Vector2i(1, 22)])
+AttackerRetreatExitGrids = Array[Vector2i]([Vector2i(0, 24), Vector2i(0, 23), Vector2i(1, 24), Vector2i(0, 22), Vector2i(1, 23), Vector2i(2, 24), Vector2i(0, 21), Vector2i(1, 22)])
+DefenderReinforcementEntranceGrids = Array[Vector2i]([Vector2i(13, 0), Vector2i(13, 1), Vector2i(12, 0), Vector2i(13, 2), Vector2i(12, 1), Vector2i(11, 0), Vector2i(13, 3), Vector2i(12, 2)])
+DefenderRetreatExitGrids = Array[Vector2i]([Vector2i(13, 0), Vector2i(13, 1), Vector2i(12, 0), Vector2i(13, 2), Vector2i(12, 1), Vector2i(11, 0), Vector2i(13, 3), Vector2i(12, 2)])

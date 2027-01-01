@@ -8,6 +8,13 @@
       "id": "01_Default",
       "enabled": true,
       "historyKey": "ui.field.City39.history"
+    },
+    {
+      "id": "02_Luoli",
+      "enabled": true,
+      "weight": 1,
+      "titleKey": "ui.field.Nanhai.Luoli",
+      "historyKey": "ui.field.Nanhai.Luoli.history"
     }
   ],
   "siegeSizes": [

@@ -1,0 +1,98 @@
+{
+  "ui.field.Jianye.Procession": {
+    "zhHant": "遷都儀道",
+    "en": "Procession"
+  },
+  "ui.field.Jianye.Procession.hint": {
+    "zhHant": "建業 · 遷都儀道",
+    "en": "Jianye · Procession"
+  },
+  "ui.field.Jianye.Procession.history.title": {
+    "zhHant": "孫權遷都建業",
+    "en": "Sun Quan moves the capital"
+  },
+  "ui.field.Jianye.Procession.history.source": {
+    "zhHant": "《三國志》卷四十七〈吳主傳〉",
+    "en": "Records of the Three Kingdoms, vol. 47, Sun Quan"
+  },
+  "ui.field.Jianye.Procession.history.body": {
+    "zhHant": "孫權遷都建業，沿用舊有府館，留陸遜輔佐太子處理武昌事務。",
+    "en": "Sun Quan moved his capital to Jianye, reusing the old quarters. Lu Xun stayed in Wuchang to assist the crown prince."
+  },
+  "ui.field.Jianye.Procession.history.design": {
+    "zhHant": "儀道直抵府前庭，東坊小隊穿折巷爭側門。",
+    "en": "A straight avenue leads to the courtyard. A winding lane approaches the side gate."
+  },
+  "ui.field.Wu.Haichang": {
+    "zhHant": "海昌開倉",
+    "en": "Haichang"
+  },
+  "ui.field.Wu.Haichang.hint": {
+    "zhHant": "吳 · 海昌開倉",
+    "en": "Wu · Haichang"
+  },
+  "ui.field.Wu.Haichang.history.title": {
+    "zhHant": "陸遜開倉賑旱",
+    "en": "Lu Xun opens the granaries"
+  },
+  "ui.field.Wu.Haichang.history.source": {
+    "zhHant": "《三國志》卷五十八〈陸遜傳〉",
+    "en": "Records of the Three Kingdoms, vol. 58, Lu Xun"
+  },
+  "ui.field.Wu.Haichang.history.body": {
+    "zhHant": "陸遜在海昌任屯田都尉，兼理縣事。當地連年乾旱，他開倉賑濟百姓。",
+    "en": "Lu Xun oversaw military farms and county affairs in Haichang. After years of drought he opened the granaries to feed the people."
+  },
+  "ui.field.Wu.Haichang.history.design": {
+    "zhHant": "沿乾渠向倉前場推進，守軍遠離糧場會讓出側面。",
+    "en": "Advance along the dry canal toward the granary. Mud slows the approach."
+  },
+  "ui.field.Kuaiji.Dongye": {
+    "zhHant": "東冶五縣",
+    "en": "Dongye"
+  },
+  "ui.field.Kuaiji.Dongye.hint": {
+    "zhHant": "會稽 · 東冶五縣",
+    "en": "Kuaiji · Dongye"
+  },
+  "ui.field.Kuaiji.Dongye.history.title": {
+    "zhHant": "呂岱平定東冶",
+    "en": "Lü Dai restores order"
+  },
+  "ui.field.Kuaiji.Dongye.history.source": {
+    "zhHant": "《三國志》卷六十〈呂岱傳〉",
+    "en": "Records of the Three Kingdoms, vol. 60, Lü Dai"
+  },
+  "ui.field.Kuaiji.Dongye.history.body": {
+    "zhHant": "會稽東冶五縣發生呂合、秦狼之亂，呂岱與蔣欽等率軍平定。",
+    "en": "Lü He and Qin Lang rose up in five counties of Dongye in Kuaiji. Lü Dai and Jiang Qin led troops to put down the revolt."
+  },
+  "ui.field.Kuaiji.Dongye.history.design": {
+    "zhHant": "以數村壓縮五縣，西側兩隊搶渡會合。",
+    "en": "Unite the western columns at the crossing or protect the scattered villages."
+  },
+  "ui.field.Chaisang.Sortie": {
+    "zhHant": "柴桑出擊",
+    "en": "Sortie"
+  },
+  "ui.field.Chaisang.Sortie.hint": {
+    "zhHant": "柴桑 · 柴桑出擊",
+    "en": "Chaisang · Sortie"
+  },
+  "ui.field.Chaisang.Sortie.history.title": {
+    "zhHant": "徐盛守柴桑",
+    "en": "Xu Sheng defends Chaisang"
+  },
+  "ui.field.Chaisang.Sortie.history.source": {
+    "zhHant": "《三國志》卷五十五〈徐盛傳〉",
+    "en": "Records of the Three Kingdoms, vol. 55, Xu Sheng"
+  },
+  "ui.field.Chaisang.Sortie.history.body": {
+    "zhHant": "黃射率數千人攻柴桑，徐盛部下不足二百人，先抵禦，再開門出擊。",
+    "en": "Huang She attacked Chaisang with thousands. Xu Sheng held out with fewer than two hundred men, then opened the gates and struck back."
+  },
+  "ui.field.Chaisang.Sortie.history.design": {
+    "zhHant": "攻軍散布扇面，守軍從門內收成短列。",
+    "en": "Concentrate at the gate and strike one wing before the other arrives."
+  }
+}

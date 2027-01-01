@@ -8,6 +8,13 @@
       "id": "01_Default",
       "enabled": true,
       "historyKey": "ui.field.City02.history"
+    },
+    {
+      "id": "02_Altar",
+      "enabled": true,
+      "weight": 1,
+      "titleKey": "ui.field.Xiangping.Altar",
+      "historyKey": "ui.field.Xiangping.Altar.history"
     }
   ],
   "siegeSizes": [

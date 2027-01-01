@@ -8,6 +8,13 @@
       "id": "01_Default",
       "enabled": true,
       "historyKey": "ui.field.City47.history"
+    },
+    {
+      "id": "02_Linli",
+      "enabled": true,
+      "weight": 1,
+      "titleKey": "ui.field.Shanyue.Linli",
+      "historyKey": "ui.field.Shanyue.Linli.history"
     }
   ],
   "siegeSizes": [

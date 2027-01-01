@@ -341,8 +341,10 @@ public partial class BattleSceneController
             string hint = "";
             if (_fieldArt != null)
             {
-                battlePlaceLabel.Text=BattleText($"ui.field.{_fieldArt.Key}.title",_fieldArt.Key);
-                hint=BattleText($"ui.field.{_fieldArt.Key}.hint",_fieldArt.Key);
+                var fieldKey = $"ui.field.{_fieldArt.Key}";
+                var title = FieldAtlas.SceneTitleKey(SceneFilePath);
+                battlePlaceLabel.Text=BattleText(title ?? fieldKey+".title",_fieldArt.Key);
+                hint=BattleText((title ?? fieldKey)+".hint",_fieldArt.Key);
             }
             else if (HasRegionalSiege && _luoWall != null)
             {

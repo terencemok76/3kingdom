@@ -1,0 +1,98 @@
+{
+  "ui.field.Yunnan.Boundary": {
+    "zhHant": "新郡界道",
+    "en": "Frontier Roads"
+  },
+  "ui.field.Yunnan.Boundary.hint": {
+    "zhHant": "雲南 · 新郡界道",
+    "en": "Yunnan · Frontier Roads"
+  },
+  "ui.field.Yunnan.Boundary.history.title": {
+    "zhHant": "蜀漢分置雲南郡",
+    "en": "Shu establishes Yunnan"
+  },
+  "ui.field.Yunnan.Boundary.history.source": {
+    "zhHant": "《三國志》卷三十三〈後主傳〉",
+    "en": "Records of the Three Kingdoms, vol. 33, Liu Shan"
+  },
+  "ui.field.Yunnan.Boundary.history.body": {
+    "zhHant": "蜀漢平定南中後，從建寧、永昌分出雲南郡。史書未記界木所在，圖中道路取材自新郡往來。",
+    "en": "After pacifying Nanzhong, Shu formed Yunnan from parts of Jianning and Yongchang. The boundary posts are imagined."
+  },
+  "ui.field.Yunnan.Boundary.history.design": {
+    "zhHant": "兩聚落隔嶺相望，往來只穿鞍口。",
+    "en": "Two settlements share a single saddle across the ridge."
+  },
+  "ui.field.Nanhai.Luoli": {
+    "zhHant": "羅厲分兵",
+    "en": "Orchard Lanes"
+  },
+  "ui.field.Nanhai.Luoli.hint": {
+    "zhHant": "南海 · 羅厲分兵",
+    "en": "Nanhai · Orchard Lanes"
+  },
+  "ui.field.Nanhai.Luoli.history.title": {
+    "zhHant": "呂岱分兵討羅厲",
+    "en": "Lü Dai divides his forces"
+  },
+  "ui.field.Nanhai.Luoli.history.source": {
+    "zhHant": "《三國志》卷六十〈呂岱傳〉",
+    "en": "Records of the Three Kingdoms, vol. 60, Lü Dai"
+  },
+  "ui.field.Nanhai.Luoli.history.body": {
+    "zhHant": "南海的羅厲與廬陵、會稽等地的首領同時起兵。孫權命呂岱督劉纂、唐咨等分部討擊。",
+    "en": "Luo Li rose in Nanhai as others rose in Luling and Kuaiji. Sun Quan ordered Lü Dai to send Liu Zuan and Tang Zi on separate attacks."
+  },
+  "ui.field.Nanhai.Luoli.history.design": {
+    "zhHant": "共用一坪後分往三谷，各路不再相連。",
+    "en": "Three valleys diverge beyond a shared clearing. Concentrate on one approach."
+  },
+  "ui.field.Jiaozhi.Hepu": {
+    "zhHant": "合浦疾進",
+    "en": "Hepu March"
+  },
+  "ui.field.Jiaozhi.Hepu.hint": {
+    "zhHant": "交趾 · 合浦疾進",
+    "en": "Jiaozhi · Hepu March"
+  },
+  "ui.field.Jiaozhi.Hepu.history.title": {
+    "zhHant": "呂岱進軍合浦",
+    "en": "Lü Dai advances via Hepu"
+  },
+  "ui.field.Jiaozhi.Hepu.history.source": {
+    "zhHant": "《三國志》卷六十〈呂岱傳〉",
+    "en": "Records of the Three Kingdoms, vol. 60, Lü Dai"
+  },
+  "ui.field.Jiaozhi.Hepu.history.body": {
+    "zhHant": "士燮死後，士徽抗命。呂岱經合浦與交州刺史戴良一同進軍，士徽聞訊驚懼。",
+    "en": "After Shi Xie died, Shi Hui defied orders. News that Lü Dai and Inspector Dai Liang were advancing via Hepu alarmed him."
+  },
+  "ui.field.Jiaozhi.Hepu.history.design": {
+    "zhHant": "西路與內陸來軍先在合浦相接，再共走海岸。",
+    "en": "Block the first coastal bend beyond the junction at Hepu."
+  },
+  "ui.field.NorthernYizhou.Chengshan": {
+    "zhHant": "成山截帆",
+    "en": "Chengshan"
+  },
+  "ui.field.NorthernYizhou.Chengshan.hint": {
+    "zhHant": "北夷城 · 成山截帆",
+    "en": "Northern Yizhou · Chengshan"
+  },
+  "ui.field.NorthernYizhou.Chengshan.history.title": {
+    "zhHant": "田豫截擊周賀",
+    "en": "Tian Yu intercepts Zhou He"
+  },
+  "ui.field.NorthernYizhou.Chengshan.history.source": {
+    "zhHant": "《三國志》卷四十七〈吳主傳〉",
+    "en": "Records of the Three Kingdoms, vol. 47, Sun Quan"
+  },
+  "ui.field.NorthernYizhou.Chengshan.history.body": {
+    "zhHant": "孫權遣周賀、裴潛渡海往遼東。田豫在成山截擊，周賀身亡。北夷城為虛構城名，借用海路遇截的題材。",
+    "en": "Sun Quan sent Zhou He and Pei Qian to Liaodong by sea. Tian Yu intercepted them at Chengshan. Zhou He died. The city is fictional."
+  },
+  "ui.field.NorthernYizhou.Chengshan.history.design": {
+    "zhHant": "借成山截擊題材，假設改在岬岸追堵。",
+    "en": "Hold the neck of the cape to cut off the coastal column."
+  }
+}

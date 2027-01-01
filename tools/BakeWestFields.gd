@@ -58,6 +58,11 @@ func bake(file: String, folder: String) -> bool:
     deployment.free()
     data += node_header(plain,"MapRoot")+"metadata/west = true\n"
     data += node_header(plain.get_node("Land"),ART)+"instance_shader_parameters/quarter_turn = true\n"
+    for bank in plain.get_children():
+        if not bank.has_meta("earthwork"): continue
+        data += node_header(bank,ART)+position_line(center+project(bank.position-center))
+        var turn_bank: bool = bank.get_instance_shader_parameter("quarter_turn") != true
+        data += "instance_shader_parameters/quarter_turn = "+str(turn_bank)+"\n"
     var relief := plain.get_node("Relief")
     for span in relief.get_children():
         if not span.has_meta("span"): continue
@@ -68,7 +73,7 @@ func bake(file: String, folder: String) -> bool:
         if cells[0].y > cells[-1].y: cells.reverse()
         data += node_header(span,ART+"/Relief")
         data += position_line(ground.map_to_local(Vector2i(cells[0]))-center)
-        data += "scale = Vector2(-1, 1)\nmetadata/span = "+var_to_str(cells)+"\n"
+        data += "scale = Vector2("+str(-span.transform.x.x)+", 1)\nmetadata/span = "+var_to_str(cells)+"\n"
     for sprite in plain.find_children("*","Sprite2D",true,false):
         var pos: Vector2 = sprite.position
         if sprite.get_parent() == relief:
@@ -81,10 +86,18 @@ func bake(file: String, folder: String) -> bool:
                 if not sprite.has_meta(tag): continue
                 var cell := turn(sprite.get_meta(tag))
                 data += "metadata/%s = Vector2i(%d, %d)\n" % [tag,cell.x,cell.y]
-                if tag=="jetty": pos = ground.map_to_local(cell)+Vector2(-18,-9)
+                if tag=="jetty":
+                    # The empty barge moors alongside its own rotated pier.
+                    var offset := Vector2(0,-17) if sprite.has_meta("moored") else Vector2(-18,-9)
+                    pos = ground.map_to_local(cell)+offset
         data += position_line(pos)
         data += 'material = SubResource("%s")\n' % ("Painted" if sprite.has_meta("rock") else "Daylight")
         data += "flip_h = %s\n" % str(not sprite.flip_h)
+        # Sprite2D.flip_h only flips the texture, not its waterline polygons.
+        if sprite.has_meta("jetty"):
+            for child in sprite.get_children():
+                if child is Polygon2D and child.name.begins_with("Waterline"):
+                    data += node_header(child,ART+"/"+str(sprite.name))+"scale = Vector2(-1, 1)\n"
     battle.free()
     if ResourceSaver.save(definition,scenario)!=OK: return false
     var out := FileAccess.open(folder+"NW.tscn",FileAccess.WRITE)
@@ -94,15 +107,75 @@ func bake(file: String, folder: String) -> bool:
     return true
 
 func _initialize() -> void:
-    if not "--write-west-fields" in OS.get_cmdline_user_args():
+    if "--write-chengshan" in OS.get_cmdline_user_args():
+        quit(0 if bake("City41.tscn",BASE+"41_NorthernYizhou/field/02_Chengshan/") else 1)
+        return
+    if "--write-yangping" in OS.get_cmdline_user_args():
+        quit(0 if bake("Hanzhong.tscn",BASE+"29_Hanzhong/field/02_Yangping/") else 1)
+        return
+    if "--write-hanzhong-crossing" in OS.get_cmdline_user_args():
+        quit(0 if bake("Hanzhong.tscn",BASE+"29_Hanzhong/field/01_Default/") else 1)
+        return
+    if "--write-daling" in OS.get_cmdline_user_args():
+        quit(0 if bake("Jinyang.tscn",BASE+"04_Jinyang/field/02_Daling/") else 1)
+        return
+    var remaining := "--write-bf13g" in OS.get_cmdline_user_args()
+    var fourth := "--write-bf13f" in OS.get_cmdline_user_args()
+    var third := "--write-bf13e" in OS.get_cmdline_user_args()
+    var second := "--write-bf13d" in OS.get_cmdline_user_args()
+    var remake := remaining or fourth or third or second or "--write-bf13c" in OS.get_cmdline_user_args()
+    var hebei := "--write-hebei-fields" in OS.get_cmdline_user_args()
+    var central := "--write-central-fields" in OS.get_cmdline_user_args()
+    var huai := "--write-huai-fields" in OS.get_cmdline_user_args()
+    var eastern := "--write-eastern-fields" in OS.get_cmdline_user_args()
+    var jiangdong := "--write-jiangdong-fields" in OS.get_cmdline_user_args()
+    var southern := "--write-southern-fields" in OS.get_cmdline_user_args()
+    var batch_size := 3 if southern else 4
+    var garrisons := "--write-garrisons-fields" in OS.get_cmdline_user_args()
+    var frontier := "--write-frontier-fields" in OS.get_cmdline_user_args()
+    var relay_shu := "--write-relay-shu-fields" in OS.get_cmdline_user_args()
+    var jingzhou := "--write-jingzhou-fields" in OS.get_cmdline_user_args()
+    var western := "--write-western-fields" in OS.get_cmdline_user_args()
+    var northern := southern or garrisons or frontier or relay_shu or jingzhou or western or jiangdong or eastern or huai or central or hebei or "--write-northern-fields" in OS.get_cmdline_user_args()
+    var first := 1
+    if hebei: first = 5
+    if central: first = 10
+    if huai: first = 14
+    if eastern: first = 18
+    if jiangdong: first = 22
+    if western: first = 26
+    if jingzhou: first = 30
+    if relay_shu: first = 34
+    if frontier: first = 38
+    if garrisons: first = 42
+    if southern: first = 46
+    if not remake and not northern and not "--write-west-fields" in OS.get_cmdline_user_args():
         quit(1)
         return
     var count := 0
     for city in DirAccess.get_directories_at(BASE):
         var folder := BASE+city+"/"
         var entry: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(folder+"battlefield.json"))
-        if entry.cityId == 9: continue
+        if entry.cityId == 9 and not third: continue
         var file: String = entry.sceneKey+".tscn"
+        if remake:
+            var start := 13 if remaining else 10 if fourth else 7 if third else 4 if second else 1
+            if int(entry.cityId) in range(start,49 if remaining else start+3):
+                for variant in entry.fieldMaps:
+                    if not bake(file,folder+"field/"+variant.id+"/"):
+                        quit(1)
+                        return
+                    count += 1
+            continue
+        if northern:
+            if int(entry.cityId) in range(first,first+batch_size):
+                for variant in entry.fieldMaps:
+                    if variant.id.begins_with("02_"):
+                        if not bake(file,folder+"field/"+variant.id+"/"):
+                            quit(1)
+                            return
+                        count += 1
+            continue
         # The original deployment files belong only to the original layout.
         if not bake(file,folder+"field/01_Default/"):
             push_error("Cannot bake "+file)
@@ -110,4 +183,4 @@ func _initialize() -> void:
             return
         count += 1
     print("WEST FIELDS ",count)
-    quit(0 if count==47 else 1)
+    quit(0 if count==(72 if remaining else 6 if remake else batch_size if northern else 47) else 1)

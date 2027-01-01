@@ -1,0 +1,98 @@
+{
+  "ui.field.Xiangyang.Xianshan": {
+    "zhHant": "峴山追騎",
+    "en": "Mount Xian"
+  },
+  "ui.field.Xiangyang.Xianshan.hint": {
+    "zhHant": "襄陽 · 峴山追騎",
+    "en": "Xiangyang · Mount Xian"
+  },
+  "ui.field.Xiangyang.Xianshan.history.title": {
+    "zhHant": "孫堅遇襲峴山",
+    "en": "Ambush at Mount Xian"
+  },
+  "ui.field.Xiangyang.Xianshan.history.source": {
+    "zhHant": "《三國志》卷四十六〈孫堅傳〉",
+    "en": "Records of the Three Kingdoms, vol. 46, Sun Jian"
+  },
+  "ui.field.Xiangyang.Xianshan.history.body": {
+    "zhHant": "孫堅擊破黃祖，追渡漢水，包圍襄陽，後在峴山遇襲身亡。",
+    "en": "Sun Jian defeated Huang Zu, pursued him across the Han and besieged Xiangyang. He was killed in an ambush at Mount Xian."
+  },
+  "ui.field.Xiangyang.Xianshan.history.design": {
+    "zhHant": "東側追騎在彎前收窄，伏兵由南林插入。",
+    "en": "The bend narrows the pursuit and leaves room for an ambush from the southern woods."
+  },
+  "ui.field.Jiangling.Merchant": {
+    "zhHant": "江哨商舟",
+    "en": "River Patrol"
+  },
+  "ui.field.Jiangling.Merchant.hint": {
+    "zhHant": "江陵 · 江哨商舟",
+    "en": "Jiangling · River Patrol"
+  },
+  "ui.field.Jiangling.Merchant.history.title": {
+    "zhHant": "呂蒙白衣渡江",
+    "en": "Lü Meng crosses in disguise"
+  },
+  "ui.field.Jiangling.Merchant.history.source": {
+    "zhHant": "《三國志》卷五十四〈呂蒙傳〉",
+    "en": "Records of the Three Kingdoms, vol. 54, Lü Meng"
+  },
+  "ui.field.Jiangling.Merchant.history.body": {
+    "zhHant": "呂蒙自尋陽進軍，精兵藏船，搖櫓者穿白衣扮成商人，沿江收捕哨兵後進抵南郡。",
+    "en": "Lü Meng hid troops aboard boats from Xunyang. Oarsmen posed as merchants. His men seized the river sentries and reached Nan Commandery."
+  },
+  "ui.field.Jiangling.Merchant.history.design": {
+    "zhHant": "沿江逐哨推進，小巷只到第二哨背面。",
+    "en": "Advance from post to post. A lane reaches the rear of the second watch."
+  },
+  "ui.field.Wuling.OpenGate": {
+    "zhHant": "開門誘敵",
+    "en": "Open Gate"
+  },
+  "ui.field.Wuling.OpenGate.hint": {
+    "zhHant": "武陵 · 開門誘敵",
+    "en": "Wuling · Open Gate"
+  },
+  "ui.field.Wuling.OpenGate.history.title": {
+    "zhHant": "黃蓋開門誘敵",
+    "en": "Huang Gai sets a trap"
+  },
+  "ui.field.Wuling.OpenGate.history.source": {
+    "zhHant": "《三國志》卷五十五〈黃蓋傳〉",
+    "en": "Records of the Three Kingdoms, vol. 55, Huang Gai"
+  },
+  "ui.field.Wuling.OpenGate.history.body": {
+    "zhHant": "黃蓋領武陵太守，郡兵僅五百。他開門誘敵，待對方進入一半才反擊。",
+    "en": "With only five hundred troops in Wuling, Huang Gai opened the gates as bait. He counterattacked once half the enemy had entered."
+  },
+  "ui.field.Wuling.OpenGate.history.design": {
+    "zhHant": "門外支道到牆即止，攻方須穿門入坪。",
+    "en": "Wait until the vanguard enters the courtyard before closing in from both sides."
+  },
+  "ui.field.Changsha.Yiyang": {
+    "zhHant": "益陽淺瀨",
+    "en": "Yiyang Ford"
+  },
+  "ui.field.Changsha.Yiyang.hint": {
+    "zhHant": "長沙 · 益陽淺瀨",
+    "en": "Changsha · Yiyang Ford"
+  },
+  "ui.field.Changsha.Yiyang.history.title": {
+    "zhHant": "甘寧馳援益陽",
+    "en": "Gan Ning reinforces Yiyang"
+  },
+  "ui.field.Changsha.Yiyang.history.source": {
+    "zhHant": "《三國志》卷五十五〈甘寧傳〉",
+    "en": "Records of the Three Kingdoms, vol. 55, Gan Ning"
+  },
+  "ui.field.Changsha.Yiyang.history.body": {
+    "zhHant": "關羽選精兵，擬由益陽上游淺瀨夜渡。甘寧得援後連夜前往，關羽遂停渡結營。",
+    "en": "Guan Yu planned a night crossing upstream of Yiyang. Gan Ning rushed there with reinforcements. Guan Yu halted and made camp."
+  },
+  "ui.field.Changsha.Yiyang.history.design": {
+    "zhHant": "淺瀨兩端接深水，南軍展寬渡口，夜援從東北抵北灘。",
+    "en": "Secure the shallows before relief reaches the north bank."
+  }
+}

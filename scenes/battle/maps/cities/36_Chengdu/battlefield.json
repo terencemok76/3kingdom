@@ -8,6 +8,13 @@
       "id": "01_Default",
       "enabled": true,
       "historyKey": "ui.field.City36.history"
+    },
+    {
+      "id": "02_Mutiny",
+      "enabled": true,
+      "weight": 1,
+      "titleKey": "ui.field.Chengdu.Mutiny",
+      "historyKey": "ui.field.Chengdu.Mutiny.history"
     }
   ],
   "siegeSizes": [

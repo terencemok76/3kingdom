@@ -8,6 +8,13 @@
       "id": "01_Default",
       "enabled": true,
       "historyKey": "ui.field.City35.history"
+    },
+    {
+      "id": "02_RiceWharf",
+      "enabled": true,
+      "weight": 1,
+      "titleKey": "ui.field.Guiyang.RiceWharf",
+      "historyKey": "ui.field.Guiyang.RiceWharf.history"
     }
   ],
   "siegeSizes": [

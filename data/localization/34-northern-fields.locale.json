@@ -1,0 +1,98 @@
+{
+  "ui.field.Ji.Relay": {
+    "zhHant": "薊郊驛道",
+    "en": "Ji Relay"
+  },
+  "ui.field.Ji.Relay.hint": {
+    "zhHant": "薊 · 薊郊驛道",
+    "en": "Ji · Ji Relay"
+  },
+  "ui.field.Ji.Relay.history.title": {
+    "zhHant": "張純劫薊",
+    "en": "Raid on Ji"
+  },
+  "ui.field.Ji.Relay.history.source": {
+    "zhHant": "《三國志》卷八〈公孫瓚傳〉",
+    "en": "Records of the Three Kingdoms, vol. 8, Gongsun Zan"
+  },
+  "ui.field.Ji.Relay.history.body": {
+    "zhHant": "張純聯合烏丸丘力居等起兵，劫掠薊中，繼而進攻右北平等地。",
+    "en": "Zhang Chun joined forces with the Wuhuan leader Qiuliju. They raided Ji and attacked Youbeiping."
+  },
+  "ui.field.Ji.Relay.history.design": {
+    "zhHant": "驛舍與田地夾住街口，另一隊可從林間小徑切入。",
+    "en": "Fields narrow the street by the inn. A second column can take the forest path."
+  },
+  "ui.field.Xiangping.Altar": {
+    "zhHant": "城南壇場",
+    "en": "South Altar"
+  },
+  "ui.field.Xiangping.Altar.hint": {
+    "zhHant": "襄平 · 城南壇場",
+    "en": "Xiangping · South Altar"
+  },
+  "ui.field.Xiangping.Altar.history.title": {
+    "zhHant": "襄平南郊祭壇",
+    "en": "The altar south of Xiangping"
+  },
+  "ui.field.Xiangping.Altar.history.source": {
+    "zhHant": "《三國志》卷八〈公孫度傳〉",
+    "en": "Records of the Three Kingdoms, vol. 8, Gongsun Du"
+  },
+  "ui.field.Xiangping.Altar.history.body": {
+    "zhHant": "公孫度在襄平城南設壇祭祀，並整列兵馬。",
+    "en": "Gongsun Du built an altar south of Xiangping, held sacrifices and mustered his troops."
+  },
+  "ui.field.Xiangping.Altar.history.design": {
+    "zhHant": "兩支部隊可在壇前校場並進，守軍能從高壇側面出擊。",
+    "en": "Advance abreast on the parade ground or counterattack from the altar slope."
+  },
+  "ui.field.Beiping.Lulong": {
+    "zhHant": "盧龍故道",
+    "en": "Lulong Pass"
+  },
+  "ui.field.Beiping.Lulong.hint": {
+    "zhHant": "北平 · 盧龍故道",
+    "en": "Beiping · Lulong Pass"
+  },
+  "ui.field.Beiping.Lulong.history.title": {
+    "zhHant": "田疇引路",
+    "en": "Tian Chou leads the way"
+  },
+  "ui.field.Beiping.Lulong.history.source": {
+    "zhHant": "《三國志》卷十一〈田疇傳〉",
+    "en": "Records of the Three Kingdoms, vol. 11, Tian Chou"
+  },
+  "ui.field.Beiping.Lulong.history.body": {
+    "zhHant": "無終連雨，道路泥濘。田疇引曹軍經盧龍舊道，繞向柳城。",
+    "en": "Heavy rain left the roads at Wuzhong deep in mud. Tian Chou guided Cao Cao’s army toward Liucheng via Lulong."
+  },
+  "ui.field.Beiping.Lulong.history.design": {
+    "zhHant": "近路穿過泥灘，隊伍離道便陷泥。繞山故道可從後方接近邊屯。",
+    "en": "Stay on the road across the marsh or circle behind the fort on the mountain trail."
+  },
+  "ui.field.Jinyang.Daling": {
+    "zhHant": "大陵圍野",
+    "en": "Daling"
+  },
+  "ui.field.Jinyang.Daling.hint": {
+    "zhHant": "晉陽 · 大陵圍野",
+    "en": "Jinyang · Daling"
+  },
+  "ui.field.Jinyang.Daling.history.title": {
+    "zhHant": "大陵之圍",
+    "en": "The siege of Daling"
+  },
+  "ui.field.Jinyang.Daling.history.source": {
+    "zhHant": "《三國志》卷一〈武帝紀〉",
+    "en": "Records of the Three Kingdoms, vol. 1, Annals of Cao Cao"
+  },
+  "ui.field.Jinyang.Daling.history.body": {
+    "zhHant": "太原商曜等在大陵起事，曹操派夏侯淵、徐晃圍攻取勝。",
+    "en": "Shang Yao of Taiyuan rose up at Daling. Cao Cao sent Xiahou Yuan and Xu Huang to surround and defeat him."
+  },
+  "ui.field.Jinyang.Daling.history.design": {
+    "zhHant": "土壘圍成半環，主力可穿缺口逼近大陵，外翼沿壘截援。",
+    "en": "Push through the gap in the curved earthworks while a wing circles to cut off relief."
+  }
+}

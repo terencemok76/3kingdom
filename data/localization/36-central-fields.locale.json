@@ -1,0 +1,98 @@
+{
+  "ui.field.Changan.Changping": {
+    "zhHant": "長平觀外",
+    "en": "Changping"
+  },
+  "ui.field.Changan.Changping.hint": {
+    "zhHant": "長安 · 長平觀外",
+    "en": "Changan · Changping"
+  },
+  "ui.field.Changan.Changping.history.title": {
+    "zhHant": "馬騰進軍長平觀",
+    "en": "Ma Teng advances to Changping"
+  },
+  "ui.field.Changan.Changping.history.source": {
+    "zhHant": "《三國志》卷六〈董卓傳〉",
+    "en": "Records of the Three Kingdoms, vol. 6, Dong Zhuo"
+  },
+  "ui.field.Changan.Changping.history.body": {
+    "zhHant": "馬騰進兵長平觀，內應計畫洩露。樊稠領兵迎擊，馬騰敗退。",
+    "en": "Ma Teng advanced to Changping. His plan for support inside the city was exposed, and Fan Chou drove him back."
+  },
+  "ui.field.Changan.Changping.history.design": {
+    "zhHant": "觀舍擋住大道，可穿側巷或繞行馬場。",
+    "en": "Slip through the side lanes or ride around the paddock."
+  },
+  "ui.field.Xuchang.Guandu": {
+    "zhHant": "官渡壘前",
+    "en": "Guandu"
+  },
+  "ui.field.Xuchang.Guandu.hint": {
+    "zhHant": "許昌 · 官渡壘前",
+    "en": "Xuchang · Guandu"
+  },
+  "ui.field.Xuchang.Guandu.history.title": {
+    "zhHant": "官渡對壘",
+    "en": "Standoff at Guandu"
+  },
+  "ui.field.Xuchang.Guandu.history.source": {
+    "zhHant": "《三國志》卷一〈武帝紀〉",
+    "en": "Records of the Three Kingdoms, vol. 1, Annals of Cao Cao"
+  },
+  "ui.field.Xuchang.Guandu.history.body": {
+    "zhHant": "許都北方的官渡戰線上，袁紹軍築土山、掘地道，曹軍在營內設法應對。",
+    "en": "At Guandu, north of the capital at Xu, Yuan Shao’s men raised mounds and dug tunnels. Cao Cao’s army responded inside its camp."
+  },
+  "ui.field.Xuchang.Guandu.history.design": {
+    "zhHant": "兩軍隔著中央空地對壘，可沿兩翼土坡側擊。地道口只作景物。",
+    "en": "Opposing ridges overlook a narrow strip of open ground. Strike from the slopes as the enemy advances. The tunnel entrance is scenery."
+  },
+  "ui.field.Chenliu.Yongqiu": {
+    "zhHant": "雍丘孤壘",
+    "en": "Yongqiu"
+  },
+  "ui.field.Chenliu.Yongqiu.hint": {
+    "zhHant": "陳留 · 雍丘孤壘",
+    "en": "Chenliu · Yongqiu"
+  },
+  "ui.field.Chenliu.Yongqiu.history.title": {
+    "zhHant": "張超守雍丘",
+    "en": "Zhang Chao holds Yongqiu"
+  },
+  "ui.field.Chenliu.Yongqiu.history.source": {
+    "zhHant": "《三國志》卷一〈武帝紀〉",
+    "en": "Records of the Three Kingdoms, vol. 1, Annals of Cao Cao"
+  },
+  "ui.field.Chenliu.Yongqiu.history.body": {
+    "zhHant": "張邈讓弟弟張超帶家屬守雍丘。曹軍圍城，至冬城破。",
+    "en": "Zhang Miao left his brother Zhang Chao to defend Yongqiu with their families. Cao Cao laid siege and the city fell in winter."
+  },
+  "ui.field.Chenliu.Yongqiu.history.design": {
+    "zhHant": "西南隊牽制圍軍，東北援軍穿過土壘缺口。守軍可出壘接應。",
+    "en": "Pin the besiegers in the southwest while relief enters through the northeastern gap in the earthworks."
+  },
+  "ui.field.Puyang.DawnCamp": {
+    "zhHant": "西郊晨戰",
+    "en": "Dawn Raid"
+  },
+  "ui.field.Puyang.DawnCamp.hint": {
+    "zhHant": "濮陽 · 西郊晨戰",
+    "en": "Puyang · Dawn Raid"
+  },
+  "ui.field.Puyang.DawnCamp.history.title": {
+    "zhHant": "典韋迎援軍",
+    "en": "Dian Wei meets the relief force"
+  },
+  "ui.field.Puyang.DawnCamp.history.source": {
+    "zhHant": "《三國志》卷十八〈典韋傳〉",
+    "en": "Records of the Three Kingdoms, vol. 18, Dian Wei"
+  },
+  "ui.field.Puyang.DawnCamp.history.body": {
+    "zhHant": "曹軍夜襲濮陽以西的呂布別屯，天明破營。尚未回師，援兵已到，典韋率眾迎戰。",
+    "en": "Cao Cao’s troops took Lü Bu’s outlying camp west of Puyang at dawn. Before they could withdraw, Dian Wei led men against the relief force."
+  },
+  "ui.field.Puyang.DawnCamp.history.design": {
+    "zhHant": "攻方破西營後須回身向東，南來援軍搶交點，遲一步便只能追尾。",
+    "en": "Turn east after the dawn raid to contest the junction before relief arrives."
+  }
+}

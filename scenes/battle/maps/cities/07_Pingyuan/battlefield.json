@@ -8,6 +8,13 @@
       "id": "01_Default",
       "enabled": true,
       "historyKey": "ui.field.City07.history"
+    },
+    {
+      "id": "02_TwinCamps",
+      "enabled": true,
+      "weight": 1,
+      "titleKey": "ui.field.Pingyuan.TwinCamps",
+      "historyKey": "ui.field.Pingyuan.TwinCamps.history"
     }
   ],
   "siegeSizes": [

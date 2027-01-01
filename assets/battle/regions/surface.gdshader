@@ -11,6 +11,10 @@ uniform bool grid;
 uniform bool landscape;
 uniform bool battlefield;
 uniform sampler2D marsh : source_color, filter_linear;
+uniform bool upright_reeds = false;
+uniform bool field_ditches = false;
+uniform bool ridge_shading = false;
+uniform bool clip_field_mask = false;
 uniform sampler2D upland : source_color, filter_linear;
 uniform bool valley;
 uniform bool urban = false;
@@ -20,32 +24,7 @@ uniform sampler2D masonry : source_color, filter_linear;
 uniform sampler2D streets : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform int town_tier = -1;
 
-float hash(vec2 p) {
-    vec3 q = fract(p.xyx * vec3(.1031,.1030,.0973));
-    q += dot(q, q.yzx + 33.33);
-    return fract((q.x+q.y)*q.z);
-}
-float noise(vec2 p) {
-    vec2 i=floor(p), f=smoothstep(vec2(0.),vec2(1.),fract(p));
-    return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),
-               mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);
-}
-// Overlap neighbouring patches, shifting each crop inside its atlas quadrant.
-// The narrow crossfade avoids mirrored leaves, rocks and upside-down stalks.
-vec3 swatch(sampler2D atlas,vec2 p,float tile) {
-    vec2 corner = vec2(mod(tile,2.),floor(tile*.5))*.5;
-    vec2 f=fract(p), blend=smoothstep(vec2(.37),vec2(.63),f);
-    vec3 result=vec3(0.);
-    for(int i=0;i<4;i++) {
-        vec2 j=vec2(float(i%2),float(i/2));
-        vec2 weight=mix(1.-blend,blend,j);
-        vec2 k=floor(p)+j;
-        vec2 offset=vec2(hash(k),hash(k+23.))-.5;
-        vec2 uv=corner+.25+(f-j)*.30+offset*.085;
-        result+=texture(atlas,uv).rgb*weight.x*weight.y;
-    }
-    return result;
-}
+#include "terrain_sampling.gdshaderinc"
 vec3 paving(vec2 p,vec2 tile) {
     return texture(streets,.5*tile+.01+.48*(1.-abs(mod(p,2.)-1.)),-.3).rgb;
 }
@@ -89,6 +68,11 @@ float ditch_weight(vec2 pos) {
                mix(ditch_cell(cell+ivec2(0,1)),ditch_cell(cell+ivec2(1)),f.x),f.y);
 }
 
+float ridge_height(vec2 cell) {
+    vec4 mark=texture(layout_mask,cell/size_cells);
+    return min(mark.a,mark.b*4.);
+}
+
 void fragment() {
     vec2 p=(UV-.5)*dot(size_cells,vec2(.5));
     if(battlefield) p*=2.;
@@ -100,6 +84,11 @@ void fragment() {
     float mottling=noise(terrain*1.7)*.6+noise(terrain*6.)*.3+noise(terrain*17.)*.1-.5;
     vec2 warp=vec2(noise(terrain*.58),noise(terrain*.63+7.))-.5;
     vec4 m=texture(layout_mask,(g+warp*(landscape?.36:.16))/size_cells);
+    // A road or crop reaching the last cell must not streak into the apron.
+    if(clip_field_mask) {
+        vec2 inside=min(g,size_cells-g);
+        m*=smoothstep(-.05,.02,min(inside.x,inside.y));
+    }
     vec2 q=p+warp*.39;
     vec3 c=swatch(land,q/2.45+.31,tiles.x);
     if(battlefield && valley) {
@@ -169,10 +158,23 @@ void fragment() {
         if(hill>.01) {
             float relief=noise(q*vec2(.55,1.3))+.34*noise(q*2.6);
             vec3 slopes=swatch(upland,q/2.7,0.)*vec3(.92,1.07,.9);
+            if(ridge_shading) {
+                // Light the far lip and shade the near slope in screen space.
+                vec2 along=quarter_turn ? vec2(-.42,1.) : vec2(1.,.42);
+                vec2 cell=g+warp*.36;
+                float aspect=ridge_height(cell+along)-ridge_height(cell-along);
+                float crest=ridge_height(cell+along*.55)*ridge_height(cell-along*.55);
+                vec3 rock=swatch(upland,path_uv/1.8,3.);
+                slopes=mix(slopes,rock,smoothstep(.35,.92,relief)*.28);
+                slopes*=vec3(.90,.87,.84)*(.86+.46*aspect+.24*crest);
+            }
             c=mix(c,slopes*(.58+.6*relief),hill);
         }
         float reeds=smoothstep(.19,.42,m.g)*(1.-smoothstep(.47,.63,m.g))*smoothstep(.19,.4,m.a);
-        if(reeds>.01) c=mix(c,swatch(marsh,path_uv/2.05,0.),reeds*.87);
+        if(reeds>.01) {
+            vec2 reed_uv = upright_reeds && quarter_turn ? vec2(-p.x,p.y)+warp*.39 : path_uv;
+            c=mix(c,swatch(marsh,reed_uv/2.05,0.),reeds*.87);
+        }
         float shallow=smoothstep(.64,.92,m.a)*smoothstep(.66,.95,m.g);
         vec3 sand=vec3(.67,.59,.42)*(.86+mottling*.56);
         c=mix(c,sand*.73+lake*.48,shallow*.9);
@@ -180,7 +182,7 @@ void fragment() {
         // Dry cuts carry both green and blue in the siege mask. Shade the
         // floor and leave sunlit earth along the lip, without moving ripples.
         float cut=0.;
-        if(urban && min(m.g,m.b)>.12) cut=ditch_weight(g+warp*(landscape?.36:.16));
+        if((urban || field_ditches) && min(m.g,m.b)>.12) cut=ditch_weight(g+warp*(landscape?.36:.16));
         if(urban && town_tier>=0 && cut<.12 && m.g>.22 && m.g<.84 && m.a<.2) {
             float shore=1.-smoothstep(.02,.25,abs(edge-.48));
             vec3 gravel=paving(g*.75,vec2(1.));

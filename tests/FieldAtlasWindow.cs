@@ -151,6 +151,8 @@ public partial class FieldAtlasWindow : Node
                 foreach (string name in new[] { "BattleTypeLabel", "BattlePlaceLabel" })
                 {
                     var label = battle.GetNode<Label>("UiLayer/TopBar/TopBorder/TopHeaderRow/"+name);
+                    if (name=="BattlePlaceLabel" && map.Id!=FieldAtlas.DefaultMap && map.TitleKey!=null && label.Text!=t.T(map.TitleKey))
+                        throw new Exception($"Incorrect place {city} {map.Id} {language} {label.Text}");
                     if (label.MouseFilter != Control.MouseFilterEnum.Stop || map.HistoryKey == null ||
                         new[] { ".title", ".source", ".body", ".design" }.Any(s => !label.TooltipText.Contains(t.T(map.HistoryKey+s))))
                         throw new Exception($"Incorrect tooltip {city} {map.Id} {language} {name}");
@@ -191,7 +193,61 @@ public partial class FieldAtlasWindow : Node
                 new[]{"Luoyang","Hanzhong","Ye","Jinyang","Xiapi","Jianye","Xiangyang","Jiangling"};
             if(atlas && names.Length!=40) throw new Exception("Field count");
             bool west=OS.GetCmdlineUserArgs().Contains("--west");
+            bool bf13d=OS.GetCmdlineUserArgs().Contains("--bf13d");
+            bool bf13e=OS.GetCmdlineUserArgs().Contains("--bf13e");
+            bool bf13f=OS.GetCmdlineUserArgs().Contains("--bf13f");
+            bool bf13g=OS.GetCmdlineUserArgs().Contains("--bf13g");
+            if(bf13g || bf13f || bf13e || bf13d || OS.GetCmdlineUserArgs().Contains("--bf13c"))
+            {
+                foreach(int city in Enumerable.Range(bf13g?13:bf13f?10:bf13e?7:bf13d?4:1,bf13g?36:3))
+                foreach(var option in FieldAtlas.Options(city))
+                foreach(bool turn in new[]{false,true})
+                {
+                    var path=FieldAtlas.DrillPath(city,turn,option.Id);
+                    var battle=GD.Load<PackedScene>(path).Instantiate<BattleSceneController>();
+                    tree.CurrentScene=null;
+                    tree.Root.AddChild(battle);
+                    tree.CurrentScene=battle;
+                    await ToSignal(tree,SceneTree.SignalName.ProcessFrame);
+                    if(turn)
+                    {
+                        var east=GD.Load<PackedScene>(FieldAtlas.DrillPath(city,false,option.Id)).Instantiate<BattleSceneController>();
+                        try
+                        {
+                            battle.CheckWestField(east);
+                            var original=((BattleScenarioDefinition)east.ScenarioDefinition!).UnitSpawnGrids;
+                            var rotated=((BattleScenarioDefinition)battle.ScenarioDefinition!).UnitSpawnGrids;
+                            foreach(var (key,g) in original)
+                                if(rotated[key]!=new Vector2I(g.Y,24-g.X)) throw new Exception(path+" "+key);
+                        }
+                        finally { east.Free(); }
+                    }
+                    if(bf13d || bf13e || bf13f || bf13g) battle.CheckAuthoredFieldRoutes();
+                    if(city==9 && option.Id==FieldAtlas.DefaultMap) battle.CheckLuoCrossing(false);
+                    if(option.Id==FieldAtlas.DefaultMap) battle.CheckFieldAtlas(FieldAtlas.Key(city),false);
+                    else if(city==9) battle.CheckFerry();
+                    else battle.CheckNorthernField(city,option.Id);
+                    GD.Print(bf13g?"BF13G PASS ":bf13f?"BF13F PASS ":bf13e?"BF13E PASS ":bf13d?"BF13D PASS ":"BF13C PASS ",path);
+                    tree.CurrentScene=null;
+                    battle.QueueFree();
+                    await ToSignal(tree,SceneTree.SignalName.ProcessFrame);
+                }
+                tree.Quit();
+                return;
+            }
             bool ferry=OS.GetCmdlineUserArgs().Contains("--ferry");
+            bool hebei=OS.GetCmdlineUserArgs().Contains("--hebei");
+            bool central=OS.GetCmdlineUserArgs().Contains("--central");
+            bool huai=OS.GetCmdlineUserArgs().Contains("--huai");
+            bool eastern=OS.GetCmdlineUserArgs().Contains("--eastern");
+            bool jiangdong=OS.GetCmdlineUserArgs().Contains("--jiangdong");
+            bool southern=OS.GetCmdlineUserArgs().Contains("--southern");
+            bool garrisons=OS.GetCmdlineUserArgs().Contains("--garrisons");
+            bool frontier=OS.GetCmdlineUserArgs().Contains("--frontier");
+            bool relayShu=OS.GetCmdlineUserArgs().Contains("--relay-shu");
+            bool jingzhou=OS.GetCmdlineUserArgs().Contains("--jingzhou");
+            bool western=OS.GetCmdlineUserArgs().Contains("--western");
+            bool northern=southern || garrisons || frontier || relayShu || jingzhou || western || jiangdong || eastern || huai || central || hebei || OS.GetCmdlineUserArgs().Contains("--northern");
             if(OS.GetCmdlineUserArgs().Contains("--tips"))
             {
                 await CheckTooltips(west);
@@ -204,13 +260,14 @@ public partial class FieldAtlasWindow : Node
                 tree.Quit();
                 return;
             }
-            if(atlas || west || ferry) await CheckDrills(west);
+            if(atlas || west || ferry || northern) await CheckDrills(west);
             if(west) names=Enumerable.Range(1,48).Select(FieldAtlas.Key).ToArray();
             if(ferry) names=["Luoyang"];
+            if(northern) names=Enumerable.Range(southern?46:garrisons?42:frontier?38:relayShu?34:jingzhou?30:western?26:jiangdong?22:eastern?18:huai?14:central?10:hebei?5:1,southern?3:4).Select(FieldAtlas.Key).ToArray();
             foreach(var name in names)
             {
                 int id=Enumerable.Range(1,48).Single(i=>FieldAtlas.Key(i)==name);
-                string? mapId=ferry?"02_Ferry":null;
+                string? mapId=northern ? FieldAtlas.Options(id).Single(m=>m.Id.StartsWith("02_")).Id : ferry?"02_Ferry":null;
                 var battle=GD.Load<PackedScene>(FieldAtlas.DrillPath(id,west,mapId)).Instantiate<BattleSceneController>();
                 tree.CurrentScene=null;
                 tree.Root.AddChild(battle);
@@ -234,6 +291,30 @@ public partial class FieldAtlasWindow : Node
                     }
                     using var image=GetViewport().GetTexture().GetImage();
                     if(image.SaveJpg($"user://{name}{suffix}.jpg",.94f)!=Error.Ok) throw new Exception(name);
+                }
+                if(northern)
+                {
+                    battle.CheckNorthernField(id,mapId!);
+                    await Shot("-full",12,12,.39f);
+                    var site=id switch {
+                        5=>new Vector2I(13,12), 6=>new(12,6), 7=>new(8,12),
+                        11=>new(13,12), 12=>new(10,11), 13=>new(13,11),
+                        14=>new(5,11), 15=>new(8,11), 16=>new(13,12), 17=>new(15,7),
+                        46=>new(11,12), 47=>new(13,12), 48=>new(5,18),
+                        42=>new(11,12), 43=>new(11,12), 44=>new(7,12), 45=>new(12,12),
+                        38=>new(12,11), 39=>new(11,12), 40=>new(14,12), 41=>new(12,12),
+                        34=>new(10,12), 35=>new(6,12), 36=>new(14,11), 37=>new(8,12),
+                        30=>new(7,12), 31=>new(5,10), 32=>new(11,12), 33=>new(18,11),
+                        26=>new(12,12), 27=>new(11,12), 28=>new(10,12), 29=>new(9,12),
+                        22=>new(12,12), 23=>new(11,12), 24=>new(8,10), 25=>new(12,7),
+                        18=>new(11,10), 19=>new(5,11), 20=>new(11,12), 21=>new(12,12), _=>new(12,12)
+                    };
+                    if (west) site=new(site.Y,24-site.X);
+                    await Shot("-site",site.X,site.Y,1f);
+                    tree.CurrentScene=null;
+                    battle.QueueFree();
+                    await ToSignal(tree,SceneTree.SignalName.ProcessFrame);
+                    continue;
                 }
                 if(ferry)
                 {
@@ -264,7 +345,7 @@ public partial class FieldAtlasWindow : Node
                 await ToSignal(tree,SceneTree.SignalName.ProcessFrame);
                 await ToSignal(tree,SceneTree.SignalName.ProcessFrame);
             }
-            GD.Print(west?"WEST PASS 48 ":atlas?"BF8 PASS 40 ":"BF7 PASS ",OS.GetUserDataDir());
+            GD.Print(northern?$"Northern fields PASS {names.Length} ":west?"WEST PASS 48 ":atlas?"BF8 PASS 40 ":"BF7 PASS ",OS.GetUserDataDir());
             tree.Quit();
         }
         catch(Exception ex) { GD.PushError(ex.ToString()); GetTree().Quit(1); }

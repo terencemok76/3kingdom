@@ -8,6 +8,13 @@
       "id": "01_Default",
       "enabled": true,
       "historyKey": "ui.field.City12.history"
+    },
+    {
+      "id": "02_Yongqiu",
+      "enabled": true,
+      "weight": 1,
+      "titleKey": "ui.field.Chenliu.Yongqiu",
+      "historyKey": "ui.field.Chenliu.Yongqiu.history"
     }
   ],
   "siegeSizes": [

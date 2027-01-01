@@ -8,6 +8,13 @@
       "id": "01_Default",
       "enabled": true,
       "historyKey": "ui.field.City26.history"
+    },
+    {
+      "id": "02_Duangu",
+      "enabled": true,
+      "weight": 1,
+      "titleKey": "ui.field.Tianshui.Duangu",
+      "historyKey": "ui.field.Tianshui.Duangu.history"
     }
   ],
   "siegeSizes": [

@@ -8,6 +8,13 @@
       "id": "01_Default",
       "enabled": true,
       "historyKey": "ui.field.City11.history"
+    },
+    {
+      "id": "02_Guandu",
+      "enabled": true,
+      "weight": 1,
+      "titleKey": "ui.field.Xuchang.Guandu",
+      "historyKey": "ui.field.Xuchang.Guandu.history"
     }
   ],
   "siegeSizes": [

@@ -1,0 +1,98 @@
+{
+  "ui.field.Tianshui.Duangu": {
+    "zhHant": "段谷邀擊",
+    "en": "Duan Valley"
+  },
+  "ui.field.Tianshui.Duangu.hint": {
+    "zhHant": "天水 · 段谷邀擊",
+    "en": "Tianshui · Duan Valley"
+  },
+  "ui.field.Tianshui.Duangu.history.title": {
+    "zhHant": "鄧艾破姜維",
+    "en": "Deng Ai defeats Jiang Wei"
+  },
+  "ui.field.Tianshui.Duangu.history.source": {
+    "zhHant": "《三國志》卷二十八〈鄧艾傳〉",
+    "en": "Records of the Three Kingdoms, vol. 28, Deng Ai"
+  },
+  "ui.field.Tianshui.Duangu.history.body": {
+    "zhHant": "姜維夜渡渭水，依山向上邽進軍。鄧艾在段谷迎擊，大破蜀軍。",
+    "en": "Jiang Wei crossed the Wei at night and advanced along the hills toward Shanggui. Deng Ai defeated him in Duan Valley."
+  },
+  "ui.field.Tianshui.Duangu.history.design": {
+    "zhHant": "從渡後入谷，長隊在折口變向。",
+    "en": "The column turns below a high bank where the rear guard is exposed."
+  },
+  "ui.field.XiLiang.Changli": {
+    "zhHant": "長離回援",
+    "en": "Changli"
+  },
+  "ui.field.XiLiang.Changli.hint": {
+    "zhHant": "西涼 · 長離回援",
+    "en": "Xiliang · Changli"
+  },
+  "ui.field.XiLiang.Changli.history.title": {
+    "zhHant": "夏侯淵輕兵襲長離",
+    "en": "Xiahou Yuan raids Changli"
+  },
+  "ui.field.XiLiang.Changli.history.source": {
+    "zhHant": "《三國志》卷九〈夏侯淵傳〉",
+    "en": "Records of the Three Kingdoms, vol. 9, Xiahou Yuan"
+  },
+  "ui.field.XiLiang.Changli.history.body": {
+    "zhHant": "夏侯淵率輕兵襲擊長離諸羌，韓遂軍中有人回救部落，韓遂也率軍迎戰。",
+    "en": "Xiahou Yuan raided the Qiang settlements at Changli. Some of Han Sui’s men returned to protect their homes, and Han Sui came to fight."
+  },
+  "ui.field.XiLiang.Changli.history.design": {
+    "zhHant": "前隊從東南奔回西北後屯，截軍橫過途中。",
+    "en": "Race northwest to the rear camp before the enemy cuts across the slope."
+  },
+  "ui.field.Wudu.Sanguan": {
+    "zhHant": "散關塞道",
+    "en": "San Pass"
+  },
+  "ui.field.Wudu.Sanguan.hint": {
+    "zhHant": "武都 · 散關塞道",
+    "en": "Wudu · San Pass"
+  },
+  "ui.field.Wudu.Sanguan.history.title": {
+    "zhHant": "曹軍出散關",
+    "en": "Cao Cao crosses San Pass"
+  },
+  "ui.field.Wudu.Sanguan.history.source": {
+    "zhHant": "《三國志》卷一〈武帝紀〉",
+    "en": "Records of the Three Kingdoms, vol. 1, Cao Cao"
+  },
+  "ui.field.Wudu.Sanguan.history.body": {
+    "zhHant": "曹操西征張魯，擬由武都進軍。氐人塞道，張郃、朱靈等先行破阻，曹軍再出散關。",
+    "en": "Cao Cao marched west against Zhang Lu. The Di blocked the Wudu route. Zhang He and Zhu Ling cleared the way to San Pass."
+  },
+  "ui.field.Wudu.Sanguan.history.design": {
+    "zhHant": "全軍先過一處塞口才可分往碎坡。",
+    "en": "Pass through the bottleneck before spreading across the slopes."
+  },
+  "ui.field.Hanzhong.Yangping": {
+    "zhHant": "陽平夜襲",
+    "en": "Yangping"
+  },
+  "ui.field.Hanzhong.Yangping.hint": {
+    "zhHant": "漢中 · 陽平夜襲",
+    "en": "Hanzhong · Yangping"
+  },
+  "ui.field.Hanzhong.Yangping.history.title": {
+    "zhHant": "曹軍夜襲陽平關",
+    "en": "Night raid at Yangping"
+  },
+  "ui.field.Hanzhong.Yangping.history.source": {
+    "zhHant": "《三國志》卷一〈武帝紀〉",
+    "en": "Records of the Three Kingdoms, vol. 1, Cao Cao"
+  },
+  "ui.field.Hanzhong.Yangping.history.body": {
+    "zhHant": "張衛、楊昂等守陽平關，沿山築壘。曹軍撤回後守備鬆懈，曹操派兵夜襲。",
+    "en": "Zhang Wei and Yang Ang fortified the slopes at Yangping. When the defenders relaxed after Cao Cao withdrew, he sent troops by night."
+  },
+  "ui.field.Hanzhong.Yangping.history.design": {
+    "zhHant": "正面牽住壘前，西隊繞北直取壘背。",
+    "en": "Pin the front of the rampart and circle behind it from the west."
+  }
+}

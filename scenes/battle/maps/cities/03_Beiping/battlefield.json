@@ -8,6 +8,13 @@
       "id": "01_Default",
       "enabled": true,
       "historyKey": "ui.field.City03.history"
+    },
+    {
+      "id": "02_Lulong",
+      "enabled": true,
+      "weight": 1,
+      "titleKey": "ui.field.Beiping.Lulong",
+      "historyKey": "ui.field.Beiping.Lulong.history"
     }
   ],
   "siegeSizes": [

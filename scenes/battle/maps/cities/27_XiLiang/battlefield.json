@@ -8,6 +8,13 @@
       "id": "01_Default",
       "enabled": true,
       "historyKey": "ui.field.City27.history"
+    },
+    {
+      "id": "02_Changli",
+      "enabled": true,
+      "weight": 1,
+      "titleKey": "ui.field.XiLiang.Changli",
+      "historyKey": "ui.field.XiLiang.Changli.history"
     }
   ],
   "siegeSizes": [

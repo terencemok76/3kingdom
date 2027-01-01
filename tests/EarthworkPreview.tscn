@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/battle/maps/shared/components/Earthwork.tscn" id="1_bank"]
+
+[node name="EarthworkPreview" type="Node2D"]
+
+[node name="NE" parent="." instance=ExtResource("1_bank")]
+position = Vector2(330, 310)
+
+[node name="NW" parent="." instance=ExtResource("1_bank")]
+position = Vector2(925, 310)
+instance_shader_parameters/quarter_turn = true
+instance_shader_parameters/length_cells = 7.0
+instance_shader_parameters/width_cells = 3.0

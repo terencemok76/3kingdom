@@ -8,6 +8,13 @@
       "id": "01_Default",
       "enabled": true,
       "historyKey": "ui.field.Xiapi.history"
+    },
+    {
+      "id": "02_SideGate",
+      "enabled": true,
+      "weight": 1,
+      "titleKey": "ui.field.Xiapi.SideGate",
+      "historyKey": "ui.field.Xiapi.SideGate.history"
     }
   ],
   "siegeSizes": [

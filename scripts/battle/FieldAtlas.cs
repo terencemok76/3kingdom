@@ -56,11 +56,13 @@ internal static class FieldAtlas
         IsWest(path) ? path[..^7]+"NE.tscn" : path;
     internal static int SceneCity(string path) => Scenes.GetValueOrDefault(Original(path)).City;
     internal static string MapId(string path) => Scenes.GetValueOrDefault(Original(path)).Map ?? "";
-    internal static string? HistoryKey(string path)
+    internal static string? HistoryKey(string path) => SceneOption(path)?.HistoryKey;
+    internal static string? SceneTitleKey(string path) => SceneOption(path)?.TitleKey;
+    private static FieldMap? SceneOption(string path)
     {
         var scene = Scenes.GetValueOrDefault(Original(path));
         return Index.TryGetValue(scene.City, out var city)
-            ? city.FieldMaps.FirstOrDefault(m => m.Id == scene.Map)?.HistoryKey : null;
+            ? city.FieldMaps.FirstOrDefault(m => m.Id == scene.Map) : null;
     }
     internal static int IdFromScene(string path)
     {

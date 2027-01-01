@@ -11,16 +11,16 @@ WindDirection = 2
 WindPower = 1
 TimeOfDay = 1
 UnitSpawnGrids = Dictionary[String, Vector2i]({
-"AttackerA": Vector2i(6, 21),
-"AttackerB": Vector2i(19, 21),
-"AttackerC": Vector2i(14, 21),
-"AttackerWorker": Vector2i(18, 22),
-"Catapult": Vector2i(6, 20),
-"Spearman": Vector2i(19, 20),
-"SupplyCart": Vector2i(7, 22),
-"DefenderA": Vector2i(6, 5),
-"DefenderB": Vector2i(19, 5),
-"DefenderC": Vector2i(11, 5),
-"DefenderSupplyCart": Vector2i(18, 3),
-"Worker": Vector2i(6, 3)
+"AttackerA": Vector2i(14, 17),
+"AttackerB": Vector2i(20, 15),
+"AttackerC": Vector2i(12, 15),
+"AttackerWorker": Vector2i(16, 20),
+"Catapult": Vector2i(13, 19),
+"Spearman": Vector2i(17, 16),
+"SupplyCart": Vector2i(15, 21),
+"DefenderA": Vector2i(10, 7),
+"DefenderB": Vector2i(18, 8),
+"DefenderC": Vector2i(12, 10),
+"DefenderSupplyCart": Vector2i(12, 3),
+"Worker": Vector2i(15, 4)
 })

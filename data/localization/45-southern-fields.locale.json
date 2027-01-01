@@ -1,0 +1,74 @@
+{
+  "ui.field.Jianning.Weixian": {
+    "zhHant": "味縣新治",
+    "en": "Wei County"
+  },
+  "ui.field.Jianning.Weixian.hint": {
+    "zhHant": "建寧 · 味縣新治",
+    "en": "Jianning · Wei County"
+  },
+  "ui.field.Jianning.Weixian.history.title": {
+    "zhHant": "馬忠移治味縣",
+    "en": "Ma Zhong moves his headquarters"
+  },
+  "ui.field.Jianning.Weixian.history.source": {
+    "zhHant": "《三國志》卷四十三〈馬忠傳〉",
+    "en": "Records of the Three Kingdoms, vol. 43, Ma Zhong"
+  },
+  "ui.field.Jianning.Weixian.history.body": {
+    "zhHant": "庲降都督以往常駐平夷。馬忠移治味縣，進駐當地居民之間。",
+    "en": "The commander of Laijiang traditionally stayed at Pingyi. Ma Zhong moved his seat to Wei County to live among the local people."
+  },
+  "ui.field.Jianning.Weixian.history.design": {
+    "zhHant": "新治坡市屬推演。官署、民居各接市口，入城隊先搶坡底，守方能從短巷側出。",
+    "en": "Contest the foot of the slope before defenders emerge from the market lanes."
+  },
+  "ui.field.Shanyue.Linli": {
+    "zhHant": "林歷攀崖",
+    "en": "Linli Cliffs"
+  },
+  "ui.field.Shanyue.Linli.hint": {
+    "zhHant": "山越 · 林歷攀崖",
+    "en": "Shanyue · Linli Cliffs"
+  },
+  "ui.field.Shanyue.Linli.history.title": {
+    "zhHant": "賀齊夜攀林歷山",
+    "en": "He Qi scales Mount Linli"
+  },
+  "ui.field.Shanyue.Linli.history.source": {
+    "zhHant": "《三國志》卷六十〈賀齊傳〉",
+    "en": "Records of the Three Kingdoms, vol. 60, He Qi"
+  },
+  "ui.field.Shanyue.Linli.history.body": {
+    "zhHant": "林歷山崖壁陡峭。賀齊選輕捷之士夜間攀登，垂布接應後隊。此圖取材自丹楊山地戰事。",
+    "en": "At Mount Linli in Danyang, He Qi chose agile men to climb the cliffs at night. They lowered strips of cloth to help the rest ascend."
+  },
+  "ui.field.Shanyue.Linli.history.design": {
+    "zhHant": "山腳正路盡頭受阻，東側僅留一格折徑接上崖頂。",
+    "en": "A single winding trail climbs the eastern cliff beyond the blocked main road."
+  },
+  "ui.field.SouthernYizhou.Landing": {
+    "zhHant": "南海登岸",
+    "en": "Landfall"
+  },
+  "ui.field.SouthernYizhou.Landing.hint": {
+    "zhHant": "南夷城 · 南海登岸",
+    "en": "Southern Yizhou · Landfall"
+  },
+  "ui.field.SouthernYizhou.Landing.history.title": {
+    "zhHant": "聶友、陸凱遠征",
+    "en": "Nie You and Lu Kai set sail"
+  },
+  "ui.field.SouthernYizhou.Landing.history.source": {
+    "zhHant": "《三國志》卷四十七〈吳主傳〉",
+    "en": "Records of the Three Kingdoms, vol. 47, Sun Quan"
+  },
+  "ui.field.SouthernYizhou.Landing.history.body": {
+    "zhHant": "孫權派聶友、陸凱率兵往珠崖、儋耳。南夷城為虛構城名，登岸戰取材自這次遠征，原文未載此戰。",
+    "en": "Sun Quan sent Nie You and Lu Kai to Zhuya and Dan’er. The city and the landing battle are fictional, inspired by this expedition."
+  },
+  "ui.field.SouthernYizhou.Landing.history.design": {
+    "zhHant": "借珠崖遠征想像登岸。寬灘兩端同時展開，守軍分據林側，可賭一翼或退守沙脊。",
+    "en": "Spread along both ends of the beach or fall back toward the sandy ridge."
+  }
+}

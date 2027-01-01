@@ -8,6 +8,13 @@
       "id": "01_Default",
       "enabled": true,
       "historyKey": "ui.field.City15.history"
+    },
+    {
+      "id": "02_Rally",
+      "enabled": true,
+      "weight": 1,
+      "titleKey": "ui.field.Runan.Rally",
+      "historyKey": "ui.field.Runan.Rally.history"
     }
   ],
   "siegeSizes": [

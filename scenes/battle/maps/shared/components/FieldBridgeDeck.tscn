@@ -1,0 +1,413 @@
+[gd_scene format=3]
+
+[node name="FieldBridgeDeck" type="Node2D"]
+
+[node name="Polygon2D" type="Polygon2D" parent="."]
+position = Vector2(64, -32)
+color = Color(0.25882354, 0.16470589, 0.101960786, 1)
+polygon = PackedVector2Array(-114.56, 1.7199993, -106.24, 21.759998, -43.519997, 53.12, -13.439999, 52.28, -21.759998, 42.239998, -84.479996, 10.879999)
+
+[node name="Line2D" type="Line2D" parent="."]
+position = Vector2(64, -32)
+points = PackedVector2Array(-114.56, 1.7199993, -106.24, 21.759998, -43.519997, 53.12, -13.439999, 52.28, -21.759998, 42.239998, -84.479996, 10.879999)
+width = 2.0
+default_color = Color(0.6666667, 0.4627451, 0.2627451, 1)
+antialiased = true
+
+[node name="Line2D2" type="Line2D" parent="."]
+position = Vector2(64, -32)
+points = PackedVector2Array(-107.520004, 7.24, -20.48, 50.760002)
+width = 5.0
+default_color = Color(0.52156866, 0.33333334, 0.19215687, 1)
+antialiased = true
+
+[node name="Line2D3" type="Line2D" parent="."]
+position = Vector2(64, -32)
+points = PackedVector2Array(-36.266663, -7.8333344, 14.933336, 17.766665)
+width = 8.0
+default_color = Color(0.28627452, 0.1882353, 0.10980392, 1)
+antialiased = true
+
+[node name="Line2D4" type="Line2D" parent="."]
+position = Vector2(64, -32)
+points = PackedVector2Array(-36.266663, -7.8333344, 14.933336, 17.766665)
+width = 5.6
+default_color = Color(0.7176471, 0.5019608, 0.27450982, 1)
+antialiased = true
+
+[node name="Line2D5" type="Line2D" parent="."]
+position = Vector2(64, -32)
+points = PackedVector2Array(-36.266663, -8.833334, 14.933336, 16.766665)
+width = 1.0
+default_color = Color(0.9372549, 0.76862746, 0.5254902, 1)
+antialiased = true
+
+[node name="Line2D6" type="Line2D" parent="."]
+position = Vector2(64, -32)
+points = PackedVector2Array(-44.14578, -7.1062226, 8.590221, 19.261778)
+width = 8.0
+default_color = Color(0.28627452, 0.1882353, 0.10980392, 1)
+antialiased = true
+
+[node name="Line2D7" type="Line2D" parent="."]
+position = Vector2(64, -32)
+points = PackedVector2Array(-44.14578, -7.1062226, 8.590221, 19.261778)
+width = 5.6
+default_color = Color(0.827451, 0.6509804, 0.41568628, 1)
+antialiased = true
+
+[node name="Line2D8" type="Line2D" parent="."]
+position = Vector2(64, -32)
+points = PackedVector2Array(-44.14578, -8.106222, 8.590221, 18.261778)
+width = 1.0
+default_color = Color(0.9372549, 0.76862746, 0.5254902, 1)
+antialiased = true
+
+[node name="Line2D9" type="Line2D" parent="."]
+position = Vector2(64, -32)
+points = PackedVector2Array(-52.024887, -6.3791113, 2.2471104, 20.756887)
+width = 8.0
+default_color = Color(0.28627452, 0.1882353, 0.10980392, 1)
+antialiased = true
+
+[node name="Line2D10" type="Line2D" parent="."]
+position = Vector2(64, -32)
+points = PackedVector2Array(-52.024887, -6.3791113, 2.2471104, 20.756887)
+width = 5.6
+default_color = Color(0.827451, 0.6509804, 0.41568628, 1)
+antialiased = true
+
+[node name="Line2D11" type="Line2D" parent="."]
+position = Vector2(64, -32)
+points = PackedVector2Array(-52.024887, -7.3791113, 2.2471104, 19.756887)
+width = 1.0
+default_color = Color(0.9372549, 0.76862746, 0.5254902, 1)
+antialiased = true
+
+[node name="Line2D12" type="Line2D" parent="."]
+position = Vector2(64, -32)
+points = PackedVector2Array(-57.6, -4.500001, -6.3999996, 21.099998)
+width = 8.0
+default_color = Color(0.28627452, 0.1882353, 0.10980392, 1)
+antialiased = true
+
+[node name="Line2D13" type="Line2D" parent="."]
+position = Vector2(64, -32)
+points = PackedVector2Array(-57.6, -4.500001, -6.3999996, 21.099998)
+width = 5.6
+default_color = Color(0.7176471, 0.5019608, 0.27450982, 1)
+antialiased = true
+
+[node name="Line2D14" type="Line2D" parent="."]
+position = Vector2(64, -32)
+points = PackedVector2Array(-57.6, -5.500001, -6.3999996, 20.099998)
+width = 1.0
+default_color = Color(0.9372549, 0.76862746, 0.5254902, 1)
+antialiased = true
+
+[node name="Line2D15" type="Line2D" parent="."]
+position = Vector2(64, -32)
+points = PackedVector2Array(-65.47911, -1.6284447, -12.743111, 24.739555)
+width = 8.0
+default_color = Color(0.28627452, 0.1882353, 0.10980392, 1)
+antialiased = true
+
+[node name="Line2D16" type="Line2D" parent="."]
+position = Vector2(64, -32)
+points = PackedVector2Array(-65.47911, -1.6284447, -12.743111, 24.739555)
+width = 5.6
+default_color = Color(0.827451, 0.6509804, 0.41568628, 1)
+antialiased = true
+
+[node name="Line2D17" type="Line2D" parent="."]
+position = Vector2(64, -32)
+points = PackedVector2Array(-65.47911, -2.6284447, -12.743111, 23.739555)
+width = 1.0
+default_color = Color(0.9372549, 0.76862746, 0.5254902, 1)
+antialiased = true
+
+[node name="Line2D18" type="Line2D" parent="."]
+position = Vector2(64, -32)
+points = PackedVector2Array(-73.35822, 1.5431108, -19.086222, 28.679111)
+width = 8.0
+default_color = Color(0.28627452, 0.1882353, 0.10980392, 1)
+antialiased = true
+
+[node name="Line2D19" type="Line2D" parent="."]
+position = Vector2(64, -32)
+points = PackedVector2Array(-73.35822, 1.5431108, -19.086222, 28.679111)
+width = 5.6
+default_color = Color(0.827451, 0.6509804, 0.41568628, 1)
+antialiased = true
+
+[node name="Line2D20" type="Line2D" parent="."]
+position = Vector2(64, -32)
+points = PackedVector2Array(-73.35822, 0.54311085, -19.086222, 27.679111)
+width = 1.0
+default_color = Color(0.9372549, 0.76862746, 0.5254902, 1)
+antialiased = true
+
+[node name="Line2D21" type="Line2D" parent="."]
+position = Vector2(64, -32)
+points = PackedVector2Array(-78.933334, 5.8666677, -27.733335, 31.466667)
+width = 8.0
+default_color = Color(0.28627452, 0.1882353, 0.10980392, 1)
+antialiased = true
+
+[node name="Line2D22" type="Line2D" parent="."]
+position = Vector2(64, -32)
+points = PackedVector2Array(-78.933334, 5.8666677, -27.733335, 31.466667)
+width = 5.6
+default_color = Color(0.7176471, 0.5019608, 0.27450982, 1)
+antialiased = true
+
+[node name="Line2D23" type="Line2D" parent="."]
+position = Vector2(64, -32)
+points = PackedVector2Array(-78.933334, 4.8666677, -27.733335, 30.466667)
+width = 1.0
+default_color = Color(0.9372549, 0.76862746, 0.5254902, 1)
+antialiased = true
+
+[node name="Line2D24" type="Line2D" parent="."]
+position = Vector2(64, -32)
+points = PackedVector2Array(-86.81244, 9.038221, -34.076443, 35.40622)
+width = 8.0
+default_color = Color(0.28627452, 0.1882353, 0.10980392, 1)
+antialiased = true
+
+[node name="Line2D25" type="Line2D" parent="."]
+position = Vector2(64, -32)
+points = PackedVector2Array(-86.81244, 9.038221, -34.076443, 35.40622)
+width = 5.6
+default_color = Color(0.827451, 0.6509804, 0.41568628, 1)
+antialiased = true
+
+[node name="Line2D26" type="Line2D" parent="."]
+position = Vector2(64, -32)
+points = PackedVector2Array(-86.81244, 8.038221, -34.076443, 34.40622)
+width = 1.0
+default_color = Color(0.9372549, 0.76862746, 0.5254902, 1)
+antialiased = true
+
+[node name="Line2D27" type="Line2D" parent="."]
+position = Vector2(64, -32)
+points = PackedVector2Array(-94.69156, 12.209778, -40.419556, 39.34578)
+width = 8.0
+default_color = Color(0.28627452, 0.1882353, 0.10980392, 1)
+antialiased = true
+
+[node name="Line2D28" type="Line2D" parent="."]
+position = Vector2(64, -32)
+points = PackedVector2Array(-94.69156, 12.209778, -40.419556, 39.34578)
+width = 5.6
+default_color = Color(0.827451, 0.6509804, 0.41568628, 1)
+antialiased = true
+
+[node name="Line2D29" type="Line2D" parent="."]
+position = Vector2(64, -32)
+points = PackedVector2Array(-94.69156, 11.209778, -40.419556, 38.34578)
+width = 1.0
+default_color = Color(0.9372549, 0.76862746, 0.5254902, 1)
+antialiased = true
+
+[node name="Line2D30" type="Line2D" parent="."]
+position = Vector2(64, -32)
+points = PackedVector2Array(-100.26667, 16.533337, -49.066673, 42.133335)
+width = 8.0
+default_color = Color(0.28627452, 0.1882353, 0.10980392, 1)
+antialiased = true
+
+[node name="Line2D31" type="Line2D" parent="."]
+position = Vector2(64, -32)
+points = PackedVector2Array(-100.26667, 16.533337, -49.066673, 42.133335)
+width = 5.6
+default_color = Color(0.7176471, 0.5019608, 0.27450982, 1)
+antialiased = true
+
+[node name="Line2D32" type="Line2D" parent="."]
+position = Vector2(64, -32)
+points = PackedVector2Array(-100.26667, 15.533337, -49.066673, 41.133335)
+width = 1.0
+default_color = Color(0.9372549, 0.76862746, 0.5254902, 1)
+antialiased = true
+
+[node name="Line2D33" type="Line2D" parent="."]
+position = Vector2(64, -32)
+points = PackedVector2Array(-108.14578, 19.70489, -55.40978, 46.07289)
+width = 8.0
+default_color = Color(0.28627452, 0.1882353, 0.10980392, 1)
+antialiased = true
+
+[node name="Line2D34" type="Line2D" parent="."]
+position = Vector2(64, -32)
+points = PackedVector2Array(-108.14578, 19.70489, -55.40978, 46.07289)
+width = 5.6
+default_color = Color(0.827451, 0.6509804, 0.41568628, 1)
+antialiased = true
+
+[node name="Line2D35" type="Line2D" parent="."]
+position = Vector2(64, -32)
+points = PackedVector2Array(-108.14578, 18.70489, -55.40978, 45.07289)
+width = 1.0
+default_color = Color(0.9372549, 0.76862746, 0.5254902, 1)
+antialiased = true
+
+[node name="Line2D36" type="Line2D" parent="."]
+position = Vector2(64, -32)
+points = PackedVector2Array(-116.02489, 22.876442, -61.752884, 50.012444)
+width = 8.0
+default_color = Color(0.28627452, 0.1882353, 0.10980392, 1)
+antialiased = true
+
+[node name="Line2D37" type="Line2D" parent="."]
+position = Vector2(64, -32)
+points = PackedVector2Array(-116.02489, 22.876442, -61.752884, 50.012444)
+width = 5.6
+default_color = Color(0.827451, 0.6509804, 0.41568628, 1)
+antialiased = true
+
+[node name="Line2D38" type="Line2D" parent="."]
+position = Vector2(64, -32)
+points = PackedVector2Array(-116.02489, 21.876442, -61.752884, 49.012444)
+width = 1.0
+default_color = Color(0.9372549, 0.76862746, 0.5254902, 1)
+antialiased = true
+
+[node name="Line2D39" type="Line2D" parent="."]
+position = Vector2(64, -32)
+points = PackedVector2Array(-121.6, 27.5, -70.4, 53.1)
+width = 8.0
+default_color = Color(0.28627452, 0.1882353, 0.10980392, 1)
+antialiased = true
+
+[node name="Line2D40" type="Line2D" parent="."]
+position = Vector2(64, -32)
+points = PackedVector2Array(-121.6, 27.5, -70.4, 53.1)
+width = 5.6
+default_color = Color(0.7176471, 0.5019608, 0.27450982, 1)
+antialiased = true
+
+[node name="Line2D41" type="Line2D" parent="."]
+position = Vector2(64, -32)
+points = PackedVector2Array(-121.6, 26.5, -70.4, 52.1)
+width = 1.0
+default_color = Color(0.9372549, 0.76862746, 0.5254902, 1)
+antialiased = true
+
+[node name="Line2D42" type="Line2D" parent="."]
+position = Vector2(64, -32)
+points = PackedVector2Array(-129.47911, 33.116005, -76.74312, 59.484)
+width = 8.0
+default_color = Color(0.28627452, 0.1882353, 0.10980392, 1)
+antialiased = true
+
+[node name="Line2D43" type="Line2D" parent="."]
+position = Vector2(64, -32)
+points = PackedVector2Array(-129.47911, 33.116005, -76.74312, 59.484)
+width = 5.6
+default_color = Color(0.827451, 0.6509804, 0.41568628, 1)
+antialiased = true
+
+[node name="Line2D44" type="Line2D" parent="."]
+position = Vector2(64, -32)
+points = PackedVector2Array(-129.47911, 32.116005, -76.74312, 58.484)
+width = 1.0
+default_color = Color(0.9372549, 0.76862746, 0.5254902, 1)
+antialiased = true
+
+[node name="Line2D45" type="Line2D" parent="."]
+position = Vector2(64, -32)
+points = PackedVector2Array(-137.35822, 38.732, -83.08622, 65.868)
+width = 8.0
+default_color = Color(0.28627452, 0.1882353, 0.10980392, 1)
+antialiased = true
+
+[node name="Line2D46" type="Line2D" parent="."]
+position = Vector2(64, -32)
+points = PackedVector2Array(-137.35822, 38.732, -83.08622, 65.868)
+width = 5.6
+default_color = Color(0.827451, 0.6509804, 0.41568628, 1)
+antialiased = true
+
+[node name="Line2D47" type="Line2D" parent="."]
+position = Vector2(64, -32)
+points = PackedVector2Array(-137.35822, 37.732, -83.08622, 64.868)
+width = 1.0
+default_color = Color(0.9372549, 0.76862746, 0.5254902, 1)
+antialiased = true
+
+[node name="Line2D48" type="Line2D" parent="."]
+position = Vector2(64, -32)
+points = PackedVector2Array(-55.68, -3.540001, -55.68, -18.54)
+width = 5.0
+default_color = Color(0.32941177, 0.20392157, 0.11764706, 1)
+antialiased = true
+
+[node name="Polygon2D2" type="Polygon2D" parent="."]
+position = Vector2(64, -32)
+color = Color(0.9098039, 0.74509805, 0.5294118, 1)
+polygon = PackedVector2Array(-53.08, -18.54, -53.277912, -17.545025, -53.841522, -16.701523, -54.685024, -16.137915, -55.68, -15.940001, -56.674976, -16.137915, -57.51848, -16.701523, -58.08209, -17.545025, -58.28, -18.54, -58.08209, -19.534977, -57.51848, -20.378479, -56.674976, -20.942087, -55.68, -21.140001, -54.685024, -20.942087, -53.841522, -20.378477, -53.277912, -19.534977)
+
+[node name="Line2D49" type="Line2D" parent="."]
+position = Vector2(64, -32)
+points = PackedVector2Array(-119.68, 28.46, -119.68, 13.459999)
+width = 5.0
+default_color = Color(0.32941177, 0.20392157, 0.11764706, 1)
+antialiased = true
+
+[node name="Polygon2D3" type="Polygon2D" parent="."]
+position = Vector2(64, -32)
+color = Color(0.9098039, 0.74509805, 0.5294118, 1)
+polygon = PackedVector2Array(-117.08, 13.459999, -117.277916, 14.454976, -117.84152, 15.298476, -118.68502, 15.862085, -119.68, 16.06, -120.67498, 15.862085, -121.51848, 15.298476, -122.082085, 14.454975, -122.28, 13.459999, -122.082085, 12.465022, -121.51848, 11.621521, -120.67498, 11.057912, -119.68, 10.859999, -118.68502, 11.057913, -117.84152, 11.621522, -117.277916, 12.465022)
+
+[node name="Line2D50" type="Line2D" parent="."]
+position = Vector2(64, -32)
+points = PackedVector2Array(-55.68, -18.54, -87.68, 1.4599991, -119.68, 13.459999)
+width = 3.0
+default_color = Color(0.29411766, 0.1882353, 0.11764706, 1)
+antialiased = true
+
+[node name="Line2D51" type="Line2D" parent="."]
+position = Vector2(64, -32)
+points = PackedVector2Array(-55.68, -18.54, -87.68, 1.4599991, -119.68, 13.459999)
+width = 1.0
+default_color = Color(0.89411765, 0.7294118, 0.48235294, 1)
+antialiased = true
+
+[node name="Line2D52" type="Line2D" parent="."]
+position = Vector2(64, -32)
+points = PackedVector2Array(-8.32, 20.14, -8.32, 5.1399994)
+width = 5.0
+default_color = Color(0.32941177, 0.20392157, 0.11764706, 1)
+antialiased = true
+
+[node name="Polygon2D4" type="Polygon2D" parent="."]
+position = Vector2(64, -32)
+color = Color(0.9098039, 0.74509805, 0.5294118, 1)
+polygon = PackedVector2Array(-5.72, 5.1399994, -5.917913, 6.1349764, -6.481522, 6.978477, -7.3250227, 7.542086, -8.32, 7.7399993, -9.314977, 7.542086, -10.158477, 6.978477, -10.722087, 6.134976, -10.92, 5.1399994, -10.722086, 4.1450224, -10.158477, 3.3015215, -9.314976, 2.7379124, -8.32, 2.5399995, -7.325022, 2.737913, -6.4815216, 3.3015225, -5.917913, 4.1450224)
+
+[node name="Line2D53" type="Line2D" parent="."]
+position = Vector2(64, -32)
+points = PackedVector2Array(-72.32, 52.14, -72.32, 37.14)
+width = 5.0
+default_color = Color(0.32941177, 0.20392157, 0.11764706, 1)
+antialiased = true
+
+[node name="Polygon2D5" type="Polygon2D" parent="."]
+position = Vector2(64, -32)
+color = Color(0.9098039, 0.74509805, 0.5294118, 1)
+polygon = PackedVector2Array(-69.72, 37.14, -69.917915, 38.134975, -70.48152, 38.978477, -71.32502, 39.542088, -72.32, 39.739998, -73.31498, 39.542088, -74.15848, 38.978477, -74.722084, 38.134975, -74.92, 37.14, -74.722084, 36.145023, -74.15848, 35.30152, -73.31498, 34.73791, -72.32, 34.54, -71.32502, 34.73791, -70.48152, 35.30152, -69.917915, 36.145023)
+
+[node name="Line2D54" type="Line2D" parent="."]
+position = Vector2(64, -32)
+points = PackedVector2Array(-8.32, 5.1399994, -40.32, 25.14, -72.32, 37.14)
+width = 3.0
+default_color = Color(0.29411766, 0.1882353, 0.11764706, 1)
+antialiased = true
+
+[node name="Line2D55" type="Line2D" parent="."]
+position = Vector2(64, -32)
+points = PackedVector2Array(-8.32, 5.1399994, -40.32, 25.14, -72.32, 37.14)
+width = 1.0
+default_color = Color(0.89411765, 0.7294118, 0.48235294, 1)
+antialiased = true

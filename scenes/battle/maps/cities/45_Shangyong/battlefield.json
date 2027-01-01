@@ -8,6 +8,13 @@
       "id": "01_Default",
       "enabled": true,
       "historyKey": "ui.field.City45.history"
+    },
+    {
+      "id": "02_ShenYi",
+      "enabled": true,
+      "weight": 1,
+      "titleKey": "ui.field.Shangyong.ShenYi",
+      "historyKey": "ui.field.Shangyong.ShenYi.history"
     }
   ],
   "siegeSizes": [

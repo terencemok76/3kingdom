@@ -8,6 +8,13 @@
       "id": "01_Default",
       "enabled": true,
       "historyKey": "ui.field.Ye.history"
+    },
+    {
+      "id": "02_Zhang",
+      "enabled": true,
+      "weight": 1,
+      "titleKey": "ui.field.Ye.Zhang",
+      "historyKey": "ui.field.Ye.Zhang.history"
     }
   ],
   "siegeSizes": [

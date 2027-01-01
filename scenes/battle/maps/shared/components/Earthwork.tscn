@@ -1,0 +1,13 @@
+[gd_scene format=3]
+
+[ext_resource type="Shader" path="res://assets/battle/regions/earthwork.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" path="res://assets/battle/regions/north.png" id="2_soil"]
+
+[sub_resource type="ShaderMaterial" id="Bank"]
+shader = ExtResource("1_shader")
+shader_parameter/upland = ExtResource("2_soil")
+
+[node name="Earthwork" type="Polygon2D"]
+material = SubResource("Bank")
+polygon = PackedVector2Array(-480, -256, 480, -256, 480, 256, -480, 256)
+metadata/earthwork = true

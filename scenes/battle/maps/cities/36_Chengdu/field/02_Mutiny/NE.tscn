@@ -1,0 +1,1060 @@
+[gd_scene format=4]
+
+[ext_resource type="PackedScene" path="res://scenes/battle/BattleScene.tscn" id="1_base"]
+[ext_resource type="Resource" path="res://data/scenarios/battle/cities/36_Chengdu/field/02_Mutiny/NE.tres" id="2_scenario"]
+[ext_resource type="TileSet" path="res://scenes/battle/maps/shared/components/FieldWorks.tres" id="1_fcmjd"]
+[ext_resource type="Texture2D" path="res://assets/battle/regions/landmarks.png" id="2_fkn77"]
+[ext_resource type="Shader" path="res://assets/battle/regions/surface.gdshader" id="3_nln2q"]
+[ext_resource type="Texture2D" path="res://assets/battle/regions/crop.png" id="4_l15rr"]
+[ext_resource type="Texture2D" path="res://assets/battle/regions/north.png" id="5_bvlta"]
+[ext_resource type="Texture2D" path="res://assets/battle/regions/south.png" id="6_yrow5"]
+[ext_resource type="Texture2D" path="res://assets/battle/regions/track.png" id="7_3kk84"]
+[ext_resource type="Texture2D" path="res://assets/battle/regions/peaks.png" id="8_o0epx"]
+[ext_resource type="Texture2D" path="res://assets/battle/regions/groves.png" id="9_6qexh"]
+[ext_resource type="Texture2D" path="res://assets/battle/regions/sites.png" id="10_obtwl"]
+
+[ext_resource type="Texture2D" path="res://assets/battle/regions/relay_shu_sites.png" id="north"]
+
+[ext_resource type="Texture2D" path="res://assets/battle/regions/relay_shu_details.png" id="detail"]
+
+[sub_resource type="Image" id="Image_tvwha"]
+data = {
+"data": PackedByteArray(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
+"format": "RGBA8",
+"height": 25,
+"mipmaps": false,
+"width": 25
+}
+
+[sub_resource type="ImageTexture" id="ImageTexture_e70ru"]
+image = SubResource("Image_tvwha")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_2526f"]
+shader = ExtResource("3_nln2q")
+shader_parameter/land = ExtResource("6_yrow5")
+shader_parameter/trail = ExtResource("7_3kk84")
+shader_parameter/field = ExtResource("4_l15rr")
+shader_parameter/layout_mask = SubResource("ImageTexture_e70ru")
+shader_parameter/tiles = Vector3(1, 2, 0)
+shader_parameter/water = Color(0.34901962, 0.49411765, 0.5294118, 1)
+shader_parameter/size_cells = Vector2(25, 25)
+shader_parameter/grid = null
+shader_parameter/landscape = true
+shader_parameter/battlefield = true
+shader_parameter/marsh = ExtResource("6_yrow5")
+shader_parameter/upland = ExtResource("5_bvlta")
+shader_parameter/valley = false
+shader_parameter/clip_field_mask = true
+shader_parameter/urban = null
+shader_parameter/west = null
+
+[node name="FieldBattleChengduMutiny" instance=ExtResource("1_base")]
+ScenarioType = 1
+ScenarioDefinition = ExtResource("2_scenario")
+UseEditorAuthoredLayout = true
+
+[node name="GroundLayer" parent="MapRoot" index="0"]
+visible = false
+tile_map_data = PackedByteArray("AAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAACAAAAAAAAAAAAAAADAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAFAAAAAAAAAAAAAAAGAAAAAAAAAAAAAAAHAAAAAAAAAAAAAAAIAAAAAAAAAAAAAAAJAAAAAAAAAAAAAAAKAAAAAAAAAAAAAAALAAAAAAAAAAAAAAAMAAAAAAAAAAAAAAANAAAAAAAAAAAAAAAOAAAAAAAAAAAAAAAPAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAARAAAAAAAAAAAAAAASAAAAAAAAAAAAAAATAAAAAAAAAAAAAAAUAAAAAAAAAAAAAAAVAAAAAAAAAAAAAAAWAAAAAAAAAAAAAAAXAAAAAAAAAAAAAAAYAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAABAAEAAAAAAAAAAAACAAEAAAAAAAAAAAADAAEAAAAAAAAAAAAEAAEAAAAAAAAAAAAFAAEAAAAAAAAAAAAGAAEAAAAAAAAAAAAHAAEAAAAAAAAAAAAIAAEAAAAAAAAAAAAJAAEAAAAAAAAAAAAKAAEAAAAAAAAAAAALAAEAAAAAAAAAAAAMAAEAAAAAAAAAAAANAAEAAAAAAAAAAAAOAAEAAAAAAAAAAAAPAAEAAAAAAAAAAAAQAAEAAAAAAAAAAAARAAEAAAAAAAAAAAASAAEAAAAAAAAAAAATAAEAAAAAAAAAAAAUAAEAAAAAAAAAAAAVAAEAAAAAAAAAAAAWAAEAAAAAAAAAAAAXAAEAAAAAAAAAAAAYAAEAAAAAAAAAAAAAAAIAAAAAAAAAAAABAAIAAAAAAAAAAAACAAIAAAAAAAAAAAADAAIAAAAAAAAAAAAEAAIAAAAAAAAAAAAFAAIAAAAAAAAAAAAGAAIAAAAAAAAAAAAHAAIAAAAAAAAAAAAIAAIAAAAAAAAAAAAJAAIAAAAAAAAAAAAKAAIAAAAAAAAAAAALAAIAAAAAAAAAAAAMAAIAAAAAAAAAAAANAAIAAAAAAAAAAAAOAAIAAAAAAAAAAAAPAAIAAAAAAAAAAAAQAAIAAAAAAAAAAAARAAIAAAAAAAAAAAASAAIAAAAAAAAAAAATAAIAAAAAAAAAAAAUAAIAAAAAAAAAAAAVAAIAAAAAAAAAAAAWAAIAAAAAAAAAAAAXAAIAAAAAAAAAAAAYAAIAAAAAAAAAAAAAAAMAAAAAAAAAAAABAAMAAAAAAAAAAAACAAMAAAAAAAAAAAADAAMAAAAAAAAAAAAEAAMAAAAAAAAAAAAFAAMAAAAAAAAAAAAGAAMAAAAAAAAAAAAHAAMAAAAAAAAAAAAIAAMAAAAAAAAAAAAJAAMAAAAAAAAAAAAKAAMAAAAAAAAAAAALAAMAAAAAAAAAAAAMAAMAAAAAAAAAAAANAAMAAAAAAAAAAAAOAAMAAAAAAAAAAAAPAAMAAAAAAAAAAAAQAAMAAAAAAAAAAAARAAMAAAAAAAAAAAASAAMAAAAAAAAAAAATAAMAAAAAAAAAAAAUAAMAAAAAAAAAAAAVAAMAAAAAAAAAAAAWAAMAAAAAAAAAAAAXAAMAAAAAAAAAAAAYAAMAAAAAAAAAAAAAAAQAAAAAAAAAAAABAAQAAAAAAAAAAAACAAQAAAAAAAAAAAADAAQAAAAAAAAAAAAEAAQAAAAAAAAAAAAFAAQAAAAAAAAAAAAGAAQAAAAAAAAAAAAHAAQAAAAAAAAAAAAIAAQAAAAAAAAAAAAJAAQAAAAAAAAAAAAKAAQAAAAAAAAAAAALAAQAAAAAAAAAAAAMAAQAAAAAAAAAAAANAAQAAAAAAAAAAAAOAAQAAAAAAAAAAAAPAAQAAAAAAAAAAAAQAAQAAAAAAAAAAAARAAQAAAAAAAAAAAASAAQAAAAAAAAAAAATAAQAAAAAAAAAAAAUAAQAAAAAAAAAAAAVAAQAAAAAAAAAAAAWAAQAAAAAAAAAAAAXAAQAAAAAAAAAAAAYAAQAAAAAAAAAAAAAAAUAAAAAAAAAAAABAAUAAAAAAAAAAAACAAUAAAAAAAAAAAADAAUAAAAAAAAAAAAEAAUAAAAAAAAAAAAFAAUAAAAAAAAAAAAGAAUAAAAAAAAAAAAHAAUAAAAAAAAAAAAIAAUAAAAAAAAAAAAJAAUAAAAAAAAAAAAKAAUAAAAAAAAAAAALAAUAAAAAAAAAAAAMAAUAAAAAAAAAAAANAAUAAAAAAAAAAAAOAAUAAAAAAAAAAAAPAAUAAAAAAAAAAAAQAAUAAAAAAAAAAAARAAUAAAAAAAAAAAASAAUAAAAAAAAAAAATAAUAAAAAAAAAAAAUAAUAAAAAAAAAAAAVAAUAAAAAAAAAAAAWAAUAAAAAAAAAAAAXAAUAAAAAAAAAAAAYAAUAAAAAAAAAAAAAAAYAAAAAAAAAAAABAAYAAAAAAAAAAAACAAYAAAAAAAAAAAADAAYAAAAAAAAAAAAEAAYAAAAAAAAAAAAFAAYAAAAAAAAAAAAGAAYAAAAAAAAAAAAHAAYAAAAAAAAAAAAIAAYAAAAAAAAAAAAJAAYAAAAAAAAAAAAKAAYAAAAAAAAAAAALAAYAAAAAAAAAAAAMAAYAAAAAAAAAAAANAAYAAAAAAAAAAAAOAAYAAAAAAAAAAAAPAAYAAAAAAAAAAAAQAAYAAAAAAAAAAAARAAYAAAAAAAAAAAASAAYAAAAGAAEAAAATAAYAAAAGAAEAAAAUAAYAAAAAAAAAAAAVAAYAAAAAAAAAAAAWAAYAAAAAAAAAAAAXAAYAAAAAAAAAAAAYAAYAAAAAAAAAAAAAAAcAAAAAAAAAAAABAAcAAAAAAAAAAAACAAcAAAAAAAAAAAADAAcAAAAAAAAAAAAEAAcAAAAAAAAAAAAFAAcAAAAAAAAAAAAGAAcAAAAAAAAAAAAHAAcAAAAAAAAAAAAIAAcAAAAAAAAAAAAJAAcAAAAAAAAAAAAKAAcAAAAAAAAAAAALAAcAAAAAAAAAAAAMAAcAAAAAAAAAAAANAAcAAAAAAAAAAAAOAAcAAAAAAAAAAAAPAAcAAAAAAAAAAAAQAAcAAAAAAAAAAAARAAcAAAAGAAEAAAASAAcAAAAGAAEAAAATAAcAAAAAAAAAAAAUAAcAAAAAAAAAAAAVAAcAAAAAAAAAAAAWAAcAAAAAAAAAAAAXAAcAAAAAAAAAAAAYAAcAAAAAAAAAAAAAAAgAAAAAAAAAAAABAAgAAAAAAAAAAAACAAgAAAAAAAAAAAADAAgAAAAAAAAAAAAEAAgAAAAAAAAAAAAFAAgAAAAAAAAAAAAGAAgAAAAAAAAAAAAHAAgAAAAAAAAAAAAIAAgAAAAAAAAAAAAJAAgAAAAAAAAAAAAKAAgAAAAAAAAAAAALAAgAAAAAAAAAAAAMAAgAAAAAAAAAAAANAAgAAAAAAAAAAAAOAAgAAAAAAAAAAAAPAAgAAAAAAAAAAAAQAAgAAAAGAAEAAAARAAgAAAAGAAEAAAASAAgAAAAAAAAAAAATAAgAAAAAAAAAAAAUAAgAAAAAAAAAAAAVAAgAAAAAAAAAAAAWAAgAAAAAAAAAAAAXAAgAAAAAAAAAAAAYAAgAAAAAAAAAAAAAAAkAAAAAAAAAAAABAAkAAAAAAAAAAAACAAkAAAAAAAAAAAADAAkAAAAAAAAAAAAEAAkAAAAAAAAAAAAFAAkAAAAAAAAAAAAGAAkAAAAAAAAAAAAHAAkAAAAAAAAAAAAIAAkAAAAAAAAAAAAJAAkAAAAAAAAAAAAKAAkAAAAAAAAAAAALAAkAAAAAAAAAAAAMAAkAAAAAAAAAAAANAAkAAAAAAAAAAAAOAAkAAAAAAAAAAAAPAAkAAAAGAAEAAAAQAAkAAAAGAAEAAAARAAkAAAAAAAAAAAASAAkAAAAAAAAAAAATAAkAAAAAAAAAAAAUAAkAAAAAAAAAAAAVAAkAAAAAAAAAAAAWAAkAAAAAAAAAAAAXAAkAAAAAAAAAAAAYAAkAAAAAAAAAAAAAAAoAAAAAAAAAAAABAAoAAAAAAAAAAAACAAoAAAAAAAAAAAADAAoAAAAAAAAAAAAEAAoAAAAGAAEAAAAFAAoAAAAGAAEAAAAGAAoAAAAGAAEAAAAHAAoAAAAAAAAAAAAIAAoAAAAAAAAAAAAJAAoAAAAAAAAAAAAKAAoAAAAAAAAAAAALAAoAAAAAAAAAAAAMAAoAAAAAAAAAAAANAAoAAAAAAAAAAAAOAAoAAAAGAAEAAAAPAAoAAAAGAAEAAAAQAAoAAAAAAAAAAAARAAoAAAAAAAAAAAASAAoAAAAAAAAAAAATAAoAAAAAAAAAAAAUAAoAAAAAAAAAAAAVAAoAAAAAAAAAAAAWAAoAAAAAAAAAAAAXAAoAAAAAAAAAAAAYAAoAAAAAAAAAAAAAAAsAAAAAAAAAAAABAAsAAAAAAAAAAAACAAsAAAAAAAAAAAADAAsAAAAAAAAAAAAEAAsAAAAAAAAAAAAFAAsAAAAAAAAAAAAGAAsAAAAGAAEAAAAHAAsAAAAGAAEAAAAIAAsAAAAGAAEAAAAJAAsAAAAGAAEAAAAKAAsAAAAGAAEAAAALAAsAAAAAAAAAAAAMAAsAAAAAAAAAAAANAAsAAAAGAAEAAAAOAAsAAAAGAAEAAAAPAAsAAAAAAAAAAAAQAAsAAAAAAAAAAAARAAsAAAAAAAAAAAASAAsAAAAAAAAAAAATAAsAAAAAAAAAAAAUAAsAAAAAAAAAAAAVAAsAAAAAAAAAAAAWAAsAAAAAAAAAAAAXAAsAAAAAAAAAAAAYAAsAAAAAAAAAAAAAAAwAAAAAAAAAAAABAAwAAAAAAAAAAAACAAwAAAAAAAAAAAADAAwAAAAAAAAAAAAEAAwAAAAAAAAAAAAFAAwAAAAAAAAAAAAGAAwAAAAAAAAAAAAHAAwAAAAAAAAAAAAIAAwAAAAAAAAAAAAJAAwAAAAAAAAAAAAKAAwAAAAGAAEAAAALAAwAAAAGAAEAAAAMAAwAAAAGAAEAAAANAAwAAAAGAAEAAAAOAAwAAAAAAAAAAAAPAAwAAAAAAAAAAAAQAAwAAAAAAAAAAAARAAwAAAAAAAAAAAASAAwAAAAAAAAAAAATAAwAAAAAAAAAAAAUAAwAAAAAAAAAAAAVAAwAAAAAAAAAAAAWAAwAAAAAAAAAAAAXAAwAAAAAAAAAAAAYAAwAAAAAAAAAAAAAAA0AAAAAAAAAAAABAA0AAAAAAAAAAAACAA0AAAAAAAAAAAADAA0AAAAAAAAAAAAEAA0AAAAAAAAAAAAFAA0AAAAAAAAAAAAGAA0AAAAAAAAAAAAHAA0AAAAAAAAAAAAIAA0AAAAAAAAAAAAJAA0AAAAAAAAAAAAKAA0AAAAAAAAAAAALAA0AAAAGAAEAAAAMAA0AAAAGAAEAAAANAA0AAAAAAAAAAAAOAA0AAAAAAAAAAAAPAA0AAAAAAAAAAAAQAA0AAAAAAAAAAAARAA0AAAAAAAAAAAASAA0AAAAAAAAAAAATAA0AAAAAAAAAAAAUAA0AAAAAAAAAAAAVAA0AAAAAAAAAAAAWAA0AAAAAAAAAAAAXAA0AAAAAAAAAAAAYAA0AAAAAAAAAAAAAAA4AAAAAAAAAAAABAA4AAAAAAAAAAAACAA4AAAAAAAAAAAADAA4AAAAAAAAAAAAEAA4AAAAAAAAAAAAFAA4AAAAAAAAAAAAGAA4AAAAAAAAAAAAHAA4AAAAAAAAAAAAIAA4AAAAAAAAAAAAJAA4AAAAAAAAAAAAKAA4AAAAGAAEAAAALAA4AAAAGAAEAAAAMAA4AAAAGAAEAAAANAA4AAAAGAAEAAAAOAA4AAAAAAAAAAAAPAA4AAAAAAAAAAAAQAA4AAAAAAAAAAAARAA4AAAAAAAAAAAASAA4AAAAAAAAAAAATAA4AAAAAAAAAAAAUAA4AAAAAAAAAAAAVAA4AAAAAAAAAAAAWAA4AAAAAAAAAAAAXAA4AAAAAAAAAAAAYAA4AAAAAAAAAAAAAAA8AAAAAAAAAAAABAA8AAAAAAAAAAAACAA8AAAAAAAAAAAADAA8AAAAAAAAAAAAEAA8AAAAAAAAAAAAFAA8AAAAAAAAAAAAGAA8AAAAAAAAAAAAHAA8AAAAAAAAAAAAIAA8AAAAAAAAAAAAJAA8AAAAGAAEAAAAKAA8AAAAGAAEAAAALAA8AAAAAAAAAAAAMAA8AAAAAAAAAAAANAA8AAAAGAAEAAAAOAA8AAAAAAAAAAAAPAA8AAAAAAAAAAAAQAA8AAAAAAAAAAAARAA8AAAAAAAAAAAASAA8AAAAAAAAAAAATAA8AAAAAAAAAAAAUAA8AAAAAAAAAAAAVAA8AAAAAAAAAAAAWAA8AAAAAAAAAAAAXAA8AAAAAAAAAAAAYAA8AAAAAAAAAAAAAABAAAAAAAAAAAAABABAAAAAAAAAAAAACABAAAAAAAAAAAAADABAAAAAAAAAAAAAEABAAAAAAAAAAAAAFABAAAAAAAAAAAAAGABAAAAAAAAAAAAAHABAAAAAAAAAAAAAIABAAAAAGAAEAAAAJABAAAAAGAAEAAAAKABAAAAAAAAAAAAALABAAAAAAAAAAAAAMABAAAAAAAAAAAAANABAAAAAGAAEAAAAOABAAAAAAAAAAAAAPABAAAAAAAAAAAAAQABAAAAAAAAAAAAARABAAAAAAAAAAAAASABAAAAAAAAAAAAATABAAAAAAAAAAAAAUABAAAAAAAAAAAAAVABAAAAAAAAAAAAAWABAAAAAAAAAAAAAXABAAAAAAAAAAAAAYABAAAAAAAAAAAAAAABEAAAAAAAAAAAABABEAAAAAAAAAAAACABEAAAAAAAAAAAADABEAAAAAAAAAAAAEABEAAAAAAAAAAAAFABEAAAAAAAAAAAAGABEAAAAAAAAAAAAHABEAAAAAAAAAAAAIABEAAAAGAAEAAAAJABEAAAAAAAAAAAAKABEAAAAAAAAAAAALABEAAAAAAAAAAAAMABEAAAAAAAAAAAANABEAAAAGAAEAAAAOABEAAAAAAAAAAAAPABEAAAAAAAAAAAAQABEAAAAAAAAAAAARABEAAAAAAAAAAAASABEAAAAAAAAAAAATABEAAAAAAAAAAAAUABEAAAAAAAAAAAAVABEAAAAAAAAAAAAWABEAAAAAAAAAAAAXABEAAAAAAAAAAAAYABEAAAAAAAAAAAAAABIAAAAAAAAAAAABABIAAAAAAAAAAAACABIAAAAAAAAAAAADABIAAAAAAAAAAAAEABIAAAAAAAAAAAAFABIAAAAAAAAAAAAGABIAAAAAAAAAAAAHABIAAAAAAAAAAAAIABIAAAAAAAAAAAAJABIAAAAAAAAAAAAKABIAAAAAAAAAAAALABIAAAAAAAAAAAAMABIAAAAAAAAAAAANABIAAAAGAAEAAAAOABIAAAAGAAEAAAAPABIAAAAAAAAAAAAQABIAAAAAAAAAAAARABIAAAAAAAAAAAASABIAAAAAAAAAAAATABIAAAAAAAAAAAAUABIAAAAAAAAAAAAVABIAAAAAAAAAAAAWABIAAAAAAAAAAAAXABIAAAAAAAAAAAAYABIAAAAAAAAAAAAAABMAAAAAAAAAAAABABMAAAAAAAAAAAACABMAAAAAAAAAAAADABMAAAAAAAAAAAAEABMAAAAAAAAAAAAFABMAAAAAAAAAAAAGABMAAAAAAAAAAAAHABMAAAAAAAAAAAAIABMAAAAAAAAAAAAJABMAAAAAAAAAAAAKABMAAAAAAAAAAAALABMAAAAAAAAAAAAMABMAAAAAAAAAAAANABMAAAAAAAAAAAAOABMAAAAGAAEAAAAPABMAAAAAAAAAAAAQABMAAAAAAAAAAAARABMAAAAAAAAAAAASABMAAAAAAAAAAAATABMAAAAAAAAAAAAUABMAAAAAAAAAAAAVABMAAAAAAAAAAAAWABMAAAAAAAAAAAAXABMAAAAAAAAAAAAYABMAAAAAAAAAAAAAABQAAAAAAAAAAAABABQAAAAAAAAAAAACABQAAAAAAAAAAAADABQAAAAAAAAAAAAEABQAAAAAAAAAAAAFABQAAAAAAAAAAAAGABQAAAAAAAAAAAAHABQAAAAAAAAAAAAIABQAAAAAAAAAAAAJABQAAAAAAAAAAAAKABQAAAAAAAAAAAALABQAAAAAAAAAAAAMABQAAAAAAAAAAAANABQAAAAAAAAAAAAOABQAAAAGAAEAAAAPABQAAAAAAAAAAAAQABQAAAAAAAAAAAARABQAAAAAAAAAAAASABQAAAAAAAAAAAATABQAAAAAAAAAAAAUABQAAAAAAAAAAAAVABQAAAAAAAAAAAAWABQAAAAAAAAAAAAXABQAAAAAAAAAAAAYABQAAAAAAAAAAAAAABUAAAAAAAAAAAABABUAAAAAAAAAAAACABUAAAAAAAAAAAADABUAAAAAAAAAAAAEABUAAAAAAAAAAAAFABUAAAAAAAAAAAAGABUAAAAAAAAAAAAHABUAAAAAAAAAAAAIABUAAAAAAAAAAAAJABUAAAAAAAAAAAAKABUAAAAAAAAAAAALABUAAAAAAAAAAAAMABUAAAAAAAAAAAANABUAAAAAAAAAAAAOABUAAAAAAAAAAAAPABUAAAAAAAAAAAAQABUAAAAAAAAAAAARABUAAAAAAAAAAAASABUAAAAAAAAAAAATABUAAAAAAAAAAAAUABUAAAAAAAAAAAAVABUAAAAAAAAAAAAWABUAAAAAAAAAAAAXABUAAAAAAAAAAAAYABUAAAAAAAAAAAAAABYAAAAAAAAAAAABABYAAAAAAAAAAAACABYAAAAAAAAAAAADABYAAAAAAAAAAAAEABYAAAAAAAAAAAAFABYAAAAAAAAAAAAGABYAAAAAAAAAAAAHABYAAAAAAAAAAAAIABYAAAAAAAAAAAAJABYAAAAAAAAAAAAKABYAAAAAAAAAAAALABYAAAAAAAAAAAAMABYAAAAAAAAAAAANABYAAAAAAAAAAAAOABYAAAAAAAAAAAAPABYAAAAAAAAAAAAQABYAAAAAAAAAAAARABYAAAAAAAAAAAASABYAAAAAAAAAAAATABYAAAAAAAAAAAAUABYAAAAAAAAAAAAVABYAAAAAAAAAAAAWABYAAAAAAAAAAAAXABYAAAAAAAAAAAAYABYAAAAAAAAAAAAAABcAAAAAAAAAAAABABcAAAAAAAAAAAACABcAAAAAAAAAAAADABcAAAAAAAAAAAAEABcAAAAAAAAAAAAFABcAAAAAAAAAAAAGABcAAAAAAAAAAAAHABcAAAAAAAAAAAAIABcAAAAAAAAAAAAJABcAAAAAAAAAAAAKABcAAAAAAAAAAAALABcAAAAAAAAAAAAMABcAAAAAAAAAAAANABcAAAAAAAAAAAAOABcAAAAAAAAAAAAPABcAAAAAAAAAAAAQABcAAAAAAAAAAAARABcAAAAAAAAAAAASABcAAAAAAAAAAAATABcAAAAAAAAAAAAUABcAAAAAAAAAAAAVABcAAAAAAAAAAAAWABcAAAAAAAAAAAAXABcAAAAAAAAAAAAYABcAAAAAAAAAAAAAABgAAAAAAAAAAAABABgAAAAAAAAAAAACABgAAAAAAAAAAAADABgAAAAAAAAAAAAEABgAAAAAAAAAAAAFABgAAAAAAAAAAAAGABgAAAAAAAAAAAAHABgAAAAAAAAAAAAIABgAAAAAAAAAAAAJABgAAAAAAAAAAAAKABgAAAAAAAAAAAALABgAAAAAAAAAAAAMABgAAAAAAAAAAAANABgAAAAAAAAAAAAOABgAAAAAAAAAAAAPABgAAAAAAAAAAAAQABgAAAAAAAAAAAARABgAAAAAAAAAAAASABgAAAAAAAAAAAATABgAAAAAAAAAAAAUABgAAAAAAAAAAAAVABgAAAAAAAAAAAAWABgAAAAAAAAAAAAXABgAAAAAAAAAAAAYABgAAAAAAAAAAAA=")
+
+[node name="MoatLayer" parent="MapRoot" index="1"]
+visible = false
+
+[node name="ObjectLayer" parent="MapRoot" index="2"]
+visible = false
+tile_map_data = PackedByteArray("AAAFAAEAAQAAAAAAAAAGAAEAAQACAAAAAAAHAAEAAQACAAAAAAAFAAIAAQABAAAAAAAGAAIAAQACAAAAAAAHAAIAAQAAAAAAAAAFAAMAAQAAAAAAAAAGAAMAAQACAAAAAAAHAAMAAQABAAAAAAASAAUADAAAAAAAAAAJAAgAAQABAAAAAAAKAAgAAQAAAAAAAAALAAgAAQABAAAAAAAJAAkAAQABAAAAAAAKAAkAAQABAAAAAAALAAkAAQAAAAAAAAAJAAoAAQABAAAAAAAKAAoAAQACAAAAAAALAAoAAQAAAAAAAAAMAAsADAABAAAAAAARAA4AAQACAAAAAAASAA4AAQABAAAAAAATAA4AAQAAAAAAAAARAA8AAQABAAAAAAASAA8AAQABAAAAAAATAA8AAQABAAAAAAAOABAAAQABAAAAAAAPABAAAQACAAAAAAARABAAAQABAAAAAAASABAAAQACAAAAAAATABAAAQAAAAAAAAAOABEAAQAAAAAAAAAPABEAAQAAAAAAAAACABIAAgAAAAAAAAADABIAAgADAAAAAAAEABIAAgACAAAAAAAFABIAAgABAAAAAAAPABIAAQAAAAAAAAABABMAAgAAAAAAAAACABMAAgAAAAAAAAADABMAAgAAAAAAAAAEABMAAgABAAAAAAAFABMAAgABAAAAAAAGABMAAgABAAAAAAABABQAAgADAAAAAAACABQAAgAAAAAAAAADABQAAgACAAAAAAAEABQAAgADAAAAAAAFABQAAgABAAAAAAAGABQAAgACAAAAAAAHABQAAgAAAAAAAAABABUAAgACAAAAAAACABUAAgABAAAAAAADABUAAgADAAAAAAAEABUAAgACAAAAAAAFABUAAgAAAAAAAAAGABUAAgADAAAAAAAHABUAAgABAAAAAAAIABUAAgAAAAAAAAACABYAAgABAAAAAAADABYAAgABAAAAAAAEABYAAgAAAAAAAAAFABYAAgAAAAAAAAAGABYAAgAAAAAAAAAHABYAAgADAAAAAAAIABYAAgADAAAAAAAJABYAAgACAAAAAAADABcAAgACAAAAAAAEABcAAgADAAAAAAAFABcAAgAAAAAAAAAGABcAAgAAAAAAAAAHABcAAgABAAAAAAAIABcAAgACAAAAAAAJABcAAgACAAAAAAAEABgAAgABAAAAAAAFABgAAgADAAAAAAAGABgAAgABAAAAAAAHABgAAgADAAAAAAAIABgAAgABAAAAAAAJABgAAgACAAAAAAA=")
+
+[node name="RiverObjectLayer" parent="MapRoot" index="3"]
+visible = false
+
+[node name="FarmObjectLayer" parent="MapRoot" index="4"]
+visible = false
+
+[node name="WorkerFenceLayer" parent="MapRoot" index="5"]
+visible = false
+
+[node name="ForestEdgeObjectLayer" parent="MapRoot" index="6"]
+visible = false
+
+[node name="CastleLayer" parent="MapRoot" index="7"]
+visible = false
+tile_map_data = PackedByteArray()
+
+[node name="OverlayLayer" parent="MapRoot" index="8"]
+visible = false
+tile_map_data = PackedByteArray("AAAEAAoAAAAAAAAAAAAOABQAAAAAAAAAAAAGAAoAAAAAAAAAAAAOABUAAAAAAAAAAAAOABYAAAAAAAAAAAANABEAAAAAAAAAAAAPABUAAAAAAAAAAAADAAoAAAAAAAAAAAAEAAkAAAAAAAAAAAAEAAsAAAAAAAAAAAAFAAoAAAAAAAAAAAAGAAkAAAAAAAAAAAATAAYAAAABAAAAAAAIABEAAAABAAAAAAARAAcAAAABAAAAAAAIABIAAAABAAAAAAAJABAAAAABAAAAAAAQAAcAAAABAAAAAAARAAYAAAABAAAAAAAHABEAAAABAAAAAAAIABAAAAABAAAAAAAJAA8AAAABAAAAAAASAAYAAAABAAAAAAATAAUAAAABAAAAAAA=")
+
+[node name="RegionalField" type="Node2D" parent="MapRoot" unique_id=908973014]
+metadata/west = false
+metadata/turn_exits = true
+
+[node name="Engineering" type="TileMapLayer" parent="MapRoot/RegionalField" unique_id=1481937854]
+z_index = 5
+tile_set = ExtResource("1_fcmjd")
+
+[node name="V5_1" type="Sprite2D" parent="MapRoot/RegionalField"]
+position = Vector2(320, 224)
+scale = Vector2(0.13078149920255183, 0.13078149920255183)
+texture_filter = 4
+texture = ExtResource("10_obtwl")
+offset = Vector2(0, -157)
+region_enabled = true
+region_rect = Rect2(0, 0, 627, 627)
+region_filter_clip_enabled = true
+flip_h = false
+z_index = 20
+metadata/building = Vector2i(5, 1)
+
+[node name="V6_1" type="Sprite2D" parent="MapRoot/RegionalField"]
+position = Vector2(384, 256)
+scale = Vector2(0.15629984051036683, 0.15629984051036683)
+texture_filter = 4
+texture = ExtResource("10_obtwl")
+offset = Vector2(0, -157)
+region_enabled = true
+region_rect = Rect2(0, 0, 627, 627)
+region_filter_clip_enabled = true
+flip_h = false
+z_index = 20
+metadata/building = Vector2i(6, 1)
+
+[node name="V7_1" type="Sprite2D" parent="MapRoot/RegionalField"]
+position = Vector2(448, 288)
+scale = Vector2(0.1467304625199362, 0.1467304625199362)
+texture_filter = 4
+texture = ExtResource("10_obtwl")
+offset = Vector2(0, -157)
+region_enabled = true
+region_rect = Rect2(0, 0, 627, 627)
+region_filter_clip_enabled = true
+flip_h = true
+z_index = 20
+metadata/building = Vector2i(7, 1)
+
+[node name="V5_2" type="Sprite2D" parent="MapRoot/RegionalField"]
+position = Vector2(256, 256)
+scale = Vector2(0.15311004784688995, 0.15311004784688995)
+texture_filter = 4
+texture = ExtResource("10_obtwl")
+offset = Vector2(0, -157)
+region_enabled = true
+region_rect = Rect2(0, 0, 627, 627)
+region_filter_clip_enabled = true
+flip_h = true
+z_index = 20
+metadata/building = Vector2i(5, 2)
+
+[node name="V6_2" type="Sprite2D" parent="MapRoot/RegionalField"]
+position = Vector2(320, 288)
+scale = Vector2(0.1467304625199362, 0.1467304625199362)
+texture_filter = 4
+texture = ExtResource("10_obtwl")
+offset = Vector2(0, -157)
+region_enabled = true
+region_rect = Rect2(0, 0, 627, 627)
+region_filter_clip_enabled = true
+flip_h = true
+z_index = 20
+metadata/building = Vector2i(6, 2)
+
+[node name="V7_2" type="Sprite2D" parent="MapRoot/RegionalField"]
+position = Vector2(384, 320)
+scale = Vector2(0.14035087719298245, 0.14035087719298245)
+texture_filter = 4
+texture = ExtResource("10_obtwl")
+offset = Vector2(0, -157)
+region_enabled = true
+region_rect = Rect2(0, 0, 627, 627)
+region_filter_clip_enabled = true
+flip_h = true
+z_index = 20
+metadata/building = Vector2i(7, 2)
+
+[node name="V5_3" type="Sprite2D" parent="MapRoot/RegionalField"]
+position = Vector2(192, 288)
+scale = Vector2(0.14035087719298245, 0.14035087719298245)
+texture_filter = 4
+texture = ExtResource("10_obtwl")
+offset = Vector2(0, -157)
+region_enabled = true
+region_rect = Rect2(0, 0, 627, 627)
+region_filter_clip_enabled = true
+flip_h = true
+z_index = 20
+metadata/building = Vector2i(5, 3)
+
+[node name="V6_3" type="Sprite2D" parent="MapRoot/RegionalField"]
+position = Vector2(256, 320)
+scale = Vector2(0.1371610845295056, 0.1371610845295056)
+texture_filter = 4
+texture = ExtResource("10_obtwl")
+offset = Vector2(0, -157)
+region_enabled = true
+region_rect = Rect2(0, 0, 627, 627)
+region_filter_clip_enabled = true
+flip_h = false
+z_index = 20
+metadata/building = Vector2i(6, 3)
+
+[node name="V7_3" type="Sprite2D" parent="MapRoot/RegionalField"]
+position = Vector2(320, 352)
+scale = Vector2(0.1339712918660287, 0.1339712918660287)
+texture_filter = 4
+texture = ExtResource("10_obtwl")
+offset = Vector2(0, -157)
+region_enabled = true
+region_rect = Rect2(0, 0, 627, 627)
+region_filter_clip_enabled = true
+flip_h = true
+z_index = 20
+metadata/building = Vector2i(7, 3)
+
+[node name="T18_5" type="Sprite2D" parent="MapRoot/RegionalField"]
+position = Vector2(896, 768)
+scale = Vector2(0.22488038277511962, 0.22488038277511962)
+texture_filter = 4
+texture = ExtResource("2_fkn77")
+offset = Vector2(0, -157)
+region_enabled = true
+region_rect = Rect2(627, 627, 627, 627)
+region_filter_clip_enabled = true
+flip_h = false
+z_index = 20
+metadata/outpost = Vector2i(18, 5)
+metadata/annex_foot = Vector2(0, 0)
+
+[node name="V9_8" type="Sprite2D" parent="MapRoot/RegionalField"]
+position = Vector2(128, 576)
+scale = Vector2(0.16267942583732056, 0.16267942583732056)
+texture_filter = 4
+texture = ExtResource("10_obtwl")
+offset = Vector2(0, -157)
+region_enabled = true
+region_rect = Rect2(0, 0, 627, 627)
+region_filter_clip_enabled = true
+flip_h = false
+z_index = 20
+metadata/building = Vector2i(9, 8)
+
+[node name="V10_8" type="Sprite2D" parent="MapRoot/RegionalField"]
+position = Vector2(192, 608)
+scale = Vector2(0.14035087719298245, 0.14035087719298245)
+texture_filter = 4
+texture = ExtResource("10_obtwl")
+offset = Vector2(0, -157)
+region_enabled = true
+region_rect = Rect2(0, 0, 627, 627)
+region_filter_clip_enabled = true
+flip_h = true
+z_index = 20
+metadata/building = Vector2i(10, 8)
+
+[node name="V11_8" type="Sprite2D" parent="MapRoot/RegionalField"]
+position = Vector2(256, 640)
+scale = Vector2(0.15311004784688995, 0.15311004784688995)
+texture_filter = 4
+texture = ExtResource("10_obtwl")
+offset = Vector2(0, -157)
+region_enabled = true
+region_rect = Rect2(0, 0, 627, 627)
+region_filter_clip_enabled = true
+flip_h = true
+z_index = 20
+metadata/building = Vector2i(11, 8)
+
+[node name="V9_9" type="Sprite2D" parent="MapRoot/RegionalField"]
+position = Vector2(64, 608)
+scale = Vector2(0.16267942583732056, 0.16267942583732056)
+texture_filter = 4
+texture = ExtResource("10_obtwl")
+offset = Vector2(0, -157)
+region_enabled = true
+region_rect = Rect2(0, 0, 627, 627)
+region_filter_clip_enabled = true
+flip_h = false
+z_index = 20
+metadata/building = Vector2i(9, 9)
+
+[node name="V10_9" type="Sprite2D" parent="MapRoot/RegionalField"]
+position = Vector2(128, 640)
+scale = Vector2(0.14354066985645933, 0.14354066985645933)
+texture_filter = 4
+texture = ExtResource("10_obtwl")
+offset = Vector2(0, -157)
+region_enabled = true
+region_rect = Rect2(0, 0, 627, 627)
+region_filter_clip_enabled = true
+flip_h = false
+z_index = 20
+metadata/building = Vector2i(10, 9)
+
+[node name="V11_9" type="Sprite2D" parent="MapRoot/RegionalField"]
+position = Vector2(192, 672)
+scale = Vector2(0.1594896331738437, 0.1594896331738437)
+texture_filter = 4
+texture = ExtResource("10_obtwl")
+offset = Vector2(0, -157)
+region_enabled = true
+region_rect = Rect2(0, 0, 627, 627)
+region_filter_clip_enabled = true
+flip_h = true
+z_index = 20
+metadata/building = Vector2i(11, 9)
+
+[node name="V9_10" type="Sprite2D" parent="MapRoot/RegionalField"]
+position = Vector2(0, 640)
+scale = Vector2(0.16267942583732056, 0.16267942583732056)
+texture_filter = 4
+texture = ExtResource("10_obtwl")
+offset = Vector2(0, -157)
+region_enabled = true
+region_rect = Rect2(0, 0, 627, 627)
+region_filter_clip_enabled = true
+flip_h = false
+z_index = 20
+metadata/building = Vector2i(9, 10)
+
+[node name="V10_10" type="Sprite2D" parent="MapRoot/RegionalField"]
+position = Vector2(64, 672)
+scale = Vector2(0.1467304625199362, 0.1467304625199362)
+texture_filter = 4
+texture = ExtResource("10_obtwl")
+offset = Vector2(0, -157)
+region_enabled = true
+region_rect = Rect2(0, 0, 627, 627)
+region_filter_clip_enabled = true
+flip_h = true
+z_index = 20
+metadata/building = Vector2i(10, 10)
+
+[node name="NorthernSite" type="Sprite2D" parent="MapRoot/RegionalField"]
+position = Vector2(128, 704)
+scale = Vector2(0.3141945773524721, 0.3141945773524721)
+texture_filter = 4
+texture = ExtResource("north")
+offset = Vector2(0, -157)
+region_enabled = true
+region_rect = Rect2(0, 627, 627, 627)
+region_filter_clip_enabled = true
+flip_h = false
+z_index = 20
+metadata/building = Vector2i(11, 10)
+
+[node name="T12_11" type="Sprite2D" parent="MapRoot/RegionalField"]
+position = Vector2(128, 768)
+scale = Vector2(0.22488038277511962, 0.22488038277511962)
+texture_filter = 4
+texture = ExtResource("2_fkn77")
+offset = Vector2(0, -157)
+region_enabled = true
+region_rect = Rect2(627, 627, 627, 627)
+region_filter_clip_enabled = true
+flip_h = false
+z_index = 20
+metadata/outpost = Vector2i(12, 11)
+metadata/annex_foot = Vector2(0, 0)
+
+[node name="V17_14" type="Sprite2D" parent="MapRoot/RegionalField"]
+position = Vector2(256, 1024)
+scale = Vector2(0.1371610845295056, 0.1371610845295056)
+texture_filter = 4
+texture = ExtResource("10_obtwl")
+offset = Vector2(0, -157)
+region_enabled = true
+region_rect = Rect2(0, 0, 627, 627)
+region_filter_clip_enabled = true
+flip_h = false
+z_index = 20
+metadata/building = Vector2i(17, 14)
+
+[node name="V18_14" type="Sprite2D" parent="MapRoot/RegionalField"]
+position = Vector2(320, 1056)
+scale = Vector2(0.1339712918660287, 0.1339712918660287)
+texture_filter = 4
+texture = ExtResource("10_obtwl")
+offset = Vector2(0, -157)
+region_enabled = true
+region_rect = Rect2(0, 0, 627, 627)
+region_filter_clip_enabled = true
+flip_h = true
+z_index = 20
+metadata/building = Vector2i(18, 14)
+
+[node name="V19_14" type="Sprite2D" parent="MapRoot/RegionalField"]
+position = Vector2(384, 1088)
+scale = Vector2(0.13078149920255183, 0.13078149920255183)
+texture_filter = 4
+texture = ExtResource("10_obtwl")
+offset = Vector2(0, -157)
+region_enabled = true
+region_rect = Rect2(0, 0, 627, 627)
+region_filter_clip_enabled = true
+flip_h = false
+z_index = 20
+metadata/building = Vector2i(19, 14)
+
+[node name="V17_15" type="Sprite2D" parent="MapRoot/RegionalField"]
+position = Vector2(192, 1056)
+scale = Vector2(0.16267942583732056, 0.16267942583732056)
+texture_filter = 4
+texture = ExtResource("10_obtwl")
+offset = Vector2(0, -157)
+region_enabled = true
+region_rect = Rect2(0, 0, 627, 627)
+region_filter_clip_enabled = true
+flip_h = false
+z_index = 20
+metadata/building = Vector2i(17, 15)
+
+[node name="V18_15" type="Sprite2D" parent="MapRoot/RegionalField"]
+position = Vector2(256, 1088)
+scale = Vector2(0.16267942583732056, 0.16267942583732056)
+texture_filter = 4
+texture = ExtResource("10_obtwl")
+offset = Vector2(0, -157)
+region_enabled = true
+region_rect = Rect2(0, 0, 627, 627)
+region_filter_clip_enabled = true
+flip_h = false
+z_index = 20
+metadata/building = Vector2i(18, 15)
+
+[node name="V19_15" type="Sprite2D" parent="MapRoot/RegionalField"]
+position = Vector2(320, 1120)
+scale = Vector2(0.16267942583732056, 0.16267942583732056)
+texture_filter = 4
+texture = ExtResource("10_obtwl")
+offset = Vector2(0, -157)
+region_enabled = true
+region_rect = Rect2(0, 0, 627, 627)
+region_filter_clip_enabled = true
+flip_h = false
+z_index = 20
+metadata/building = Vector2i(19, 15)
+
+[node name="V14_16" type="Sprite2D" parent="MapRoot/RegionalField"]
+position = Vector2(-64, 992)
+scale = Vector2(0.14354066985645933, 0.14354066985645933)
+texture_filter = 4
+texture = ExtResource("10_obtwl")
+offset = Vector2(0, -157)
+region_enabled = true
+region_rect = Rect2(0, 0, 627, 627)
+region_filter_clip_enabled = true
+flip_h = false
+z_index = 20
+metadata/building = Vector2i(14, 16)
+
+[node name="V15_16" type="Sprite2D" parent="MapRoot/RegionalField"]
+position = Vector2(0, 1024)
+scale = Vector2(0.1467304625199362, 0.1467304625199362)
+texture_filter = 4
+texture = ExtResource("10_obtwl")
+offset = Vector2(0, -157)
+region_enabled = true
+region_rect = Rect2(0, 0, 627, 627)
+region_filter_clip_enabled = true
+flip_h = true
+z_index = 20
+metadata/building = Vector2i(15, 16)
+
+[node name="V17_16" type="Sprite2D" parent="MapRoot/RegionalField"]
+position = Vector2(128, 1088)
+scale = Vector2(0.15311004784688995, 0.15311004784688995)
+texture_filter = 4
+texture = ExtResource("10_obtwl")
+offset = Vector2(0, -157)
+region_enabled = true
+region_rect = Rect2(0, 0, 627, 627)
+region_filter_clip_enabled = true
+flip_h = true
+z_index = 20
+metadata/building = Vector2i(17, 16)
+
+[node name="V18_16" type="Sprite2D" parent="MapRoot/RegionalField"]
+position = Vector2(192, 1120)
+scale = Vector2(0.15629984051036683, 0.15629984051036683)
+texture_filter = 4
+texture = ExtResource("10_obtwl")
+offset = Vector2(0, -157)
+region_enabled = true
+region_rect = Rect2(0, 0, 627, 627)
+region_filter_clip_enabled = true
+flip_h = false
+z_index = 20
+metadata/building = Vector2i(18, 16)
+
+[node name="V19_16" type="Sprite2D" parent="MapRoot/RegionalField"]
+position = Vector2(256, 1152)
+scale = Vector2(0.1594896331738437, 0.1594896331738437)
+texture_filter = 4
+texture = ExtResource("10_obtwl")
+offset = Vector2(0, -157)
+region_enabled = true
+region_rect = Rect2(0, 0, 627, 627)
+region_filter_clip_enabled = true
+flip_h = true
+z_index = 20
+metadata/building = Vector2i(19, 16)
+
+[node name="V14_17" type="Sprite2D" parent="MapRoot/RegionalField"]
+position = Vector2(-128, 1024)
+scale = Vector2(0.1594896331738437, 0.1594896331738437)
+texture_filter = 4
+texture = ExtResource("10_obtwl")
+offset = Vector2(0, -157)
+region_enabled = true
+region_rect = Rect2(0, 0, 627, 627)
+region_filter_clip_enabled = true
+flip_h = true
+z_index = 20
+metadata/building = Vector2i(14, 17)
+
+[node name="V15_17" type="Sprite2D" parent="MapRoot/RegionalField"]
+position = Vector2(-64, 1056)
+scale = Vector2(0.13078149920255183, 0.13078149920255183)
+texture_filter = 4
+texture = ExtResource("10_obtwl")
+offset = Vector2(0, -157)
+region_enabled = true
+region_rect = Rect2(0, 0, 627, 627)
+region_filter_clip_enabled = true
+flip_h = false
+z_index = 20
+metadata/building = Vector2i(15, 17)
+
+[node name="V15_18" type="Sprite2D" parent="MapRoot/RegionalField"]
+position = Vector2(-128, 1088)
+scale = Vector2(0.14992025518341306, 0.14992025518341306)
+texture_filter = 4
+texture = ExtResource("10_obtwl")
+offset = Vector2(0, -157)
+region_enabled = true
+region_rect = Rect2(0, 0, 627, 627)
+region_filter_clip_enabled = true
+flip_h = false
+z_index = 20
+metadata/building = Vector2i(15, 18)
+
+[node name="Land" type="ColorRect" parent="MapRoot/RegionalField" unique_id=1919560209]
+material = SubResource("ShaderMaterial_2526f")
+offset_left = -3136.0
+offset_top = -800.0
+offset_right = 3264.0
+offset_bottom = 2400.0
+mouse_filter = 2
+
+[node name="Relief" type="Node2D" parent="MapRoot/RegionalField" unique_id=1307567072]
+z_index = 3
+y_sort_enabled = true
+texture_filter = 4
+position = Vector2(64, 800)
+
+[node name="F2_18" type="Sprite2D" parent="MapRoot/RegionalField/Relief"]
+position = Vector2(-1024, -128)
+scale = Vector2(0.12440191387559808, 0.12440191387559808)
+texture_filter = 4
+texture = ExtResource("9_6qexh")
+offset = Vector2(0, -182)
+region_enabled = true
+region_rect = Rect2(0, 0, 627, 627)
+region_filter_clip_enabled = true
+flip_h = false
+
+[node name="F3_18" type="Sprite2D" parent="MapRoot/RegionalField/Relief"]
+position = Vector2(-960, -96)
+scale = Vector2(0.13875598086124402, 0.13875598086124402)
+texture_filter = 4
+texture = ExtResource("9_6qexh")
+offset = Vector2(0, -182)
+region_enabled = true
+region_rect = Rect2(627, 627, 627, 627)
+region_filter_clip_enabled = true
+flip_h = false
+
+[node name="F4_18" type="Sprite2D" parent="MapRoot/RegionalField/Relief"]
+position = Vector2(-896, -64)
+scale = Vector2(0.15311004784688995, 0.15311004784688995)
+texture_filter = 4
+texture = ExtResource("9_6qexh")
+offset = Vector2(0, -182)
+region_enabled = true
+region_rect = Rect2(0, 627, 627, 627)
+region_filter_clip_enabled = true
+flip_h = true
+
+[node name="F5_18" type="Sprite2D" parent="MapRoot/RegionalField/Relief"]
+position = Vector2(-832, -32)
+scale = Vector2(0.1674641148325359, 0.1674641148325359)
+texture_filter = 4
+texture = ExtResource("9_6qexh")
+offset = Vector2(0, -182)
+region_enabled = true
+region_rect = Rect2(627, 0, 627, 627)
+region_filter_clip_enabled = true
+flip_h = true
+
+[node name="F1_19" type="Sprite2D" parent="MapRoot/RegionalField/Relief"]
+position = Vector2(-1152, -128)
+scale = Vector2(0.12440191387559808, 0.12440191387559808)
+texture_filter = 4
+texture = ExtResource("9_6qexh")
+offset = Vector2(0, -182)
+region_enabled = true
+region_rect = Rect2(0, 0, 627, 627)
+region_filter_clip_enabled = true
+flip_h = false
+
+[node name="F2_19" type="Sprite2D" parent="MapRoot/RegionalField/Relief"]
+position = Vector2(-1088, -96)
+scale = Vector2(0.14354066985645933, 0.14354066985645933)
+texture_filter = 4
+texture = ExtResource("9_6qexh")
+offset = Vector2(0, -182)
+region_enabled = true
+region_rect = Rect2(0, 0, 627, 627)
+region_filter_clip_enabled = true
+flip_h = false
+
+[node name="F3_19" type="Sprite2D" parent="MapRoot/RegionalField/Relief"]
+position = Vector2(-1024, -64)
+scale = Vector2(0.16267942583732056, 0.16267942583732056)
+texture_filter = 4
+texture = ExtResource("9_6qexh")
+offset = Vector2(0, -182)
+region_enabled = true
+region_rect = Rect2(0, 0, 627, 627)
+region_filter_clip_enabled = true
+flip_h = true
+
+[node name="F4_19" type="Sprite2D" parent="MapRoot/RegionalField/Relief"]
+position = Vector2(-960, -32)
+scale = Vector2(0.1291866028708134, 0.1291866028708134)
+texture_filter = 4
+texture = ExtResource("9_6qexh")
+offset = Vector2(0, -182)
+region_enabled = true
+region_rect = Rect2(627, 0, 627, 627)
+region_filter_clip_enabled = true
+flip_h = false
+
+[node name="F5_19" type="Sprite2D" parent="MapRoot/RegionalField/Relief"]
+position = Vector2(-896, 0)
+scale = Vector2(0.14832535885167464, 0.14832535885167464)
+texture_filter = 4
+texture = ExtResource("9_6qexh")
+offset = Vector2(0, -182)
+region_enabled = true
+region_rect = Rect2(627, 0, 627, 627)
+region_filter_clip_enabled = true
+flip_h = false
+
+[node name="F6_19" type="Sprite2D" parent="MapRoot/RegionalField/Relief"]
+position = Vector2(-832, 32)
+scale = Vector2(0.1674641148325359, 0.1674641148325359)
+texture_filter = 4
+texture = ExtResource("9_6qexh")
+offset = Vector2(0, -182)
+region_enabled = true
+region_rect = Rect2(627, 0, 627, 627)
+region_filter_clip_enabled = true
+flip_h = true
+
+[node name="F1_20" type="Sprite2D" parent="MapRoot/RegionalField/Relief"]
+position = Vector2(-1216, -96)
+scale = Vector2(0.13875598086124402, 0.13875598086124402)
+texture_filter = 4
+texture = ExtResource("9_6qexh")
+offset = Vector2(0, -182)
+region_enabled = true
+region_rect = Rect2(627, 627, 627, 627)
+region_filter_clip_enabled = true
+flip_h = false
+
+[node name="F2_20" type="Sprite2D" parent="MapRoot/RegionalField/Relief"]
+position = Vector2(-1152, -64)
+scale = Vector2(0.16267942583732056, 0.16267942583732056)
+texture_filter = 4
+texture = ExtResource("9_6qexh")
+offset = Vector2(0, -182)
+region_enabled = true
+region_rect = Rect2(0, 0, 627, 627)
+region_filter_clip_enabled = true
+flip_h = true
+
+[node name="F3_20" type="Sprite2D" parent="MapRoot/RegionalField/Relief"]
+position = Vector2(-1088, -32)
+scale = Vector2(0.1339712918660287, 0.1339712918660287)
+texture_filter = 4
+texture = ExtResource("9_6qexh")
+offset = Vector2(0, -182)
+region_enabled = true
+region_rect = Rect2(0, 627, 627, 627)
+region_filter_clip_enabled = true
+flip_h = false
+
+[node name="F4_20" type="Sprite2D" parent="MapRoot/RegionalField/Relief"]
+position = Vector2(-1024, 0)
+scale = Vector2(0.15789473684210525, 0.15789473684210525)
+texture_filter = 4
+texture = ExtResource("9_6qexh")
+offset = Vector2(0, -182)
+region_enabled = true
+region_rect = Rect2(627, 627, 627, 627)
+region_filter_clip_enabled = true
+flip_h = true
+
+[node name="F5_20" type="Sprite2D" parent="MapRoot/RegionalField/Relief"]
+position = Vector2(-960, 32)
+scale = Vector2(0.1291866028708134, 0.1291866028708134)
+texture_filter = 4
+texture = ExtResource("9_6qexh")
+offset = Vector2(0, -182)
+region_enabled = true
+region_rect = Rect2(627, 0, 627, 627)
+region_filter_clip_enabled = true
+flip_h = false
+
+[node name="F6_20" type="Sprite2D" parent="MapRoot/RegionalField/Relief"]
+position = Vector2(-896, 64)
+scale = Vector2(0.15311004784688995, 0.15311004784688995)
+texture_filter = 4
+texture = ExtResource("9_6qexh")
+offset = Vector2(0, -182)
+region_enabled = true
+region_rect = Rect2(0, 627, 627, 627)
+region_filter_clip_enabled = true
+flip_h = true
+
+[node name="F7_20" type="Sprite2D" parent="MapRoot/RegionalField/Relief"]
+position = Vector2(-832, 96)
+scale = Vector2(0.12440191387559808, 0.12440191387559808)
+texture_filter = 4
+texture = ExtResource("9_6qexh")
+offset = Vector2(0, -182)
+region_enabled = true
+region_rect = Rect2(0, 0, 627, 627)
+region_filter_clip_enabled = true
+flip_h = false
+
+[node name="F1_21" type="Sprite2D" parent="MapRoot/RegionalField/Relief"]
+position = Vector2(-1280, -64)
+scale = Vector2(0.15311004784688995, 0.15311004784688995)
+texture_filter = 4
+texture = ExtResource("9_6qexh")
+offset = Vector2(0, -182)
+region_enabled = true
+region_rect = Rect2(0, 627, 627, 627)
+region_filter_clip_enabled = true
+flip_h = true
+
+[node name="F2_21" type="Sprite2D" parent="MapRoot/RegionalField/Relief"]
+position = Vector2(-1216, -32)
+scale = Vector2(0.1291866028708134, 0.1291866028708134)
+texture_filter = 4
+texture = ExtResource("9_6qexh")
+offset = Vector2(0, -182)
+region_enabled = true
+region_rect = Rect2(627, 0, 627, 627)
+region_filter_clip_enabled = true
+flip_h = false
+
+[node name="F3_21" type="Sprite2D" parent="MapRoot/RegionalField/Relief"]
+position = Vector2(-1152, 0)
+scale = Vector2(0.15789473684210525, 0.15789473684210525)
+texture_filter = 4
+texture = ExtResource("9_6qexh")
+offset = Vector2(0, -182)
+region_enabled = true
+region_rect = Rect2(627, 627, 627, 627)
+region_filter_clip_enabled = true
+flip_h = true
+
+[node name="F4_21" type="Sprite2D" parent="MapRoot/RegionalField/Relief"]
+position = Vector2(-1088, 32)
+scale = Vector2(0.1339712918660287, 0.1339712918660287)
+texture_filter = 4
+texture = ExtResource("9_6qexh")
+offset = Vector2(0, -182)
+region_enabled = true
+region_rect = Rect2(0, 627, 627, 627)
+region_filter_clip_enabled = true
+flip_h = false
+
+[node name="F5_21" type="Sprite2D" parent="MapRoot/RegionalField/Relief"]
+position = Vector2(-1024, 64)
+scale = Vector2(0.16267942583732056, 0.16267942583732056)
+texture_filter = 4
+texture = ExtResource("9_6qexh")
+offset = Vector2(0, -182)
+region_enabled = true
+region_rect = Rect2(0, 0, 627, 627)
+region_filter_clip_enabled = true
+flip_h = true
+
+[node name="F6_21" type="Sprite2D" parent="MapRoot/RegionalField/Relief"]
+position = Vector2(-960, 96)
+scale = Vector2(0.13875598086124402, 0.13875598086124402)
+texture_filter = 4
+texture = ExtResource("9_6qexh")
+offset = Vector2(0, -182)
+region_enabled = true
+region_rect = Rect2(627, 627, 627, 627)
+region_filter_clip_enabled = true
+flip_h = false
+
+[node name="F7_21" type="Sprite2D" parent="MapRoot/RegionalField/Relief"]
+position = Vector2(-896, 128)
+scale = Vector2(0.1674641148325359, 0.1674641148325359)
+texture_filter = 4
+texture = ExtResource("9_6qexh")
+offset = Vector2(0, -182)
+region_enabled = true
+region_rect = Rect2(627, 0, 627, 627)
+region_filter_clip_enabled = true
+flip_h = true
+
+[node name="F8_21" type="Sprite2D" parent="MapRoot/RegionalField/Relief"]
+position = Vector2(-832, 160)
+scale = Vector2(0.14354066985645933, 0.14354066985645933)
+texture_filter = 4
+texture = ExtResource("9_6qexh")
+offset = Vector2(0, -182)
+region_enabled = true
+region_rect = Rect2(0, 0, 627, 627)
+region_filter_clip_enabled = true
+flip_h = false
+
+[node name="F2_22" type="Sprite2D" parent="MapRoot/RegionalField/Relief"]
+position = Vector2(-1280, 0)
+scale = Vector2(0.14832535885167464, 0.14832535885167464)
+texture_filter = 4
+texture = ExtResource("9_6qexh")
+offset = Vector2(0, -182)
+region_enabled = true
+region_rect = Rect2(627, 0, 627, 627)
+region_filter_clip_enabled = true
+flip_h = false
+
+[node name="F3_22" type="Sprite2D" parent="MapRoot/RegionalField/Relief"]
+position = Vector2(-1216, 32)
+scale = Vector2(0.1291866028708134, 0.1291866028708134)
+texture_filter = 4
+texture = ExtResource("9_6qexh")
+offset = Vector2(0, -182)
+region_enabled = true
+region_rect = Rect2(627, 0, 627, 627)
+region_filter_clip_enabled = true
+flip_h = false
+
+[node name="F4_22" type="Sprite2D" parent="MapRoot/RegionalField/Relief"]
+position = Vector2(-1152, 64)
+scale = Vector2(0.16267942583732056, 0.16267942583732056)
+texture_filter = 4
+texture = ExtResource("9_6qexh")
+offset = Vector2(0, -182)
+region_enabled = true
+region_rect = Rect2(0, 0, 627, 627)
+region_filter_clip_enabled = true
+flip_h = true
+
+[node name="F5_22" type="Sprite2D" parent="MapRoot/RegionalField/Relief"]
+position = Vector2(-1088, 96)
+scale = Vector2(0.14354066985645933, 0.14354066985645933)
+texture_filter = 4
+texture = ExtResource("9_6qexh")
+offset = Vector2(0, -182)
+region_enabled = true
+region_rect = Rect2(0, 0, 627, 627)
+region_filter_clip_enabled = true
+flip_h = false
+
+[node name="F6_22" type="Sprite2D" parent="MapRoot/RegionalField/Relief"]
+position = Vector2(-1024, 128)
+scale = Vector2(0.12440191387559808, 0.12440191387559808)
+texture_filter = 4
+texture = ExtResource("9_6qexh")
+offset = Vector2(0, -182)
+region_enabled = true
+region_rect = Rect2(0, 0, 627, 627)
+region_filter_clip_enabled = true
+flip_h = false
+
+[node name="F7_22" type="Sprite2D" parent="MapRoot/RegionalField/Relief"]
+position = Vector2(-960, 160)
+scale = Vector2(0.15789473684210525, 0.15789473684210525)
+texture_filter = 4
+texture = ExtResource("9_6qexh")
+offset = Vector2(0, -182)
+region_enabled = true
+region_rect = Rect2(627, 627, 627, 627)
+region_filter_clip_enabled = true
+flip_h = true
+
+[node name="F8_22" type="Sprite2D" parent="MapRoot/RegionalField/Relief"]
+position = Vector2(-896, 192)
+scale = Vector2(0.13875598086124402, 0.13875598086124402)
+texture_filter = 4
+texture = ExtResource("9_6qexh")
+offset = Vector2(0, -182)
+region_enabled = true
+region_rect = Rect2(627, 627, 627, 627)
+region_filter_clip_enabled = true
+flip_h = false
+
+[node name="F9_22" type="Sprite2D" parent="MapRoot/RegionalField/Relief"]
+position = Vector2(-832, 224)
+scale = Vector2(0.1722488038277512, 0.1722488038277512)
+texture_filter = 4
+texture = ExtResource("9_6qexh")
+offset = Vector2(0, -182)
+region_enabled = true
+region_rect = Rect2(0, 627, 627, 627)
+region_filter_clip_enabled = true
+flip_h = true
+
+[node name="F3_23" type="Sprite2D" parent="MapRoot/RegionalField/Relief"]
+position = Vector2(-1280, 64)
+scale = Vector2(0.15311004784688995, 0.15311004784688995)
+texture_filter = 4
+texture = ExtResource("9_6qexh")
+offset = Vector2(0, -182)
+region_enabled = true
+region_rect = Rect2(0, 627, 627, 627)
+region_filter_clip_enabled = true
+flip_h = true
+
+[node name="F4_23" type="Sprite2D" parent="MapRoot/RegionalField/Relief"]
+position = Vector2(-1216, 96)
+scale = Vector2(0.13875598086124402, 0.13875598086124402)
+texture_filter = 4
+texture = ExtResource("9_6qexh")
+offset = Vector2(0, -182)
+region_enabled = true
+region_rect = Rect2(627, 627, 627, 627)
+region_filter_clip_enabled = true
+flip_h = false
+
+[node name="F5_23" type="Sprite2D" parent="MapRoot/RegionalField/Relief"]
+position = Vector2(-1152, 128)
+scale = Vector2(0.12440191387559808, 0.12440191387559808)
+texture_filter = 4
+texture = ExtResource("9_6qexh")
+offset = Vector2(0, -182)
+region_enabled = true
+region_rect = Rect2(0, 0, 627, 627)
+region_filter_clip_enabled = true
+flip_h = false
+
+[node name="F6_23" type="Sprite2D" parent="MapRoot/RegionalField/Relief"]
+position = Vector2(-1088, 160)
+scale = Vector2(0.16267942583732056, 0.16267942583732056)
+texture_filter = 4
+texture = ExtResource("9_6qexh")
+offset = Vector2(0, -182)
+region_enabled = true
+region_rect = Rect2(0, 0, 627, 627)
+region_filter_clip_enabled = true
+flip_h = true
+
+[node name="F7_23" type="Sprite2D" parent="MapRoot/RegionalField/Relief"]
+position = Vector2(-1024, 192)
+scale = Vector2(0.14832535885167464, 0.14832535885167464)
+texture_filter = 4
+texture = ExtResource("9_6qexh")
+offset = Vector2(0, -182)
+region_enabled = true
+region_rect = Rect2(627, 0, 627, 627)
+region_filter_clip_enabled = true
+flip_h = false
+
+[node name="F8_23" type="Sprite2D" parent="MapRoot/RegionalField/Relief"]
+position = Vector2(-960, 224)
+scale = Vector2(0.1339712918660287, 0.1339712918660287)
+texture_filter = 4
+texture = ExtResource("9_6qexh")
+offset = Vector2(0, -182)
+region_enabled = true
+region_rect = Rect2(0, 627, 627, 627)
+region_filter_clip_enabled = true
+flip_h = false
+
+[node name="F9_23" type="Sprite2D" parent="MapRoot/RegionalField/Relief"]
+position = Vector2(-896, 256)
+scale = Vector2(0.1722488038277512, 0.1722488038277512)
+texture_filter = 4
+texture = ExtResource("9_6qexh")
+offset = Vector2(0, -182)
+region_enabled = true
+region_rect = Rect2(0, 627, 627, 627)
+region_filter_clip_enabled = true
+flip_h = true
+
+[node name="F4_24" type="Sprite2D" parent="MapRoot/RegionalField/Relief"]
+position = Vector2(-1280, 128)
+scale = Vector2(0.1674641148325359, 0.1674641148325359)
+texture_filter = 4
+texture = ExtResource("9_6qexh")
+offset = Vector2(0, -182)
+region_enabled = true
+region_rect = Rect2(627, 0, 627, 627)
+region_filter_clip_enabled = true
+flip_h = true
+
+[node name="F5_24" type="Sprite2D" parent="MapRoot/RegionalField/Relief"]
+position = Vector2(-1216, 160)
+scale = Vector2(0.15789473684210525, 0.15789473684210525)
+texture_filter = 4
+texture = ExtResource("9_6qexh")
+offset = Vector2(0, -182)
+region_enabled = true
+region_rect = Rect2(627, 627, 627, 627)
+region_filter_clip_enabled = true
+flip_h = true
+
+[node name="F6_24" type="Sprite2D" parent="MapRoot/RegionalField/Relief"]
+position = Vector2(-1152, 192)
+scale = Vector2(0.14832535885167464, 0.14832535885167464)
+texture_filter = 4
+texture = ExtResource("9_6qexh")
+offset = Vector2(0, -182)
+region_enabled = true
+region_rect = Rect2(627, 0, 627, 627)
+region_filter_clip_enabled = true
+flip_h = false
+
+[node name="F7_24" type="Sprite2D" parent="MapRoot/RegionalField/Relief"]
+position = Vector2(-1088, 224)
+scale = Vector2(0.13875598086124402, 0.13875598086124402)
+texture_filter = 4
+texture = ExtResource("9_6qexh")
+offset = Vector2(0, -182)
+region_enabled = true
+region_rect = Rect2(627, 627, 627, 627)
+region_filter_clip_enabled = true
+flip_h = false
+
+[node name="F8_24" type="Sprite2D" parent="MapRoot/RegionalField/Relief"]
+position = Vector2(-1024, 256)
+scale = Vector2(0.1291866028708134, 0.1291866028708134)
+texture_filter = 4
+texture = ExtResource("9_6qexh")
+offset = Vector2(0, -182)
+region_enabled = true
+region_rect = Rect2(627, 0, 627, 627)
+region_filter_clip_enabled = true
+flip_h = false
+
+[node name="F9_24" type="Sprite2D" parent="MapRoot/RegionalField/Relief"]
+position = Vector2(-960, 288)
+scale = Vector2(0.1722488038277512, 0.1722488038277512)
+texture_filter = 4
+texture = ExtResource("9_6qexh")
+offset = Vector2(0, -182)
+region_enabled = true
+region_rect = Rect2(0, 627, 627, 627)
+region_filter_clip_enabled = true
+flip_h = true
+
+[node name="UiLayer" parent="." index="2"]
+visible = false

@@ -8,6 +8,13 @@
       "id": "01_Default",
       "enabled": true,
       "historyKey": "ui.field.City01.history"
+    },
+    {
+      "id": "02_Relay",
+      "enabled": true,
+      "weight": 1,
+      "titleKey": "ui.field.Ji.Relay",
+      "historyKey": "ui.field.Ji.Relay.history"
     }
   ],
   "siegeSizes": [

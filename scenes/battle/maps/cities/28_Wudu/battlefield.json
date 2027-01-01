@@ -8,6 +8,13 @@
       "id": "01_Default",
       "enabled": true,
       "historyKey": "ui.field.City28.history"
+    },
+    {
+      "id": "02_Sanguan",
+      "enabled": true,
+      "weight": 1,
+      "titleKey": "ui.field.Wudu.Sanguan",
+      "historyKey": "ui.field.Wudu.Sanguan.history"
     }
   ],
   "siegeSizes": [

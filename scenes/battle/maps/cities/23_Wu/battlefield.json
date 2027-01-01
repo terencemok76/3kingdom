@@ -8,6 +8,13 @@
       "id": "01_Default",
       "enabled": true,
       "historyKey": "ui.field.City23.history"
+    },
+    {
+      "id": "02_Haichang",
+      "enabled": true,
+      "weight": 1,
+      "titleKey": "ui.field.Wu.Haichang",
+      "historyKey": "ui.field.Wu.Haichang.history"
     }
   ],
   "siegeSizes": [

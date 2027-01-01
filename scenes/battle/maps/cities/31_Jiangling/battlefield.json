@@ -8,6 +8,13 @@
       "id": "01_Default",
       "enabled": true,
       "historyKey": "ui.field.Jiangling.history"
+    },
+    {
+      "id": "02_Merchant",
+      "enabled": true,
+      "weight": 1,
+      "titleKey": "ui.field.Jiangling.Merchant",
+      "historyKey": "ui.field.Jiangling.Merchant.history"
     }
   ],
   "siegeSizes": [

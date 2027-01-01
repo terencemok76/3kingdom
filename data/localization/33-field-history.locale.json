@@ -12,8 +12,8 @@
 		"en": "After a defeat, Gongsun Zan returned to Ji and built a smaller fort southeast of the city. His rivalry with nearby Liu Yu deepened."
 	},
 	"ui.field.City01.history.design": {
-		"zhHant": "地圖設計　山脊分隔兩條進軍路，穿林可在兩路之間調兵。",
-		"en": "Map · Woodland paths link the two passes across the ridge."
+		"zhHant": "地圖設計　大城和東南小城之間只有一段短道，搶下岔口便能截援。",
+		"en": "Map · Seize the fork to cut the link between the main camp and the smaller fort."
 	},
 	"ui.field.City02.history.title": {
 		"zhHant": "越遼隧，趨襄平",
@@ -28,8 +28,8 @@
 		"en": "Gongsun Yuan’s men dug long trenches at Liaosui. Sima Yi feinted southeast, then raced northeast to Xiangping, drawing the defenders back."
 	},
 	"ui.field.City02.history.design": {
-		"zhHant": "地圖設計　泥灘旁有淺渡，另一翼的橋頭緊鄰高地。",
-		"en": "Map · A muddy ford and a bridge below the heights offer separate crossings."
+		"zhHant": "地圖設計　長壕沿泥灘轉折，先牽制壕前守軍，再沿外道繞過壕尾。",
+		"en": "Map · Feint in front of the ditch and swing around its far end beyond the marsh."
 	},
 	"ui.field.City03.history.title": {
 		"zhHant": "萬人守邊",
@@ -44,8 +44,8 @@
 		"en": "Liu Yu disbanded the other garrisons in You Province but kept Gongsun Zan at Youbeiping with ten thousand infantry and cavalry."
 	},
 	"ui.field.City03.history.design": {
-		"zhHant": "地圖設計　北平取材自右北平郡。山道狹窄，草地可展開騎隊。",
-		"en": "Map · The map draws on Youbeiping. Open grass beside the pass gives cavalry room."
+		"zhHant": "地圖設計　邊屯面向開闊草場，山腳巡道可從側面接應守軍。",
+		"en": "Map · The fort overlooks open grassland. A patrol trail reaches its flank."
 	},
 	"ui.field.Jinyang.history.title": {
 		"zhHant": "魯昔單騎入晉陽",
@@ -60,8 +60,8 @@
 		"en": "Luxi led five hundred Wuhuan riders back to Bing Province. He left them in the valleys and rode alone into Jinyang to fetch his wife."
 	},
 	"ui.field.Jinyang.history.design": {
-		"zhHant": "地圖設計　兩側丘陵夾住谷地，中央橋通往守軍據點。",
-		"en": "Map · Hills flank a central bridge leading to the defenders’ outpost."
+		"zhHant": "地圖設計　山壁夾住彎曲谷道。前鋒先出谷，後隊留在谷口接應。",
+		"en": "Map · The winding pass narrows between cliffs. Send the vanguard ahead and hold reserves at the mouth."
 	},
 	"ui.field.Ye.history.title": {
 		"zhHant": "引淇水，通糧道",
@@ -76,8 +76,8 @@
 		"en": "After crossing the Yellow River, Cao Cao diverted the Qi into the White Canal to supply his army. The next month he advanced on Ye."
 	},
 	"ui.field.Ye.history.design": {
-		"zhHant": "地圖設計　中路直通糧倉附近，兩側田野可供迂迴。",
-		"en": "Map · The main road leads toward the granary. Fields offer flanking routes."
+		"zhHant": "地圖設計　糧道貼著白溝轉入倉前。搶下岸邊折角，便能截住糧隊。",
+		"en": "Map · The towpath bends toward the granary. Hold the bend by the canal to intercept grain carts."
 	},
 	"ui.field.City06.history.title": {
 		"zhHant": "袁譚退保南皮",
@@ -92,8 +92,8 @@
 		"en": "Yuan Tan absorbed Yuan Shang’s men. Cao Cao broke their marriage alliance and advanced, forcing Yuan Tan to abandon Pingyuan for Nanpi."
 	},
 	"ui.field.City06.history.design": {
-		"zhHant": "地圖設計　兩座田莊之間有窄道，繞行時須留意積水。",
-		"en": "Map · A lane runs between two farms. Standing water slows a detour."
+		"zhHant": "地圖設計　兩座田莊夾住退路。先穿莊隙，再回身接應落隊的兵車。",
+		"en": "Map · Fall back between the two farms, then turn to cover the stragglers and carts."
 	},
 	"ui.field.City07.history.title": {
 		"zhHant": "平原求援",
@@ -124,8 +124,8 @@
 		"en": "Guan Hai besieged Kong Rong at Duchang. Taishi Ci practised archery outside the walls until the besiegers relaxed, then rode to Liu Bei for help."
 	},
 	"ui.field.City08.history.design": {
-		"zhHant": "地圖設計　村道與林間小徑相連，可避開丘陵正面。",
-		"en": "Map · Village lanes join woodland trails behind the hills."
+		"zhHant": "地圖設計　從練射場沿山腳穿越狹口，趁圍兵集結前轉入林旁馬道。",
+		"en": "Map · Follow the cliff from the archery ground through the gap and reach the trail by the woods before the besiegers regroup."
 	},
 	"ui.field.Luoyang.plain.history.title": {
 		"zhHant": "孫堅入洛",
@@ -140,8 +140,8 @@
 		"en": "Sun Jian repaired the imperial tombs damaged by Dong Zhuo. The Book of Wu places his troops by the Zhenguan Well south of Luoyang."
 	},
 	"ui.field.Luoyang.plain.history.design": {
-		"zhHant": "地圖設計　南郊圖以村田和洛水為背景，中央砂灘可通行。",
-		"en": "Map · The southern plain has farms and a sandy ford across the Luo."
+		"zhHant": "地圖設計　甄井營地背靠洛水，沿殘道北上時須防兩翼陵丘上的伏兵。",
+		"en": "Map · The camp at Zhen Well backs onto the Luo. Watch the hills flanking the broken road north."
 	},
 	"ui.field.City10.history.title": {
 		"zhHant": "渭南夜營",
@@ -156,8 +156,8 @@
 		"en": "Facing Ma Chao, Cao Cao built a pontoon bridge on the Wei. His troops camped south of the river and ambushed the night raiders."
 	},
 	"ui.field.City10.history.design": {
-		"zhHant": "地圖設計　橋外緊接石隘，另有淺渡可繞過山嘴。",
-		"en": "Map · A rocky pass guards the bridge. A ford skirts the spur."
+		"zhHant": "地圖設計　夜襲隊從西南逼近渭水浮橋。守軍可從東林側擊，橋北後隊留守退路。",
+		"en": "Map · Raiders approach the Wei pontoon bridge from the southwest at night. Defenders can strike from the eastern wood and hold reserves across the river."
 	},
 	"ui.field.City11.history.title": {
 		"zhHant": "許下屯田",
@@ -188,8 +188,8 @@
 		"en": "Zhang Miao and his allies gathered at Suanzao to fight Dong Zhuo. Returning to find them idle, Cao Cao pressed for a joint advance."
 	},
 	"ui.field.City12.history.design": {
-		"zhHant": "地圖設計　林帶圍住集結地，兩路在營前會合。",
-		"en": "Map · Two roads converge before a clearing ringed by trees."
+		"zhHant": "地圖設計　田邊與兩座軍營的道路向南匯合。先佔岔口，便可截斷各營接應。",
+		"en": "Map · Tracks from the fields and both camps converge in the south. Seize the junction to cut off reinforcements."
 	},
 	"ui.field.City13.history.title": {
 		"zhHant": "于禁破兩營",
@@ -204,8 +204,8 @@
 		"en": "Yu Jin fought Lü Bu at Puyang under Cao Cao. Leading a separate force south of the city, he overran two of Lü Bu’s camps."
 	},
 	"ui.field.City13.history.design": {
-		"zhHant": "地圖設計　堤路逼近營寨，林後還有側道。",
-		"en": "Map · A raised road leads to camp. A side path skirts the woods."
+		"zhHant": "地圖設計　西隊先斷營間接道，南隊壓前營。",
+		"en": "Map · Cut the link between the camps while the southern wing presses the nearer camp."
 	},
 	"ui.field.City14.history.title": {
 		"zhHant": "曹操還鄉",
@@ -220,8 +220,8 @@
 		"en": "Back in Qiao, Cao Cao lamented how few familiar faces remained. He ordered land, oxen and schooling for the heirs of fallen soldiers."
 	},
 	"ui.field.City14.history.design": {
-		"zhHant": "地圖設計　村外田畦與林帶交錯，中間留有開闊地。",
-		"en": "Map · Fields and woods surround open ground outside the village."
+		"zhHant": "地圖設計　主力橫穿荒里，南隊借桑田向北。",
+		"en": "Map · Cross the abandoned village and flank it through the mulberry fields."
 	},
 	"ui.field.City15.history.title": {
 		"zhHant": "汝南黃巾",
@@ -236,8 +236,8 @@
 		"en": "Yellow Turban leaders in Runan and Yingchuan first backed Yuan Shu, then Sun Jian. When Cao Cao advanced, He Yi surrendered with his followers."
 	},
 	"ui.field.City15.history.design": {
-		"zhHant": "地圖設計　陂澤把戰場分成三路，密林掩護側翼。",
-		"en": "Map · Wetlands divide three approaches. Woods shelter the flank."
+		"zhHant": "地圖設計　村外三徑匯上高地。攻方搶坡腳，守兵從乾營下壓可阻止兩隊合流。",
+		"en": "Map · Three paths converge on high ground above the marsh."
 	},
 	"ui.field.City16.history.title": {
 		"zhHant": "典韋守營門",
@@ -252,8 +252,8 @@
 		"en": "Zhang Xiu surrendered at Wan but soon raided Cao Cao’s camp. Dian Wei held the gate as Cao Cao escaped, forcing the raiders to find another way in."
 	},
 	"ui.field.City16.history.design": {
-		"zhHant": "地圖設計　營外有淺灘，林間小路可避開橋頭。",
-		"en": "Map · A ford lies outside camp. A woodland path bypasses the bridge."
+		"zhHant": "地圖設計　營內隊壓正門，另一隊由兩翼分進兩側。",
+		"en": "Map · Press the main gate while detachments approach the two side gates."
 	},
 	"ui.field.Xiapi.history.title": {
 		"zhHant": "決水圍下邳",
@@ -268,8 +268,8 @@
 		"en": "On Xun You and Guo Jia’s advice, Cao Cao flooded Xiapi with the Si and Yi rivers. Over a month later, Lü Bu’s men surrendered the city."
 	},
 	"ui.field.Xiapi.history.design": {
-		"zhHant": "地圖設計　兩座橋分跨河道，沿岸可見積水與沼澤。",
-		"en": "Map · Two bridges span the channels. Marshes line the banks."
+		"zhHant": "地圖設計　兩水逼近，攻方分過兩橋後爭同一乾脊。",
+		"en": "Map · Two bridges lead to one dry ridge between the rivers."
 	},
 	"ui.field.City18.history.title": {
 		"zhHant": "劉備援徐州",
@@ -284,8 +284,8 @@
 		"en": "Liu Bei joined Tian Kai to relieve Tao Qian during Cao Cao’s invasion. Tao gave him four thousand Danyang troops, and Liu Bei joined him."
 	},
 	"ui.field.City18.history.design": {
-		"zhHant": "地圖設計　中央丘地隔開兩翼，田間大道通往守軍後方。",
-		"en": "Map · Hills split the approaches. A farm road leads behind the defenders."
+		"zhHant": "地圖設計　西來援兵要越過南北敵陣才能抵東境。",
+		"en": "Map · The western relief force must cross the enemy line to reach the eastern flank."
 	},
 	"ui.field.City19.history.title": {
 		"zhHant": "漢津會船",
@@ -300,8 +300,8 @@
 		"en": "After Changban, Liu Bei met Guan Yu’s boats at Hanjin. He crossed the Mian River and reached Xiakou with Liu Qi, administrator of Jiangxia."
 	},
 	"ui.field.City19.history.design": {
-		"zhHant": "地圖設計　一翼臨水，另一翼有橋連接兩岸。",
-		"en": "Map · Open water bounds one flank. A bridge links the banks on the other."
+		"zhHant": "地圖設計　自西斜趨會船灘，追方從北側壓向岸角。",
+		"en": "Map · Reach the meeting point on the shoal before pursuers close from the north."
 	},
 	"ui.field.City20.history.title": {
 		"zhHant": "壽春誓師",
@@ -316,8 +316,8 @@
 		"en": "Guanqiu Jian and Wen Qin swore an oath west of Shouchun against Sima Shi. Leaving a garrison behind, they led their main force across the Huai."
 	},
 	"ui.field.City20.history.design": {
-		"zhHant": "地圖設計　橋、堤與淺灘相接，過河後仍須穿越濕地。",
-		"en": "Map · A bridge, embankment and ford lead into more wetlands."
+		"zhHant": "地圖設計　壇側集結後渡淮，過河即轉西。",
+		"en": "Map · Turn west after crossing the Huai. The bend can cut off the rear column."
 	},
 	"ui.field.City21.history.title": {
 		"zhHant": "皖地邊警",
@@ -332,8 +332,8 @@
 		"en": "Xie Qi raided the frontier from Wantian. When talks failed, Lü Meng attacked. Xie withdrew, and some of his men defected with their families."
 	},
 	"ui.field.City21.history.design": {
-		"zhHant": "地圖設計　林間谷道通往軍儲院，水田可供迂迴。",
-		"en": "Map · A wooded valley leads to the depot. Paddies offer another approach."
+		"zhHant": "地圖設計　田莊兵沿短埂突入邊田，林帶拖慢外翼。",
+		"en": "Map · Raid the fields along the short embankment before the defenders close the gap."
 	},
 	"ui.field.Jianye.history.title": {
 		"zhHant": "秣陵改名建業",
@@ -348,8 +348,8 @@
 		"en": "Sun Quan moved his seat to Moling. A year later he fortified Shitou and renamed Moling Jianye. He then prepared Ruxu for Cao Cao’s attack."
 	},
 	"ui.field.Jianye.history.design": {
-		"zhHant": "地圖設計　江邊大道串起村舍與稻田，另一側是山林。",
-		"en": "Map · A riverside road links hamlets and paddies opposite wooded hills."
+		"zhHant": "地圖設計　岸路被山腳擠窄，主隊搶磯頭，後隊沿高坡跟進。",
+		"en": "Map · The high slope overlooks the narrow road between the crag and the river."
 	},
 	"ui.field.City23.history.title": {
 		"zhHant": "孫策先取會稽",
@@ -364,8 +364,8 @@
 		"en": "Wu Jing urged Sun Ce to attack Yan Baihu first. Sun Ce instead crossed the Zhe River, secured Kuaiji and then defeated the forces gathered in Wu."
 	},
 	"ui.field.City23.history.design": {
-		"zhHant": "地圖設計　兩道水流夾著長堤，兩翼都有橋與淺灘。",
-		"en": "Map · A narrow dike runs between channels. Both flanks have a bridge and a ford."
+		"zhHant": "地圖設計　先向西北過水，再由北岸回到敵屯後側。",
+		"en": "Map · Cross to the northwest and circle behind the camp on the north bank."
 	},
 	"ui.field.City24.history.title": {
 		"zhHant": "一錢太守",
@@ -380,8 +380,8 @@
 		"en": "Elders from Ruoye each offered Liu Chong a hundred coins as he left office in Kuaiji. He accepted just one, earning his nickname."
 	},
 	"ui.field.City24.history.design": {
-		"zhHant": "地圖設計　山麓分成兩道，溪畔小徑通向林後。",
-		"en": "Map · Two paths skirt the foothills. A streamside trail leads behind the woods."
+		"zhHant": "地圖設計　送行隊沿溪東出，守軍搶溪彎即可逼迫隊伍停在谷中。",
+		"en": "Map · Follow the stream east. The hillside offers a way around the bend."
 	},
 	"ui.field.City25.history.title": {
 		"zhHant": "周瑜追擊鄧龍",
@@ -396,8 +396,8 @@
 		"en": "Huang Zu sent Deng Long into Chaisang with several thousand men. Zhou Yu pursued him, took him alive and sent him to Wu."
 	},
 	"ui.field.City25.history.design": {
-		"zhHant": "地圖設計　支流切入江岸，內側山道可繞行。",
-		"en": "Map · A tributary cuts into the bank. A mountain track offers a detour."
+		"zhHant": "地圖設計　追兵一隊沿江，一隊走內坡，下游只剩一個出口。",
+		"en": "Map · The bank and inland slope converge at a single downstream exit."
 	},
 	"ui.field.City26.history.title": {
 		"zhHant": "姜維叩城不入",
@@ -412,8 +412,8 @@
 		"en": "As Zhuge Liang approached Mount Qi, the governor of Tianshui fled. Denied entry to Shanggui and Ji, Jiang Wei joined Zhuge Liang."
 	},
 	"ui.field.City26.history.design": {
-		"zhHant": "地圖設計　黃土坡上三路分進，中路較短也較窄。",
-		"en": "Map · Three routes cross the slopes. The shortest is also the narrowest."
+		"zhHant": "地圖設計　北側兩支路各止於閉門。退回岔心再轉東南時，守兵可從山坡搶斷歸路。",
+		"en": "Map · Both northern roads end at closed gates. Guard the junction on the retreat southeast."
 	},
 	"ui.field.City27.history.title": {
 		"zhHant": "馬超失冀城",
@@ -428,8 +428,8 @@
 		"en": "Ma Chao left Ji to attack Yang Fu and Jiang Xu at Lu. Finding Ji’s gates barred on his return, he fled to Zhang Lu in Hanzhong."
 	},
 	"ui.field.City27.history.design": {
-		"zhHant": "地圖設計　西涼是遊戲地域名。中路可展開騎兵，兩翼有乾溝和高坡。",
-		"en": "Map · Xiliang is a regional label. A central riding lane runs between gullies and slopes."
+		"zhHant": "地圖設計　兩處城口皆難入，騎隊折返南走。",
+		"en": "Map · Cut the southern fork to force the returning riders off the road."
 	},
 	"ui.field.City28.history.title": {
 		"zhHant": "武都、陰平易手",
@@ -444,8 +444,8 @@
 		"en": "Guo Huai moved to stop Chen Shi’s attack on Wudu and Yinping. Zhuge Liang advanced to Jianwei, forcing Guo back and securing both commanderies."
 	},
 	"ui.field.City28.history.design": {
-		"zhHant": "地圖設計　山脊分隔兩路，溪谷可走短橋或涉過淺水。",
-		"en": "Map · A ridge divides the roads. Cross the stream by bridge or ford."
+		"zhHant": "地圖設計　主谷分指兩郡，西坡另有威脅線。",
+		"en": "Map · The western slope threatens the fork between the two valleys."
 	},
 	"ui.field.Hanzhong.history.title": {
 		"zhHant": "定軍山爭高",
@@ -460,8 +460,8 @@
 		"en": "Liu Bei crossed the Mian and camped at Mount Dingjun. When Xiahou Yuan contested the heights, Huang Zhong attacked from above and killed him."
 	},
 	"ui.field.Hanzhong.history.design": {
-		"zhHant": "地圖設計　橋梁連接兩側谷道，涉過淺水較慢。",
-		"en": "Map · A bridge links the valley roads. Wading takes longer."
+		"zhHant": "地圖設計　過橋先穿谷底，再登營脊。",
+		"en": "Map · Cross the bridge and climb the ridge before the defenders descend."
 	},
 	"ui.field.Xiangyang.history.title": {
 		"zhHant": "漢水淹七軍",
@@ -476,8 +476,8 @@
 		"en": "Guan Yu attacked Fan near Xiangyang. Autumn rains swelled the Han River, flooding Yu Jin’s seven armies and forcing his surrender."
 	},
 	"ui.field.Xiangyang.history.design": {
-		"zhHant": "地圖設計　襄陽圖取材自樊城戰事，橋後是丘陵，深水處可架橋。",
-		"en": "Map · Inspired by the siege of Fan. Hills rise beyond the bridge across the plain."
+		"zhHant": "地圖設計　水切成三塊營地，殘堤中段須涉水。",
+		"en": "Map · Floodwater divides the camps. Wade across the break in the embankment."
 	},
 	"ui.field.Jiangling.history.title": {
 		"zhHant": "爭奪江陵軍資",
@@ -492,8 +492,8 @@
 		"en": "To keep Liu Bei from reaching Jiangling’s stores, Cao Cao left his baggage behind. He caught up at Changban with five thousand cavalry."
 	},
 	"ui.field.Jiangling.history.design": {
-		"zhHant": "地圖設計　兩條堤路穿越濕地，分別通往兩處守軍據點。",
-		"en": "Map · Two causeways cross the marshes to separate defensive posts."
+		"zhHant": "地圖設計　輜隊循南緣長路，輕騎斜切倉外。",
+		"en": "Map · The baggage train skirts the southern edge while riders cut toward the granary."
 	},
 	"ui.field.City32.history.title": {
 		"zhHant": "荊南四郡",
@@ -508,8 +508,8 @@
 		"en": "Liu Bei marched into southern Jing Province. His biography lists Jin Xuan of Wuling among the four administrators who surrendered."
 	},
 	"ui.field.City32.history.design": {
-		"zhHant": "地圖設計　溪水穿過林地，林間小路接近淺渡。",
-		"en": "Map · A stream winds through the woods. A forest trail approaches the ford."
+		"zhHant": "地圖設計　假想郡界巡防。西隊沿溪接近，南隊從曲流內側接應，守軍搶溪口可隔開兩隊。",
+		"en": "Map · Hold the stream mouth to keep the western and southern patrols apart."
 	},
 	"ui.field.City33.history.title": {
 		"zhHant": "黃忠守攸縣",
@@ -524,8 +524,8 @@
 		"en": "Liu Biao sent Huang Zhong and Liu Pan to guard You County. Huang kept his post under Han Xuan when Cao Cao took Jing Province."
 	},
 	"ui.field.City33.history.design": {
-		"zhHant": "地圖設計　沿江大道之外，另有小路穿過丘陵。",
-		"en": "Map · A hillside trail offers an alternative to the river road."
+		"zhHant": "地圖設計　借攸縣共守之事，東側兩支巡隊共護一口。",
+		"en": "Map · Two eastern patrols guard the same approach against successive western advances."
 	},
 	"ui.field.City34.history.title": {
 		"zhHant": "呂蒙計取零陵",
@@ -540,8 +540,8 @@
 		"en": "Hao Pu held out at Lingling. Concealing orders to withdraw, Lü Meng sent Hao’s old friend Deng Xuanzhi to persuade him to surrender."
 	},
 	"ui.field.City34.history.design": {
-		"zhHant": "地圖設計　兩水之間的田地可供集結，林帶掩護側翼。",
-		"en": "Map · Fields between the waterways offer room to muster under cover of the woods."
+		"zhHant": "地圖設計　使者沿西南單路入營，河流隔開東方援路。",
+		"en": "Map · The envoy approaches from the southwest while the river separates the eastern relief force."
 	},
 	"ui.field.City35.history.title": {
 		"zhHant": "趙雲接掌桂陽",
@@ -556,8 +556,8 @@
 		"en": "Zhao Yun succeeded Zhao Fan at Guiyang. Unsure of his predecessor’s loyalty, he declined a marriage alliance with Zhao Fan’s family."
 	},
 	"ui.field.City35.history.design": {
-		"zhHant": "地圖設計　山嶺間兩路分行，一路穿林，一路沿谷。",
-		"en": "Map · Two routes cross the foothills, one through forest and one along the valley."
+		"zhHant": "地圖設計　取趙雲代趙範領郡，假設兩隊交接於郡署外。",
+		"en": "Map · Guard the assembly ground outside the offices against a sortie from the side court."
 	},
 	"ui.field.City36.history.title": {
 		"zhHant": "成都開城",
@@ -572,8 +572,8 @@
 		"en": "After taking Luo, Liu Bei surrounded Chengdu. The siege lasted several weeks before Liu Zhang, governor of Yi Province, came out to surrender."
 	},
 	"ui.field.City36.history.design": {
-		"zhHant": "地圖設計　三路穿過水田，中路有橋，兩翼均有淺渡。",
-		"en": "Map · Three routes cross the paddies, with a central bridge and two flanking fords."
+		"zhHant": "地圖設計　攻軍循田外大弧分壓兩堤，北堤直接，南堤寬。",
+		"en": "Map · The northern embankment is direct and the southern approach is wider."
 	},
 	"ui.field.City37.history.title": {
 		"zhHant": "張飛義釋嚴顏",
@@ -588,8 +588,8 @@
 		"en": "Zhang Fei sailed upstream and captured Yan Yan at Jiangzhou. He admired Yan’s defiance in the face of death, freed him and made him a guest."
 	},
 	"ui.field.City37.history.design": {
-		"zhHant": "地圖設計　支流在此匯入大江，橋頭旁有高地。",
-		"en": "Map · A tributary joins the main river beneath heights overlooking the bridge."
+		"zhHant": "地圖設計　江邊主隊折向城下，西隊遠渡支流。",
+		"en": "Map · The main force follows the bank while the western wing crosses a tributary."
 	},
 	"ui.field.City38.history.title": {
 		"zhHant": "呂凱守永昌",
@@ -604,8 +604,8 @@
 		"en": "Lü Kai and Wang Kang held Yongchang against Yong Kai. Zhuge Liang praised them in a memorial, and Lü Kai became administrator of Yunnan."
 	},
 	"ui.field.City38.history.design": {
-		"zhHant": "地圖設計　以雲南郡為背景，山路通向臨水的開闊谷地。",
-		"en": "Map · The Yunnan map opens from hill trails into a valley beside the water."
+		"zhHant": "地圖設計　採永昌閉境一事，雲南是呂凱後任。",
+		"en": "Map · The southeastern approach narrows at the frontier where defenders can rotate."
 	},
 	"ui.field.City39.history.title": {
 		"zhHant": "南海郡界的兵亂",
@@ -620,8 +620,8 @@
 		"en": "Wang Jin gathered an armed force on the border of Nanhai. Sun Quan sent Lü Dai, who took Wang Jin alive and had him escorted to the capital."
 	},
 	"ui.field.City39.history.design": {
-		"zhHant": "地圖設計　舟埠旁有橋，另一條路穿過林蔭高地。",
-		"en": "Map · A bridge stands near the landing. Another route crosses wooded heights."
+		"zhHant": "地圖設計　改取南海郡界，四方邊徑止於界亭。",
+		"en": "Map · Four border paths converge at the meeting ground."
 	},
 	"ui.field.City40.history.title": {
 		"zhHant": "士燮治交趾",
@@ -636,8 +636,8 @@
 		"en": "Yuan Hui wrote to Xun Yu that Shi Xie had kept Jiaozhi secure for over twenty years. Residents and travellers alike benefited from the peace."
 	},
 	"ui.field.City40.history.design": {
-		"zhHant": "地圖設計　兩河夾著低洲，橋邊有蘆葦灘。",
-		"en": "Map · Two channels enclose a low island. Reeds grow beside the bridge."
+		"zhHant": "地圖設計　由渡頭接人進洲，通往村舍的道路到屋前為止。",
+		"en": "Map · Escort arrivals from the landing into the riverside village."
 	},
 	"ui.field.City41.history.title": {
 		"zhHant": "衛溫、諸葛直出海",
@@ -652,8 +652,8 @@
 		"en": "Sun Quan sent Wei Wen and Zhuge Zhi to sea with ten thousand soldiers in search of Yizhou and Danzhou. Their voyage inspired this coastal map."
 	},
 	"ui.field.City41.history.design": {
-		"zhHant": "地圖設計　北夷城為虛構城名。狹長海岸緊鄰山林。",
-		"en": "Map · Beiyi is a fictional city. A narrow coast lies below wooded hills."
+		"zhHant": "地圖設計　虛構北夷城。登岸隊背海由一角展開，內陸守兵可搶灘頭，或退入林緣。",
+		"en": "Map · The landing force fans out from one corner toward the forest."
 	},
 	"ui.field.City42.history.title": {
 		"zhHant": "劍閣受阻，另尋蜀道",
@@ -668,8 +668,8 @@
 		"en": "Jiang Wei held Jiange against Zhong Hui. Deng Ai proposed taking a side trail from Yinping to Fu to draw defenders away from the pass."
 	},
 	"ui.field.City42.history.design": {
-		"zhHant": "地圖設計　梓潼圖取材自入蜀戰事。兩重山口之外另有林間小徑。",
-		"en": "Map · This approach to Shu has two passes and a trail through the trees."
+		"zhHant": "地圖設計　以梓潼方向壓縮陰平行軍。",
+		"en": "Map · Pin the pass while a western column circles behind it along the edge."
 	},
 	"ui.field.City43.history.title": {
 		"zhHant": "安定響應北伐",
@@ -684,8 +684,8 @@
 		"en": "As Zhuge Liang advanced on Mount Qi, Nan’an, Tianshui and Anding rose in support. The Wei emperor went to Chang’an and sent Zhang He to meet him."
 	},
 	"ui.field.City43.history.design": {
-		"zhHant": "地圖設計　塬上道路繞過溝壑，一翼坡勢較緩。",
-		"en": "Map · Roads wind around ravines on the plateau. One flank has a gentler slope."
+		"zhHant": "地圖設計　假設各地消息由塬上驛口轉送。",
+		"en": "Map · Control the relay point where the four messenger routes meet."
 	},
 	"ui.field.City44.history.title": {
 		"zhHant": "夜退白帝城",
@@ -700,8 +700,8 @@
 		"en": "Defeated at Yiling, Liu Bei withdrew to Mount Ma’an. Pressed from all sides, he escaped by night to Baidi, losing much of his fleet and supplies."
 	},
 	"ui.field.City44.history.design": {
-		"zhHant": "地圖設計　永安圖取白帝城一帶的峽江地貌，橋後有營寨。",
-		"en": "Map · Inspired by the gorges near Baidi. A camp stands beyond the bridge."
+		"zhHant": "地圖設計　敗軍沿江向愈來愈窄的白帝城口撤走，接應隊可前出至彎道，阻住追騎。",
+		"en": "Map · The escape route narrows toward Baidi. Send relief forward to the bend."
 	},
 	"ui.field.City45.history.title": {
 		"zhHant": "沔水會師",
@@ -716,8 +716,8 @@
 		"en": "Liu Feng sailed down the Mian from Hanzhong to join Meng Da at Shangyong. When the armies met, Shen Dan surrendered with his men."
 	},
 	"ui.field.City45.history.design": {
-		"zhHant": "地圖設計　支谷與河道並行，林間小路可隱蔽接近。",
-		"en": "Map · A side valley follows the river. A forest trail offers a concealed approach."
+		"zhHant": "地圖設計　沿沔水與翻山部隊在城前相接。",
+		"en": "Map · The riverside column meets the mountain force outside the city."
 	},
 	"ui.field.City46.history.title": {
 		"zhHant": "李恢解圍",
@@ -732,8 +732,8 @@
 		"en": "Surrounded at Kunming on his way to Jianning, Li Hui offered to join his foes, claiming his food was gone. He struck when they relaxed."
 	},
 	"ui.field.City46.history.design": {
-		"zhHant": "地圖設計　谷口分成三路，密林裡藏有淺溪。",
-		"en": "Map · Three paths fan out at the valley mouth. A shallow stream runs through the forest."
+		"zhHant": "地圖設計　借昆明受圍行程。營兵從林中向西南唯一鬆口突走，圍軍可由兩端合攏。",
+		"en": "Map · Break southwest through the only gap in the forest cordon."
 	},
 	"ui.field.City47.history.title": {
 		"zhHant": "山谷疑兵",
@@ -748,8 +748,8 @@
 		"en": "Outnumbered by Fei Zhan’s men, Lu Xun raised extra banners and spread drums and horns through the valleys. His night advance scattered them."
 	},
 	"ui.field.City47.history.design": {
-		"zhHant": "地圖設計　山越是遊戲地域名。山脊有兩處缺口，林後可側擊。",
-		"en": "Map · Shanyue is a regional label. Two gaps in the ridge allow flanking moves."
+		"zhHant": "地圖設計　旗陣牽住正面，西隊沿林背夜行。",
+		"en": "Map · Hold the front with banners while the western detachment circles behind the forest."
 	},
 	"ui.field.City48.history.title": {
 		"zhHant": "海路與風浪",
@@ -764,7 +764,7 @@
 		"en": "Sun Quan’s biography tells of sailors from Kuaiji blown to distant Danzhou. Sun Quan’s own expedition failed to reach it."
 	},
 	"ui.field.City48.history.design": {
-		"zhHant": "地圖設計　南夷城為虛構城名。溪口低地與山路各通一營。",
-		"en": "Map · Nanyi is a fictional city. The estuary and the hill road lead to separate camps."
+		"zhHant": "地圖設計　虛構南夷城。漂流隊困在小灣，只能循單一坡口離岸。岸上隊若下壓，便難回高處。",
+		"en": "Map · A single slope leads inland from the isolated bay."
 	}
 }

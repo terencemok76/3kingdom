@@ -27,6 +27,20 @@ public partial class BattleSceneController
         TileMapLayer Layer(string name)=>GetNode<TileMapLayer>("MapRoot/"+name+"Layer");
         var definition=(BattleScenarioDefinition)ScenarioDefinition!.Duplicate(true);
         var targets=WestFormationTargets(definition);
+        // A valley head or the far bank of a canal may be cut off from the
+        // corner. These maps author the exits on the playable side in NE.
+        if(GetNodeOrNull<Node>("MapRoot/RegionalField")?.HasMeta("turn_exits")==true)
+        {
+            foreach(var (name,g) in targets) definition.UnitSpawnGrids[name]=g;
+            definition.AttackerReinforcementEntranceGrids=new(definition.AttackerReinforcementEntranceGrids.Select(WestCell));
+            definition.DefenderReinforcementEntranceGrids=new(definition.DefenderReinforcementEntranceGrids.Select(WestCell));
+            definition.AttackerRetreatExitGrids=new(definition.AttackerRetreatExitGrids.Select(WestCell));
+            definition.DefenderRetreatExitGrids=new(definition.DefenderRetreatExitGrids.Select(WestCell));
+            var overlay=Layer("Overlay");
+            foreach(var g in overlay.GetUsedCells())
+                deployment.SetCell(WestCell(g),overlay.GetCellSourceId(g),overlay.GetCellAtlasCoords(g));
+            return definition;
+        }
         definition.UnitSpawnGrids=new();
         var map=BattleMapData.CreateFromTileMapLayers(Layer("Ground"),Layer("Moat"),Layer("Object"),
             Layer("Castle"),Layer("Overlay"),definition);

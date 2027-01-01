@@ -8,6 +8,13 @@
       "id": "01_Default",
       "enabled": true,
       "historyKey": "ui.field.City21.history"
+    },
+    {
+      "id": "02_WanPaddies",
+      "enabled": true,
+      "weight": 1,
+      "titleKey": "ui.field.Lujiang.WanPaddies",
+      "historyKey": "ui.field.Lujiang.WanPaddies.history"
     }
   ],
   "siegeSizes": [

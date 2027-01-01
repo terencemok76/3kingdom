@@ -1,5 +1,118 @@
 # 靜態戰場索引
 
+## BF12A 第二張野戰地圖
+
+[48 城史料考證與 NE／NW 路線規劃](BF12A_SECOND_FIELDS_ZH.md)逐城對照[首圖史事](FIELD_HISTORY_ZH.md)。48 城均已提供第二張野戰地圖。
+
+### BF12M 建寧、山越、南夷城
+
+建寧以官驛直街和兩列竹屋構成坡市。山越採夜景，垂布岩壁只呈現高低差，部隊在單層地格沿坡行軍。南夷城的登岸戰為虛構情境，沙脊沿用山地阻擋規則，椰林沿用森林規則。兩套圖集為 `southern_sites.png` 和 `southern_details.png`。
+
+以 `node tools/BuildNorthernFields.mjs --southern` 重建 NE，再以 Godot `--headless --path . --script res://tools/BakeWestFields.gd -- --write-southern-fields` 產生 NW。視窗測試使用 `res://tests/FieldAtlasWindow.tscn -- --southern`，加上 `--west` 檢查 NW。這一批共三城。
+
+### BF12L 梓潼、安定、永安、上庸
+
+梓潼可經村市直進或沿坡外車道包抄，安定環營兩端分別開一格和三格，永安沿同岸追舟，上庸兩道木柵各有兩個缺口。拒馬、木柵沿用山地阻擋規則，旗座不影響陣營。新圖集為 `garrisons_sites.png`、`garrisons_details.png` 和 `garrisons_props.png`。
+
+以 `node tools/BuildNorthernFields.mjs --garrisons` 重建 NE，再以 Godot `--headless --path . --script res://tools/BakeWestFields.gd -- --write-garrisons-fields` 產生 NW。視窗測試使用 `res://tests/FieldAtlasWindow.tscn -- --garrisons`，加上 `--west` 檢查 NW。
+
+### BF12K 雲南、南海、交趾、北夷城
+
+雲南雙道可經鞍部橫移，南海荔枝林沿用森林地形，交趾鹽灘沿用沼澤移動規則，北夷城潮池沿用深水阻擋規則。界木、荔枝林及折帆位置為地圖設計。新圖集為 `frontier_sites.png` 和 `frontier_details.png`。
+
+以 `node tools/BuildNorthernFields.mjs --frontier` 重建 NE，再以 Godot `--headless --path . --script res://tools/BakeWestFields.gd -- --write-frontier-fields` 產生 NW。視窗測試使用 `res://tests/FieldAtlasWindow.tscn -- --frontier`，加上 `--west` 檢查 NW。
+
+### BF12J 零陵、桂陽、成都、江州
+
+零陵採夜間驛道，桂陽以空舟和糧堆標出卸糧坡，成都以夾牆分隔營署街道，江州山脊隔開兩路中段。車障、糧堆和夾牆沿用山地阻擋規則。馬鞍與驛燈只作裝飾。三套圖集為 `relay_shu_sites.png`、`relay_shu_details.png`、`relay_shu_props.png`。
+
+以 `node tools/BuildNorthernFields.mjs --relay-shu` 重建 NE，再以 Godot `--headless --path . --script res://tools/BakeWestFields.gd -- --write-relay-shu-fields` 產生 NW。視窗測試使用 `res://tests/FieldAtlasWindow.tscn -- --relay-shu`，加上 `--west` 檢查 NW。
+
+### BF12I 襄陽、江陵、武陵、長沙
+
+襄陽的林隙近道穿過松崖，江陵可沿岸過哨或繞行貨棧，武陵敞門下保留道路格，長沙沿用沼澤格的涉水規則。益陽兩條渡線在 NE 的 x=9、20 分別穿過五格及一格淺水，NW 對應 y=15、4。新圖集為 `jingzhou_sites.png` 與 `jingzhou_details.png`。
+
+以 `node tools/BuildNorthernFields.mjs --jingzhou` 重建 NE，再以 Godot `--headless --path . --script res://tools/BakeWestFields.gd -- --write-jingzhou-fields` 產生 NW。視窗測試使用 `res://tests/FieldAtlasWindow.tscn -- --jingzhou`，加上 `--west` 檢查 NW。
+
+### BF12H 天水、西涼、武都、漢中
+
+天水以斜向山脊分隔谷道和高岸，西涼以牧欄分流，武都的石塞保留折返缺口，漢中在夜間從正面單格或外翼進攻。牧欄與石塞沿用山地阻擋規則。石灘、木樁及火把只作裝飾。新圖集為 `western_sites.png` 與 `western_details.png`。
+
+以 `node tools/BuildNorthernFields.mjs --western` 重建 NE，再以 Godot `--headless --path . --script res://tools/BakeWestFields.gd -- --write-western-fields` 產生 NW。視窗測試使用 `res://tests/FieldAtlasWindow.tscn -- --western`，加上 `--west` 檢查 NW。
+
+### BF12G 建業、吳、會稽、柴桑
+
+建業以儀仗車列分隔雙道，吳以乾渠和糧倉圍出曬場，會稽以石橋和外堤串聯五處聚落，柴桑在外門前設兩排木障。新圖集為 `jiangdong_sites.png` 與 `jiangdong_details.png`。會稽石橋跟隨橋格轉向和損毀狀態。
+
+以 `node tools/BuildNorthernFields.mjs --jiangdong` 重建 NE，再以 Godot `--headless --path . --script res://tools/BakeWestFields.gd -- --write-jiangdong-fields` 產生 NW。視窗測試使用 `res://tests/FieldAtlasWindow.tscn -- --jiangdong`，加上 `--west` 檢查 NW。
+
+### BF12F 徐州、江夏、壽春、廬江
+
+四城第二圖與首圖等權抽選。兩個方向共用 `assets/battle/regions/eastern_sites.png` 和 `eastern_details.png` 的八個圖塊。史事和改編說明見[野戰選圖索引](FIELD_HISTORY_ZH.md)。
+
+| 城市 | 地圖 ID | 行軍選擇 |
+|---|---|---|
+| 徐州 | `02_Yuanmen` | 史載射戟後雙方罷兵。假設調停失敗，可從營車間直進，或到外場列陣 |
+| 江夏 | `02_Miankou` | 同岸兩座繫纜臺可由岸路或背坡接近。蒙衝和纜索為景物 |
+| 壽春 | `02_ReliefGap` | 穿過兩營間的缺口，或沿山背繞行。東北為史文方位 |
+| 廬江 | `02_WanPaddies` | 走曲折田埂，或穿越水車附近的濕田。濕田沿用沼澤規則 |
+
+重建會覆寫 18–21 第二圖的場景和配置。先執行 `node tools/BuildNorthernFields.mjs --eastern`，再以 Debug 組件執行 Godot `--headless --path . --script res://tools/BakeWestFields.gd -- --write-eastern-fields`。用 `res://tests/FieldAtlasWindow.tscn -- --eastern` 驗收 NE，另加 `--west` 驗收 NW。
+
+### BF12E 譙、汝南、宛、下邳
+
+四城第二圖與首圖等權抽選。兩個方向共用 `assets/battle/regions/huai_sites.png` 和 `huai_details.png` 的八個圖塊。史事和改編說明見[野戰選圖索引](FIELD_HISTORY_ZH.md)。
+
+| 城市 | 地圖 ID | 行軍選擇 |
+|---|---|---|
+| 譙 | `02_GuoShipyard` | 走渦水岸道，或穿過舟架間的木料場換翼。船隻為景物 |
+| 汝南 | `02_Rally` | 兩處草坡營地之間有低丘，可取鞍部或繞外側 |
+| 宛 | `02_Anzhong` | 輜車沿外路繞行，內路從鑿石地標旁穿過山隙。車輛為配景 |
+| 下邳 | `02_SideGate` | 乾燥城郊的寬街與馬欄窄巷。側門為野戰地標 |
+
+重建會覆寫 14–17 第二圖的場景和配置。先執行 `node tools/BuildNorthernFields.mjs --huai`，再以 Debug 組件執行 Godot `--headless --path . --script res://tools/BakeWestFields.gd -- --write-huai-fields`。用 `res://tests/FieldAtlasWindow.tscn -- --huai` 驗收 NE，另加 `--west` 驗收 NW。
+
+### BF12D 長安、許昌、陳留、濮陽
+
+四張第二圖與各城首圖等權抽選。地標和配景取自 `assets/battle/regions/central_sites.png` 和 `central_details.png`，中英文史料與設計說明見[野戰選圖索引](FIELD_HISTORY_ZH.md)。
+
+| 城市 | 地圖 ID | 行軍選擇 |
+|---|---|---|
+| 長安 | `02_Changping` | 穿過觀舍旁的短巷，或繞到馬場一側 |
+| 許昌 | `02_Guandu` | 兩座土山夾住近路，外翼留有繞壘路。地道入口僅作景物 |
+| 陳留 | `02_Yongqiu` | 由圍柵缺口接近孤壘，或沿乾渠繞行。乾渠使用丘陵移動規則 |
+| 濮陽 | `02_DawnCamp` | 黎明開局，殘營分隔中央近道與外側馬道 |
+
+重建會覆寫 10–13 第二圖的場景和配置。先執行 `node tools/BuildNorthernFields.mjs --central`，再以 Debug 組件執行 Godot `--headless --path . --script res://tools/BakeWestFields.gd -- --write-central-fields`。用 `res://tests/FieldAtlasWindow.tscn -- --central` 驗收 NE，另加 `--west` 驗收 NW。
+
+### BF12C 鄴、南皮、平原、北海
+
+各城第二圖和首圖等權抽選。中英文史料見[野戰選圖索引](FIELD_HISTORY_ZH.md)。新圖集 `assets/battle/regions/hebei_sites.png` 依序收錄破閘、門樓、營帳和市集。
+
+| 城市 | 地圖 ID | 地形及規則 |
+|---|---|---|
+| 鄴 | `02_Zhang` | 積水使用河流格，殘堤和高田各有道路通往守軍 |
+| 南皮 | `02_EastGate` | 乾溝沿用丘陵移動規則，門樓為野戰建築，無攻城機制 |
+| 平原 | `02_TwinCamps` | 兩處營地相隔一片草地，可由中央接應兩翼 |
+| 北海 | `02_NightMarket` | 夜間開局，沿用夜間遠射規則，街巷與外場相通 |
+
+重建本批次會覆寫 05–08 第二圖的場景和配置。先執行 `node tools/BuildNorthernFields.mjs --hebei`，再以 Debug 組件執行 Godot `--headless --path . --script res://tools/BakeWestFields.gd -- --write-hebei-fields`。用 `res://tests/FieldAtlasWindow.tscn -- --hebei` 驗收 NE，另加 `--west` 驗收 NW。
+
+### BF12B 北方四城
+
+在 AI 演練依次選城市、地圖與方向。新戰役中每城兩張圖的權重均為 1。存檔沿用地圖 ID 和方向，舊存檔缺少 ID 時沿用首圖。
+
+| 城市 | 地圖 ID | 地標與行軍選擇 |
+|---|---|---|
+| 薊 | `02_Relay` | 驛舍、翻車與田間交叉車道 |
+| 襄平 | `02_Altar` | 祭壇石階近路與外圍校場 |
+| 北平 | `02_Lulong` | 岩松路牌、濕地直路與山腳迂迴路 |
+| 晉陽 | `02_Daling` | 弧形營壘間的缺口與外線 |
+
+四城共用 `assets/battle/regions/northern_sites.png` 的四個獨立圖塊。重建時先執行 `node tools/BuildNorthernFields.mjs` 寫入 NE，再以 Debug 組件執行 Godot `--headless --path . --script res://tools/BakeWestFields.gd -- --write-northern-fields` 烘焙 NW。重建會覆寫這四張第二圖的場景和配置。用 `res://tests/FieldAtlasWindow.tscn -- --northern` 驗收，另加 `--west` 驗收 NW。
+
+在專案根目錄執行 `node tools/CheckSecondFieldPlans.mjs --preview` 可檢查規劃並產生離線預覽 `tmpbuild/bf12a/routes.html`。選擇城市後可並排檢視 NE、NW 的兩條路線。
+
 ## BF11I 共用攻城與宮殿配置
 
 配置根目錄為 `data/scenarios/battle/`。程式由 `scripts/battle/BattleResourcePaths.cs` 統一指定下列路徑。
@@ -13,7 +126,7 @@
 
 ## 城市場景
 
-[48 城野戰史料索引](FIELD_HISTORY_ZH.md)收錄 49 張地圖的選圖簡介、卷次連結及改編說明。城名用於遊戲選圖，部分地圖取材自鄰近地區或人物事蹟。
+[48 城野戰史料索引](FIELD_HISTORY_ZH.md)收錄 96 張地圖的選圖簡介、卷次連結及改編說明。城名用於遊戲選圖，部分地圖取材自鄰近地區或人物事蹟。
 
 在 Godot 的「檔案系統」面板開啟 `res://scenes/battle/maps/cities/` 下對應城市的 .tscn，切換到 2D。畫面中心約為 (64, 800)。縮放至 45% 左右可看全圖。48 城野戰與洛陽攻城東北、西北版均可按 F6 直接遊玩。其餘攻城靜態美術場景可獨立預覽，遊玩請由遊戲主選單進入。
 
@@ -43,7 +156,7 @@
 
 ## BF11 城市目錄與選圖
 
-每城依「城市 → 戰鬥類型 → 地圖或規模 → 方向」排列。以洛陽為例，野戰為 `09_Luoyang/field/01_Default/NE.tscn`，西北攻城為 `09_Luoyang/siege/05_Capital/NW.tscn`。共 98 張野戰和 472 張攻城場景。
+每城依「城市 → 戰鬥類型 → 地圖或規模 → 方向」排列。以洛陽為例，野戰為 `09_Luoyang/field/01_Default/NE.tscn`，西北攻城為 `09_Luoyang/siege/05_Capital/NW.tscn`。共 192 張野戰和 472 張攻城場景。
 
 ### BF11G 實戰野戰方向
 
@@ -155,7 +268,7 @@
 
 ## 驗證及維護
 
-- Godot 執行 `--headless --path . --script res://tools/CheckStaticMaps.gd` 可獨立檢查 570 個版本的材質、地圖數量、節點和城防掛點。用視窗模式並在最後加入 `-- --shots` 可擷取靜態場景預覽。
+- Godot 執行 `--headless --path . --script res://tools/CheckStaticMaps.gd` 可獨立檢查 664 個版本的材質、地圖數量、節點和城防掛點。用視窗模式並在最後加入 `-- --shots` 可擷取靜態場景預覽。
 - Debug 測試 `res://tests/BakeMaps.tscn -- --audit` 從遊戲載入原有 285 個版本，另加 `--opposite` 可檢查 235 張反向攻城圖。如有原始快照則逐格比對。轉換期間的基準檔位於本機 tmpbuild/maps-baseline，未加入版本控制。另用 FieldAtlasWindow 及 LuoyangSiegeWindow 驗證遊戲內的畫面、讀檔及工程。
 - 製作工具 `--bake-maps`（反向另加 `--opposite`） 和 `tools/PackBattleWalls.gd -- --pack-new-fronts` 僅供重建初始場景。重新生成會覆蓋人工編輯的場景。日常修改直接儲存 .tscn 即可。原繪製路徑保留供舊存檔、獨立演練和 Debug 畫面對照。
 - 轉換時將 285 個版本的 178,125 格與原始快照比對。另對 48 張野戰及 48 張攻城的遊戲內 JPG，每隔 9 像素取樣，範圍為 x=122–1299、y=221–889。每張圖每通道的平均絕對差最大約 1.00／255。此數字包含動畫、戰鬥介面與壓縮差異，不代表逐像素完全一致。
