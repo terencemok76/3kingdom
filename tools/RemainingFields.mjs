@@ -77,7 +77,7 @@ export const settings=[
 // Select a shared mounted route before placing scenery. Keep the proposal's
 // wings, including attacks from opposite edges, independent of camera angle.
 export function prepareField(plan,entry){
-    const g=entry.new, cells=Array.from(g,(_,i)=>i);
+    const g=entry.terrain, cells=Array.from(g,(_,i)=>i);
     const xy=i=>[i%25,Math.floor(i/25)], at=([x,y])=>25*y+x;
     const dist=(a,b)=>Math.abs(a%25-b%25)+Math.abs(Math.floor(a/25)-Math.floor(b/25));
     const neighbors=i=>[i-25,i+25,i-1,i+1].filter(j=>j>=0&&j<625&&dist(i,j)===1);

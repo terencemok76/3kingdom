@@ -24,7 +24,7 @@ UnitSpawnGrids = Dictionary[String, Vector2i]({
 "DefenderSupplyCart": Vector2i(6, 10),
 "Worker": Vector2i(10, 10)
 })
-AttackerReinforcementEntranceGrids = Array[Vector2i]([Vector2i(0, 24), Vector2i(1, 24), Vector2i(2, 24), Vector2i(3, 24), Vector2i(4, 24), Vector2i(5, 24), Vector2i(6, 24), Vector2i(7, 24)])
-AttackerRetreatExitGrids = Array[Vector2i]([Vector2i(0, 24), Vector2i(1, 24), Vector2i(2, 24), Vector2i(3, 24), Vector2i(4, 24), Vector2i(5, 24), Vector2i(6, 24), Vector2i(7, 24)])
-DefenderReinforcementEntranceGrids = Array[Vector2i]([Vector2i(17, 0), Vector2i(18, 0), Vector2i(19, 0), Vector2i(20, 0), Vector2i(21, 0), Vector2i(22, 0), Vector2i(23, 0), Vector2i(24, 0)])
-DefenderRetreatExitGrids = Array[Vector2i]([Vector2i(17, 0), Vector2i(18, 0), Vector2i(19, 0), Vector2i(20, 0), Vector2i(21, 0), Vector2i(22, 0), Vector2i(23, 0), Vector2i(24, 0)])
+AttackerReinforcementEntranceGrids = Array[Vector2i]([Vector2i(23, 21), Vector2i(24, 21), Vector2i(23, 22), Vector2i(23, 20), Vector2i(24, 22), Vector2i(24, 20), Vector2i(23, 19), Vector2i(24, 19)])
+AttackerRetreatExitGrids = Array[Vector2i]([Vector2i(23, 21), Vector2i(24, 21), Vector2i(23, 22), Vector2i(23, 20), Vector2i(24, 22), Vector2i(24, 20), Vector2i(23, 19), Vector2i(24, 19)])
+DefenderReinforcementEntranceGrids = Array[Vector2i]([Vector2i(0, 9), Vector2i(0, 8), Vector2i(1, 8), Vector2i(0, 7), Vector2i(1, 7), Vector2i(0, 6), Vector2i(1, 6), Vector2i(2, 7)])
+DefenderRetreatExitGrids = Array[Vector2i]([Vector2i(0, 9), Vector2i(0, 8), Vector2i(1, 8), Vector2i(0, 7), Vector2i(1, 7), Vector2i(0, 6), Vector2i(1, 6), Vector2i(2, 7)])

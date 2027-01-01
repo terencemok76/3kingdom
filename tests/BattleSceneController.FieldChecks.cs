@@ -105,10 +105,25 @@ public partial class BattleSceneController
                ambush && !attack && (!own.Any(u=>u.Grid.X<=7) || !own.Any(u=>u.Grid.X>=14)))
                 throw new Exception("Missing detached wing "+SceneFilePath);
             bool split=FieldAtlas.SceneCity(SceneFilePath)>=13 && authored;
+            // The small island at Wu and the Chaisang headland lack four
+            // clear rows. Check the two constrained defender exits separately.
+            int Clearance(Vector2I exit)
+            {
+                if(attack) return 4;
+                if(valley) return 2;
+                if(FieldAtlas.MapId(SceneFilePath)!=FieldAtlas.DefaultMap) return 4;
+                var ne=new Vector2I(24-exit.Y,exit.X);
+                return FieldAtlas.SceneCity(SceneFilePath) switch
+                {
+                    23 when ne.X==19 && ne.Y is 12 or 13 => 2,
+                    25 when ne.X>=22 && ne.Y is >=9 and <=12 => 2,
+                    _ => 4
+                };
+            }
             if(slots.Length!=12 || slots.Any(c=>(split
                 ? units.Any(u=>IsAttackerPiece(u.Occupant)!=attack && GetManhattanDistance(c.Grid,u.Grid.Grid)<3)
                 : Depth(c.Grid)<9 || !InZone(c.Grid)) ||
-                exits.Any(g=>GetManhattanDistance(c.Grid,g)<(valley && !attack?2:4))))
+                exits.Any(g=>GetManhattanDistance(c.Grid,g)<Clearance(g))))
                 throw new Exception($"Compressed formation {SceneFilePath} attack={attack}");
             occupied.UnionWith(exits);
             if(GetCampaignSpawnGrids(team,occupied).Any()) throw new Exception("Blocked reinforcement leaked");

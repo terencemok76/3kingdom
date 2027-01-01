@@ -83,6 +83,7 @@ tile_map_data = PackedByteArray("AAARABAAAAAAAAAAAAAMABMAAAAAAAAAAAARAA4AAAAAAAA
 
 [node name="RegionalField" type="Node2D" parent="MapRoot" unique_id=908973014]
 metadata/west = false
+metadata/turn_exits = true
 
 [node name="Engineering" type="TileMapLayer" parent="MapRoot/RegionalField" unique_id=1481937854]
 z_index = 5
