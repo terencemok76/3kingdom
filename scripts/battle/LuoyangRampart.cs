@@ -12,8 +12,12 @@ internal partial class LuoyangRampart : BattleCanvas
     private Texture2D _hall = null!;
     private BattleCellData[] _front = null!;
     private int _first;
+    // The gate is centred on the seam between its two cells. Its first
+    // leaf spans [-Step, 0), and the second spans [0, Step).
+    private int _origin;
+    private int FaceStart(int index) => (index - _origin) * Step;
     private const int Step = BattlePresentationSettings.CellWidth / 2;
-    private const int Deck = 128;
+    private const int Deck = BattlePresentationSettings.WallDeckHeight;
     internal string? Region { get; set; }
 
     internal static LuoyangRampart? Create(BattleMapData map, TileMapLayer ground, string folder)
@@ -36,7 +40,7 @@ internal partial class LuoyangRampart : BattleCanvas
         var centre = (ground.MapToLocal(front[first].Grid)+ground.MapToLocal(front[first+1].Grid))*.5f;
         return new LuoyangRampart
         {
-            Name = "LuoyangRampart", ZIndex = WallZ, West = west, _front = front, _first = first,
+            Name = "LuoyangRampart", ZIndex = WallZ, West = west, _front = front, _first = first, _origin = first + 1,
             Masonry = wall, _hall = hall, TextureFilter = TextureFilterEnum.LinearWithMipmaps,
             Position = centre + new Vector2(west ? 32 : -32,16)
         };
@@ -156,6 +160,8 @@ internal partial class LuoyangRampart : BattleCanvas
     internal void AttachFront(Node2D front)
     {
         StaticFront=front;
+        // Older regional kits omit Wall(first-1) and Wall(first).
+        _origin = front.HasNode("Wall"+(_first-1)) ? _first+1 : _first;
         var passage=front.GetNode<Node2D>("Passage");
         // The folded doors sit between the two wall runs, below the near jamb.
         _opened=front.GetNodeOrNull<Node2D>("Opened");
@@ -183,9 +189,8 @@ internal partial class LuoyangRampart : BattleCanvas
         _opened.GetChild<Node2D>(3).Visible=!_front[_first+1].IsBroken;
         for(int i=0;i<_front.Length;i++)
         {
-            // Wall section names use the projected left edge. The gate art spans [-Step,Step).
-            if(i==_first-1 || i==_first) continue;
-            int s=(i-_first)*Step;
+            if(i==_origin-1 || i==_origin) continue;
+            int s=FaceStart(i);
             var cell=_front[i];
             var panel=front.GetNode<Node2D>("Wall"+i);
             panel.Visible=!cell.IsBroken;
@@ -198,7 +203,7 @@ internal partial class LuoyangRampart : BattleCanvas
         {
             string label=part.Name;
             if(!label.StartsWith("Platform") || !int.TryParse(label[8..],out int pos)) continue;
-            int start=pos-900+_first*Step;
+            int start=pos-900-FaceStart(0);
             part.Visible=!_front.Skip(start/Step).Take((start+85)/Step-start/Step+1).Any(c=>c.IsBroken);
         }
         InkSetTransformMatrix(arch.Transform);
@@ -226,7 +231,7 @@ internal partial class LuoyangRampart : BattleCanvas
             return;
         }
         Part("Shadow",Vector2.Zero);
-        int left = -_first*Step, right = left+_front.Length*Step;
+        int left = FaceStart(0), right = FaceStart(_front.Length);
         var shade = new Color("23150666");
         foreach (var (a,b) in new[] { (left,-55), (55,right) })
         {

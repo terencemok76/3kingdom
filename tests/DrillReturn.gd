@@ -21,7 +21,7 @@ func run() -> void:
         await scene_changed
         for frame in 6: await RenderingServer.frame_post_draw
         var back: Button = control("DrillBack")
-        if key=="AtlasStart" and not current_scene.scene_file_path.ends_with("/west/FieldBattleHanzhong.tscn"):
+        if key=="AtlasStart" and not current_scene.scene_file_path.ends_with("/NW/Hanzhong.tscn"):
             push_error("Wrong field direction")
             quit(1)
             return

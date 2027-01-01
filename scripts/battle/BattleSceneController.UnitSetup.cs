@@ -148,32 +148,9 @@ public partial class BattleSceneController
         return GetMarkerPosition(GetDefaultGridKey(grid));
     }
 
-    private Vector2 GetMarkerPosition(BattleGridKey gridKey)
-    {
-        if (gridKey.Level == 2)
-        {
-            return GetWallTopAnchorPosition(gridKey);
-        }
-
-        var grid = gridKey.Grid;
-        var gridCenter = _groundLayer?.MapToLocal(grid) ?? BattleMapRenderer.GridToWorld(grid);
-        return gridCenter + new Vector2(0.0f, GetUnitVisualLift(gridKey));
-    }
-
-    private float GetUnitVisualLift(Vector2I grid)
-    {
-        return GetUnitVisualLift(GetDefaultGridKey(grid));
-    }
-
-    private float GetUnitVisualLift(BattleGridKey gridKey)
-    {
-        if (gridKey.Level == 2)
-        {
-            return WallWalkUnitVisualLift;
-        }
-
-        return DefaultUnitVisualLift;
-    }
+    // Both levels use the same sprite pivot relative to the supporting tile.
+    private Vector2 GetMarkerPosition(BattleGridKey gridKey) =>
+        GetHighlightPosition(gridKey) + new Vector2(0.0f, DefaultUnitVisualLift);
 
     private Vector2 GetHighlightPosition(Vector2I grid)
     {
@@ -182,31 +159,9 @@ public partial class BattleSceneController
 
     private Vector2 GetHighlightPosition(BattleGridKey gridKey)
     {
-        if (gridKey.Level == 2)
-        {
-            return GetWallTopAnchorPosition(gridKey);
-        }
-
         var grid = gridKey.Grid;
         var gridCenter = _groundLayer?.MapToLocal(grid) ?? BattleMapRenderer.GridToWorld(grid);
-        return gridCenter;
-    }
-
-    private Vector2 GetWallTopAnchorPosition(BattleGridKey gridKey)
-    {
-        var grid = gridKey.Grid;
-        var gridCenter = _groundLayer?.MapToLocal(grid) ?? BattleMapRenderer.GridToWorld(grid);
-        return gridCenter + GetWallTopHighlightOffset() + new Vector2(0.0f, WallWalkHighlightVisualLift);
-    }
-
-    private Vector2 GetWallTopHighlightOffset()
-    {
-        if (IsNorthWestSceneVariant())
-        {
-            return NorthWestWallTopHighlightOffset;
-        }
-
-        return NorthEastWallTopHighlightOffset;
+        return gridKey.Level == 2 ? gridCenter + WallTopOffset : gridCenter;
     }
 
 

@@ -743,6 +743,7 @@ public partial class BattleSceneController
             _attackableGrids.Add(grid);
         }
 
+        ChooseTargetLevel(_attackableGrids);
         HideCommandMenu();
         RefreshInfoPanel();
         RefreshHighlights();

@@ -417,6 +417,7 @@ public partial class BattleSceneController
         {
             FieldCityId = FieldAtlas.IdFromScene(SceneFilePath),
             FieldWest = FieldAtlas.IsWest(SceneFilePath),
+            FieldQuarterTurn = FieldAtlas.IsWest(SceneFilePath),
             Drawbridge = _drawbridge?.Copy(),
             Crossings = _ditch==null ? null : _works.Copy(),
             ScenarioType = ScenarioType,
@@ -582,6 +583,7 @@ public partial class BattleSceneController
             Mathf.Max(BattleLogMinimumHeight, saveData.BattleLogExpandedHeight));
 
         InitializeMapDataAndLayers();
+        MigrateMirroredField(saveData);
         ApplySavedCells(saveData.Cells);
         RestoreDitchProfile();
         _works=saveData.Crossings?.Copy() ?? new();
@@ -732,6 +734,23 @@ public partial class BattleSceneController
                 yield return nestedMarker;
             }
         }
+    }
+
+    private void MigrateMirroredField(BattleSaveData save)
+    {
+        // Pre-BF9K regional NW maps used (y,x). Luoyang already switched in BF9J1.
+        if (save.ScenarioType != BattleScenarioType.FieldBattle || !save.FieldWest || save.FieldQuarterTurn ||
+            !FieldAtlas.IsWest(SceneFilePath) || SceneFilePath == FieldAtlas.LuoyangWest) return;
+        const int last = BattleMapData.Height - 1;
+        foreach (var cell in save.Cells)
+        {
+            cell.Y = last - cell.Y;
+            if (IsWithinMap(new Vector2I(cell.X,cell.Y)))
+                cell.DeploymentZone = _mapData!.GetCell(cell.X,cell.Y).DeploymentZone;
+        }
+        foreach (var unit in save.Occupants) unit.Y = last - unit.Y;
+        foreach (var fire in save.ActiveFires) fire.Y = last - fire.Y;
+        save.FieldQuarterTurn = true;
     }
 
     private void ApplySavedCells(List<BattleCellSaveData>? cells)
@@ -967,6 +986,7 @@ public partial class BattleSceneController
         public int Version { get; set; } = 2;
         public int FieldCityId { get; set; }
         public bool FieldWest { get; set; }
+        public bool FieldQuarterTurn { get; set; }
         public DrawbridgeState? Drawbridge { get; set; }
         public SiegeWorks? Crossings { get; set; }
         public BattleScenarioType ScenarioType { get; set; }

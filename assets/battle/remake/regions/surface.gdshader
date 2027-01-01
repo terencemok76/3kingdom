@@ -15,6 +15,7 @@ uniform sampler2D upland : source_color, filter_linear;
 uniform bool valley;
 uniform bool urban = false;
 uniform bool west = false;
+instance uniform bool quarter_turn = false;
 uniform sampler2D masonry : source_color, filter_linear;
 
 float hash(vec2 p) {
@@ -47,8 +48,12 @@ void fragment() {
     vec2 p=(UV-.5)*dot(size_cells,vec2(.5));
     if(battlefield) p*=2.;
     vec2 g=vec2(p.y+p.x,p.y-p.x)+size_cells*.5;
-    float mottling=noise(p*1.7)*.6+noise(p*6.)*.3+noise(p*17.)*.1-.5;
-    vec2 warp=vec2(noise(p*.58),noise(p*.63+7.))-.5;
+    // p is in 2:1 isometric units. Sample ruts, banks and sand in the
+    // original field frame, but keep upright crops and ripples in view space.
+    vec2 terrain = quarter_turn ? vec2(-p.y,p.x) : p;
+    if (quarter_turn) g=vec2(size_cells.x-g.y,g.x);
+    float mottling=noise(terrain*1.7)*.6+noise(terrain*6.)*.3+noise(terrain*17.)*.1-.5;
+    vec2 warp=vec2(noise(terrain*.58),noise(terrain*.63+7.))-.5;
     vec4 m=texture(layout_mask,(g+warp*(landscape?.36:.16))/size_cells);
     vec2 q=p+warp*.39;
     vec3 c=swatch(land,q/2.45+.31,tiles.x);
@@ -57,7 +62,9 @@ void fragment() {
         vec3 meadow=swatch(upland,q/2.65+.36,1.);
         c=mix(meadow,c,.14+.42*m.a+.42*m.g+.12*warp.y);
     }
-    vec3 crops=swatch(field,vec2(p.x,p.y-p.x)/2.8+.17,tiles.z);
+    // Mirror before the row shear, never across the atlas quadrant boundary.
+    float row_x = quarter_turn ? -p.x : p.x;
+    vec3 crops=swatch(field,vec2(row_x,p.y-row_x)/2.8+.17,tiles.z);
     c=mix(c,crops,smoothstep(.37,.62,m.b+mottling*.35));
     c*=1.-m.a*.29;
     float edge=m.g+mottling*.39;
@@ -66,10 +73,29 @@ void fragment() {
     vec3 lake=water.rgb*(1.25-m.g*.36+ripple*.26+mottling*.25);
     lake+=vec3(.13,.14,.11)*smoothstep(.72,.96,ripple)*(1.-m.g*.75);
     c=mix(c,lake,smoothstep(.39,.68,edge));
-    vec3 track=swatch(trail,q/2.1+.23,tiles.y);
+    vec2 path_uv=terrain+warp*.39;
+    vec3 track=swatch(trail,path_uv/2.1+.23,tiles.y);
     if(landscape) {
         float motion=TIME*.28;
-        float current=noise(p*vec2(5.,63.)+warp*8.+vec2(motion*2.,-motion));
+        float current;
+        if (quarter_turn && m.g>.0) {
+            // Measure water continuity along both grid axes. Cross-fade
+            // independent currents at bends so their phase never stretches.
+            vec2 uv=g/size_cells;
+            vec2 step_uv=1.5/size_cells;
+            float along_x=textureLod(layout_mask,uv+vec2(step_uv.x,0.),0.).g
+                         +textureLod(layout_mask,uv-vec2(step_uv.x,0.),0.).g;
+            float along_y=textureLod(layout_mask,uv+vec2(0.,step_uv.y),0.).g
+                         +textureLod(layout_mask,uv-vec2(0.,step_uv.y),0.).g;
+            float axis=smoothstep(-.55,.55,along_x-along_y);
+            float drift=TIME*.045;
+            vec2 phase=p*vec2(5.,63.)+warp*8.;
+            float right=noise(phase-vec2(5.,63.)*drift);
+            float left=noise(phase+vec2(5.,-63.)*drift);
+            current=mix(right,left,axis);
+        } else {
+            current=noise(p*vec2(5.,63.)+warp*8.+vec2(motion*2.,-motion));
+        }
         float bank=1.-smoothstep(.01,.19,abs(edge-.54));
         float ford=smoothstep(.47,.85,m.a)*smoothstep(.6,.94,m.g);
         c=mix(c,track*.64+water.rgb*.52,ford);
@@ -94,7 +120,7 @@ void fragment() {
             c=mix(c,slopes*(.58+.6*relief),hill);
         }
         float reeds=smoothstep(.19,.42,m.g)*(1.-smoothstep(.47,.63,m.g))*smoothstep(.19,.4,m.a);
-        if(reeds>.01) c=mix(c,swatch(marsh,q/2.05,0.),reeds*.87);
+        if(reeds>.01) c=mix(c,swatch(marsh,path_uv/2.05,0.),reeds*.87);
         float shallow=smoothstep(.64,.92,m.a)*smoothstep(.66,.95,m.g);
         vec3 sand=vec3(.67,.59,.42)*(.86+mottling*.56);
         c=mix(c,sand*.73+lake*.48,shallow*.9);

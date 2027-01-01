@@ -2,8 +2,8 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 
 const root = path.resolve(import.meta.dirname, '..');
-const templatePath = path.join(root, 'scenes', 'battle', 'field', 'FieldBattleTemplate.tscn');
-const scenePath = path.join(root, 'scenes', 'battle', 'field', 'FieldBattleHanzhong.tscn');
+import {setLayerData} from './FieldSceneLayers.mjs';
+const scenePath = path.join(root, 'scenes', 'battle', 'maps', 'field', 'NE', 'Hanzhong.tscn');
 const width = 25;
 const height = 25;
 
@@ -41,12 +41,7 @@ function buildGround() {
         set(x, 11, 0x10004);
     }
 
-    // The maintained official road feeds directly into the two-cell stone bridge.
-    for (let y = 5; y <= 17; y++) {
-        if (y !== 11 && y !== 12) set(12, y, 0x10006);
-    }
-    for (let x = 4; x <= 21; x++) set(x, 18, 0x10005);
-    for (let y = 18; y <= 23; y++) set(19, y, 0x10005);
+    // Keep the authored floodplain banks and southern grassland.
     return cells;
 }
 
@@ -91,15 +86,8 @@ function buildObjects() {
     add(12, 12, 0x10000, 8);
     [[2, 7, 0], [7, 8, 1], [17, 7, 2], [22, 8, 0], [2, 16, 1], [23, 17, 2], [10, 21, 0]]
         .forEach(([x, y, tile]) => add(x, y, tile));
-    return cells;
-}
-
-function buildRiverEffect() {
-    // Keep the animated overlay limited to the deep Han River tiles.  The shallow-water
-    // transition tiles remain static, and the overlay stays below bridge objects.
-    return buildGround()
-        .filter(({ tile }) => tile === 6)
-        .map(({ x, y }) => ({ x, y, tile: 6 }));
+    // The farm occupies the same cell as the earlier woodland brush.
+    return cells.filter(c => !(c.x === 17 && c.y === 20 && c.source === 2));
 }
 
 function buildRiverObjects() {
@@ -136,52 +124,11 @@ function buildForestEdgeObjects() {
     ];
 }
 
-function replaceLayer(scene, name, tileData) {
-    const header = `[node name="${name}" parent="MapRoot" parent_id_path=PackedInt32Array(105299395) index="${name === 'GroundLayer' ? 0 : 2}"]`;
-    const node = `${header}\ntile_map_data = PackedByteArray("${tileData}")`;
-    const expression = new RegExp(`\\[node name="${name}" parent="MapRoot"[^\\n]*\\][\\s\\S]*?(?=\\n\\[node |$)`);
-    return expression.test(scene) ? scene.replace(expression, node) : scene.replace(/\n\[node name="MoatLayer"/, `\n${node}\n\n[node name="MoatLayer"`);
-}
-
-function addRiverEffectLayer(scene, tileData) {
-    const node = `[node name="RiverEffectLayer" type="TileMapLayer" parent="MapRoot" parent_id_path=PackedInt32Array(105299395) index="4"]\nz_index = 1\nmaterial = SubResource("ShaderMaterial_hanzhong_river")\ntile_map_data = PackedByteArray("${tileData}")\ntile_set = SubResource("TileSet_hanzhong_river")\nrendering_quadrant_size = 8`;
-    return scene.replace(/\n\[node name="MoatLayer"/, `\n${node}\n\n[node name="MoatLayer"`);
-}
-
-function replaceRiverObjectLayer(scene, tileData) {
-    const node = `[node name="RiverObjectLayer" parent="MapRoot" parent_id_path=PackedInt32Array(105299395) index="5"]\ntile_map_data = PackedByteArray("${tileData}")`;
-    const expression = /\[node name="RiverObjectLayer" parent="MapRoot"[^\n]*\][\s\S]*?(?=\n\[node |$)/;
-    return expression.test(scene) ? scene.replace(expression, node) : scene.replace(/\n\[node name="MoatLayer"/, `\n${node}\n\n[node name="MoatLayer"`);
-}
-
-function replaceFarmObjectLayer(scene, tileData) {
-    const node = `[node name="FarmObjectLayer" parent="MapRoot" parent_id_path=PackedInt32Array(105299395) index="6"]\ntile_map_data = PackedByteArray("${tileData}")`;
-    const expression = /\[node name="FarmObjectLayer" parent="MapRoot"[^\n]*\][\s\S]*?(?=\n\[node |$)/;
-    return expression.test(scene) ? scene.replace(expression, node) : scene.replace(/\n\[node name="MoatLayer"/, `\n${node}\n\n[node name="MoatLayer"`);
-}
-
-function replaceForestEdgeObjectLayer(scene, tileData) {
-    const node = `[node name="ForestEdgeObjectLayer" parent="MapRoot" parent_id_path=PackedInt32Array(105299395) index="7"]\ntile_map_data = PackedByteArray("${tileData}")`;
-    const expression = /\[node name="ForestEdgeObjectLayer" parent="MapRoot"[^\n]*\][\s\S]*?(?=\n\[node |$)/;
-    return expression.test(scene) ? scene.replace(expression, node) : scene.replace(/\n\[node name="MoatLayer"/, `\n${node}\n\n[node name="MoatLayer"`);
-}
-
-let scene = await fs.readFile(templatePath, 'utf8');
-scene = scene.replace('[gd_scene load_steps=2 format=4]', '[gd_scene load_steps=6 format=4]');
-scene = scene.replace(
-    '[ext_resource type="PackedScene" uid="uid://dxuj10r5yy13h" path="res://scenes/battle/BattleScene.tscn" id="1_base"]',
-    '[ext_resource type="PackedScene" uid="uid://dxuj10r5yy13h" path="res://scenes/battle/BattleScene.tscn" id="1_base"]\n[ext_resource type="Resource" path="res://data/scenarios/battle/field_hanzhong.tres" id="2_scenario"]\n[ext_resource type="Texture2D" path="res://assets/battle/floor/floor.png" id="3_floor"]\n[ext_resource type="Shader" path="res://assets/battle/floor/moat_water.gdshader" id="4_water_shader"]');
-scene = scene.replace('name="FieldBattleTemplate"', 'name="FieldBattleHanzhong"');
-scene = scene.replace('ScenarioType = 1', 'ScenarioType = 1\nScenarioDefinition = ExtResource("2_scenario")');
-scene = scene.replace(
-    '[node name="FieldBattleHanzhong"',
-    '[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_hanzhong_river"]\ntexture = ExtResource("3_floor")\ntexture_region_size = Vector2i(128, 64)\nuse_texture_padding = false\n6:0/0 = 0\n\n[sub_resource type="TileSet" id="TileSet_hanzhong_river"]\ntile_shape = 1\ntile_layout = 5\ntile_size = Vector2i(128, 64)\nsources/0 = SubResource("TileSetAtlasSource_hanzhong_river")\n\n[sub_resource type="ShaderMaterial" id="ShaderMaterial_hanzhong_river"]\nshader = ExtResource("4_water_shader")\n\n[node name="FieldBattleHanzhong"');
-scene = replaceLayer(scene, 'GroundLayer', encodeCells(buildGround()));
-scene = replaceLayer(scene, 'ObjectLayer', encodeCells(buildObjects()));
-scene = addRiverEffectLayer(scene, encodeCells(buildRiverEffect()));
-scene = replaceRiverObjectLayer(scene, encodeCells(buildRiverObjects()));
-scene = replaceFarmObjectLayer(scene, encodeCells(buildFarmObjects()));
-scene = replaceForestEdgeObjectLayer(scene, encodeCells(buildForestEdgeObjects()));
+let scene = await fs.readFile(scenePath, 'utf8');
+for (const [name, build] of Object.entries({
+    GroundLayer:buildGround, ObjectLayer:buildObjects, RiverObjectLayer:buildRiverObjects,
+    FarmObjectLayer:buildFarmObjects, ForestEdgeObjectLayer:buildForestEdgeObjects
+})) scene = setLayerData(scene, name, encodeCells(build()));
 if (process.argv.includes('--emit-patch')) {
     const previous = await fs.readFile(scenePath, 'utf8');
     const withoutTrailingLine = content => content.split('\n').filter((_, index, lines) => index < lines.length - 1);

@@ -24,7 +24,7 @@ public partial class BakeMaps : Node
                     bool opposite=args.Contains("--opposite");
                     if(opposite && (id==9 || tier<0)) continue;
                     string path=opposite?FieldAtlas.SiegePath(id%2!=0):
-                        tier==5?FieldAtlas.SiegePath(true):FieldAtlas.Resolve(id,type,null);
+                        tier==5?FieldAtlas.SiegePath(true,id):FieldAtlas.Resolve(id,type,null);
                     ulong start=Time.GetTicksUsec();
                     var battle=GD.Load<PackedScene>(path).Instantiate<BattleSceneController>();
                     BattleSceneController.PendingLaunchOptions=new(type,true,DrillCity:tier<0?0:id,DrillTier:Math.Clamp(tier,0,4));

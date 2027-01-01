@@ -428,7 +428,9 @@ public partial class BattleSceneController
         builder.AppendLine(BattleFormat("ui.battle.coordinate", "Coordinate: {0}", FormatGrid(_selectedGridKey, _selectedGrid)));
         if (_selectedGridKey is { } selected && SideStairPeer(selected).HasValue)
             builder.AppendLine(SideStairHint(selected));
-        builder.AppendLine(BattleFormat("ui.battle.terrain", "Terrain: {0}", FormatTerrain(cell.Terrain)));
+        var terrain = _selectedGridKey is { Level: 2 } && IsWallTopGrid(grid)
+            ? BattleTerrainType.WallWalk : cell.Terrain;
+        builder.AppendLine(BattleFormat("ui.battle.terrain", "Terrain: {0}", FormatTerrain(terrain)));
         AppendCrossingInfo(builder,grid);
         builder.AppendLine(BattleFormat("ui.battle.structure", "Structure: {0}", FormatStructure(cell.Structure)));
         if (cell.Structure != BattleStructureType.None)

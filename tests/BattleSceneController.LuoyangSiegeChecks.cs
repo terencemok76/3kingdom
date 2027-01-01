@@ -159,6 +159,13 @@ public partial class BattleSceneController
         _winchButton!.EmitSignal(Button.SignalName.Pressed);
         Check(_deck!.ZIndex>_luoWall!.ZIndex,"raised deck behind wall");
         Check(_drawbridge.Raised && cells.All(g=>Cell(g).BlocksMovement) && _selectedUnit!.Energy==energy-5,"raise");
+        if(id==9)
+        {
+            Check(_commandMenu!.Visible && _moveButton is {Visible:true,Disabled:false} &&
+                _winchButton.Disabled && !HasUnitActed(_selectedUnit!),"follow-up menu");
+            await shot("WinchCommands");
+            HideCommandMenu();
+        }
         Check(!TryExecuteSelectedBattleAction(BattleActionKind.ToggleDrawbridge),"repeat");
         bool detailed=id is 9 or 13 or 18 or 30;
         if(detailed)
@@ -176,9 +183,35 @@ public partial class BattleSceneController
             Reload();
             SelectGuard();
             Check(_drawbridge!.Raised && _deck!.Lift==1 && _drawbridge.LastTurn==_turnNumber,"save raised");
+            if(id==9)
+            {
+                var raised=CreateBattleSaveData();
+                var guard=_selectedUnit!;
+                var source=_selectedUnitGrid!.Value;
+                Check(guard.Energy==energy-5 && IsPlayerControllableCurrentTurnPiece(guard) &&
+                    !TryExecuteSelectedBattleAction(BattleActionKind.ToggleDrawbridge),"reload commands");
+                ShowUnitMenu(source);
+                _moveButton!.EmitSignal(Button.SignalName.Pressed);
+                var target=_movableGrids.First(g=>g.Level==2 && GetManhattanDistance(g.Grid,source.Grid)==1);
+                bool finished=false;
+                Check(TryExecuteBattleActionIntent(new BattleActionIntent(BattleActionKind.Move,source,target),
+                    guard,()=>finished=true),"move after raise");
+                for(int frame=0;frame<180 && !finished;frame++)
+                    await ToSignal(RenderingServer.Singleton,RenderingServer.SignalName.FramePostDraw);
+                Check(finished && GetAllBattlePieces().Any(p=>p.Grid==target && p.Occupant.Marker==guard.Marker &&
+                    p.Occupant.Energy<guard.Energy) && _drawbridge.Raised,"move cost and destination");
+                Check(_commandTargetLevel==null && _inspectionLevel==0 &&
+                    _moveLevelButton is {Visible:true,Disabled:false} &&
+                    _moveLevelButton.Text==BattleText("ui.battle.pick_ground","Ground L0   |   Switch to Wall L2"),
+                    "restore ground inspector after movement");
+                await shot("WinchMove");
+                ApplyBattleSaveData(raised);
+                SelectGuard();
+            }
             _turnNumber++;
             _actedByMarkerThisRound.Clear();
             Check(TryExecuteSelectedBattleAction(BattleActionKind.ToggleDrawbridge),"lower");
+            if(id==9) Check(_selectedUnit!.Energy==0 && HasUnitActed(_selectedUnit),"exhausted after lowering");
             await WaitLift(0,false);
             Check(_deck!.ZIndex<_luoWall!.ZIndex,"lowered deck depth");
             await shot("Lowered");
@@ -353,6 +386,33 @@ public partial class BattleSceneController
         return string.Join(",",save.Cells.Select(c=>c.Terrain));
     }
 
+    private void CheckDeckAnchors(bool west)
+    {
+        for(int i=0;i<25;i++)
+        {
+            var g=west ? new Vector2I(7,i) : new Vector2I(i,7);
+            var foot=ToGroundGridKey(g);
+            var top=ToWallWalkGridKey(g);
+            var ground=_groundLayer!.MapToLocal(g);
+            var center=ground+Vector2.Up*128;
+            if(GetMarkerPosition(top)!=GetMarkerPosition(foot)+Vector2.Up*128 || GetHighlightPosition(top)!=center ||
+               GetHighlightPosition(foot)!=ground || PickLevel(center,2)!=top ||
+               PickLevel(center+new Vector2(34,0),2)!=top || PickLevel(ground,0)!=foot)
+                throw new Exception($"L2 anchor {top}");
+            if(SideStairPeer(foot)==top && (PickLevel(center+Vector2.Down*10,2)!=top ||
+               PickLevel(ground+Vector2.Down*10,0)!=foot))
+                throw new Exception($"Stair icons {foot}");
+        }
+        var guards=GetAllBattlePieces().Where(p=>p.Grid.Level==2).ToArray();
+        if(guards.Length==0 || guards.Any(p=>p.Occupant.Marker?.Position!=GetMarkerPosition(p.Grid) ||
+            ResolvePointerGridKey(GetMarkerPosition(p.Grid))!=p.Grid))
+            throw new Exception("L2 defender placement");
+        foreach(var (key,silhouette) in _occludedUnitSilhouettesByGrid)
+            if(silhouette.Position!=GetMarkerPosition(key) || silhouette.GetChildren().Any(c=>c is Line2D) ||
+               ResolvePointerGridKey(silhouette.Position)!=key)
+                throw new Exception($"Occluded ground unit {key}");
+    }
+
     internal async Task CheckLuoSiege(bool west,bool classic,Func<string,float,int,Task> shot)
     {
         var gates = GetConnectedGateGroup(west ? new Vector2I(7,12) : new Vector2I(11,7));
@@ -373,11 +433,178 @@ public partial class BattleSceneController
                 throw new Exception($"Unexpected gate open={open}, broken={broken}");
         }
         Check(false);
-        if (!classic && _occludedUnitSilhouettesByGrid.Any(pair =>
-            GetAllBattlePieces().Any(p => p.Grid != pair.Key && p.Occupant.Marker is { Visible: true } marker &&
-                marker.Position.DistanceTo(pair.Value.Position)<45)))
-            throw new Exception("Overlapping stair silhouette and defending unit");
+        bool capital=SceneFilePath is FieldAtlas.CapitalEast or FieldAtlas.CapitalWest;
+        if(capital)
+        {
+            // Both officers speak before the turn banner. Use elapsed time, not frame count.
+            var deadline=Time.GetTicksMsec()+16000;
+            if(OS.GetCmdlineUserArgs().Contains("--skip-opening"))
+            {
+                var line=0;
+                int expected=west ? 2 : 1;
+                bool showing=false;
+                while(line<expected && Time.GetTicksMsec()<deadline)
+                {
+                    await ToSignal(RenderingServer.Singleton,RenderingServer.SignalName.FramePostDraw);
+                    bool visible=_officerSpeechOverlay!.Visible;
+                    if(visible && !showing) line++;
+                    showing=visible;
+                }
+                if(line!=expected || _openingSkipHint?.IsVisibleInTree()!=true)
+                    throw new Exception("Missing opening dialogue");
+                await shot("opening",1,0);
+                var before=_selectedGridKey;
+                var point=west ? _officerSpeechOverlay!.GetGlobalRect().GetCenter() : GetViewportRect().GetCenter();
+                foreach(bool pressed in new[]{true,false})
+                {
+                    using var click=new InputEventMouseButton {Position=point,GlobalPosition=point,
+                        ButtonIndex=MouseButton.Left,Pressed=pressed};
+                    GetViewport().PushInput(click,true);
+                }
+                if(_openingSpeechActive || _officerSpeechOverlay!.Visible || !IsTurnBannerInputLocked() ||
+                   _selectedGridKey!=before) throw new Exception("Opening skip or click-through");
+                int banner=_turnBannerSerial;
+                await ToSignal(GetTree().CreateTimer(4.5),SceneTreeTimer.SignalName.Timeout);
+                if(_turnBannerSerial!=banner || _officerSpeechOverlay.Visible || IsTurnBannerInputLocked())
+                    throw new Exception("Opening resumed after skip");
+                GD.Print("Opening skip PASS line ",line);
+            }
+            while(IsTurnBannerInputLocked() && Time.GetTicksMsec()<deadline)
+                await ToSignal(RenderingServer.Singleton,RenderingServer.SignalName.FramePostDraw);
+            if(IsTurnBannerInputLocked()) throw new Exception("Inspection blocked by turn banner");
+        }
         await shot("closed",1,0);
+        if(capital)
+        {
+            CheckDeckAnchors(west);
+            var deck=ToWallWalkGridKey(west ? new Vector2I(7,19) : new Vector2I(19,7));
+            var behind=ToGroundGridKey(west ? new Vector2I(5,17) : new Vector2I(17,5));
+            void ClickLayer(Vector2 position,BattleGridKey? expected)
+            {
+                var screen=_groundLayer!.GetGlobalTransformWithCanvas()*position;
+                using var click=new InputEventMouseButton { Position=screen, GlobalPosition=screen,
+                    ButtonIndex=MouseButton.Left, Pressed=true };
+                HandleMouseButton(click);
+                if(_selectedGridKey!=expected || _selectedGrid!=expected?.Grid ||
+                    (expected.HasValue && !BuildInfoText().Contains(expected.Value.ToString())))
+                    throw new Exception($"Inspection expected {expected} got {_selectedGridKey}");
+            }
+            void Toggle(int level)
+            {
+                if(_moveLevelButton is not {Visible:true,Disabled:false}) throw new Exception("Missing selector");
+                _moveLevelButton.EmitSignal(Button.SignalName.Pressed);
+                if(_inspectionLevel!=level) throw new Exception("Unexpected inspection level");
+            }
+            var overlap=GetHighlightPosition(behind);
+            var guard=GetAllBattlePieces().First(p=>p.Grid.Level==2 && gates.Contains(p.Grid.Grid));
+            var soldier=GetAllBattlePieces().First(p=>p.Grid.Level==0 && p.Occupant.Marker is { Visible:true } &&
+                p.Occupant.Category==BattleUnitTypes.CategoryUnit);
+            if(_inspectionLevel!=0) throw new Exception("Default level");
+            var worker=ToGroundGridKey(west ? new Vector2I(5,9) : new Vector2I(16,5));
+            var workerPoint=GetHighlightPosition(worker);
+            var above=ToWallWalkGridKey(west ? new Vector2I(7,11) : new Vector2I(18,7));
+            ClickLayer(workerPoint,worker);
+            if(_selectedUnit==null || _occludedUnitSilhouettesByGrid[worker].Modulate.A!=1)
+                throw new Exception("Ground worker selection");
+            await shot("workerGround",1,0);
+            Toggle(2);
+            ClickLayer(workerPoint,above);
+            if(_occludedUnitSilhouettesByGrid[worker].Modulate.A>=1)
+                throw new Exception("Ground worker not faded");
+            await shot("workerWall",1,0);
+            Toggle(0);
+            ClickLayer(GetMarkerPosition(worker)+Vector2.Up*36,worker);
+            if(_occludedUnitSilhouettesByGrid[worker].Modulate.A!=1)
+                throw new Exception("Worker opacity not restored");
+            // Put a real defender exactly over the worker, then reuse identical click points.
+            var workerMarker=GetAllBattlePieces().Single(p=>p.Grid==worker &&
+                p.Occupant.TroopType==BattleUnitTypes.TroopWorker).Occupant.Marker!;
+            var guardMarker=guard.Occupant.Marker!;
+            void PlaceGuard(BattleGridKey from,BattleGridKey to)
+            {
+                if(!_occupantsByGrid.Move(from,guard.Occupant,to,guard.Occupant))
+                    throw new Exception($"Cannot place guard at {to}");
+                guardMarker.Position=GetMarkerPosition(to);
+                RefreshOccludedUnitSilhouettes();
+            }
+            ClickLayer(overlap,behind);
+            PlaceGuard(guard.Grid,above);
+            if(!guardMarker.Visible || guardMarker.Position!=_occludedUnitSilhouettesByGrid[worker].Position)
+                throw new Exception("Expected overlapping sprites");
+            foreach(var level in new[]{0,2,0})
+            {
+                if(_inspectionLevel!=level) Toggle(level);
+                var expected=level==0 ? worker : above;
+                foreach(var hitPoint in new[]{workerPoint,guardMarker.Position,guardMarker.Position+Vector2.Up*36})
+                {
+                    ClickLayer(hitPoint,expected);
+                    if(_selectedUnitGrid!=expected || _selectedUnit?.Marker!=(level==0 ? workerMarker : guardMarker)
+                        || _inspectionLevel!=level)
+                        throw new Exception($"Wrong overlapping unit at {expected}");
+                }
+                await shot($"stackedL{level}",1,0);
+                GD.Print($"Overlap PASS {expected} {_selectedUnit!.ShortLabel}");
+            }
+            PlaceGuard(above,guard.Grid);
+            ClickLayer(overlap,behind);
+            ClickLayer(overlap,behind);
+            await shot("groundBehindWall",1,0);
+            ClickLayer(GetMarkerPosition(guard.Grid),guard.Grid);
+            if(_selectedUnit?.Marker!=guard.Occupant.Marker || _inspectionLevel!=0) throw new Exception("Guard override");
+            await shot("guardOverride",1,0);
+            ClickLayer(overlap,behind);
+            Toggle(2);
+            if(_selectedGridKey!=deck) throw new Exception("Switch to projected wall");
+            ClickLayer(overlap,deck);
+            ClickLayer(overlap,deck);
+            await shot("wallOverlap",1,0);
+            ClickLayer(GetHighlightPosition(ToGroundGridKey(new Vector2I(12,15))),null);
+            ClickLayer(GetMarkerPosition(soldier.Grid),soldier.Grid);
+            if(_selectedUnit?.Marker!=soldier.Occupant.Marker || _inspectionLevel!=2) throw new Exception("Ground override");
+            ClickLayer(overlap,deck);
+            _commandMode=BattleCommandMode.AttackSelect;
+            _attackableGrids.Add(deck);
+            _attackableGrids.Add(behind);
+            ChooseTargetLevel(_attackableGrids);
+            RefreshHighlights();
+            if(ResolvePointerGridKey(overlap)!=deck) throw new Exception("Attack L2");
+            Toggle(2);
+            if(ResolvePointerGridKey(overlap)!=behind) throw new Exception("Attack L0");
+            CancelCommandAction(true);
+            RefreshHighlights();
+            ClickLayer(overlap,deck);
+            Toggle(0);
+            if(_selectedGridKey!=behind) throw new Exception("Switch to projected ground");
+            ClickLayer(overlap,behind);
+            var target=ToWallWalkGridKey(west ? new Vector2I(7,13) : new Vector2I(13,7));
+            _selectedGrid=guard.Grid.Grid;
+            _selectedGridKey=guard.Grid;
+            _commandMode=BattleCommandMode.MoveSelect;
+            _movableGrids.Add(target);
+            _movableGrids.Add(behind);
+            _commandTargetLevel=2;
+            RefreshHighlights();
+            _moveLevelButton!.EmitSignal(Button.SignalName.Pressed);
+            if(!IsVisibleMoveTarget(behind) || IsVisibleMoveTarget(target) || _selectedGridKey!=guard.Grid)
+                throw new Exception("Move level switch changed selection");
+            _moveLevelButton.EmitSignal(Button.SignalName.Pressed);
+            if(!IsVisibleMoveTarget(target) || IsVisibleMoveTarget(behind))
+                throw new Exception("Move level switch failed");
+            _movableGrids.Remove(behind);
+            ChooseTargetLevel(_movableGrids);
+            RefreshHighlights();
+            RefreshInfoPanel();
+            RefreshCoordinateLabel();
+            var point=GetHighlightPosition(target);
+            if(ResolvePointerHighlightedGrid(point)!=target ||
+               !_highlightDepthVisuals.Any(v=>v.Position==point) ||
+               !_highlightDepthVisuals.Any(v=>v.Position==GetHighlightPosition(guard.Grid)) ||
+               !BuildInfoText().Contains(FormatTerrain(BattleTerrainType.WallWalk)))
+                throw new Exception("Wall top selection or movement highlight");
+            await shot("deck",1.15f,0);
+            ApplyBattleSaveData(saved);
+            CheckDeckAnchors(west);
+        }
         await shot("engines",.75f,5);
         await shot("city",.85f,-3);
         ToggleGateGroup(gates);
@@ -388,9 +615,11 @@ public partial class BattleSceneController
         if(!classic)
         {
             var wall=_luoWall!;
-            wall.ShowHint(new Vector2(0,-147));
+            wall.ShowHint(new Vector2(0,-124));
             var hint=wall.GetNode<Label>("CityHint");
             if(!hint.Visible || hint.Text!="Luoyang（洛陽）") throw new Exception("Missing bilingual hint");
+            wall.ShowHint(new Vector2(0,-160));
+            if(hint.Visible) throw new Exception("Plaque hint overlaps wall walk");
             wall.ShowHint(Vector2.Zero);
             if(hint.Visible) throw new Exception("Stale hint");
             foreach(var (pop,tier) in new[]{(20000,0),(25000,1),(45000,2),(80000,3)})
@@ -449,6 +678,7 @@ public partial class BattleSceneController
         Check(false);
         ApplyBattleSaveData(saved);
         Check(false);
+        if(capital) CheckDeckAnchors(west);
         if (JsonSerializer.Serialize(CreateBattleSaveData().Cells,BattleSaveJsonOptions) != snapshot)
             throw new Exception("Siege snapshot changed");
         await shot("restored",1,0);

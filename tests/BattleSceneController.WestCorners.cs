@@ -8,6 +8,9 @@ namespace ThreeKingdom.Battle;
 
 public partial class BattleSceneController
 {
+    private static Vector2I WestCell(Vector2I g) =>
+        new(g.Y, BattleMapData.Width - 1 - g.X);
+
     private static Dictionary<string,Vector2I> WestFormationTargets(BattleScenarioDefinition east)
     {
         // Luoyang specifies only the two overrides. Other cities supply a full roster.
@@ -15,7 +18,7 @@ public partial class BattleSceneController
         original.Remove("Ram");
         original.Remove("Ladder");
         foreach(var pair in east.UnitSpawnGrids) original[pair.Key]=pair.Value;
-        return original.ToDictionary(p=>p.Key,p=>new Vector2I(p.Value.Y,p.Value.X));
+        return original.ToDictionary(p=>p.Key,p=>WestCell(p.Value));
     }
 
     // Offline authoring hook for tools/BakeWestFields.gd. Source layers are NE.
@@ -29,7 +32,7 @@ public partial class BattleSceneController
             Layer("Castle"),Layer("Overlay"),definition);
         // An infantry-only gap through trees cannot serve mounted reinforcements.
         var cells=map.Cells.Cast<BattleCellData>().Where(c=>!c.BlocksMovement && c.Terrain!=BattleTerrainType.Forest)
-            .ToDictionary(c=>new Vector2I(c.Grid.Y,c.Grid.X));
+            .ToDictionary(c=>WestCell(c.Grid));
         var unseen=cells.Keys.ToHashSet();
         var main=new List<Vector2I>();
         while(unseen.Count>0)
@@ -60,7 +63,7 @@ public partial class BattleSceneController
                 definition.DefenderRetreatExitGrids=exits;
                 definition.DefenderReinforcementEntranceGrids=new(exits);
             }
-            // Transpose each named NE position with its terrain. Keep valid anchors
+            // Transform each named NE position with its terrain. Keep valid anchors
             // before relocating any obstructed units so they cannot displace neighbours.
             int Distance(Vector2I a,Vector2I b)=>Math.Abs(a.X-b.X)+Math.Abs(a.Y-b.Y);
             var pool=ranked.Where(g=>Depth(g)>=9 && (attack?g.X>=14:g.X<=10) &&

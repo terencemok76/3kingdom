@@ -15,9 +15,10 @@ public partial class BattleSceneController
     // The campaign also uses this scene as a fallback for cities without a bespoke field.
     private bool UsesLuoyangArt() =>
         ((ScenarioType == BattleScenarioType.FieldBattle &&
-          FieldAtlas.Original(SceneFilePath) == "res://scenes/battle/field/FieldBattleLuoyang.tscn") ||
+          FieldAtlas.Original(SceneFilePath) == FieldAtlas.LuoyangEast) ||
          (ScenarioType == BattleScenarioType.SiegeAssault && UseEditorAuthoredLayout &&
-          SceneFilePath is "res://scenes/battle/BattleScene.tscn" or "res://scenes/battle/BattleSceneNorthWest.tscn")) &&
+          SceneFilePath is FieldAtlas.CapitalEast or FieldAtlas.CapitalWest or
+              "res://scenes/battle/BattleScene.tscn" or "res://scenes/battle/BattleSceneNorthWest.tscn")) &&
         (_activeCampaign == null || string.Equals(CampaignRuntimeContext.World?.GetCity(_activeCampaign.TargetCityId)?.NameEn.Trim(),
             "Luoyang", StringComparison.OrdinalIgnoreCase)) &&
         !OS.GetCmdlineUserArgs().Contains("--classic-luoyang");

@@ -24,10 +24,8 @@ internal static class BattlePresentationSettings
     internal const float TileInfoPanelMinimumWidth = 260.0f;
     internal const float TileInfoPanelMinimumHeight = 180.0f;
     internal const float DefaultUnitVisualLift = -16.0f;
-    internal const float WallWalkUnitVisualLift = -58.0f;
-    internal const float WallWalkHighlightVisualLift = -42.0f;
-    internal static readonly Vector2 NorthEastWallTopHighlightOffset = new(60.0f, -86.0f);
-    internal static readonly Vector2 NorthWestWallTopHighlightOffset = new(-60.0f, -86.0f);
+    internal const int WallDeckHeight = 128;
+    internal static readonly Vector2 WallTopOffset = Vector2.Up * WallDeckHeight;
     internal const int WallTopLevelDepthOffset = 3;
     internal const double InfantryMoveAnimationDurationSeconds = 0.4;
     internal const double SpearmanMoveAnimationDurationSeconds = 0.4;

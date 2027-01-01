@@ -11,12 +11,11 @@ const maps = new Set(), ids = new Set();
 let guide = '# BF8 四十城野戰圖錄\n\n主選單 → 獨立戰鬥 · AI 演練 → 野戰下拉選城 → 進入所選野戰。戰役依目標城自動選圖。\n\n卷次連到《三國志》相關人物、地區或戰事。地圖取材地方地貌，方位、村寨與通路均經戰術設計。西涼、山越沿用遊戲地域名，北夷城、南夷城屬遊戲設定，卷四十七僅作渡海背景。\n\n| 城市 | 戰場 | 取材 | 地形與打法 |\n|---|---|---|---|\n';
 
 // Godot TileMapLayer format 0, then x,y,source,atlas x,atlas y,alternative.
-function layer(name,index,cells) {
+import {setLayerData} from './FieldSceneLayers.mjs';
+function encodeLayer(cells) {
     const bytes=Buffer.alloc(2+12*cells.length);
     cells.forEach((cell,i)=>cell.forEach((v,j)=>bytes.writeUInt16LE(v,2+12*i+2*j)));
-    return `[node name="${name}Layer" parent="MapRoot" parent_id_path=PackedInt32Array(105299395) index="${index}"]
-${name==='Castle'?'visible = false\n':''}tile_map_data = PackedByteArray(${cells.length?'"'+bytes.toString('base64')+'"':''})
-`;
+    return cells.length ? bytes.toString('base64') : '';
 }
 
 for(const row of read('tools/FieldAtlas.txt').trim().split(/\r?\n/)) {
@@ -120,19 +119,11 @@ UnitSpawnGrids = Dictionary[String, Vector2i]({
 ${Object.entries(starts).map(([name,[x,y]])=>`"${name}": Vector2i(${x}, ${y})`).join(',\n')}
 })
 `);
-    writeFileSync('scenes/battle/field/FieldBattle'+key+'.tscn',`[gd_scene format=4]
-
-[ext_resource type="PackedScene" path="res://scenes/battle/BattleScene.tscn" id="1_base"]
-[ext_resource type="Resource" path="res://${resource}" id="2_scenario"]
-
-[node name="FieldBattle${key}" instance=ExtResource("1_base")]
-ScenarioType = 1
-ScenarioDefinition = ExtResource("2_scenario")
-
-${layer('Ground',0,ground)}
-${layer('Object',2,objects)}
-${layer('Castle',7,[])}
-${layer('Overlay',8,[...zones.values()])}`);
+    const file='scenes/battle/maps/field/NE/'+key+'.tscn';
+    let scene=read(file);
+    for(const [name,cells] of Object.entries({GroundLayer:ground,ObjectLayer:objects,CastleLayer:[],OverlayLayer:[...zones.values()]}))
+        scene=setLayerData(scene,name,encodeLayer(cells));
+    writeFileSync(file,scene);
     locale['ui.field.'+key+'.title']={zhHant:title,en:city.nameEn};
     locale['ui.field.'+key+'.hint']={zhHant,en};
     guide+=`| ${id} ${city.nameChi} | [${title}](${key}.jpg) | [卷${vol}](https://zh.wikisource.org/zh-hant/三國志/卷${vol}) | ${zhHant} |\n`;

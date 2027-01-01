@@ -385,6 +385,13 @@ public partial class BattleSceneController
         RefreshCoordinateLabel();
     }
 
+    private BattleGridKey? PickLevel(Vector2 point, int level)
+    {
+        var grid = _groundLayer!.LocalToMap(level == 2 ? point - WallTopOffset : point);
+        if (level == 2) return IsWallTopGrid(grid) ? ToWallWalkGridKey(grid) : null;
+        return IsWithinMap(grid) ? ToGroundGridKey(grid) : null;
+    }
+
     private bool IsWallTransitHover() =>
         _commandMode == BattleCommandMode.MoveSelect && _hoverGridKey is { } grid &&
         grid != _selectedUnitGrid && _selectedUnit != null && CanPassWallAlly(grid, _selectedUnit);
@@ -402,18 +409,34 @@ public partial class BattleSceneController
             return highlightedGrid.Value;
         }
 
-        foreach (var foot in SideStairFeet())
+        if (UsesLevelSelector && InspectingGrid)
         {
-            var top = SideStairPeer(foot)!.Value;
-            var center = localMouse - new Vector2(0, 10);
-            if (center.DistanceSquaredTo(GetHighlightPosition(top)) <= 144) return top;
-            if (center.DistanceSquaredTo(GetHighlightPosition(foot)) <= 144) return foot;
+            // Unit hits override the inspection filter for this click only.
+            // A faded ground silhouette must leave the wall tile above it clickable.
+            if (_inspectionLevel == 0 && ResolvePointerOccludedUnitSilhouetteGridKey(localMouse) is { } groundUnit)
+                return groundUnit;
+            return ResolvePointerMarkerGridKey(localMouse, visibleOnly: true)
+                ?? PickLevel(localMouse, _inspectionLevel);
+        }
+        if (_commandMode is BattleCommandMode.MoveSelect or BattleCommandMode.AttackSelect &&
+            _commandTargetLevel is { } targetLevel)
+        {
+            var marker = ResolvePointerMarkerGridKey(localMouse, visibleOnly: true);
+            return marker?.Level == targetLevel ? marker : PickLevel(localMouse, targetLevel);
         }
 
         var occludedUnitGrid = ResolvePointerOccludedUnitSilhouetteGridKey(localMouse);
         if (occludedUnitGrid.HasValue)
         {
             return occludedUnitGrid.Value;
+        }
+
+        // Project the pointer back down before looking up the elevated diamond.
+        // Direct LocalToMap on the deck would pick city ground behind the wall.
+        var deckCandidate = _groundLayer.LocalToMap(localMouse - WallTopOffset);
+        if (IsWallTopGrid(deckCandidate))
+        {
+            return ToWallWalkGridKey(deckCandidate);
         }
 
         var groundCandidate = _groundLayer.LocalToMap(localMouse);
@@ -483,7 +506,7 @@ public partial class BattleSceneController
         }
 
         var highlightedCandidates = activeGrids
-            .Where(grid => _commandMode != BattleCommandMode.MoveSelect || IsVisibleMoveTarget(grid))
+            .Where(grid => IsVisibleCommandLevel(grid))
             .Where(grid => PointInDiamond(localMouse, GetHighlightPosition(grid), 46.0f, 24.0f))
             .ToList();
         if (highlightedCandidates.Count == 0)
@@ -519,19 +542,22 @@ public partial class BattleSceneController
         return dx + dy <= 1.0f;
     }
 
-    private BattleGridKey? ResolvePointerMarkerGridKey(Vector2 localMouse)
+    private BattleGridKey? ResolvePointerMarkerGridKey(Vector2 localMouse, bool visibleOnly = false)
     {
         foreach (var (grid, occupants) in _occupantsByGrid)
         {
             foreach (var occupant in occupants)
             {
-                if (occupant.Marker == null || !IsBattlePiece(occupant))
+                if (occupant.Marker == null || !IsBattlePiece(occupant) ||
+                    (visibleOnly && (!occupant.Marker.Visible || !IsVisibleToCurrentTurnSide(occupant))))
                 {
                     continue;
                 }
 
                 var markerRadius = Mathf.Max(20.0f, occupant.Marker.Radius + 8.0f);
-                if (localMouse.DistanceTo(occupant.Marker.Position) <= markerRadius)
+                var delta = localMouse - occupant.Marker.Position;
+                if (delta.Length() <= markerRadius ||
+                    (visibleOnly && Mathf.Abs(delta.X) <= 15 && delta.Y is >= -44 and < 0))
                 {
                     return grid;
                 }
@@ -555,7 +581,8 @@ public partial class BattleSceneController
                 continue;
             }
 
-            if (localMouse.DistanceTo(silhouette.Position) <= 32.0f)
+            var delta = localMouse - silhouette.Position;
+            if (delta.Length() <= 32f || (UsesLevelSelector && Mathf.Abs(delta.X) <= 15 && delta.Y is >= -44 and < 0))
             {
                 return grid;
             }

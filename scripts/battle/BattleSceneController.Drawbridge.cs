@@ -132,7 +132,9 @@ public partial class BattleSceneController
         var operatorUnit=unit with { Energy=unit.Energy-WinchEnergy };
         ReplaceOccupantAtGrid(g,unit,operatorUnit);
         _selectedUnit=operatorUnit;
-        MarkUnitActed(operatorUnit);
+        // LastTurn locks the winch, not the guard's remaining commands.
+        if(operatorUnit.Energy==0) MarkUnitActed(operatorUnit);
+        else _patrolDirty=true;
         b.LastTurn=_turnNumber;
         b.Raised=!b.Raised;
         SyncDrawbridge(true);
@@ -142,7 +144,10 @@ public partial class BattleSceneController
         _commandMode=BattleCommandMode.None;
         _movableGrids.Clear();
         _attackableGrids.Clear();
-        HideCommandMenu();
+        if(operatorUnit.Energy>0 && _commandMenu is { Visible:true } &&
+           IsPlayerControllableCurrentTurnPiece(operatorUnit))
+            ShowUnitMenu(g);
+        else HideCommandMenu();
         RefreshInfoPanel();
         RefreshHighlights();
         return true;

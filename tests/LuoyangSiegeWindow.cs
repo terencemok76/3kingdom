@@ -63,7 +63,7 @@ public partial class LuoyangSiegeWindow : Node
             int id=choice.DrillCity;
             bool west=choice.DrillWest;
             string key=index<48?$"Siege{id:00}":$"Tier{choice.DrillTier}";
-            var scene=GD.Load<PackedScene>(FieldAtlas.SiegePath(west));
+            var scene=GD.Load<PackedScene>(FieldAtlas.SiegePath(west,id));
             var battle=scene.Instantiate<BattleSceneController>();
             BattleSceneController.PendingLaunchOptions=choice;
             tree.CurrentScene=null;
@@ -112,8 +112,7 @@ public partial class LuoyangSiegeWindow : Node
             var tree = GetTree();
             await ToSignal(tree,SceneTree.SignalName.ProcessFrame);
             if(args.Contains("--regions")) { await CheckRegions(tree); return; }
-            var scene = GD.Load<PackedScene>(west ? "res://scenes/battle/BattleSceneNorthWest.tscn" :
-                "res://scenes/battle/BattleScene.tscn");
+            var scene = GD.Load<PackedScene>(FieldAtlas.SiegePath(west,args.Contains("--moat") ? 0 : 9));
             var battle = scene.Instantiate<BattleSceneController>();
             if(args.Contains("--moat")) battle.ScenarioType=BattleScenarioType.MoatSiegeBattle;
             // Scene setup resolves directional scenario resources from CurrentScene.
@@ -137,7 +136,52 @@ public partial class LuoyangSiegeWindow : Node
                 if (image.SaveJpg($"user://{name}.jpg",.96f) != Error.Ok) throw new Exception(name);
             }
             await battle.CheckLuoSiege(west,args.Contains("--classic-luoyang"),Shot);
-            GD.Print("BF6 PASS ",OS.GetUserDataDir());
+            if (!args.Contains("--moat") && !args.Contains("--classic-luoyang"))
+            {
+                var art = map.GetNode<Node2D>("LuoyangPlain");
+                var tower = art.GetNode<Sprite2D>("Rampart/Gatehouse/Tower");
+                var front = art.GetNode<Node2D>("Rampart");
+                var along = new Vector2(west ? -64 : 64,32);
+                var outside = new Vector2(-along.X,along.Y);
+                Vector2I WallCell(int i) => west ? new(7,i) : new(i,7);
+                void CheckFront()
+                {
+                    for(int i=0;i<25;i++)
+                    {
+                        var start = ground.MapToLocal(WallCell(i)) + (outside-along)/2;
+                        int leaf = i-(west ? 12 : 11);
+                        var panel = front.GetNodeOrNull<Node2D>("Wall"+i);
+                        bool gate = leaf is 0 or 1;
+                        if (gate != (panel == null)) throw new Exception($"Wall index {i}");
+                        var actual = gate ? along*(leaf-1) : panel!.Position;
+                        if (!(art.Transform*(front.Transform*actual)).IsEqualApprox(start))
+                            throw new Exception($"Wall alignment {WallCell(i)}");
+                        if (i==24 && !(art.Transform*(front.Transform*front.GetNode<Node2D>("Return").Position)).IsEqualApprox(start+along))
+                            throw new Exception("Wall return alignment");
+                    }
+                }
+                CheckFront();
+                foreach(int i in new[]{0,24})
+                {
+                    camera.Zoom = Vector2.One;
+                    for(int n=0;n<5;n++)
+                    {
+                        map.Position = camera.GlobalPosition-ground.MapToLocal(WallCell(i))+new Vector2(-100,90);
+                        await ToSignal(RenderingServer.Singleton,RenderingServer.SignalName.FramePostDraw);
+                    }
+                    using var endShot = GetViewport().GetTexture().GetImage();
+                    if(endShot.SaveJpg($"user://wall{i}.jpg",.96f)!=Error.Ok) throw new Exception("Wall shot");
+                }
+                await Shot("overview",.46f,5);
+                await battle.CheckDrawbridge(9, name => Shot(name,.98f,3));
+                await battle.CheckWorks(9, name => Shot(name,.98f,4));
+                CheckFront();
+                if (art.Owner != battle || map.GetNode("LuoyangPlain/Rampart/Gatehouse/Tower") != tower ||
+                    map.GetChildren().Count(n => n.Name.ToString().StartsWith("LuoyangPlain")) != 1)
+                    throw new Exception("Capital art replaced or duplicated on reload");
+                GD.Print("BF9L PASS ",OS.GetUserDataDir());
+            }
+            else GD.Print("BF6 PASS ",OS.GetUserDataDir());
             tree.Quit();
         }
         catch(Exception ex) { GD.PushError(ex.ToString()); GetTree().Quit(1); }

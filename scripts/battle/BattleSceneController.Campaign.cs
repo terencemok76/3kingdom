@@ -1625,9 +1625,7 @@ public partial class BattleSceneController
             _activeCampaign.BattleSnapshotJson = string.Empty;
             var targetCity = CampaignRuntimeContext.World.GetCity(_activeCampaign.TargetCityId);
             PendingLaunchOptions = new LaunchOptions(BattleScenarioType.SiegeAssault, true, _activeCampaign.Id);
-            var scenePath = targetCity?.Id % 2 == 0
-                ? "res://scenes/battle/BattleSceneNorthWest.tscn"
-                : "res://scenes/battle/BattleScene.tscn";
+            var scenePath = FieldAtlas.Resolve(targetCity?.Id ?? 9, BattleScenarioType.SiegeAssault, null);
             GetTree().ChangeSceneToFile(scenePath);
             return;
         }

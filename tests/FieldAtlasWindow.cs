@@ -93,7 +93,8 @@ public partial class FieldAtlasWindow : Node
                     "Ye"=>new(12,7), "Jinyang"=>new(11,9), "Xiapi"=>new(10,13),
                     "Jianye"=>new(5,8), "Xiangyang"=>new(12,11), _=>new(10,5)
                 };
-                if(!atlas) await Shot("-focus",focus.X,focus.Y,1);
+                if(west) focus=new Vector2I(focus.Y,24-focus.X);
+                if(!atlas || west && id==9) await Shot("-focus",focus.X,focus.Y,1);
                 battle.CheckFieldAtlas(name,classic);
                 if(!atlas) await Shot("-near",12,9,1.35f);
                 tree.CurrentScene=null;

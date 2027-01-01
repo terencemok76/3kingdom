@@ -5,7 +5,7 @@ import path from 'node:path';
 // TileMap structure as Hanzhong.  Ground is gameplay terrain; object sources 2-8
 // are read by BattleMapData as forest, swamp, hill, mountain, farm and bridge.
 const root = path.resolve(import.meta.dirname, '..');
-const templatePath = path.join(root, 'scenes', 'battle', 'field', 'FieldBattleHanzhong.tscn');
+import {setLayerData} from './FieldSceneLayers.mjs';
 const width = 25;
 const height = 25;
 const emitPatch = process.argv.includes('--emit-patch');
@@ -38,17 +38,6 @@ function encodeCells(cells) {
         buffer.writeUInt16LE(cell.alternative ?? 0, offset + 10);
     });
     return buffer.toString('base64');
-}
-
-function replaceLayer(scene, name, cells, index) {
-    const node = `[node name="${name}" parent="MapRoot" parent_id_path=PackedInt32Array(105299395) index="${index}"]\ntile_map_data = PackedByteArray("${encodeCells(cells)}")`;
-    const expression = new RegExp(`\\[node name="${name}" parent="MapRoot"[^\\n]*\\][\\s\\S]*?(?=\\n\\[node |$)`);
-    return scene.replace(expression, node);
-}
-
-function replaceRiverEffect(scene, cells) {
-    const node = `[node name="RiverEffectLayer" type="TileMapLayer" parent="MapRoot" parent_id_path=PackedInt32Array(105299395) index="4"]\nz_index = 1\nmaterial = SubResource("ShaderMaterial_hanzhong_river")\ntile_map_data = PackedByteArray("${encodeCells(cells)}")\ntile_set = SubResource("TileSet_hanzhong_river")\nrendering_quadrant_size = 8`;
-    return scene.replace(/\[node name="RiverEffectLayer"[^\n]*\][\s\S]*?(?=\n\[node |$)/, node);
 }
 
 async function buildFilePatch(filePath, content) {
@@ -84,13 +73,11 @@ function cellsFor(config) {
     };
 
     config.paint({ setGround, line, area, add, objectLine, objects, riverObjects, farmObjects, forestEdgeObjects });
-    const bridgeGrids = new Set(objects
-        .filter(({ source }) => source === 8)
-        .map(({ x, y }) => `${x},${y}`));
-    const riverEffect = ground
-        .filter(({ x, y, tile }) => tile === groundTile.river && !bridgeGrids.has(`${x},${y}`))
-        .map(({ x, y }) => ({ x, y, tile: groundTile.river }));
-    return { ground, objects, riverEffect, riverObjects, farmObjects, forestEdgeObjects };
+    for (const cell of objects) {
+        if (['jinyang','xiangyang'].includes(config.key) && [2,4,5].includes(cell.source))
+            cell.tile = Math.min(cell.tile,3);
+    }
+    return { ground, objects, riverObjects, farmObjects, forestEdgeObjects };
 }
 
 const scenarios = [
@@ -260,23 +247,16 @@ const scenarios = [
 
 for (const scenario of scenarios.filter(scenario => !targetKey || scenario.key === targetKey)) {
     const map = cellsFor(scenario);
-    const scenePath = path.join(root, 'scenes', 'battle', 'field', `FieldBattle${scenario.name}.tscn`);
+    const scenePath = path.join(root, 'scenes', 'battle', 'maps', 'field', 'NE', `${scenario.name}.tscn`);
     const resourcePath = path.join(root, 'data', 'scenarios', 'battle', `field_${scenario.key}.tres`);
-    let scene = await fs.readFile(templatePath, 'utf8');
-    // A generated scene must not inherit the template scene UID. Godot will assign
-    // one on its next writable editor import, avoiding duplicate-scene identity.
-    scene = scene.replace(/^\[gd_scene format=4 uid="[^"]+"\]/, '[gd_scene format=4]');
-    scene = scene.replaceAll('FieldBattleHanzhong', `FieldBattle${scenario.name}`);
-    scene = scene.replaceAll('field_hanzhong.tres', `field_${scenario.key}.tres`);
-    scene = replaceLayer(scene, 'GroundLayer', map.ground, 0);
-    scene = replaceLayer(scene, 'ObjectLayer', map.objects, 2);
-    scene = replaceRiverEffect(scene, map.riverEffect);
-    scene = replaceLayer(scene, 'RiverObjectLayer', map.riverObjects, 5);
-    scene = replaceLayer(scene, 'FarmObjectLayer', map.farmObjects, 6);
-    scene = replaceLayer(scene, 'ForestEdgeObjectLayer', map.forestEdgeObjects, 7);
+    let scene = await fs.readFile(scenePath, 'utf8');
+    for (const [name, cells] of Object.entries({
+        GroundLayer:map.ground, ObjectLayer:map.objects, RiverObjectLayer:map.riverObjects,
+        FarmObjectLayer:map.farmObjects, ForestEdgeObjectLayer:map.forestEdgeObjects
+    })) scene = setLayerData(scene, name, encodeCells(cells));
     if (emitPatch && !emitResourcesOnly) {
         patches.push(await buildFilePatch(scenePath, scene));
-    } else if (!emitPatch) {
+    } else if (!emitPatch && !emitResourcesOnly) {
         await fs.writeFile(scenePath, scene, 'utf8');
     }
 

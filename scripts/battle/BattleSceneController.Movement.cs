@@ -1331,7 +1331,7 @@ public partial class BattleSceneController
             var stair = IsStairStep(previous, step);
             var point = GetHighlightPosition(step);
             var direction = (point - GetHighlightPosition(previous)).Normalized();
-            if (stair || step != goal && (!_moveTargetLevel.HasValue || step.Level == _moveTargetLevel))
+            if (stair || step != goal && IsVisibleCommandLevel(step))
                 marks.Add((point, direction, stair, HasBlockingOccupant(step)));
             previous = step;
         }
@@ -1348,6 +1348,7 @@ public partial class BattleSceneController
     private void RefreshHighlights()
     {
         RefreshActionGuide();
+        RefreshLevelButton();
         ClearHighlightDepthVisuals();
         if (_battleDepthLayer == null || _groundLayer == null)
         {
@@ -1364,7 +1365,7 @@ public partial class BattleSceneController
             AddHighlightDepthVisual(grid, GetMoveHighlightVisualKind(grid));
         }
 
-        foreach (var grid in _attackableGrids)
+        foreach (var grid in _attackableGrids.Where(IsVisibleCommandLevel))
         {
             AddHighlightDepthVisual(grid, BattleHighlightVisualKind.Attackable);
         }
@@ -1479,15 +1480,53 @@ public partial class BattleSceneController
 
 
     private Button? _moveLevelButton;
-    private int? _moveTargetLevel;
+    private int _inspectionLevel; // Ground at the start of each battle.
+    private int? _commandTargetLevel;
+    private bool UsesLevelSelector => ScenarioType is BattleScenarioType.SiegeAssault or BattleScenarioType.MoatSiegeBattle;
+    private bool InspectingGrid => _commandMode is BattleCommandMode.None or BattleCommandMode.AwaitingCommand;
+    private bool IsVisibleCommandLevel(BattleGridKey grid) =>
+        !_commandTargetLevel.HasValue || grid.Level == _commandTargetLevel;
 
     private bool IsVisibleMoveTarget(BattleGridKey grid) =>
-        (!_moveTargetLevel.HasValue || grid.Level == _moveTargetLevel) && _movableGrids.Contains(grid);
+        IsVisibleCommandLevel(grid) && _movableGrids.Contains(grid);
 
-    private void SetMoveTargetLevel(int? level)
+    private void ChooseTargetLevel(IEnumerable<BattleGridKey> targets)
     {
-        _moveTargetLevel = level;
-        if (!level.HasValue)
+        if (!UsesLevelSelector) return;
+        bool ground = targets.Any(g => g.Level == 0);
+        bool wall = targets.Any(g => g.Level == 2);
+        _commandTargetLevel = ground && wall ? _selectedUnitGrid?.Level ?? _inspectionLevel
+            : wall ? 2 : ground ? 0 : null;
+    }
+
+    private void SwapLevel()
+    {
+        if (_isBattleFinished || IsTurnBannerInputLocked()) return;
+        if (InspectingGrid)
+        {
+            _inspectionLevel = _inspectionLevel == 0 ? 2 : 0;
+            if (_selectedGridKey is { } previous)
+            {
+                var next = PickLevel(GetHighlightPosition(previous), _inspectionLevel);
+                _selectedGridKey = next;
+                _selectedGrid = next?.Grid;
+                UpdateUnitSelection();
+                if (_selectedUnit != null && next.HasValue) ShowUnitMenu(next.Value);
+                else HideCommandMenu();
+            }
+        }
+        else if (_commandTargetLevel.HasValue && _moveLevelButton is { Disabled: false })
+            _commandTargetLevel = _commandTargetLevel == 2 ? 0 : 2;
+        else return;
+        UpdateHoverGrid();
+        RefreshCoordinateLabel();
+        RefreshInfoPanel();
+        RefreshHighlights();
+    }
+
+    private void RefreshLevelButton()
+    {
+        if (!UsesLevelSelector || _isBattleFinished || _mapData == null)
         {
             _moveLevelButton?.Hide();
             return;
@@ -1508,18 +1547,23 @@ public partial class BattleSceneController
             _moveLevelButton.OffsetTop = -68;
             _moveLevelButton.OffsetBottom = -22;
             ApplyBattleHudButtonStyle(_moveLevelButton, new Color("1c201e"), new Color("c69b4a"));
-            _moveLevelButton.Pressed += () =>
-            {
-                SetMoveTargetLevel(_moveTargetLevel == 2 ? 0 : 2);
-                UpdateHoverGrid();
-                RefreshInfoPanel();
-                RefreshHighlights();
-            };
+            _moveLevelButton.Pressed += SwapLevel;
         }
 
-        _moveLevelButton.Text = level == 2
-            ? BattleText("ui.battle.move_wall", "Target: Wall L2   |   Switch to Ground L0")
-            : BattleText("ui.battle.move_ground", "Target: Ground L0   |   Switch to Wall L2");
+        var targets = _commandMode == BattleCommandMode.MoveSelect ? _movableGrids : _attackableGrids;
+        bool canSwap = InspectingGrid || (_commandTargetLevel.HasValue &&
+            targets.Any(g => g.Level != _commandTargetLevel));
+        _moveLevelButton.Disabled = !canSwap;
+        foreach (var silhouette in _occludedUnitSilhouettesByGrid.Values)
+            silhouette.Modulate = OccludedUnitTint;
+        string current = (_commandTargetLevel ?? _inspectionLevel) == 2
+            ? BattleText("ui.battle.level_wall", "Wall L2")
+            : BattleText("ui.battle.level_ground", "Ground L0");
+        _moveLevelButton.Text = !canSwap ? current
+            : _commandTargetLevel == 2 ? BattleText("ui.battle.move_wall", "Target: Wall L2   |   Switch to Ground L0")
+            : _commandTargetLevel == 0 ? BattleText("ui.battle.move_ground", "Target: Ground L0   |   Switch to Wall L2")
+            : _inspectionLevel == 2 ? BattleText("ui.battle.pick_wall", "Wall L2   |   Switch to Ground L0")
+            : BattleText("ui.battle.pick_ground", "Ground L0   |   Switch to Wall L2");
         _moveLevelButton.Show();
     }
 
@@ -1544,9 +1588,7 @@ public partial class BattleSceneController
             _movableGrids.Add(grid);
         }
 
-        var hasBothLevels = _movableGrids.Any(grid => grid.Level == 0) &&
-                            _movableGrids.Any(grid => grid.Level == 2);
-        SetMoveTargetLevel(hasBothLevels ? _selectedUnitGrid.Value.Level : null);
+        ChooseTargetLevel(_movableGrids);
         HideCommandMenu();
         RefreshInfoPanel();
         RefreshHighlights();

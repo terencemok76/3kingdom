@@ -11,8 +11,12 @@ public partial class LuoyangWindow : Node
     {
         try
         {
-            var scene = GD.Load<PackedScene>("res://scenes/battle/field/FieldBattleLuoyang.tscn");
+            var scene = GD.Load<PackedScene>(FieldAtlas.LuoyangEast);
             var battle = scene.Instantiate<BattleSceneController>();
+            var preview = battle.GetNode<Node2D>("MapRoot/LuoyangPlain/settlements1");
+            if (preview.Owner != battle || battle.GetNode<TileMapLayer>("MapRoot/GroundLayer").Visible)
+                throw new Exception("Expected authored Luoyang preview");
+            preview.SetMeta("preview_probe",true);
             AddChild(battle);
             var camera = battle.GetNode<Camera2D>("Camera2D");
             var map = battle.GetNode<Node2D>("MapRoot");
@@ -33,6 +37,8 @@ public partial class LuoyangWindow : Node
             await Capture("ridge",12,6,.75f);
             await Capture("overview",12,12,.46f);
             battle.CheckLuoCrossing(classic);
+            if (!classic && (map.GetNode("LuoyangPlain/settlements1") != preview || !preview.HasMeta("preview_probe")))
+                throw new Exception("Authored art was replaced");
             await Capture("restored",12,13,1);
             await Capture("village",17,19,1);
             GD.Print("BF2 PASS ",OS.GetUserDataDir());

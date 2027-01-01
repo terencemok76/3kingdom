@@ -260,6 +260,15 @@ public partial class BattleSceneController
             return;
         }
 
+        if (_openingSpeechActive && !_isBattleFinished &&
+            @event is InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true } &&
+            !BattleOverlayOpen(@event))
+        {
+            GetViewport().SetInputAsHandled();
+            FinishOpeningSpeech();
+            return;
+        }
+
         if (IsTurnBannerInputLocked())
         {
             GetViewport().SetInputAsHandled();
@@ -625,14 +634,14 @@ public partial class BattleSceneController
     {
         var sceneFilePath = GetCurrentSceneFilePath();
         return !string.IsNullOrWhiteSpace(sceneFilePath) &&
-               sceneFilePath.EndsWith(NorthWestScenePath, StringComparison.OrdinalIgnoreCase);
+               (sceneFilePath == FieldAtlas.CapitalWest || sceneFilePath.EndsWith(NorthWestScenePath, StringComparison.OrdinalIgnoreCase));
     }
 
     private bool IsNorthEastSceneVariant()
     {
         var sceneFilePath = GetCurrentSceneFilePath();
         return !string.IsNullOrWhiteSpace(sceneFilePath) &&
-               sceneFilePath.EndsWith(NorthEastScenePath, StringComparison.OrdinalIgnoreCase);
+               (sceneFilePath == FieldAtlas.CapitalEast || sceneFilePath.EndsWith(NorthEastScenePath, StringComparison.OrdinalIgnoreCase));
     }
 
     private string GetCurrentSceneFilePath()

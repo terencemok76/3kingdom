@@ -287,9 +287,13 @@ public partial class BattleSceneController : Node2D
         get => _interaction.CommandMode;
         set
         {
-            if (_commandMode == BattleCommandMode.MoveSelect && value != BattleCommandMode.MoveSelect)
-                SetMoveTargetLevel(null);
+            bool leavingTarget = _commandMode != value && _commandTargetLevel.HasValue;
             _interaction.CommandMode = value;
+            if (leavingTarget)
+            {
+                _commandTargetLevel = null;
+                RefreshLevelButton();
+            }
         }
     }
     private BattleStrategyAction _selectedStrategyAction { get => _interaction.SelectedStrategyAction; set => _interaction.SelectedStrategyAction = value; }
@@ -493,6 +497,7 @@ public partial class BattleSceneController : Node2D
             return;
         }
 
+        if (EmbeddedArt != null) GetNode<CanvasLayer>("UiLayer").Show();
         InitializeBattleRuntimeServices();
         ConnectBattleTurnAndDebugSignals();
         ConnectBattleOptionSignals();
@@ -518,6 +523,8 @@ public partial class BattleSceneController : Node2D
 
     private void BuildEditorPreview()
     {
+        // Respect the authored layer visibility while editing a combined battlefield.
+        if (EmbeddedArt != null) return;
         if (_groundLayer == null || _objectLayer == null || _castleLayer == null || _overlayLayer == null)
         {
             return;

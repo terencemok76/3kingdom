@@ -25,7 +25,7 @@ func click(point: Vector2) -> void:
     await frames()
 
 func run() -> void:
-    for scene in ["BattleScene","field/FieldBattleLuoyang"]:
+    for scene in ["BattleScene","maps/field/NE/Luoyang"]:
         change_scene_to_file("res://scenes/battle/"+scene+".tscn")
         await scene_changed
         var ui := current_scene.get_node("UiLayer")

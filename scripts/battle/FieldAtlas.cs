@@ -7,7 +7,7 @@ namespace ThreeKingdom.Battle;
 
 internal static class FieldAtlas
 {
-    private const string Prefix = "res://scenes/battle/field/FieldBattle";
+    private const string Prefix = "res://scenes/battle/maps/field/NE/";
     private static readonly Dictionary<int,string> Originals = new()
     {
         [4]="Jinyang", [5]="Ye", [9]="Luoyang", [17]="Xiapi",
@@ -16,13 +16,16 @@ internal static class FieldAtlas
     internal static bool IsNew(int id) => id is >= 1 and <= 48 && !Originals.ContainsKey(id);
     internal static IEnumerable<int> Cities => Enumerable.Range(1,48).Where(IsNew);
     internal static string Key(int id) => IsNew(id) ? $"City{id:00}" : Originals.GetValueOrDefault(id,"Luoyang");
+    internal const string LuoyangEast = "res://scenes/battle/maps/field/NE/Luoyang.tscn";
+    internal const string LuoyangWest = "res://scenes/battle/maps/field/NW/Luoyang.tscn";
     internal static string PathFor(int id) => Prefix + Key(id) + ".tscn";
     private static readonly Dictionary<string,int> SceneIds = Cities.ToDictionary(PathFor);
-    private const string WestPrefix = "res://scenes/battle/field/west/FieldBattle";
+    private const string WestPrefix = "res://scenes/battle/maps/field/NW/";
     internal static bool IsWest(string path) => path.StartsWith(WestPrefix,StringComparison.Ordinal);
-    internal static string Original(string path) => IsWest(path) ? Prefix + path[WestPrefix.Length..] : path;
+    internal static string Original(string path) =>
+        IsWest(path) ? Prefix + path[WestPrefix.Length..] : path;
     internal static int IdFromScene(string path) => SceneIds.GetValueOrDefault(Original(path));
-    internal static string DrillPath(int id, bool west) => west ? WestPrefix + Key(id) + ".tscn" : PathFor(id);
+    internal static string DrillPath(int id, bool west) => (west ? WestPrefix : Prefix) + Key(id) + ".tscn";
     internal static int DrillCity(string variant)
     {
         if (variant.EndsWith("_NW",StringComparison.Ordinal) || variant.EndsWith("_NE",StringComparison.Ordinal))
@@ -31,13 +34,16 @@ internal static class FieldAtlas
             && id is >= 1 and <= 48 ? id : 0;
     }
 
-    internal static string SiegePath(bool west) => west
+    internal const string CapitalEast = "res://scenes/battle/maps/siege/NE/Capital/Luoyang.tscn";
+    internal const string CapitalWest = "res://scenes/battle/maps/siege/NW/Capital/Luoyang.tscn";
+    internal static string SiegePath(bool west, int city = 0) => city == 9
+        ? (west ? CapitalWest : CapitalEast) : west
         ? "res://scenes/battle/BattleSceneNorthWest.tscn" : "res://scenes/battle/BattleScene.tscn";
 
     internal static string Resolve(int city, BattleScenarioType type, string? snapshot)
     {
         if (type != BattleScenarioType.FieldBattle)
-            return SiegePath(city % 2 == 0);
+            return SiegePath(city % 2 == 0, type == BattleScenarioType.SiegeAssault ? city : 0);
         if (string.IsNullOrWhiteSpace(snapshot)) return PathFor(city);
         // Before BF8 these battles used the Luoyang grid, including its deployment zones.
         try

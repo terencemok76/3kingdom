@@ -34,11 +34,16 @@ public partial class BattleSceneController
         string path=StaticMapPath();
         if(path=="") throw new Exception("No map for "+SceneFilePath);
         var live=_luoLandscape ?? _fieldLayer ?? throw new Exception("Missing art "+path);
+        if (live==EmbeddedArt)
+        {
+            if (live!=_staticMap || live.Owner!=this) throw new Exception("Expected embedded map");
+            bake=false; // Never overwrite hand-authored scenes with the legacy baker.
+        }
         var snapshot=JsonSerializer.Serialize(CreateBattleSaveData().Cells,BattleSaveJsonOptions);
-        string baseline=ProjectSettings.GlobalizePath("res://tmpbuild/maps-baseline/"+path.Substring(MapsFolder.Length)+".txt");
+        string baseline=ProjectSettings.GlobalizePath("res://tmpbuild/maps-baseline/"+path.Substring(MapsFolder.Length).Replace("field/NE/","field/")+".txt");
         if(!bake)
         {
-            if(live!=_staticMap || live.SceneFilePath!=path) throw new Exception("Fallback "+path);
+            if(live!=_staticMap || live!=EmbeddedArt && live.SceneFilePath!=path) throw new Exception("Fallback "+path);
             if(File.Exists(baseline) && File.ReadAllText(baseline)!=snapshot) throw new Exception("Grid changed "+path);
             if(live.GetNode<TileMapLayer>("Engineering").TileSet==null) throw new Exception("Engineering "+path);
             if(_luoWall!=null && live.GetNodeOrNull<Sprite2D>("Rampart/Gatehouse/Tower")==null)

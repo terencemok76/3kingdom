@@ -21,6 +21,15 @@ public partial class BattleSceneController
         if (!ApplyWorkerWork(worker,river.Grid,river,out _) ||
             !river.HasBridgeVisual || (!classic && _luoLandscape!.GetNode<TileMapLayer>("Engineering")
                 .GetCellSourceId(river.Grid) != 8)) throw new Exception("Missing bridge");
+        if (!classic)
+        {
+            var works = _luoLandscape!.GetNode<TileMapLayer>("Engineering");
+            var fence = _mapData.Cells.Cast<BattleCellData>().First(c => !c.BlocksMovement && CanInstallWoodFence(c.Grid,c));
+            _workerWorkAction = WorkerWorkAction.WoodFence;
+            if (!ApplyWorkerWork(worker,fence.Grid,fence,out _) || works.GetCellSourceId(fence.Grid) != 0 ||
+                _workerFenceLayer!.Visible || !ApplyWorkerWork(worker,fence.Grid,fence,out _) ||
+                works.GetCellSourceId(fence.Grid) != -1) throw new Exception("Fence placement or removal failed");
+        }
         ApplyBattleSaveData(state);
         if (JsonSerializer.Serialize(CreateBattleSaveData().Cells,BattleSaveJsonOptions) != snapshot ||
             _mapRoot!.GetChildren().Count(n => n.Name == "LuoyangPlain") != (classic ? 0 : 1))

@@ -354,7 +354,7 @@ public partial class BattleSceneController
         if (_workerFenceLayer != null && _mapData != null)
         {
             BattleTileMapBuilder.ConfigureWorkerFenceLayer(_workerFenceLayer, _mapData);
-            _workerFenceLayer.Visible = true;
+            _workerFenceLayer.Visible = _staticMap == null || EmbeddedField != _staticMap;
         }
     }
 

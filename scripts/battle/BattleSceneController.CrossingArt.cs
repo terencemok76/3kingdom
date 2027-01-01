@@ -10,11 +10,12 @@ public partial class BattleSceneController
         {
             var node=new Node2D {Name="Crossing"+site.Lane,ZIndex=5,Position=_groundLayer!.MapToLocal(site.Grid(0))};
             root.AddChild(node);
-            node.Draw+=()=>PaintCrossing(node,site);
+            bool capital = SceneFilePath is FieldAtlas.CapitalEast or FieldAtlas.CapitalWest;
+            node.Draw+=()=>PaintCrossing(node,site,capital);
         }
     }
 
-    private static void PaintCrossing(Node2D node,Crossing s)
+    private static void PaintCrossing(Node2D node,Crossing s,bool capital)
     {
         var axis=new Vector2(s.West?64:-64,32);
         var cross=new Vector2(-axis.X,32);
@@ -22,6 +23,16 @@ public partial class BattleSceneController
         var edge=new Color("49331e");
         var sand=new Color("c3a06b");
         float end=s.Length*s.Done/(float)s.Steps;
+        bool timber=capital && !s.Fill;
+        var iron=new Color("382720");
+        if(timber)
+        {
+            var shade=new Vector2(4,7);
+            node.DrawColoredPolygon([P(0,-.44f)+shade,P(end,-.44f)+shade,P(end,.44f)+shade,P(0,.44f)+shade],
+                new Color("14130f66"));
+            foreach(float side in new[]{-.39f,.39f})
+                node.DrawLine(P(0,side),P(end,side),edge,9,true);
+        }
         void Beam(Vector2 a,Vector2 b,float width,Color color)
         {
             node.DrawLine(a,b,edge,width+2,true);
@@ -39,6 +50,18 @@ public partial class BattleSceneController
                     node.DrawCircle(pos,4+(i+j+3)%3,sand.Darkened(.026f*((i*7+j*3+12)%8)));
                 }
             }
+            else if(timber)
+            {
+                // Keep the grain fixed to each plank during construction and reload.
+                var wood=new Color("c18b53").Darkened((i*7%11)*.018f);
+                Vector2 Board(float w,float lift=0)=>P(u,w)+Vector2.Up*(2+lift);
+                Beam(P(u,-.43f),P(u,.43f),5,wood);
+                node.DrawLine(Board(-.42f,2),Board(.42f,2),wood.Lightened(.29f),1,true);
+                float start=-.31f+.04f*(i*3%7);
+                node.DrawLine(Board(start),Board(start+.26f+.03f*(i%3),.5f),wood.Darkened(.22f),.8f,true);
+                node.DrawCircle(Board(-.33f),1.2f,iron);
+                node.DrawCircle(Board(.33f),1.2f,iron);
+            }
             else Beam(P(u,-.43f),P(u,.43f),5,sand.Darkened(.07f*(i%4)));
         }
         foreach(float side in new[]{-.43f,.43f})
@@ -48,6 +71,12 @@ public partial class BattleSceneController
             {
                 var foot=P(j,side);
                 if(s.Fill) node.DrawCircle(foot,6,new Color("88745c"));
+                else if(timber)
+                {
+                    Beam(foot,foot+Vector2.Up*16,6,new Color("875836"));
+                    node.DrawLine(foot+new Vector2(-3,-12),foot+new Vector2(3,-12),iron,3,true);
+                    node.DrawCircle(foot+Vector2.Up*18,3,sand);
+                }
                 else Beam(foot,foot+Vector2.Up*16,5,sand);
             }
         }

@@ -9,6 +9,23 @@ namespace ThreeKingdom.Battle;
 
 public partial class BattleSceneController
 {
+    private void CheckLuoyangAnnexes()
+    {
+        if (SceneFilePath != FieldAtlas.LuoyangWest) return;
+        if (_fieldAnnexes?.Length != 4 || _battleDepthLayer!.GetChildren().Count(n => n.HasMeta("annex_foot")) != 4)
+            throw new Exception("Missing or duplicate Luoyang annex");
+        foreach (var annex in _fieldAnnexes)
+        {
+            var grid = annex.GetMeta("annex_house").AsVector2I();
+            var house = _buildingDepthSpritesByGrid[grid];
+            var foot = annex.Position + annex.GetMeta("annex_foot").AsVector2();
+            if (!_battleDepthEntries.ContainsKey(annex) || !annex.IsVisibleInTree() ||
+                (annex.GetIndex() > house.GetIndex()) != (foot.Y > _groundLayer!.MapToLocal(grid).Y) ||
+                Math.Abs(annex.Position.X - house.Position.X) < 100)
+                throw new Exception("Luoyang annex depth or spacing "+annex.Name);
+        }
+    }
+
     internal void CheckWestField(BattleSceneController east)
     {
         if (_staticMap==null || !FieldAtlas.IsWest(SceneFilePath) ||
@@ -18,20 +35,31 @@ public partial class BattleSceneController
         var definition=(BattleScenarioDefinition)east.ScenarioDefinition!;
         var original=BattleMapData.CreateFromTileMapLayers(Layer("Ground"),Layer("Moat"),Layer("Object"),
             Layer("Castle"),Layer("Overlay"),definition);
+        {
+            CheckLuoyangAnnexes();
+            var art = _staticMap;
+            if (!art.Transform.IsEqualApprox(Transform2D.Identity) ||
+                !art.GetNode<ColorRect>(SceneFilePath == FieldAtlas.LuoyangWest ? "LuoValley" : "Land").GetInstanceShaderParameter("quarter_turn").AsBool())
+                throw new Exception("Expected upright art and rotated land");
+            foreach (var sprite in art.GetChildren().OfType<Sprite2D>())
+            {
+                if (sprite.HasMeta("building") && !_buildingDepthSpritesByGrid.ContainsKey(sprite.GetMeta("building").AsVector2I()))
+                    throw new Exception("Detached house "+sprite.Name);
+                if (sprite.HasMeta("jetty") && WorkCell(sprite.GetMeta("jetty").AsVector2I()).Terrain!=BattleTerrainType.River)
+                    throw new Exception("Detached jetty "+sprite.Name);
+            }
+        }
         foreach (var a in original.Cells.Cast<BattleCellData>())
         {
-            var b=_mapData!.GetCell(a.Grid.Y,a.Grid.X);
-            if(east.Name=="FieldBattleXiapi" && b.Grid.X==5 && b.Grid.Y is 7 or 8)
-            {
-                if(!b.HasBridgeVisual || b.BlocksMovement || !_staticMap.HasNode("Relief/Span_7_5_2_0"))
-                    throw new Exception("Missing northern crossing");
-                continue;
-            }
+            var b=_mapData!.GetCell(a.Grid.Y,24-a.Grid.X);
             if(a.Terrain!=b.Terrain || a.Structure!=b.Structure ||
                 a.BlocksMovement!=b.BlocksMovement || a.MovementCost!=b.MovementCost ||
                 a.HasBridgeVisual!=b.HasBridgeVisual || a.HasBridgeVisual && a.BridgeFlipHorizontally==b.BridgeFlipHorizontally)
                 throw new Exception($"West grid {SceneFilePath} {a.Grid}");
         }
+        foreach(var span in _staticMap.GetNode<Node2D>("Relief").GetChildren().OfType<Node2D>().Where(s=>s.HasMeta("span")))
+            if(!span.Visible || span.GetMeta("span").AsVector2Array().Any(g=>!IsPermanentSpan(WorkCell((Vector2I)g))))
+                throw new Exception($"Detached bridge {SceneFilePath} {span.Name}");
         var units=GetAllBattlePieces().ToArray();
         var zoom=_camera!.Zoom;
         _camera.Zoom=Vector2.One*BattlePresentationSettings.MinimumBattleCameraZoom;
@@ -130,12 +158,28 @@ public partial class BattleSceneController
             }
         }
         ApplyBattleSaveData(save);
+        CheckLuoyangAnnexes();
         if(!costs.SequenceEqual(_mapData.Cells.Cast<BattleCellData>().Select(c=>c.MovementCost)))
             throw new Exception(name+" move cost");
         if(!classic && (_groundLayer.Visible || _mapRoot!.GetChildren().Count(n=>n.Name=="LuoyangPlain" || n.Name=="RegionalField")!=1))
             throw new Exception(name+" layer restore");
         if(snapshot!=JsonSerializer.Serialize(CreateBattleSaveData().Cells,BattleSaveJsonOptions))
             throw new Exception(name+" reload changed grid");
+        if(save.FieldWest && name!="Luoyang")
+        {
+            var mirrored = CreateBattleSaveData();
+            var positions = mirrored.Occupants.Select(u=>(u.X,u.Y)).ToArray();
+            mirrored.FieldQuarterTurn=false;
+            foreach(var cell in mirrored.Cells) cell.Y=24-cell.Y;
+            foreach(var unit in mirrored.Occupants) unit.Y=24-unit.Y;
+            mirrored.ActiveFires.Add(new BattleFireSaveData{X=4,Y=6,RemainingTurns=1});
+            MigrateMirroredField(mirrored);
+            MigrateMirroredField(mirrored);
+            if(!mirrored.FieldQuarterTurn || mirrored.ActiveFires.Last().Y!=18 ||
+                !positions.SequenceEqual(mirrored.Occupants.Select(u=>(u.X,u.Y))) ||
+                snapshot!=JsonSerializer.Serialize(mirrored.Cells,BattleSaveJsonOptions))
+                throw new Exception(name+" legacy NW coordinates");
+        }
     }
 }
 #endif

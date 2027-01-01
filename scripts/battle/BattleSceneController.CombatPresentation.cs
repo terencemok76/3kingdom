@@ -544,15 +544,33 @@ public partial class BattleSceneController
         }
     }
 
+    private bool _openingSpeechActive;
+    private Label? _openingSkipHint;
+
+    private void FinishOpeningSpeech()
+    {
+        if (!_openingSpeechActive) return;
+        _openingSpeechActive = false;
+        _openingSkipHint?.QueueFree();
+        _openingSkipHint = null;
+        ++_officerSpeechSerial;
+        _officerSpeechOverlay?.Hide();
+        _activeOfficerSpeechPriority = 0;
+        ShowTurnBanner();
+    }
+
     private async void ShowOpeningOfficerSpeechAfterDelay()
     {
         // The opening presentation is part of turn zero. Do not leave a gap
         // before the banner where either a player click or an AI callback can
         // command a team.
+        _openingSpeechActive = true;
         SetTurnBannerActionLocked(true);
         await ToSignal(GetTree().CreateTimer(0.45), SceneTreeTimer.SignalName.Timeout);
+        if (!_openingSpeechActive) return;
         if (!GodotObject.IsInstanceValid(this) || _isBattleFinished)
         {
+            _openingSpeechActive = false;
             if (GodotObject.IsInstanceValid(this))
             {
                 SetTurnBannerActionLocked(false);
@@ -561,6 +579,22 @@ public partial class BattleSceneController
             return;
         }
 
+        if (_officerSpeechOverlay != null)
+        {
+            _openingSkipHint = new Label
+            {
+                Name = "OpeningSkipHint",
+                Text = BattleText("ui.battle.skip_opening", "Click to skip intro"),
+                MouseFilter = Control.MouseFilterEnum.Ignore,
+                HorizontalAlignment = HorizontalAlignment.Right
+            };
+            _openingSkipHint.AddThemeFontSizeOverride("font_size", 14);
+            _openingSkipHint.AddThemeColorOverride("font_color", new Color("e6c990"));
+            _openingSkipHint.AddThemeConstantOverride("outline_size", 3);
+            _officerSpeechOverlay.AddChild(_openingSkipHint);
+            _openingSkipHint.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.TopRight);
+            _openingSkipHint.Position += new Vector2(-16, 13);
+        }
         var speakers = _occupantsByGrid.Values
             .SelectMany(static occupants => occupants)
             .Where(occupant => IsGeneralCountedPiece(occupant.Category, occupant.OfficerName))
@@ -601,6 +635,7 @@ public partial class BattleSceneController
             if (banditSpeaker != null || attackerSpeakers.Count > 0)
             {
                 await ToSignal(GetTree().CreateTimer(OfficerSpeechDurationSeconds + 0.2), SceneTreeTimer.SignalName.Timeout);
+                if (!_openingSpeechActive) return;
             }
 
             if (GodotObject.IsInstanceValid(this) && !_isBattleFinished)
@@ -618,7 +653,7 @@ public partial class BattleSceneController
 
         if (GodotObject.IsInstanceValid(this) && !_isBattleFinished)
         {
-            ShowTurnBanner();
+            FinishOpeningSpeech();
         }
     }
 

@@ -55,7 +55,7 @@ internal partial class LuoyangRampart
             foreach(int side in new[]{-1,1}) _standards.Dust.Add(P(side*91,-5,19));
         for(int i=0;i<_front.Length;i++)
             if(_front[i].Structure==BattleStructureType.Wall && _wear[i]>=3)
-                _standards.Dust.Add(P((i-_first)*Step+32,-4,10));
+                _standards.Dust.Add(P(FaceStart(i)+Step/2,-4,10));
         _standards.QueueRedraw();
         QueueRedraw();
     }
@@ -63,7 +63,8 @@ internal partial class LuoyangRampart
     private Transform2D Plaque()
     {
         bool fallen=GateStage==4;
-        var origin=fallen?P(-77,-14,6):P(0,0,147);
+        // Hang the plaque from the lintel, below the walkable deck.
+        var origin=fallen?P(-77,-14,6):P(0,0,Deck-4);
         return new Transform2D(new Vector2(1,fallen?-.16f:(West?-.5f:.5f)+(GateStage==3?.24f:0)),
             new Vector2(0,fallen?.49f:1),origin);
     }
@@ -111,8 +112,9 @@ internal partial class LuoyangRampart
 
     private void Section(int s)
     {
-        Part("Wall"+(_first+s/Step),P(s,0,0));
-        var cell=_front[_first+s/Step];
+        int index=_origin+s/Step;
+        Part("Wall"+index,P(s,0,0));
+        var cell=_front[index];
         int damage=Stage(cell);
         if(damage==4)
         {

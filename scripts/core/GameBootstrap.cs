@@ -13,14 +13,6 @@ public partial class GameBootstrap : Node
     private const string DefaultScenarioPath = "res://data/scenarios/story1_scenario.json";
     private const string BattleNorthEastScenePath = "res://scenes/battle/BattleScene.tscn";
     private const string BattleNorthWestScenePath = "res://scenes/battle/BattleSceneNorthWest.tscn";
-    private const string FieldBattleLuoyangScenePath = "res://scenes/battle/field/FieldBattleLuoyang.tscn";
-    private const string FieldBattleHanzhongScenePath = "res://scenes/battle/field/FieldBattleHanzhong.tscn";
-    private const string FieldBattleYeScenePath = "res://scenes/battle/field/FieldBattleYe.tscn";
-    private const string FieldBattleJinyangScenePath = "res://scenes/battle/field/FieldBattleJinyang.tscn";
-    private const string FieldBattleXiapiScenePath = "res://scenes/battle/field/FieldBattleXiapi.tscn";
-    private const string FieldBattleJianyeScenePath = "res://scenes/battle/field/FieldBattleJianye.tscn";
-    private const string FieldBattleXiangyangScenePath = "res://scenes/battle/field/FieldBattleXiangyang.tscn";
-    private const string FieldBattleJianglingScenePath = "res://scenes/battle/field/FieldBattleJiangling.tscn";
 
     private readonly WorldRepository _worldRepository;
     private readonly TurnManager _turnManager = new();
@@ -139,26 +131,26 @@ public partial class GameBootstrap : Node
         if (SiegeDrill(variant) is {} drill)
         {
             BattleSceneController.PendingLaunchOptions = drill;
-            GetTree().ChangeSceneToFile(FieldAtlas.SiegePath(drill.DrillWest));
+            GetTree().ChangeSceneToFile(FieldAtlas.SiegePath(drill.DrillWest, drill.DrillCity));
             return;
         }
         var (scenePath, scenarioType, useEditorAuthoredLayout) = variant.ToUpperInvariant() switch
         {
-            "FIELD" or "FIELD_LUOYANG" => (FieldBattleLuoyangScenePath, BattleScenarioType.FieldBattle, true),
-            "FIELD_HANZHONG" => (FieldBattleHanzhongScenePath, BattleScenarioType.FieldBattle, true),
-            "FIELD_YE" => (FieldBattleYeScenePath, BattleScenarioType.FieldBattle, true),
-            "FIELD_JINYANG" => (FieldBattleJinyangScenePath, BattleScenarioType.FieldBattle, true),
-            "FIELD_XIAPI" => (FieldBattleXiapiScenePath, BattleScenarioType.FieldBattle, true),
-            "FIELD_JIANYE" => (FieldBattleJianyeScenePath, BattleScenarioType.FieldBattle, true),
-            "FIELD_XIANGYANG" => (FieldBattleXiangyangScenePath, BattleScenarioType.FieldBattle, true),
-            "FIELD_JIANGLING" => (FieldBattleJianglingScenePath, BattleScenarioType.FieldBattle, true),
+            "FIELD" or "FIELD_LUOYANG" => (FieldAtlas.LuoyangEast, BattleScenarioType.FieldBattle, true),
+            "FIELD_HANZHONG" => (FieldAtlas.PathFor(29), BattleScenarioType.FieldBattle, true),
+            "FIELD_YE" => (FieldAtlas.PathFor(5), BattleScenarioType.FieldBattle, true),
+            "FIELD_JINYANG" => (FieldAtlas.PathFor(4), BattleScenarioType.FieldBattle, true),
+            "FIELD_XIAPI" => (FieldAtlas.PathFor(17), BattleScenarioType.FieldBattle, true),
+            "FIELD_JIANYE" => (FieldAtlas.PathFor(22), BattleScenarioType.FieldBattle, true),
+            "FIELD_XIANGYANG" => (FieldAtlas.PathFor(30), BattleScenarioType.FieldBattle, true),
+            "FIELD_JIANGLING" => (FieldAtlas.PathFor(31), BattleScenarioType.FieldBattle, true),
             var key when FieldAtlas.DrillCity(key) is > 0 and var id
                 => (FieldAtlas.DrillPath(id, key.EndsWith("_NW", System.StringComparison.Ordinal)), BattleScenarioType.FieldBattle, true),
-            "NE_SIEGE" => (BattleNorthEastScenePath, BattleScenarioType.SiegeAssault, true),
+            "NE_SIEGE" => (FieldAtlas.CapitalEast, BattleScenarioType.SiegeAssault, true),
             "NE_MOAT" => (BattleNorthEastScenePath, BattleScenarioType.MoatSiegeBattle, true),
-            "NW_SIEGE" => (BattleNorthWestScenePath, BattleScenarioType.SiegeAssault, true),
+            "NW_SIEGE" => (FieldAtlas.CapitalWest, BattleScenarioType.SiegeAssault, true),
             "NW_MOAT" => (BattleNorthWestScenePath, BattleScenarioType.MoatSiegeBattle, true),
-            _ => (BattleNorthEastScenePath, BattleScenarioType.SiegeAssault, true)
+            _ => (FieldAtlas.CapitalEast, BattleScenarioType.SiegeAssault, true)
         };
 
         BattleSceneController.PendingLaunchOptions =

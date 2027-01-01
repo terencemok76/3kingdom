@@ -30,8 +30,8 @@
     "en": "Clear all troops and engines from the bridge."
   },
   "ui.deck.control": {
-    "zhHant": "消耗 5 行動力，每回合一次。城門另行操作。",
-    "en": "Costs 5 energy, once per round. The gate operates separately."
+    "zhHant": "消耗 5 行動力。每座吊橋每回合限操作一次，剩餘行動力可用於其他指令。城門另行操作。",
+    "en": "Costs 5 energy. Each bridge can be operated once per round. Remaining energy can be used for other commands. The gate operates separately."
   },
   "ui.deck.upLog": {
     "zhHant": "{0}升起吊橋。",
