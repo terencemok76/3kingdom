@@ -1,6 +1,13 @@
 [gd_scene format=3 uid="uid://6nej0d0lpe8e"]
 
 [ext_resource type="Script" uid="uid://usx31cxx2p30" path="res://scripts/map/MapController.cs" id="1"]
+[ext_resource type="Shader" path="res://assets/map/water_glints.gdshader" id="2_water"]
+[ext_resource type="Script" path="res://scripts/map/MapBirds.gd" id="3_birds"]
+[ext_resource type="Script" path="res://scripts/map/MapClouds.gd" id="4_clouds"]
+[ext_resource type="Script" path="res://scripts/map/MapSails.gd" id="5_sails"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_water"]
+shader = ExtResource("2_water")
 
 [node name="MapScene" type="Node2D" unique_id=1875975713]
 script = ExtResource("1")
@@ -8,10 +15,23 @@ script = ExtResource("1")
 [node name="WorldRoot" type="Node2D" parent="." unique_id=7192764]
 
 [node name="BackgroundSprite" type="Sprite2D" parent="WorldRoot" unique_id=308725284]
+material = SubResource("ShaderMaterial_water")
 z_index = -20
 position = Vector2(140, 80)
 scale = Vector2(0.86, 0.86)
 centered = false
+
+[node name="MapSails" type="Node2D" parent="WorldRoot"]
+z_index = -18
+script = ExtResource("5_sails")
+
+[node name="MapClouds" type="Node2D" parent="WorldRoot"]
+z_index = -15
+script = ExtResource("4_clouds")
+
+[node name="MapBirds" type="Node2D" parent="WorldRoot"]
+z_index = -10
+script = ExtResource("3_birds")
 
 [node name="RoutesLayer" type="Node2D" parent="WorldRoot" unique_id=1720374353]
 z_index = -5

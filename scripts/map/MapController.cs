@@ -36,6 +36,7 @@ public enum MapPresentationSpeed
 
 public partial class MapController : Node2D
 {
+    internal const string TerrainPath = "res://assets/map/china_map_v3.png";
     private const string ArmyMovementSfxPath = "res://assets/sfx/bigmap/move_army.ogg";
     private const string LogisticsMovementSfxPath = "res://assets/sfx/bigmap/move_logistics.ogg";
     private const float FrameOuterInset = 10.0f;
@@ -301,6 +302,7 @@ public partial class MapController : Node2D
                 Position = new Vector2(city.MapX, city.MapY)
             };
             cityNode.Bind(city, BuildCityLabel(city), BuildRulerFlagMark(city), GetCityFillColor(city));
+            cityNode.SetCourtSeat(world.ImperialCourt?.SeatCityId == city.Id);
             cityNode.SetCampaignOverlay(HasActiveCampaign(city));
             cityNode.RepairBadgePressed += selected => SelectCity(selected.Id);
             _citiesLayer.AddChild(cityNode);
@@ -357,6 +359,7 @@ public partial class MapController : Node2D
         RefreshCourtMarker();
         foreach (var entry in _cityNodes)
         {
+            entry.Node.SetCourtSeat(_world?.ImperialCourt?.SeatCityId == entry.City.Id);
             entry.Node.SetDisplayLabel(BuildCityLabel(entry.City));
             entry.Node.SetRulerFlagMark(BuildRulerFlagMark(entry.City));
             entry.Node.SetFillColor(GetCityFillColor(entry.City));
@@ -794,32 +797,13 @@ public partial class MapController : Node2D
             return;
         }
 
-        var preferredPaths = new[]
-        {
-            "res://assets/map/china_map_v2.png",
-//            "res://assets/map/china_map.png",
-        };
-
-        foreach (var path in preferredPaths)
-        {
-            if (!ResourceLoader.Exists(path))
-            {
-                continue;
-            }
-
-            var texture = ResourceLoader.Load<Texture2D>(path);
-            if (texture == null)
-            {
-                continue;
-            }
-
-            _backgroundSprite.Texture = texture;
-            _backgroundSprite.Position = Vector2.Zero;
-            _backgroundSprite.Scale = Vector2.One;
-            UpdateBackgroundBounds();
-            GD.Print($"Loaded map texture: {path}");
-            return;
-        }
+        var texture = ResourceLoader.Load<Texture2D>(TerrainPath);
+        if (texture == null) return;
+        _backgroundSprite.Texture = texture;
+        _backgroundSprite.Position = Vector2.Zero;
+        _backgroundSprite.Scale = Vector2.One;
+        UpdateBackgroundBounds();
+        GD.Print($"Loaded map texture: {TerrainPath}");
     }
 
     private void EnsurePresentationLayers()

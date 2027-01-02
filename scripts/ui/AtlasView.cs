@@ -51,7 +51,7 @@ internal sealed partial class AtlasView : VBoxContainer
             return;
         }
         _cities = _atlas?.Cities ?? WorldRepository.HistoricalLocations();
-        _texture = GD.Load<Texture2D>("res://assets/map/china_map_v2.png");
+        _texture = GD.Load<Texture2D>(MapController.TerrainPath);
         foreach (int id in _clock.Sides)
         {
             string? hex = _atlas?.Colors?.GetValueOrDefault(id);

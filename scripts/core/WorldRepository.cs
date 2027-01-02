@@ -438,6 +438,13 @@ public class WorldRepository
     private static void NormalizeLoadedWorld(WorldState world)
     {
         world.Cities ??= new List<CityData>();
+        // Saves embed the map coordinates. Leave relocated or custom cities alone.
+        if (world.GetCity(9) is { MapX: 705, MapY: 362 } luoyang &&
+            (luoyang.NameZhHant == "洛陽" || luoyang.NameEn == "Luoyang" || luoyang.Name == "洛陽"))
+        {
+            luoyang.MapX = 751;
+            luoyang.MapY = 352;
+        }
         world.Officers ??= new List<OfficerData>();
         world.Items ??= new List<ItemData>();
         world.Factions ??= new List<FactionData>();

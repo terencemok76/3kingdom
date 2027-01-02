@@ -32,8 +32,7 @@ internal readonly record struct SiegeHeraldry(string City,string English,int Tie
                 "曹"=>new Color("214f9a"), "劉"=>new Color("176541"),
                 "孫"=>new Color("a6281f"), "袁"=>new Color("683782"), _=>color };
         }
-        // The campaign has no administrative rank field. Population bands affect art only.
-        int tier=court || zh=="洛陽" ? 4 : city.Population switch { >=80000=>3, >=45000=>2, >=25000=>1, _=>0 };
+        int tier=city.VisualTier(court);
         return new(zh,city.NameEn.Trim(),tier,surname,color);
     }
 }

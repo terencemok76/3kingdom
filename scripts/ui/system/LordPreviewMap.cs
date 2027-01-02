@@ -54,7 +54,7 @@ internal sealed partial class LordPreviewMap : Control
         _text = text;
         _selected = selected;
         _main = main;
-        if (world != null) _background ??= GD.Load<Texture2D>("res://assets/map/china_map_v2.png");
+        if (world != null) _background ??= GD.Load<Texture2D>(MapController.TerrainPath);
         QueueRedraw();
     }
 

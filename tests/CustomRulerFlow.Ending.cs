@@ -191,7 +191,7 @@ public partial class CustomRulerFlow
                 var map = Find<Control>("AtlasMap");
                 var sides = Find<OptionButton>("AtlasSide");
                 var rivalCity = w.Cities.OrderBy(c => c.MapX).ElementAt(20);
-                var imageSize = GD.Load<Texture2D>("res://assets/map/china_map_v2.png").GetSize();
+                var imageSize = GD.Load<Texture2D>(ThreeKingdom.Map.MapController.TerrainPath).GetSize();
                 float scale = Mathf.Min(map.Size.X / imageSize.X, map.Size.Y / imageSize.Y);
                 using var click = new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = true,
                     Position = (map.Size - imageSize * scale) / 2 + new Vector2(rivalCity.MapX, rivalCity.MapY) * scale };

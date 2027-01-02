@@ -160,6 +160,13 @@ public class CityData
     public int LastStoneBuyPrice { get; set; }
     public int LastPartsBuyPrice { get; set; }
     public int Population { get; set; }
+
+    // Shared map and siege artwork tiers. No effect on income or combat strength.
+    public int VisualTier(bool courtSeat) =>
+        courtSeat || NameZhHant?.Trim() == "洛陽" || Name?.Trim() == "洛陽" || NameEn?.Trim() == "Luoyang"
+            ? 4
+            : Population switch { >= 80000 => 3, >= 45000 => 2, >= 25000 => 1, _ => 0 };
+
     public int BowWorkshopLevel { get; set; }
     public int BowWorkshopProgress { get; set; }
     public int MarketLevel { get; set; }

@@ -5,7 +5,27 @@ namespace ThreeKingdom.Map;
 
 public partial class CityNode : Node2D
 {
-    private static readonly Texture2D? CityTexture = GD.Load<Texture2D>("res://assets/map/city_1.png");
+    // Indexed by CityData.VisualTier, with the same baseline at every population level.
+    private static readonly Texture2D?[] CityArt =
+    [
+        LoadMarker("small", 34),
+        LoadMarker("medium", 40),
+        LoadMarker("large", 46),
+        LoadMarker("stronghold", 51),
+        LoadMarker("capital", 56)
+    ];
+
+    // Filter the detailed roof lines once at their exact map resolution.
+    private static Texture2D? LoadMarker(string name, int width)
+    {
+        var texture = GD.Load<Texture2D>($"res://assets/map/city_{name}.png");
+        if (texture == null) return null;
+        using var image = texture.GetImage();
+        image.ClearMipmaps();
+        image.Resize(width, Mathf.RoundToInt(width * image.GetHeight() / (float)image.GetWidth()),
+            Image.Interpolation.Lanczos);
+        return ImageTexture.CreateFromImage(image);
+    }
     private static readonly Texture2D? FlagTexture = GD.Load<Texture2D>("res://assets/map/flag_1.png");
     private static readonly Texture2D? FlagAnimationTexture = GD.Load<Texture2D>("res://assets/map/flag_anim2.png");
     private static readonly FlagAnimationSettings? FlagAnimationSettings = GD.Load<FlagAnimationSettings>("res://data/map/flag_animation_settings.tres");
@@ -15,6 +35,13 @@ public partial class CityNode : Node2D
     private static readonly Texture2D? BattleIconTexture = GD.Load<Texture2D>("res://assets/map/battle_icon.png");
 
     private const float MarkerSize = 56.0f;
+    private bool _courtSeat;
+    internal void SetCourtSeat(bool courtSeat)
+    {
+        if (_courtSeat == courtSeat) return;
+        _courtSeat = courtSeat;
+        QueueRedraw();
+    }
     private const float FlagWidth = 48.0f;
     // Each flag_anim2 frame is 128x154; retain that cloth-and-pole aspect ratio.
     private const float FlagHeight = 57.75f;
@@ -273,10 +300,10 @@ public partial class CityNode : Node2D
 
     public override void _Draw()
     {
-        if (CityTexture != null)
+        var cityTexture = CityArt[_city?.VisualTier(_courtSeat) ?? 2];
+        if (cityTexture != null)
         {
-            var textureRect = new Rect2(new Vector2(-MarkerSize * 0.5f, -MarkerSize * 0.5f), new Vector2(MarkerSize, MarkerSize));
-            DrawTextureRect(CityTexture, textureRect, false, Colors.White);
+            DrawTexture(cityTexture, new Vector2(-cityTexture.GetWidth() / 2, 14 - cityTexture.GetHeight()));
         }
         else
         {
@@ -401,6 +428,12 @@ public partial class CityNode : Node2D
             var flagRect = new Rect2(
                 new Vector2(FlagOffsetX - (FlagWidth * 0.5f), FlagOffsetY - (FlagHeight * 0.5f)),
                 new Vector2(FlagWidth, FlagHeight));
+            // Mount Wan's banner on its eastern wall, clear of Luoyang's gate and label.
+            if (_owner._city is { Id: 16, MapX: 763, MapY: 402 })
+            {
+                flagRect.Position += new Vector2(17, 14);
+                flagRect.Size *= 0.82f;
+            }
             var flagTint = GetFlagTintColor(_owner._fillColor);
             if (FlagAnimationTexture != null)
             {
@@ -411,7 +444,7 @@ public partial class CityNode : Node2D
                     0.0f,
                     frameWidth,
                     FlagAnimationTexture.GetHeight());
-                var sourceToDisplayScale = FlagWidth / frameWidth;
+                var sourceToDisplayScale = flagRect.Size.X / frameWidth;
                 flagRect.Position += GetFlagAnimationFramePivotOffset(frameIndex) * sourceToDisplayScale;
                 DrawTextureRectRegion(FlagAnimationTexture, flagRect, sourceRect, flagTint);
             }
