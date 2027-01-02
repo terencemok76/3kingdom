@@ -168,16 +168,16 @@ public partial class BattleSceneController
             }
         }
 
-        var teamAHasOfficerBattleTeam = _activeCampaign?.IsCaravanEscortBattle == true
+        var teamAHasBattleTeam = _activeCampaign?.IsCaravanEscortBattle == true
             ? HasActiveCaravanBattleTeam(isDefender: false)
-            : HasActiveOfficerBattleTeam(isDefender: false);
-        var teamBHasOfficerBattleTeam = _activeCampaign?.IsCaravanEscortBattle == true
+            : HasActiveBattleTeam(isDefender: false);
+        var teamBHasBattleTeam = _activeCampaign?.IsCaravanEscortBattle == true
             ? HasActiveCaravanBattleTeam(isDefender: true)
-            : HasActiveOfficerBattleTeam(isDefender: true);
-        if (!teamBHasOfficerBattleTeam && PalaceStrength() > 0)
+            : HasActiveBattleTeam(isDefender: true);
+        if (!teamBHasBattleTeam && PalaceStrength() > 0)
         {
-            teamBHasOfficerBattleTeam = true;
-            if (teamAHasOfficerBattleTeam && _activeCampaign is { Stage: CampaignStage.CityBattle } campaign &&
+            teamBHasBattleTeam = true;
+            if (teamAHasBattleTeam && _activeCampaign is { Stage: CampaignStage.CityBattle } campaign &&
                 ScenarioType != BattleScenarioType.PalaceDefense && !_palaceTransitionPending)
             {
                 campaign.PalaceLastStand = true;
@@ -185,23 +185,27 @@ public partial class BattleSceneController
                 Callable.From(EnterPalaceBattle).CallDeferred();
             }
         }
-        if (!teamAHasOfficerBattleTeam && !teamBHasOfficerBattleTeam)
+        if (!teamAHasBattleTeam && !teamBHasBattleTeam)
         {
             resultMessage = string.Join('\n',
                 BattleText("ui.battle.result_finished", "Battle Finished"),
                 BattleText("ui.battle.result_draw", "Draw"),
-                BattleText("ui.battle.result_both_no_officer_teams", "Both sides have no officer-led battle teams."));
+                IsStandardFieldBattle
+                    ? BattleText("ui.battle.field_draw", "Neither side has combat units left on the field.")
+                    : BattleText("ui.battle.result_both_no_officer_teams", "Both sides have no officer-led battle teams."));
             return true;
         }
 
-        if (!teamAHasOfficerBattleTeam || !teamBHasOfficerBattleTeam)
+        if (!teamAHasBattleTeam || !teamBHasBattleTeam)
         {
-            var winnerName = FormatTeamName(teamAHasOfficerBattleTeam ? TeamAInfo.Name : TeamBInfo.Name);
-            var defeatedName = FormatTeamName(teamAHasOfficerBattleTeam ? TeamBInfo.Name : TeamAInfo.Name);
+            var winnerName = FormatTeamName(teamAHasBattleTeam ? TeamAInfo.Name : TeamBInfo.Name);
+            var defeatedName = FormatTeamName(teamAHasBattleTeam ? TeamBInfo.Name : TeamAInfo.Name);
             resultMessage = string.Join('\n',
                 BattleText("ui.battle.result_finished", "Battle Finished"),
                 BattleFormat("ui.battle.result_victory", "{0} Victory", winnerName),
-                BattleFormat("ui.battle.result_no_officer_teams", "{0} has no officer-led battle teams remaining.", defeatedName));
+                IsStandardFieldBattle
+                    ? BattleFormat("ui.battle.field_eliminated", "{0} has no combat units left on the field.", defeatedName)
+                    : BattleFormat("ui.battle.result_no_officer_teams", "{0} has no officer-led battle teams remaining.", defeatedName));
             return true;
         }
 
@@ -217,12 +221,22 @@ public partial class BattleSceneController
         return false;
     }
 
-    private bool HasActiveOfficerBattleTeam(bool isDefender)
+    private bool IsStandardFieldBattle => ScenarioType == BattleScenarioType.FieldBattle &&
+        _activeCampaign?.IsCaravanEscortBattle != true;
+
+    private static bool IsFieldCombatUnit(BattleOccupantInfo unit) =>
+        unit.Category == CategoryUnit && unit.HitPoints > 0 && unit.TroopCount > 0 &&
+        unit.TroopType is TroopInfantry or TroopSpearman or TroopArcher or TroopCrossbow or TroopCavalry or TroopGuard;
+
+    private bool HasActiveBattleTeam(bool isDefender)
     {
+        // Count hidden troops too. The occupancy index drops departed and destroyed units.
+        bool field = IsStandardFieldBattle;
         return _occupantsByGrid.Values
             .SelectMany(static occupants => occupants)
             .Any(occupant => IsDefenderTeam(occupant) == isDefender &&
-                             IsGeneralCountedPiece(occupant.Category, occupant.OfficerName));
+                             (field ? IsFieldCombatUnit(occupant) :
+                                IsGeneralCountedPiece(occupant.Category, occupant.OfficerName)));
     }
 
     private bool HasActiveCaravanBattleTeam(bool isDefender)
@@ -252,7 +266,7 @@ public partial class BattleSceneController
             }
         }
 
-        return outpostGrids.Count > 0 && outpostGrids.All(grid =>
+        return IsStandardFieldBattle && outpostGrids.Count == 3 && outpostGrids.All(grid =>
             _mapData.GetCell(grid.X, grid.Y).DefenseOutpostOwner == BattleOutpostOwner.Attacker);
     }
 

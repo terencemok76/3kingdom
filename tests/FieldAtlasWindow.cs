@@ -187,6 +187,28 @@ public partial class FieldAtlasWindow : Node
         {
             var tree=GetTree();
             await ToSignal(tree,SceneTree.SignalName.ProcessFrame);
+            if(OS.GetCmdlineUserArgs().Contains("--three-camp-smoke"))
+            {
+                foreach(int city in new[]{4,29,41})
+                foreach(bool westView in new[]{false,true})
+                {
+                    var path=FieldAtlas.DrillPath(city,westView,FieldAtlas.Options(city).Last().Id);
+                    var battle=GD.Load<PackedScene>(path).Instantiate<BattleSceneController>();
+                    tree.Root.AddChild(battle);
+                    await ToSignal(tree,SceneTree.SignalName.ProcessFrame);
+                    battle.CheckThreeCampRules();
+                    battle.QueueFree();
+                    await ToSignal(tree,SceneTree.SignalName.ProcessFrame);
+                }
+                tree.Quit();
+                return;
+            }
+            if(OS.GetCmdlineUserArgs().Contains("--field-balance"))
+            {
+                await BattleSceneController.RunFieldBalance(tree);
+                tree.Quit();
+                return;
+            }
             bool classic=OS.GetCmdlineUserArgs().Contains("--classic-fields");
             bool atlas=OS.GetCmdlineUserArgs().Contains("--atlas");
             var names=atlas ? FieldAtlas.Cities.Select(FieldAtlas.Key).ToArray() :

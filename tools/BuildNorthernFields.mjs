@@ -22,6 +22,7 @@ const read=p=>readFileSync(p,'utf8').replaceAll('\r','');
 // Offline only. Consume the frozen 25×25 proposal without interpolating
 // roads a second time or painting over its terrain with scenery.
 const references=JSON.parse(read('tools/FieldLayouts.json'));
+const fieldPosts=JSON.parse(read('tools/FieldPosts.json'));
 function referenceGrid(id,folder,plan){
     const entry=references.find(m=>m.id===id);
     assert.equal(entry?.path,base+folder+'NE.tscn');
@@ -131,6 +132,15 @@ for(const [ordinal,plan] of selected.entries()){
     const starts=plan.starts??(plan.roster?formation(plan,grid,zones):{AttackerA:[8,20],AttackerB:[16,20],AttackerC:[10,20],AttackerWorker:[15,20],
         Catapult:[7,20],Spearman:[17,20],SupplyCart:[9,20],DefenderA:[8,4],DefenderB:[16,4],
         DefenderC:[10,4],DefenderSupplyCart:[15,4],Worker:[7,4]});
+    // Freeze deployment first: the historical pair was part of the spare-slot search.
+    for(const row of grid) for(let x=0;x<row.length;x++) if(row[x]==='T') row[x]='.';
+    const camps=fieldPosts[plan.reference];
+    assert.equal(camps.length,3);
+    for(const [x,y] of camps){
+        assert.equal(grid[y][x],'.',folder+' camp terrain');
+        assert(!zones.some(([a,b])=>a===x && b===y),folder+' camp in deployment');
+        grid[y][x]='T';
+    }
     let scenario=read(plan.fort||plan.exits?data+folder+'NE.tres':'tools/FieldScenarioTemplate.txt')
         .replace('TimeOfDay = 1','TimeOfDay = '+(plan.night?3:plan.dawn?0:1))
         .replaceAll('1_field_luoyang','1_field_north').replace('Luoyang Ferry',id==='02_Ferry'?'Luoyang Ferry':city.slice(3))
@@ -175,6 +185,8 @@ uv = PackedVector2Array(1, 628, 626, 628, 626, 1253, 1, 1253)
     }
     function sprite(name,x,y,texture,tile,width,tag='',flip=false){
         const local=!tag && !((plan.altar||plan.hillSite||plan.bank) && name==='NorthernSite'), px=(x-y)*64+(local?0:64),py=(x+y)*32+(local?-768:32);
+        // Leave the bank-side camp visible without changing the boat's logical cell.
+        const offshore=tag==='jetty' && mapId==='02_Chengshan'?48:0;
         // The 1774 x 887 Jingzhou sheet has a one-pixel gutter between rows.
         const wide=(jingzhou||plan.region==='jingzhou') && texture==='north', w=texture==='ferry'?768:wide?887:627, h=texture==='ferry'?512:wide?443:627;
         const lift=(southern||plan.region==='southern') && texture==='north'?[151,249,68,229][tile]:
@@ -184,7 +196,7 @@ uv = PackedVector2Array(1, 628, 626, 628, 626, 1253, 1, 1253)
             texture==='props'?[115,95,239,171][tile]:wide?[157,67,151,133][index]:
             (frontier||plan.region==='frontier') && texture==='north'?[224,221,193,136][index]:tag==='jetty'?35:local?182:157;
         const lines=['[node name="'+name+'" type="Sprite2D" parent="MapRoot/RegionalField'+(local?'/Relief':'')+'"]',
-            'position = Vector2('+px+', '+py+')','scale = Vector2('+width/w+', '+width/w+')',
+            'position = Vector2('+(px+offshore)+', '+(py-offshore/2)+')','scale = Vector2('+width/w+', '+width/w+')',
             'texture_filter = 4','texture = ExtResource("'+texture+'")','offset = Vector2(0, '+(-lift)+')',
             'region_enabled = true','region_rect = Rect2('+tile%2*w+', '+Math.floor(tile/2)*(wide?444:h)+', '+w+', '+h+')',
             'region_filter_clip_enabled = true','flip_h = '+flip];
@@ -259,7 +271,7 @@ polygon = PackedVector2Array(${points.join(', ')})
             assert.equal(c,plan.bank?'W':'H');
             sprite('NorthernSite',x,y,'north',index,site[2]);
         }
-        if(c==='T') sprite(name,x,y,'2_fkn77',3,141,'outpost');
+        if(c==='T') sprite(name,x,y,'2_fkn77',3,x===camps[0][0] && y===camps[0][1]?168:141,'outpost');
         if(c==='V'){
             const extra=plan.extras?.find(p=>p[0]===x && p[1]===y);
             const detail=plan.details?.find(p=>p[0]===x && p[1]===y);

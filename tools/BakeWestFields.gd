@@ -89,6 +89,7 @@ func bake(file: String, folder: String) -> bool:
                 if tag=="jetty":
                     # The empty barge moors alongside its own rotated pier.
                     var offset := Vector2(0,-17) if sprite.has_meta("moored") else Vector2(-18,-9)
+                    if folder.ends_with("/02_Chengshan/"): offset = Vector2(-48,-24)
                     pos = ground.map_to_local(cell)+offset
         data += position_line(pos)
         data += 'material = SubResource("%s")\n' % ("Painted" if sprite.has_meta("rock") else "Daylight")
@@ -99,7 +100,8 @@ func bake(file: String, folder: String) -> bool:
                 if child is Polygon2D and child.name.begins_with("Waterline"):
                     data += node_header(child,ART+"/"+str(sprite.name))+"scale = Vector2(-1, 1)\n"
     battle.free()
-    if ResourceSaver.save(definition,scenario)!=OK: return false
+    if "--keep-scenarios" not in OS.get_cmdline_user_args():
+        if ResourceSaver.save(definition,scenario)!=OK: return false
     var out := FileAccess.open(folder+"NW.tscn",FileAccess.WRITE)
     if not out: return false
     out.store_string(data)

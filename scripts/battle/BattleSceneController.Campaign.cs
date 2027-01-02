@@ -23,7 +23,7 @@ public partial class BattleSceneController
         _palaceTransitionPending = false;
         if (!IsInsideTree() || _campaignReturnQueued || _isBattleFinished ||
             _activeCampaign is not { Stage: CampaignStage.CityBattle, PalaceLastStand: true } campaign ||
-            ScenarioType == BattleScenarioType.PalaceDefense || !HasActiveOfficerBattleTeam(false) ||
+            ScenarioType == BattleScenarioType.PalaceDefense || !HasActiveBattleTeam(false) ||
             PalaceStrength() == 0) return;
 
         // Remap the live pieces, not the original army list. The snapshot also carries the current
@@ -1480,7 +1480,7 @@ public partial class BattleSceneController
             QueueCampaignReturnToGameplay(showResult: true);
             return true;
         }
-        var attackerWon = HasActiveOfficerBattleTeam(isDefender: false) || _attackerOutpostVictorySecured;
+        var attackerWon = HasActiveBattleTeam(isDefender: false) || _attackerOutpostVictorySecured;
         if (_activeCampaign.Stage == CampaignStage.FieldBattle && attackerWon)
         {
             _activeCampaign.AttackerWonFieldBattle = true;

@@ -9,6 +9,7 @@ const scenes = 'scenes/battle/maps/cities/';
 const cities = readdirSync(scenes).filter(name => /^\d\d_/.test(name)).sort();
 const history = read(docs+'FIELD_HISTORY_ZH.md').split('\n');
 const layouts = JSON.parse(read('tools/FieldLayouts.json'));
+const posts = JSON.parse(read('tools/FieldPosts.json'));
 const designs = JSON.parse(read('data/localization/33-field-history.locale.json'));
 const turn = ([x,y]) => [y,24-x];
 const key = p => p.join(',');
@@ -47,6 +48,12 @@ function checkLayout(folder,id) {
     const [ground] = checkGround(folder);
     const [objects] = checkGround(folder,'ObjectLayer');
     const [deployment]=checkGround(folder,'OverlayLayer');
+    assert.equal(posts[id].length,3);
+    assert.deepEqual(new Set([...objects].filter(([,t])=>t.startsWith('0c00')).map(([p])=>p)),new Set(posts[id].map(key)),id);
+    for(const p of posts[id]){
+        assert(!deployment.has(key(p)),id+' camp overlaps deployment');
+        assert.equal(plan.terrain[p[1]*25+p[0]],'.',id+' camp terrain');
+    }
     assert.equal(deployment.size,24);
     if(!['29-1','29-2','41-2'].includes(id)) checkRetreats(folder,id,plan.terrain,deployment,objects);
     const floors = {'000000000000':'.','000006000100':'=','000004000100':'W','000006000000':'R'};

@@ -761,6 +761,10 @@ public partial class BattleSceneController
             return;
         }
 
+        // Older field snapshots carry the two retired outpost positions. Keep ownership
+        // only at shared coordinates and use the authored terrain at the other sites.
+        bool migratePosts = IsStandardFieldBattle && cells.Count(c => c.IsDefenseOutpost) == 2 &&
+            _mapData.Cells.Cast<BattleCellData>().Count(c => c.IsDefenseOutpost) == 3;
         foreach (var savedCell in cells)
         {
             if (!IsWithinMap(new Vector2I(savedCell.X, savedCell.Y)))
@@ -768,7 +772,16 @@ public partial class BattleSceneController
                 continue;
             }
 
-            savedCell.ApplyTo(_mapData.GetCell(savedCell.X, savedCell.Y));
+            var cell = _mapData.GetCell(savedCell.X, savedCell.Y);
+            if (migratePosts && (savedCell.IsDefenseOutpost || cell.IsDefenseOutpost))
+            {
+                savedCell.Structure = cell.Structure;
+                savedCell.DefenseOutpostAtlasIndex = cell.DefenseOutpostAtlasIndex;
+                if (savedCell.IsDefenseOutpost != cell.IsDefenseOutpost)
+                    savedCell.DefenseOutpostOwner = cell.DefenseOutpostOwner;
+                savedCell.IsDefenseOutpost = cell.IsDefenseOutpost;
+            }
+            savedCell.ApplyTo(cell);
         }
     }
 

@@ -19,7 +19,7 @@ public partial class BattleSceneController
     {
         if (SceneFilePath != FieldAtlas.LuoyangWest) return;
         var cells=_mapData!.Cells.Cast<BattleCellData>().ToArray();
-        if (cells.Count(c=>c.HillAtlasCoords.X>=0)!=107 || cells.Count(c=>c.IsDefenseOutpost)!=2 ||
+        if (cells.Count(c=>c.HillAtlasCoords.X>=0)!=107 || cells.Count(c=>c.IsDefenseOutpost)!=3 ||
             cells.Count(c=>c.Terrain==BattleTerrainType.River)!=74)
             throw new Exception("Luoyang hills, posts or river");
     }
@@ -181,7 +181,7 @@ public partial class BattleSceneController
         if(city is >=5 and <=8)
         {
             var cells=_mapData!.Cells.Cast<BattleCellData>().ToArray();
-            if(cells.Count(c=>c.IsDefenseOutpost)!=2 ||
+            if(cells.Count(c=>c.IsDefenseOutpost)!=3 ||
                 (city==5) != cells.Any(c=>c.Terrain==BattleTerrainType.River) ||
                 (city==8) != (_mapData.ScenarioDefinition.TimeOfDay==BattleTimeOfDay.Night))
                 throw new Exception("Hebei terrain or time "+map);
@@ -191,7 +191,7 @@ public partial class BattleSceneController
             var cells=_mapData!.Cells.Cast<BattleCellData>().ToArray();
             var site=_staticMap.GetNode<Sprite2D>("NorthernSite");
             if(!site.Texture.ResourcePath.EndsWith("/central_sites.png") ||
-               cells.Count(c=>c.IsDefenseOutpost)!=2 || cells.Any(c=>c.HasBridgeVisual) ||
+               cells.Count(c=>c.IsDefenseOutpost)!=3 || cells.Any(c=>c.HasBridgeVisual) ||
                (city==13)!=(_mapData.ScenarioDefinition.TimeOfDay==BattleTimeOfDay.Dawn))
                 throw new Exception("Central field terrain or time "+map);
         }
@@ -201,7 +201,7 @@ public partial class BattleSceneController
             var site=_staticMap.GetNodeOrNull<Sprite2D>("NorthernSite") ?? _staticMap.GetNode<Sprite2D>("Relief/NorthernSite");
             var region=new[]{"central","huai","eastern","jiangdong","western","jingzhou","relay_shu","frontier","garrisons","southern"}[(city-10)/4];
             if(!site.Texture.ResourcePath.EndsWith("/"+region+"_sites.png") ||
-               cells.Count(c=>c.IsDefenseOutpost)!=2 ||
+               cells.Count(c=>c.IsDefenseOutpost)!=3 ||
                (site.HasMeta("building") ? !_buildingDepthSpritesByGrid.ContainsKey(site.GetMeta("building").AsVector2I()) : !site.Visible) ||
                !cells.Where(c=>c.IsDefenseOutpost).All(c=>_outpostOwnerFlagsByGrid.ContainsKey(c.Grid)) ||
                (city is 29 or 34 or 47)!=(_mapData.ScenarioDefinition.TimeOfDay==BattleTimeOfDay.Night))
@@ -280,7 +280,7 @@ public partial class BattleSceneController
                 foreach(var next in new[]{g+Vector2I.Up,g+Vector2I.Down,g+Vector2I.Left,g+Vector2I.Right})
                     if(next.X is >=0 and <25 && next.Y is >=0 and <25 &&
                         !_mapData.GetCell(next.X,next.Y).BlocksMovement && reachable.Add(next)) pending.Enqueue(next);
-            if(starts.Values.Distinct().Count()!=12 || cells.Count(c=>c.IsDefenseOutpost)<2 ||
+            if(starts.Values.Distinct().Count()!=12 || cells.Count(c=>c.IsDefenseOutpost)!=3 ||
                 (id>=13 ? new[]{true,false}.Any(side=>GetRetreatExitGrids(side).Distinct().Count(reachable.Contains)!=8)
                         : !reachable.Any(g=>(west?g.X:g.Y)==0) || !reachable.Any(g=>(west?g.X:g.Y)==24)) ||
                 cells.Any(c=>(c.IsDefenseOutpost || c.DeploymentZone!=BattleDeploymentZone.None) && !reachable.Contains(c.Grid)))
