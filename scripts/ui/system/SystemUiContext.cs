@@ -20,6 +20,7 @@ internal sealed class SystemUiContext : IFloatingOverlayContext
     public TurnManager? TurnManager => _owner.SystemTurnManager;
     public WorldRepository? WorldRepository => _owner.SystemWorldRepository;
     public LocalizationService? Localization => _owner.SystemLocalization;
+    public void SetMapDisplay(MapQuality quality, bool weather) => _owner.SystemSetMapDisplay(quality, weather);
 
     public bool BgmEnabled
     {

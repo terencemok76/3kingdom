@@ -3371,10 +3371,48 @@ public partial class CustomRulerFlow : Node
         await Answer(exit, false);
         Check(menu.Visible && !hud.Visible, "cancel exit");
         bool audioTest = OS.GetCmdlineUserArgs().Contains("--test-story-audio");
+        bool weatherTest = OS.GetCmdlineUserArgs().Contains("--test-map-weather");
+        async Task CheckPage(Node root, string tab, string shown, string hidden)
+        {
+            await Press((Button)root.FindChild(tab, true, false));
+            var visible = (Control)root.FindChild(shown, true, false);
+            Check(visible.IsVisibleInTree() && GetViewport().GetVisibleRect().Encloses(visible.GetGlobalRect()) &&
+                !((Control)root.FindChild(hidden, true, false)).IsVisibleInTree(), "option page " + tab);
+            if (OS.GetCmdlineUserArgs().Contains("--capture-tabs"))
+            {
+                await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
+                using var shot = GetViewport().GetTexture().GetImage();
+                shot.SavePng($"user://{root.Name}-{tab}.png");
+            }
+        }
+        if (weatherTest)
+        {
+            await Press(menu.GetNode<Button>("Root/CenterContainer/MenuPanel/MenuRoot/MainMenuPanel/OptionButton"));
+            var panel = menu.GetNode("Root/OptionDialogCenter/OptionDialogPanel/OptionDialogRoot");
+            var weatherButton = panel.GetNode<Button>("MapDisplayRow/MapWeatherButton");
+            await CheckPage(panel, "SoundTab", "StoryVoiceAudioRow", "MapDisplayRow");
+            await CheckPage(panel, "GameplayTab", "OptionLanguageButton", "SfxAudioRow");
+            await Press(panel.GetNode<Button>("MonthlyEconomyReportButton"));
+            await Press(panel.GetNode<Button>("MapPresentationSpeedButton"));
+            await CheckPage(panel, "GraphicsTab", "MapDisplayRow", "OptionLanguageButton");
+            var quality = panel.GetNode<Button>("MapDisplayRow/MapQualityButton");
+            Check(OptionSettingsStore.LoadOrDefault().MapWeatherEnabled &&
+                weatherButton.Text is "主地圖天氣特效：開" or "Map Weather: On", "weather default and label");
+            await Press(quality);
+            Check(OptionSettingsStore.LoadOrDefault().MapQuality == MapQuality.Medium, "medium saved");
+            await Press(quality);
+            Check(weatherButton.Disabled && OptionSettingsStore.LoadOrDefault().MapWeatherEnabled, "low keeps preference");
+            await Press(quality);
+            Check(!weatherButton.Disabled, "high restores weather button");
+            await Press(weatherButton);
+            Check(!OptionSettingsStore.LoadOrDefault().MapWeatherEnabled, "menu saved weather off");
+            await Press(panel.GetNode<Button>("OptionDialogCloseButton"));
+        }
         if (audioTest)
         {
             await Press(menu.GetNode<Button>("Root/CenterContainer/MenuPanel/MenuRoot/MainMenuPanel/OptionButton"));
             var panel = menu.GetNode("Root/OptionDialogCenter/OptionDialogPanel/OptionDialogRoot");
+            await Press(panel.GetNode<Button>("OptionTabs/SoundTab"));
             var toggle = panel.GetNode<Button>("StoryBgmAudioRow/StoryBgmToggleButton");
             var narration = panel.GetNode<Button>("StoryVoiceAudioRow/StoryVoiceToggleButton");
             foreach (var mode in new[] { StoryVoiceMode.Cantonese, StoryVoiceMode.Mandarin, StoryVoiceMode.English, StoryVoiceMode.Off })
@@ -3473,9 +3511,54 @@ public partial class CustomRulerFlow : Node
                 $"map resumes wind={wind.Playing} story={player.Playing} paused={map.StreamPaused} stage={Find<StoryStage>("StoryStage")}");
             GD.Print("ORIGINAL STORY AUDIO OK");
         }
+        if (OS.GetCmdlineUserArgs().Contains("--map-fps"))
+        {
+            await MeasureMapQuality(hud);
+            await ReleaseTestAudio();
+            GetTree().Quit();
+            return;
+        }
         await Press(hud.SystemOptionEntryButton!);
+        if (weatherTest)
+        {
+            var layer = _main.GetNode<ThreeKingdom.Map.MapWeather>("MapScene/WorldRoot/MapWeather");
+            var options = hud.FindChild("MapWeatherButton", true, false).GetParent().GetParent();
+            await CheckPage(options, "SoundTab", "SfxAudioRow", "MapDisplayRow");
+            await CheckPage(options, "GameplayTab", "AiDecisionDebugButton", "BgmAudioRow");
+            var saved = OptionSettingsStore.LoadOrDefault();
+            Check(hud.SystemMonthlyEconomyReportEnabled == saved.MonthlyEconomyReportEnabled &&
+                hud.SystemMapPresentationSpeed == saved.MapPresentationSpeed, "start menu gameplay settings");
+            await CheckPage(options, "GraphicsTab", "RestoreLayoutButton", "LanguageButton");
+            GD.Print("OPTIONS TABS PASS");
+            var toggle = (Button)hud.FindChild("MapWeatherButton", true, false);
+            Check(!layer.Visible && !layer.IsProcessing() &&
+                toggle.Text is "主地圖天氣特效：關" or "Map Weather: Off", "map inherits weather off");
+            var quality = (Button)hud.FindChild("MapQualityButton", true, false);
+            var terrain = _main.GetNode<Sprite2D>("MapScene/WorldRoot/BackgroundSprite");
+            var original = terrain.Material;
+            await Press(quality);
+            Check(terrain.Material != original && terrain.Material != null, "medium shader");
+            await Press(quality);
+            Check(terrain.Material == null && toggle.Disabled && !layer.Visible, "low stops effects");
+            await Press((Button)hud.FindChild("SaveSettingsButton", true, false));
+            Check(OptionSettingsStore.LoadOrDefault().MapQuality == MapQuality.Low, "low retained");
+            await Press(quality);
+            Check(terrain.Material == original && !toggle.Disabled && !layer.Visible, "restore high");
+            Check(GetViewport().GetVisibleRect().Encloses(toggle.GetGlobalRect()), "weather button fits");
+            await Press(toggle);
+            Check(layer.Visible && OptionSettingsStore.LoadOrDefault().MapWeatherEnabled, "weather on");
+            await Press(toggle);
+            await Press((Button)hud.FindChild("SaveSettingsButton", true, false));
+            Check(!OptionSettingsStore.LoadOrDefault().MapWeatherEnabled, "save retains weather off");
+            layer.SetSeason(new Vector4(1,0,0,0));
+            Check(!layer.Visible && !layer.IsProcessing(), "weather stays disabled across seasons");
+            await Press(toggle);
+            Check(layer.Visible && layer.IsProcessing(), "spring effects resume immediately");
+            GD.Print("MAP WEATHER OPTIONS PASS");
+        }
         if (audioTest)
         {
+            await Press((Button)hud.FindChild("SoundTab", true, false));
             var toggle = (Button)hud.FindChild("StoryAmbienceToggleButton", true, false);
             await Press(toggle);
             Check(!OptionSettingsStore.LoadOrDefault().StoryAudio.AmbienceEnabled, "map ambience toggle");
@@ -3491,6 +3574,7 @@ public partial class CustomRulerFlow : Node
         GD.Print("RETURN MAIN MENU OK");
         await Press("StartGameButton");
         await Press("StoryBackButton");
+        if (weatherTest || audioTest) await ReleaseTestAudio();
         GD.Print("CONFIRMING EXIT GAME");
         await Answer(exit, true);
         throw new InvalidOperationException("exit did not quit");

@@ -16,6 +16,8 @@ internal sealed class OptionDialogController : FloatingOverlayController
     private Button? _bgmToggleButton;
     private Button? _sfxToggleButton;
     private StoryAudioOptions? _storyAudio;
+    private MapWeatherOption? _mapWeather;
+    private OptionTabs? _tabs;
     private HSlider? _bgmVolumeSlider;
     private Label? _bgmVolumeValueLabel;
     private HSlider? _sfxVolumeSlider;
@@ -55,7 +57,12 @@ internal sealed class OptionDialogController : FloatingOverlayController
 
         SetOverlayTitleText(_context.GetOptionDialogTitle());
         if (_context.Localization is { } t)
-            _storyAudio?.Refresh(t, OptionSettingsStore.LoadOrDefault().StoryAudio, _context.BgmEnabled, _context.SfxEnabled);
+        {
+            var settings = OptionSettingsStore.LoadOrDefault();
+            _mapWeather?.Refresh(t, settings);
+            _tabs?.Refresh(t, settings);
+            _storyAudio?.Refresh(t, settings.StoryAudio, _context.BgmEnabled, _context.SfxEnabled);
+        }
 
         if (_saveLoadButton != null)
         {
@@ -149,6 +156,8 @@ internal sealed class OptionDialogController : FloatingOverlayController
         _restoreLayoutButton = root.GetNodeOrNull<Button>("RestoreLayoutButton");
         _returnMainMenuButton = root.GetNode<Button>("ReturnMainMenuButton");
         _storyAudio = new(root.GetNode("SfxAudioRow"), _context.ApplyButtonTheme, RefreshText);
+        _mapWeather = new(root.GetNode("MapDisplayRow"), _context.ApplyButtonTheme, RefreshText, _context.SetMapDisplay);
+        _tabs = new(root, _context.ApplyButtonTheme, RefreshText, false);
 
         ApplyButtonThemes();
         ConnectSignals();

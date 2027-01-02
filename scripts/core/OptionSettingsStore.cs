@@ -6,6 +6,7 @@ using ThreeKingdom.Map;
 namespace ThreeKingdom.Core;
 
 public enum StoryVoiceMode { Off = 0, Cantonese = 2, English = 3, Mandarin = 5 }
+public enum MapQuality { High, Medium, Low }
 
 public sealed class StoryAudioSettings
 {
@@ -23,6 +24,8 @@ public sealed class OptionSettingsData
     public GameLanguage Language { get; set; } = GameLanguage.TraditionalChinese;
     public bool BgmEnabled { get; set; } = true;
     public bool SfxEnabled { get; set; } = true;
+    public bool MapWeatherEnabled { get; set; } = true;
+    public MapQuality MapQuality { get; set; } = MapQuality.High;
     public float BgmVolume { get; set; } = 1.0f;
     public float SfxVolume { get; set; } = 1.0f;
     public bool AiDecisionDebugEnabled { get; set; }
@@ -57,6 +60,7 @@ public static class OptionSettingsStore
         var json = File.ReadAllText(resolvedPath);
         var settings = JsonSerializer.Deserialize<OptionSettingsData>(json) ?? new();
         settings.StoryAudio ??= new();
+        if (!System.Enum.IsDefined(settings.MapQuality)) settings.MapQuality = MapQuality.High;
         // Legacy Auto (1) and Files only (4) followed the saved interface language.
         if ((int)settings.StoryAudio.Voice is 1 or 4)
             settings.StoryAudio.Voice = settings.Language == GameLanguage.English

@@ -2,12 +2,16 @@
 
 [ext_resource type="Script" uid="uid://usx31cxx2p30" path="res://scripts/map/MapController.cs" id="1"]
 [ext_resource type="Shader" path="res://assets/map/water_glints.gdshader" id="2_water"]
+[ext_resource type="Texture2D" path="res://assets/map/river_flow.res" id="river_flow"]
 [ext_resource type="Script" path="res://scripts/map/MapBirds.gd" id="3_birds"]
 [ext_resource type="Script" path="res://scripts/map/MapClouds.gd" id="4_clouds"]
 [ext_resource type="Script" path="res://scripts/map/MapSails.gd" id="5_sails"]
+[ext_resource type="Script" path="res://scripts/map/MapWeather.cs" id="6_weather"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_water"]
+resource_local_to_scene = true
 shader = ExtResource("2_water")
+shader_parameter/river_flow = ExtResource("river_flow")
 
 [node name="MapScene" type="Node2D" unique_id=1875975713]
 script = ExtResource("1")
@@ -28,6 +32,10 @@ script = ExtResource("5_sails")
 [node name="MapClouds" type="Node2D" parent="WorldRoot"]
 z_index = -15
 script = ExtResource("4_clouds")
+
+[node name="MapWeather" type="Node2D" parent="WorldRoot"]
+z_index = -12
+script = ExtResource("6_weather")
 
 [node name="MapBirds" type="Node2D" parent="WorldRoot"]
 z_index = -10

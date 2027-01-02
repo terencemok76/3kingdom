@@ -467,13 +467,12 @@ public partial class HudController : CanvasLayer
         MapController? mapController = null)
     {
         _turnManager = turnManager;
+        _mapController = mapController;
         ReapplyOptionSettings();
         _commandResolver = commandResolver;
         _localization = localization;
         _aiController = aiController;
         _worldRepository = worldRepository;
-        _mapController = mapController;
-        _mapController?.SetPresentationSpeed(_mapPresentationSpeed);
 
         _localization.LanguageChanged -= OnLanguageChanged;
         _localization.LanguageChanged += OnLanguageChanged;

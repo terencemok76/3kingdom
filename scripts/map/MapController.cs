@@ -171,10 +171,64 @@ public partial class MapController : Node2D
     private Node2D? _routesLayer;
     private Node2D? _movementLayer;
     private Sprite2D? _backgroundSprite;
+    private MapWeather? _weather;
 
     private readonly List<(CityData City, CityNode Node)> _cityNodes = new();
     private LocalizationService? _localization;
     private WorldState? _world;
+
+    // Visual weights only: spring, summer, autumn, winter. January is peak snow.
+    private static readonly Vector4[] MonthColors =
+    [
+        new(0, 0, 0, 1), new(.25f, 0, 0, .75f), new(.75f, 0, 0, .25f),
+        new(1, 0, 0, 0), new(.68f, .32f, 0, 0), new(.16f, .84f, 0, 0),
+        new(0, 1, 0, 0), new(0, .83f, .17f, 0), new(0, .35f, .65f, 0),
+        new(0, 0, 1, 0), new(0, 0, .80f, .20f), new(0, 0, .30f, .70f)
+    ];
+    private const double SeasonFadeSeconds = 2.0;
+    private int _displayMonth;
+    private Vector4 _seasonStart, _seasonShown;
+    private double _fadeTime;
+    private double _coastalDrift;
+
+    // Integrate velocity rather than multiplying a changing direction by elapsed time.
+    // The shader's travelling ripples repeat every 128 map pixels.
+    private void UpdateCoast(double delta)
+    {
+        if (_world == null || _backgroundSprite?.Material is not ShaderMaterial terrain) return;
+        double monsoon = _seasonShown.Y - _seasonShown.W + .18 * (_seasonShown.X - _seasonShown.Z);
+        _coastalDrift = (_coastalDrift + delta * 2.4 * monsoon) % 128.0;
+        terrain.SetShaderParameter("coastal_drift", (float)_coastalDrift);
+    }
+
+    private void UpdateSeason(double delta, bool snap = false)
+    {
+        if (_world == null) return;
+        int month = Math.Clamp(_world.Month, 1, 12);
+        if (_quality == MapQuality.Low)
+        {
+            if (snap || _displayMonth != month)
+            {
+                _displayMonth = month;
+                _seasonShown = MonthColors[month - 1];
+                _backgroundSprite!.Texture = SeasonPlate(month % 12 / 3);
+            }
+            return;
+        }
+        if (!snap && _displayMonth == month && _fadeTime >= SeasonFadeSeconds) return;
+        if (_backgroundSprite?.Material is not ShaderMaterial terrain) return;
+        if (snap || _displayMonth != month)
+        {
+            _displayMonth = month;
+            _seasonStart = _seasonShown;
+            _fadeTime = snap ? SeasonFadeSeconds : 0;
+        }
+        _fadeTime = Math.Min(_fadeTime + delta, SeasonFadeSeconds);
+        float t = (float)(_fadeTime / SeasonFadeSeconds);
+        _seasonShown = _seasonStart.Lerp(MonthColors[month - 1], t * t * (3f - 2f * t));
+        terrain.SetShaderParameter("season_weights", _seasonShown);
+        _weather?.SetSeason(_seasonShown);
+    }
     private int _selectedCityId = -1;
     private StrategicMapLayer _strategicMapLayer = StrategicMapLayer.Faction;
     private StrategicMapFactionFilter _strategicMapFactionFilter = StrategicMapFactionFilter.All;
@@ -212,9 +266,12 @@ public partial class MapController : Node2D
             _worldRoot.AddChild(_movementLayer);
         }
         _backgroundSprite = GetNodeOrNull<Sprite2D>("WorldRoot/BackgroundSprite");
+        _weather = GetNodeOrNull<MapWeather>("WorldRoot/MapWeather");
         GetViewport().SizeChanged += OnViewportSizeChanged;
 
         TryUseUserMapTexture();
+        _fullMaterial = _backgroundSprite?.Material as ShaderMaterial;
+        _originalTerrain = _backgroundSprite?.Texture;
     }
 
     public override void _UnhandledInput(InputEvent @event)
@@ -232,6 +289,8 @@ public partial class MapController : Node2D
 
     public override void _Process(double delta)
     {
+        UpdateSeason(delta);
+        UpdateCoast(delta);
         // The release may have been consumed by a HUD control or a popup.
         if (_rightHeld && !Input.IsMouseButtonPressed(MouseButton.Right))
             _rightHeld = _isDragging = false;
@@ -272,6 +331,7 @@ public partial class MapController : Node2D
     public void BindWorld(WorldState world, LocalizationService localization)
     {
         _world = world;
+        UpdateSeason(0, snap: true);
         _localization = localization;
         _localization.LanguageChanged -= OnLanguageChanged;
         _localization.LanguageChanged += OnLanguageChanged;

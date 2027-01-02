@@ -66,6 +66,8 @@ public partial class GameStartMenuController : CanvasLayer
 
     private LocalizationService? _localization;
     private StoryAudioOptions? _storyAudio;
+    private MapWeatherOption? _mapWeather;
+    private OptionTabs? _optionTabs;
     private WorldRepository? _worldRepository;
     private IReadOnlyList<ScenarioEntry> _scenarioEntries = Array.Empty<ScenarioEntry>();
     private readonly Dictionary<string, WorldState> _scenarioPreviewCache = new(StringComparer.OrdinalIgnoreCase);
@@ -266,6 +268,8 @@ public partial class GameStartMenuController : CanvasLayer
         _sfxVolumeSlider = GetNodeOrNull<HSlider>("Root/OptionDialogCenter/OptionDialogPanel/OptionDialogRoot/SfxAudioRow/SfxVolumeSlider");
         _sfxVolumeValueLabel = GetNodeOrNull<Label>("Root/OptionDialogCenter/OptionDialogPanel/OptionDialogRoot/SfxAudioRow/SfxVolumeValueLabel");
         _storyAudio = new(_sfxToggleButton!.GetParent(), ApplyButtonTheme, RefreshText);
+        _mapWeather = new(GetNode("Root/OptionDialogCenter/OptionDialogPanel/OptionDialogRoot/MapDisplayRow"), ApplyButtonTheme, RefreshText);
+        _optionTabs = new(_optionLanguageButton!.GetParent<VBoxContainer>(), ApplyButtonTheme, RefreshText, true);
         _optionDialogCloseButton = GetNodeOrNull<Button>("Root/OptionDialogCenter/OptionDialogPanel/OptionDialogRoot/OptionDialogCloseButton");
 
         ConnectSignals();
@@ -716,6 +720,8 @@ public partial class GameStartMenuController : CanvasLayer
         var settings = OptionSettingsStore.LoadOrDefault();
 
         _storyAudio?.Refresh(_localization, settings.StoryAudio, settings.BgmEnabled, settings.SfxEnabled);
+        _mapWeather?.Refresh(_localization, settings);
+        _optionTabs?.Refresh(_localization, settings);
         if (_bgmToggleButton != null)
         {
             _bgmToggleButton.Text = BuildAudioToggleButtonText(_localization.T("ui.bgm_volume"), settings.BgmEnabled);
@@ -1391,6 +1397,7 @@ public partial class GameStartMenuController : CanvasLayer
 
     private void ShowOptionDialog()
     {
+        RefreshText();
         if (_optionDialogBackdrop != null)
         {
             _optionDialogBackdrop.Visible = true;

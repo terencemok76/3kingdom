@@ -43,7 +43,13 @@ public partial class HudController
 
     public void ReapplyOptionSettings()
     {
-        LoadAudioSettings(OptionSettingsStore.LoadOrDefault());
+        var settings = OptionSettingsStore.LoadOrDefault();
+        LoadAudioSettings(settings);
+        _mapController?.SetMapDisplay(settings.MapQuality, settings.MapWeatherEnabled);
+        _monthlyEconomyReportEnabled = settings.MonthlyEconomyReportEnabled;
+        _mapPresentationSpeed = Enum.IsDefined(settings.MapPresentationSpeed)
+            ? settings.MapPresentationSpeed : MapPresentationSpeed.Normal;
+        _mapController?.SetPresentationSpeed(_mapPresentationSpeed);
         ApplyAudioSettings();
     }
 
@@ -99,9 +105,12 @@ public partial class HudController
         // The hidden map HUD can finish a deferred layout pass while still in
         // the main menu. Only a bound campaign HUD owns the current settings.
         if (_localization == null || !Visible) return;
+        var saved = OptionSettingsStore.LoadOrDefault();
         var settings = new OptionSettingsData
         {
-            StoryAudio = OptionSettingsStore.LoadOrDefault().StoryAudio,
+            StoryAudio = saved.StoryAudio,
+            MapWeatherEnabled = saved.MapWeatherEnabled,
+            MapQuality = saved.MapQuality,
             Language = _localization.CurrentLanguage,
             BgmEnabled = _bgmEnabled,
             SfxEnabled = _sfxEnabled,

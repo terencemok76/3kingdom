@@ -16,6 +16,7 @@ public partial class HudController
     internal TurnManager? SystemTurnManager => _turnManager;
     internal WorldRepository? SystemWorldRepository => _worldRepository;
     internal LocalizationService? SystemLocalization => _localization;
+    internal void SystemSetMapDisplay(MapQuality quality, bool weather) => _mapController?.SetMapDisplay(quality, weather);
 
     internal bool SystemBgmEnabled
     {
@@ -67,12 +68,7 @@ public partial class HudController
     internal void SystemToggleGodMode() => OnGodModePressed();
     internal void SystemToggleAiDecisionDebug() => _aiDecisionDebugEnabled = !_aiDecisionDebugEnabled;
     internal void SystemToggleMonthlyEconomyReport() => _monthlyEconomyReportEnabled = !_monthlyEconomyReportEnabled;
-    internal void SystemCycleMapPresentationSpeed() => SystemMapPresentationSpeed = _mapPresentationSpeed switch
-    {
-        MapPresentationSpeed.Normal => MapPresentationSpeed.Fast,
-        MapPresentationSpeed.Fast => MapPresentationSpeed.Skip,
-        _ => MapPresentationSpeed.Normal
-    };
+    internal void SystemCycleMapPresentationSpeed() => SystemMapPresentationSpeed = OptionTabs.NextSpeed(_mapPresentationSpeed);
     internal void SystemApplyAudioSettings() => ApplyAudioSettings();
     internal void SystemSaveOptionSettings() => SaveOptionSettings();
     internal void SystemRestoreDefaultLayout() => RestoreDefaultFloatingPanelLayout();

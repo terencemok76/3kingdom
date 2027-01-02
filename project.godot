@@ -14,6 +14,10 @@ config/name="3Kingdom"
 run/main_scene="res://scenes/main/Main.tscn"
 config/features=PackedStringArray("4.8", "C#", "Forward Plus")
 
+[autoload]
+
+DebugFps="*res://scripts/ui/system/DebugFps.gd"
+
 [display]
 
 window/size/viewport_width=1600

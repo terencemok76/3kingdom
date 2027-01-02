@@ -423,9 +423,9 @@ custom_minimum_size = Vector2(480, 320)
 layout_mode = 2
 
 [node name="OptionDialogRoot" type="VBoxContainer" parent="Root/OptionDialogCenter/OptionDialogPanel"]
-custom_minimum_size = Vector2(440, 280)
+custom_minimum_size = Vector2(440, 466)
 layout_mode = 2
-theme_override_constants/separation = 16
+theme_override_constants/separation = 10
 
 [node name="OptionDialogTitleLabel" type="Label" parent="Root/OptionDialogCenter/OptionDialogPanel/OptionDialogRoot"]
 layout_mode = 2
@@ -443,6 +443,24 @@ custom_minimum_size = Vector2(0, 50)
 layout_mode = 2
 size_flags_horizontal = 3
 focus_mode = 0
+
+[node name="MapDisplayRow" type="HBoxContainer" parent="Root/OptionDialogCenter/OptionDialogPanel/OptionDialogRoot"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="MapQualityButton" type="Button" parent="Root/OptionDialogCenter/OptionDialogPanel/OptionDialogRoot/MapDisplayRow"]
+custom_minimum_size = Vector2(0, 50)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+text = "Map Quality: High"
+
+[node name="MapWeatherButton" type="Button" parent="Root/OptionDialogCenter/OptionDialogPanel/OptionDialogRoot/MapDisplayRow"]
+custom_minimum_size = Vector2(0, 50)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+text = "Map Weather Effects: On"
 
 [node name="BgmAudioRow" type="HBoxContainer" parent="Root/OptionDialogCenter/OptionDialogPanel/OptionDialogRoot"]
 layout_mode = 2
